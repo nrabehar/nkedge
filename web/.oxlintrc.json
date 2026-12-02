@@ -1,0 +1,47 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["react", "typescript", "oxc", "import", "jsx-a11y", "unicorn"],
+	"categories": {
+		"correctness": "error",
+		"suspicious": "warn"
+	},
+	"env": {
+		"browser": true
+	},
+	"ignorePatterns": ["dist", "src/routeTree.gen.ts"],
+	"rules": {
+		"react/rules-of-hooks": "error",
+		"react/exhaustive-deps": "warn",
+		"react/only-export-components": [
+			"warn",
+			{
+				"allowConstantExport": true,
+				"allowExportNames": ["Route"]
+			}
+		],
+		"react/react-in-jsx-scope": "off",
+		"typescript/no-floating-promises": "error",
+		"typescript/no-explicit-any": "error",
+		"import/no-cycle": "error",
+		"import/no-unassigned-import": "off"
+	},
+	"overrides": [
+		{
+			"files": ["src/routes/**/*.tsx"],
+			"rules": {
+				"react/only-export-components": "off"
+			}
+		},
+		{
+			"files": ["src/shared/ui/**/*.tsx"],
+			"rules": {
+				"react/only-export-components": "off",
+				"jsx-a11y/prefer-tag-over-role": "off",
+				"jsx-a11y/click-events-have-key-events": "off",
+				"jsx-a11y/no-noninteractive-element-interactions": "off",
+				"jsx-a11y/no-noninteractive-tabindex": "off",
+				"jsx-a11y/anchor-has-content": "off"
+			}
+		}
+	]
+}
