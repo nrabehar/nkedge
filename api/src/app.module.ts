@@ -1,0 +1,41 @@
+import { Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import type { Redis } from 'ioredis';
+
+import { PrismaExceptionFilter } from '@common/filters/prisma-exception.filter';
+import { ConfigModule } from '$config/config.module';
+import { ConfigService } from '$config/config.service';
+import { DatabaseModule } from '@core/database/database.module';
+import { HealthModule } from '@core/health/health.module';
+import { LoggerModule } from '@core/logger/logger.module';
+import { REDIS_CLIENT } from '@core/redis/redis.constants';
+import { RedisModule } from '@core/redis/redis.module';
+import { RedisThrottlerStorage } from '@core/throttler/redis-throttler.storage';
+
+@Module({
+  imports: [
+    ConfigModule,
+    LoggerModule,
+    DatabaseModule,
+    RedisModule,
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService, REDIS_CLIENT],
+      useFactory: (config: ConfigService, redis: Redis) => ({
+        throttlers: [
+          {
+            ttl: config.throttle.ttlMs,
+            limit: config.throttle.limit,
+          },
+        ],
+        storage: new RedisThrottlerStorage(redis),
+      }),
+    }),
+    HealthModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: PrismaExceptionFilter },
+  ],
+})
+export class AppModule {}
