@@ -23,8 +23,6 @@ services:
       VITE_API_BASE_URL: /api
       VITE_DEV_API_PROXY_TARGET: http://api:3000
       VITE_DEV_USE_POLLING: ${DEV_USE_POLLING:-false}
-    ports:
-      - "${WEB_PORT:-5180}:5173"
     develop:
       watch:
         - action: sync
@@ -57,11 +55,10 @@ services:
       LOG_LEVEL: ${API_LOG_LEVEL:-debug}
       TRUST_PROXY: "true"
       SWAGGER_ENABLED: "true"
-      CORS_ORIGINS: http://localhost:${DEV_PROXY_PORT:-8090},http://localhost:${WEB_PORT:-5180}
+      CORS_ORIGINS: http://localhost:${DEV_PROXY_PORT:-8090}
       DATABASE_URL: postgresql://${POSTGRES_USER:-nkedge}:${POSTGRES_PASSWORD:-nkedge}@postgres:5432/${POSTGRES_DB:-nkedge}
       REDIS_URL: redis://redis:6379/0
     ports:
-      - "${API_PORT:-3010}:3000"
       - "127.0.0.1:${API_DEBUG_PORT:-9239}:9229"
     depends_on:
       postgres:
