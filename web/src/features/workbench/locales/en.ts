@@ -238,8 +238,8 @@ export const en = {
 		noTrades: 'This strategy has not traded on the loaded candles.',
 		pending: (count: number) =>
 			count === 1
-				? '1 order waits for the next bar.'
-				: `${count} orders wait for the next bar.`,
+				? '1 order is waiting to be filled.'
+				: `${count} orders are waiting to be filled.`,
 		failed: 'The strategy stopped with an error.',
 		sort: 'Newest first',
 		settings: {

@@ -41,6 +41,24 @@ describe('strategies in the workbench', () => {
 		expect(lines?.kind === 'draw' ? lines.items.length : 0).toBe(run.result?.trades.length)
 	})
 
+	it('draw the resting limit and stop orders as levels on the chart', () => {
+		const source = `strategy "Orders" { size: 1, sizing: "units", capital: 1000 }
+enter long when isLast as "Dip" { limit: close - 5, expire: 4 }
+enter short when isLast as "Break" { trigger: low - 2, limit: low - 3 }
+`
+		const run = executeStrategy(analyze(source), bars, 3600, {}, 'X')
+		expect(run.result?.pending).toHaveLength(2)
+		const levels = run.models.filter((model) => model.kind === 'draw').at(-1)
+		const items = levels?.kind === 'draw' ? levels.items : []
+		expect(items).toHaveLength(3)
+		const last = bars.at(-1)
+		expect(items.map((item) => item.price1)).toEqual([
+			(last?.close ?? 0) - 5,
+			(last?.low ?? 0) - 3,
+			(last?.low ?? 0) - 2,
+		])
+	})
+
 	it('apply property overrides on top of the script header', () => {
 		const analysis = analyze(SOURCE)
 		expect(strategySettings(analysis).capital).toBe(1000)

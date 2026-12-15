@@ -501,6 +501,60 @@ enter long when crossover(fast, slow) && close > trend as "Long" { stop: if stop
 exit long when crossunder(fast, slow) || close < trend
 `,
 	),
+	script(
+		'strategy-pullback-limit',
+		'Pullback Limit Entry',
+		'strategy',
+		`
+strategy "Pullback Limit Entry" { overlay: true, short: "Pullback", capital: 10000, size: 100, commission: 0.05 }
+
+param fastLength: int = 20 { min: 2, max: 200 }
+param slowLength: int = 50 { min: 3, max: 400 }
+param pullback = 0.5 { min: 0, max: 10, step: 0.1, label: "Pullback (ATR multiple)" }
+param stopAtr = 1.5 { min: 0.1, max: 20, step: 0.1, label: "Stop (ATR multiple)" }
+param targetAtr = 3.0 { min: 0.1, max: 40, step: 0.1, label: "Target (ATR multiple)" }
+param patience: int = 3 { min: 1, max: 50, label: "Order lifetime (bars)" }
+
+let fast = ema(close, fastLength)
+let slow = ema(close, slowLength)
+let range = atr(14)
+let dip = close - range * pullback
+
+show fast as "Fast" { color: #2962FF }
+show slow as "Slow" { color: #FF6D00 }
+
+enter long when fast > slow && close < fast as "Dip" { limit: dip, expire: patience, stop: dip - range * stopAtr, target: dip + range * targetAtr }
+cancel long when crossunder(fast, slow)
+exit long when crossunder(fast, slow)
+`,
+	),
+	script(
+		'strategy-breakout-stop',
+		'Breakout Stop Entry',
+		'strategy',
+		`
+strategy "Breakout Stop Entry" { overlay: true, short: "Breakout", capital: 10000, size: 100, commission: 0.05 }
+
+param length: int = 20 { min: 2, max: 300, label: "Breakout channel" }
+param trendLength: int = 100 { min: 2, max: 400, label: "Trend EMA" }
+param stopAtr = 2.0 { min: 0.1, max: 20, step: 0.1, label: "Stop (ATR multiple)" }
+param shorts = true { label: "Trade short" }
+
+let trend = ema(close, trendLength)
+let top = highest(high, length)
+let bottom = lowest(low, length)
+let range = atr(14)
+
+show top as "Channel high" { color: #26A69A }
+show bottom as "Channel low" { color: #EF5350 }
+show trend as "Trend" { color: #AB47BC, width: 2 }
+
+enter long when close > trend as "Long" { trigger: top, stop: top - range * stopAtr }
+enter short when close < trend && shorts as "Short" { trigger: bottom, stop: bottom + range * stopAtr }
+exit long when close < trend
+exit short when close > trend
+`,
+	),
 ]
 export const findBuiltin = (id: string): BuiltinScript | undefined =>
 	BUILTIN_SCRIPTS.find((item) => item.id === id)
