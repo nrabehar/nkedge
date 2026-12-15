@@ -1,3 +1,16 @@
+export { analyze, hasErrors } from './compile';
+export { run, type RunOptions, type RunResult } from './runtime/run';
+export { resolveParams } from './runtime/params';
+export type * from './runtime/outputs';
+export type { Candle, SymbolInfo, Value } from './runtime/value';
+export type {
+  Analysis,
+  ParamDefinition,
+  ParamKind,
+  ScriptInfo,
+} from './semantic/symbols';
 export { parse, type ParseResult } from './syntax/parse';
 export type { Diagnostic, Severity } from './syntax/diagnostics';
 export type * from './syntax/ast';
+export { listFunctions, listValues } from './stdlib/registry';
+export type { FunctionSpec, ValueSpec } from './stdlib/spec';

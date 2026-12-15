@@ -93,7 +93,7 @@ describe('parser expressions', () => {
   });
 
   it('parses calls with named arguments and members', () => {
-    expect(show(firstExpression('plot(x, title = "A", width = 2)'))).toBe(
+    expect(show(firstExpression('plot(x, title: "A", width: 2)'))).toBe(
       'plot(x, title=string, width=2)',
     );
   });

@@ -1,0 +1,658 @@
+import type {
+  Analysis,
+  FunctionSymbol,
+  OutputPlan,
+  VariableSymbol,
+} from '../semantic/symbols';
+import { isPrimitive } from '../semantic/types';
+import { readSource } from '../stdlib/market';
+import { formatValue } from '../stdlib/text';
+import type {
+  Assignment,
+  Block,
+  CallExpression,
+  Expression,
+  HistoryExpression,
+  IfExpression,
+  Statement,
+} from '../syntax/ast';
+import type { CallContext, Runtime } from './context';
+import { createOutputs, type OutputRuntime } from './output-runtime';
+import { isMissing, MISSING, toNumber, type Value } from './value';
+
+const NORMAL = 0;
+const BREAK = 1;
+const CONTINUE = 2;
+const RETURN = 3;
+
+interface Frame {
+  slots: Value[];
+  flow: number;
+  result: Value;
+}
+
+type Eval = (frame: Frame) => Value;
+
+interface Unit {
+  slots: Map<number, number>;
+  count: number;
+}
+
+export class ScriptRuntimeError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export interface CompiledScript {
+  step(bar: number): void;
+  outputs: OutputRuntime;
+}
+
+export interface CompileOptions {
+  maxLoopIterations: number;
+}
+
+const newFrame = (count: number): Frame => ({
+  slots: Array.from({ length: count }, () => undefined),
+  flow: NORMAL,
+  result: undefined,
+});
+
+const textOf = (value: Value): string =>
+  typeof value === 'string' ? value : formatValue(value);
+
+class Compiler {
+  private readonly globalUnit: Unit = { slots: new Map(), count: 0 };
+  private readonly globals: Frame;
+  private readonly history = new Map<number, Value[]>();
+  private readonly historySymbols: { symbol: VariableSymbol; slot: number }[] =
+    [];
+  private readonly context: { bar: number; runtime: Runtime };
+  private readonly outputs: OutputRuntime;
+
+  constructor(
+    private readonly analysis: Analysis,
+    private readonly runtime: Runtime,
+    private readonly options: CompileOptions,
+  ) {
+    this.context = { bar: 0, runtime };
+    this.globals = newFrame(0);
+    this.outputs = createOutputs(analysis.outputs, runtime.candles.length);
+  }
+
+  compile(): CompiledScript {
+    const steps = this.compileTopLevel();
+    this.globals.slots = Array.from(
+      { length: this.globalUnit.count },
+      () => undefined,
+    );
+    return {
+      outputs: this.outputs,
+      step: (bar) => {
+        this.context.bar = bar;
+        this.globals.flow = NORMAL;
+        for (const step of steps) step(this.globals);
+        for (const { symbol, slot } of this.historySymbols) {
+          this.recordHistory(symbol.id, bar, this.globals.slots[slot]);
+        }
+      },
+    };
+  }
+
+  private recordHistory(id: number, bar: number, value: Value): void {
+    let series = this.history.get(id);
+    if (!series) {
+      series = [];
+      this.history.set(id, series);
+    }
+    series[bar] = value;
+  }
+
+  private slotOf(symbol: VariableSymbol, unit: Unit): number {
+    const existing = unit.slots.get(symbol.id);
+    if (existing !== undefined) return existing;
+    const slot = unit.count++;
+    unit.slots.set(symbol.id, slot);
+    return slot;
+  }
+
+  private compileTopLevel(): ((frame: Frame) => void)[] {
+    const steps: ((frame: Frame) => void)[] = [];
+    for (const statement of this.analysis.program.body) {
+      const step = this.compileTopLevelStatement(statement);
+      if (step) steps.push(step);
+    }
+    return steps;
+  }
+
+  private compileTopLevelStatement(
+    statement: Statement,
+  ): ((frame: Frame) => void) | undefined {
+    const unit = this.globalUnit;
+    switch (statement.kind) {
+      case 'param':
+        return this.compileParam(statement.id, statement.name.name);
+      case 'declaration':
+        return this.compileDeclaration(statement, unit, true);
+      case 'output': {
+        const plan = this.analysis.outputs.find(
+          (item) => item.statement === statement,
+        );
+        return plan ? this.compileOutput(plan, unit) : undefined;
+      }
+      default:
+        return undefined;
+    }
+  }
+
+  private compileParam(
+    id: number,
+    name: string,
+  ): ((frame: Frame) => void) | undefined {
+    const symbol = this.analysis.declarations.get(id)?.[0];
+    if (!symbol) return undefined;
+    const slot = this.slotOf(symbol, this.globalUnit);
+    this.trackHistory(symbol, slot);
+    const definition = this.analysis.params.find((item) => item.name === name);
+    return (frame) => {
+      const value = this.runtime.params[name] ?? definition?.defaultValue;
+      frame.slots[slot] =
+        definition?.kind === 'source' && typeof value === 'string'
+          ? readSource(value, this.callContext())
+          : value;
+    };
+  }
+
+  private trackHistory(symbol: VariableSymbol, slot: number): void {
+    if (symbol.history) this.historySymbols.push({ symbol, slot });
+  }
+
+  private callContext(): CallContext {
+    return this.context;
+  }
+
+  private compileDeclaration(
+    statement: Statement & { kind: 'declaration' },
+    unit: Unit,
+    topLevel: boolean,
+  ): (frame: Frame) => void {
+    const symbols = this.analysis.declarations.get(statement.id) ?? [];
+    const slots = symbols.map((symbol) => this.slotOf(symbol, unit));
+    if (topLevel) {
+      symbols.forEach((symbol, index) => {
+        const slot = slots[index];
+        if (slot !== undefined) this.trackHistory(symbol, slot);
+      });
+    }
+    const initializer = this.expression(statement.initializer, unit);
+    const recurrence = statement.recurrence
+      ? this.expression(statement.recurrence, unit)
+      : undefined;
+    const single = statement.pattern.kind === 'identifier';
+    return (frame) => {
+      const first = !recurrence || this.context.bar === 0;
+      const value = first ? initializer(frame) : recurrence(frame);
+      if (single) {
+        frame.slots[slots[0] ?? 0] = value;
+        return;
+      }
+      const parts = Array.isArray(value) ? value : [];
+      slots.forEach((slot, index) => {
+        frame.slots[slot] = parts[index] ?? MISSING;
+      });
+    };
+  }
+
+  private compileOutput(plan: OutputPlan, unit: Unit): (frame: Frame) => void {
+    const handle = this.outputs.handle(plan.id);
+    const dynamic = (key: string): Eval | undefined => {
+      const node = plan.dynamic[key];
+      return node ? this.expression(node, unit) : undefined;
+    };
+    const statement = plan.statement;
+    const subject = statement.subject
+      ? this.expression(statement.subject, unit)
+      : undefined;
+    const target = statement.target
+      ? this.expression(statement.target, unit)
+      : undefined;
+    const condition = statement.condition
+      ? this.expression(statement.condition, unit)
+      : undefined;
+    const color = dynamic('color');
+    return (frame) => {
+      handle.step({
+        bar: this.context.bar,
+        subject: subject?.(frame),
+        target: target?.(frame),
+        condition: condition ? condition(frame) === true : undefined,
+        color: color?.(frame),
+      });
+    };
+  }
+
+  private expression(node: Expression, unit: Unit): Eval {
+    switch (node.kind) {
+      case 'number':
+      case 'string':
+      case 'bool': {
+        const value = node.value;
+        return () => value;
+      }
+      case 'color': {
+        const value = node.rgba;
+        return () => value;
+      }
+      case 'none':
+        return () => MISSING;
+      case 'identifier':
+      case 'member':
+        return this.reference(node, unit);
+      case 'unary':
+        return this.unary(node.operator, this.expression(node.operand, unit));
+      case 'binary':
+        return this.binary(
+          node.operator,
+          this.expression(node.left, unit),
+          this.expression(node.right, unit),
+        );
+      case 'call':
+        return this.call(node, unit);
+      case 'index': {
+        const object = this.expression(node.object, unit);
+        const index = this.expression(node.index, unit);
+        return (frame) => {
+          const list = object(frame);
+          const position = toNumber(index(frame));
+          return Array.isArray(list) ? (list[position] ?? MISSING) : MISSING;
+        };
+      }
+      case 'history':
+        return this.historyRead(node, unit);
+      case 'if':
+        return this.conditional(node, unit);
+      case 'array': {
+        const elements = node.elements.map((element) =>
+          this.expression(element, unit),
+        );
+        return (frame) => elements.map((element) => element(frame));
+      }
+      default: {
+        const elements = node.elements.map((element) =>
+          this.expression(element, unit),
+        );
+        return (frame) => elements.map((element) => element(frame));
+      }
+    }
+  }
+
+  private reference(node: Expression, unit: Unit): Eval {
+    const resolution = this.analysis.resolutions.get(node.id);
+    if (resolution?.kind === 'variable') {
+      const symbol = resolution.symbol;
+      if (unit.slots.has(symbol.id) || !this.globalUnit.slots.has(symbol.id)) {
+        const slot = this.slotOf(symbol, unit);
+        return (frame) => frame.slots[slot];
+      }
+      const slot = this.slotOf(symbol, this.globalUnit);
+      return () => this.globals.slots[slot];
+    }
+    if (resolution?.kind === 'value') {
+      const spec = resolution.spec;
+      return () => spec.read(this.callContext());
+    }
+    return () => MISSING;
+  }
+
+  private unary(operator: string, operand: Eval): Eval {
+    if (operator === '!') return (frame) => operand(frame) !== true;
+    if (operator === '-') return (frame) => -toNumber(operand(frame));
+    return (frame) => toNumber(operand(frame));
+  }
+
+  private binary(operator: string, left: Eval, right: Eval): Eval {
+    switch (operator) {
+      case '&&':
+        return (frame) => left(frame) === true && right(frame) === true;
+      case '||':
+        return (frame) => left(frame) === true || right(frame) === true;
+      case '??':
+        return (frame) => {
+          const value = left(frame);
+          return isMissing(value) ? right(frame) : value;
+        };
+      case '==':
+        return (frame) => left(frame) === right(frame);
+      case '!=':
+        return (frame) => left(frame) !== right(frame);
+      case '+':
+        return (frame) => {
+          const a = left(frame);
+          const b = right(frame);
+          if (typeof a === 'string' || typeof b === 'string')
+            return textOf(a) + textOf(b);
+          return toNumber(a) + toNumber(b);
+        };
+      default:
+        return this.arithmetic(operator, left, right);
+    }
+  }
+
+  private arithmetic(operator: string, left: Eval, right: Eval): Eval {
+    const operation = ARITHMETIC[operator];
+    if (!operation) return () => MISSING;
+    return (frame) => operation(toNumber(left(frame)), toNumber(right(frame)));
+  }
+
+  private conditional(node: IfExpression, unit: Unit): Eval {
+    const condition = this.expression(node.condition, unit);
+    const consequent = this.block(node.consequent, unit);
+    const otherwise = node.otherwise
+      ? node.otherwise.kind === 'block'
+        ? this.block(node.otherwise, unit)
+        : this.conditional(node.otherwise, unit)
+      : undefined;
+    return (frame) => {
+      if (condition(frame) === true) return consequent(frame);
+      return otherwise ? otherwise(frame) : MISSING;
+    };
+  }
+
+  private block(block: Block, unit: Unit): Eval {
+    const steps = block.statements.map((statement) =>
+      this.statement(statement, unit),
+    );
+    return (frame) => {
+      let value: Value = MISSING;
+      for (const step of steps) {
+        value = step(frame);
+        if (frame.flow !== NORMAL) break;
+      }
+      return value;
+    };
+  }
+
+  private historyRead(node: HistoryExpression, unit: Unit): Eval {
+    const offset = node.offset ? this.expression(node.offset, unit) : undefined;
+    const fallback: Value = isPrimitive(
+      this.analysis.info.get(node.id)?.type ?? { kind: 'any' },
+      'bool',
+    )
+      ? false
+      : MISSING;
+    const back = (frame: Frame): number =>
+      offset ? toNumber(offset(frame)) : 1;
+    const target =
+      node.object.kind === 'identifier'
+        ? this.analysis.resolutions.get(node.object.id)
+        : undefined;
+    if (target?.kind === 'variable') {
+      const symbol = target.symbol;
+      return (frame) => {
+        const k = back(frame);
+        const bar = this.context.bar - k;
+        if (Number.isNaN(k) || bar < 0) return fallback;
+        if (k === 0)
+          return this.globals.slots[this.slotOf(symbol, this.globalUnit)];
+        return this.history.get(symbol.id)?.[bar] ?? fallback;
+      };
+    }
+    if (target?.kind === 'value' && target.spec.history) {
+      const spec = target.spec;
+      return (frame) => {
+        const k = back(frame);
+        if (Number.isNaN(k) || this.context.bar - k < 0) return fallback;
+        return spec.history ? spec.history(this.callContext(), k) : fallback;
+      };
+    }
+    const object = this.expression(node.object, unit);
+    const store: Value[] = [];
+    return (frame) => {
+      const bar = this.context.bar;
+      store[bar] = object(frame);
+      const k = back(frame);
+      if (Number.isNaN(k) || bar - k < 0) return fallback;
+      return store[bar - k] ?? fallback;
+    };
+  }
+
+  private call(node: CallExpression, unit: Unit): Eval {
+    const info = this.analysis.calls.get(node.id);
+    if (!info) return () => MISSING;
+    const args = [...info.args, ...info.rest].map((argument) =>
+      argument ? this.expression(argument, unit) : undefined,
+    );
+    if (info.callee.kind === 'builtin') {
+      const impl = info.callee.spec.create();
+      return (frame) => {
+        const values = args.map((argument) => argument?.(frame));
+        return impl(values, this.callContext());
+      };
+    }
+    if (info.callee.kind === 'function')
+      return this.userCall(info.callee.symbol, args);
+    return () => MISSING;
+  }
+
+  private userCall(symbol: FunctionSymbol, args: (Eval | undefined)[]): Eval {
+    const unit: Unit = { slots: new Map(), count: 0 };
+    const paramSlots = symbol.params.map((param) => this.slotOf(param, unit));
+    const defaults = symbol.declaration.params.map((param) =>
+      param.defaultValue
+        ? this.expression(param.defaultValue, unit)
+        : undefined,
+    );
+    const body = this.block(symbol.declaration.body, unit);
+    return (caller) => {
+      const frame = newFrame(unit.count);
+      paramSlots.forEach((slot, index) => {
+        const argument = args[index];
+        frame.slots[slot] = argument
+          ? argument(caller)
+          : defaults[index]?.(frame);
+      });
+      const value = body(frame);
+      return frame.flow === RETURN ? frame.result : value;
+    };
+  }
+
+  private statement(statement: Statement, unit: Unit): Eval {
+    switch (statement.kind) {
+      case 'declaration': {
+        const run = this.compileDeclaration(statement, unit, false);
+        return (frame) => {
+          run(frame);
+          return undefined;
+        };
+      }
+      case 'assignment':
+        return this.assignment(statement, unit);
+      case 'expressionStatement':
+        return this.expression(statement.expression, unit);
+      case 'for':
+        return this.forLoop(statement, unit);
+      case 'forIn':
+        return this.forInLoop(statement, unit);
+      case 'while':
+        return this.whileLoop(statement, unit);
+      case 'break':
+        return (frame) => {
+          frame.flow = BREAK;
+          return undefined;
+        };
+      case 'continue':
+        return (frame) => {
+          frame.flow = CONTINUE;
+          return undefined;
+        };
+      case 'return': {
+        const value = statement.value
+          ? this.expression(statement.value, unit)
+          : undefined;
+        return (frame) => {
+          frame.result = value ? value(frame) : undefined;
+          frame.flow = RETURN;
+          return undefined;
+        };
+      }
+      default:
+        return () => undefined;
+    }
+  }
+
+  private assignment(statement: Assignment, unit: Unit): Eval {
+    const value = this.expression(statement.value, unit);
+    const combine = (current: Value, next: Value): Value => {
+      if (statement.operator === '=') return next;
+      const operation = ARITHMETIC[statement.operator.slice(0, 1)];
+      return operation ? operation(toNumber(current), toNumber(next)) : next;
+    };
+    const target = statement.target;
+    if (target.kind === 'identifier') {
+      const resolution = this.analysis.resolutions.get(target.id);
+      if (resolution?.kind !== 'variable') return () => undefined;
+      const slot = this.slotOf(resolution.symbol, unit);
+      return (frame) => {
+        frame.slots[slot] = combine(frame.slots[slot], value(frame));
+        return undefined;
+      };
+    }
+    if (target.kind === 'index') {
+      const object = this.expression(target.object, unit);
+      const index = this.expression(target.index, unit);
+      return (frame) => {
+        const list = object(frame);
+        const position = toNumber(index(frame));
+        if (Array.isArray(list) && Number.isInteger(position)) {
+          list[position] = combine(list[position], value(frame));
+        }
+        return undefined;
+      };
+    }
+    return () => undefined;
+  }
+
+  private guard(count: number): void {
+    if (count > this.options.maxLoopIterations) {
+      throw new ScriptRuntimeError(
+        'R001',
+        `A loop ran more than ${this.options.maxLoopIterations} times`,
+      );
+    }
+  }
+
+  private afterIteration(frame: Frame): boolean {
+    if (frame.flow === BREAK) {
+      frame.flow = NORMAL;
+      return false;
+    }
+    if (frame.flow === CONTINUE) {
+      frame.flow = NORMAL;
+      return true;
+    }
+    return frame.flow === NORMAL;
+  }
+
+  private forLoop(statement: Statement & { kind: 'for' }, unit: Unit): Eval {
+    const variable = this.analysis.declarations.get(statement.id)?.[0];
+    const slot = variable ? this.slotOf(variable, unit) : 0;
+    const from = this.expression(statement.from, unit);
+    const to = this.expression(statement.to, unit);
+    const step = statement.step
+      ? this.expression(statement.step, unit)
+      : undefined;
+    const body = this.block(statement.body, unit);
+    return (frame) => {
+      const start = toNumber(from(frame));
+      const end = toNumber(to(frame));
+      const increment = step ? toNumber(step(frame)) : start <= end ? 1 : -1;
+      if (
+        Number.isNaN(start) ||
+        Number.isNaN(end) ||
+        Number.isNaN(increment) ||
+        increment === 0
+      ) {
+        return undefined;
+      }
+      let count = 0;
+      for (
+        let value = start;
+        increment > 0 ? value <= end : value >= end;
+        value += increment
+      ) {
+        this.guard(++count);
+        frame.slots[slot] = value;
+        body(frame);
+        if (!this.afterIteration(frame)) break;
+      }
+      return undefined;
+    };
+  }
+
+  private forInLoop(
+    statement: Statement & { kind: 'forIn' },
+    unit: Unit,
+  ): Eval {
+    const symbols = this.analysis.declarations.get(statement.id) ?? [];
+    const valueSymbol = symbols[symbols.length - 1];
+    const indexSymbol = symbols.length > 1 ? symbols[0] : undefined;
+    const valueSlot = valueSymbol ? this.slotOf(valueSymbol, unit) : 0;
+    const indexSlot = indexSymbol ? this.slotOf(indexSymbol, unit) : undefined;
+    const iterable = this.expression(statement.iterable, unit);
+    const body = this.block(statement.body, unit);
+    return (frame) => {
+      const list = iterable(frame);
+      if (!Array.isArray(list)) return undefined;
+      let count = 0;
+      for (let index = 0; index < list.length; index += 1) {
+        this.guard(++count);
+        frame.slots[valueSlot] = list[index];
+        if (indexSlot !== undefined) frame.slots[indexSlot] = index;
+        body(frame);
+        if (!this.afterIteration(frame)) break;
+      }
+      return undefined;
+    };
+  }
+
+  private whileLoop(
+    statement: Statement & { kind: 'while' },
+    unit: Unit,
+  ): Eval {
+    const condition = this.expression(statement.condition, unit);
+    const body = this.block(statement.body, unit);
+    return (frame) => {
+      let count = 0;
+      while (condition(frame) === true) {
+        this.guard(++count);
+        body(frame);
+        if (!this.afterIteration(frame)) break;
+      }
+      return undefined;
+    };
+  }
+}
+
+const ARITHMETIC: Readonly<
+  Record<string, (a: number, b: number) => number | boolean>
+> = {
+  '+': (a, b) => a + b,
+  '-': (a, b) => a - b,
+  '*': (a, b) => a * b,
+  '/': (a, b) => a / b,
+  '%': (a, b) => a % b,
+  '<': (a, b) => a < b,
+  '<=': (a, b) => a <= b,
+  '>': (a, b) => a > b,
+  '>=': (a, b) => a >= b,
+};
+
+export const compileScript = (
+  analysis: Analysis,
+  runtime: Runtime,
+  options: CompileOptions,
+): CompiledScript => new Compiler(analysis, runtime, options).compile();

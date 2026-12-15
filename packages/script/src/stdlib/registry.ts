@@ -1,0 +1,46 @@
+import { colorFunctions, colorValues } from './color';
+import { indicatorFunctions, indicatorValues } from './indicators';
+import { marketValues } from './market';
+import { mathFunctions, mathValues } from './math';
+import type { FunctionSpec, ValueSpec } from './spec';
+import { textFunctions } from './text';
+
+const index = <T extends { name: string }>(
+  items: readonly T[],
+): ReadonlyMap<string, T> => new Map(items.map((item) => [item.name, item]));
+
+const allFunctions: readonly FunctionSpec[] = [
+  ...mathFunctions,
+  ...indicatorFunctions,
+  ...colorFunctions,
+  ...textFunctions,
+];
+
+const allValues: readonly ValueSpec[] = [
+  ...marketValues,
+  ...mathValues,
+  ...indicatorValues,
+  ...colorValues,
+];
+
+const functions = index(allFunctions);
+const values = index(allValues);
+
+const namespaces: ReadonlySet<string> = new Set(
+  allValues
+    .map((value) => value.name)
+    .filter((name) => name.includes('.'))
+    .map((name) => name.split('.')[0] ?? ''),
+);
+
+export const findFunction = (name: string): FunctionSpec | undefined =>
+  functions.get(name);
+
+export const findValue = (name: string): ValueSpec | undefined =>
+  values.get(name);
+
+export const isNamespace = (name: string): boolean => namespaces.has(name);
+
+export const listFunctions = (): readonly FunctionSpec[] => allFunctions;
+
+export const listValues = (): readonly ValueSpec[] => allValues;

@@ -819,7 +819,8 @@ class Parser {
   private parseArgument(): Argument {
     const token = this.current;
     const isNamed =
-      token.kind === 'identifier' && this.isOperator('=', this.peekToken(1));
+      (token.kind === 'identifier' || token.kind === 'keyword') &&
+      this.isOperator(':', this.peekToken(1));
     if (isNamed) {
       this.advance();
       this.advance();
