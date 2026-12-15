@@ -1,0 +1,136 @@
+import type { OutputKind, Qualifier, ScriptKind } from '../syntax/ast';
+
+export type PropertyType =
+  | 'color'
+  | 'int'
+  | 'number'
+  | 'bool'
+  | 'text'
+  | 'enum'
+  | 'texts';
+
+interface PropertySchema {
+  type: PropertyType;
+  needs: Qualifier;
+  values?: readonly string[];
+  fallback: string | number | boolean;
+}
+
+export type Schema = Readonly<Record<string, PropertySchema>>;
+
+const color = (fallback: number, needs: Qualifier = 'bar'): PropertySchema => ({
+  type: 'color',
+  needs,
+  fallback,
+});
+
+const enumeration = (
+  values: readonly string[],
+  fallback: string,
+): PropertySchema => ({
+  type: 'enum',
+  needs: 'param',
+  values,
+  fallback,
+});
+
+const integer = (fallback: number): PropertySchema => ({
+  type: 'int',
+  needs: 'param',
+  fallback,
+});
+
+export const SERIES_STYLES = [
+  'line',
+  'step',
+  'bars',
+  'columns',
+  'dots',
+  'cross',
+  'area',
+] as const;
+export const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
+export const MARK_SHAPES = [
+  'cross',
+  'x',
+  'circle',
+  'triangleUp',
+  'triangleDown',
+  'flag',
+  'diamond',
+  'square',
+  'arrowUp',
+  'arrowDown',
+  'labelUp',
+  'labelDown',
+] as const;
+export const MARK_PLACES = ['above', 'below', 'top', 'bottom'] as const;
+export const MARK_SIZES = ['tiny', 'small', 'normal', 'large', 'huge'] as const;
+
+export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
+  show: {
+    color: color(0x2962ffff),
+    width: integer(1),
+    style: enumeration(SERIES_STYLES, 'line'),
+    offset: integer(0),
+  },
+  level: {
+    color: color(0x787b86ff, 'param'),
+    width: integer(1),
+    style: enumeration(LINE_STYLES, 'dashed'),
+  },
+  fill: { color: color(0x2962ff33) },
+  shade: { color: color(0x787b8626) },
+  mark: {
+    shape: enumeration(MARK_SHAPES, 'circle'),
+    place: enumeration(MARK_PLACES, 'above'),
+    color: color(0x2962ffff),
+    text: { type: 'text', needs: 'param', fallback: '' },
+    textColor: color(0x787b86ff, 'param'),
+    size: enumeration(MARK_SIZES, 'small'),
+  },
+  alert: {},
+};
+
+export const HEADER_SCHEMAS: Readonly<Record<ScriptKind, Schema>> = {
+  indicator: {
+    overlay: { type: 'bool', needs: 'const', fallback: false },
+    precision: { type: 'int', needs: 'const', fallback: 0 },
+    short: { type: 'text', needs: 'const', fallback: '' },
+  },
+  strategy: {
+    overlay: { type: 'bool', needs: 'const', fallback: true },
+    precision: { type: 'int', needs: 'const', fallback: 0 },
+    short: { type: 'text', needs: 'const', fallback: '' },
+  },
+  library: {},
+  tool: {
+    overlay: { type: 'bool', needs: 'const', fallback: true },
+  },
+};
+
+const labelling: Schema = {
+  label: { type: 'text', needs: 'const', fallback: '' },
+  group: { type: 'text', needs: 'const', fallback: '' },
+  inline: { type: 'text', needs: 'const', fallback: '' },
+  tooltip: { type: 'text', needs: 'const', fallback: '' },
+};
+
+const numeric: Schema = {
+  ...labelling,
+  min: { type: 'number', needs: 'const', fallback: 0 },
+  max: { type: 'number', needs: 'const', fallback: 0 },
+  step: { type: 'number', needs: 'const', fallback: 0 },
+};
+
+export const PARAM_SCHEMAS: Readonly<Record<string, Schema>> = {
+  int: numeric,
+  number: numeric,
+  bool: labelling,
+  text: {
+    ...labelling,
+    options: { type: 'texts', needs: 'const', fallback: '' },
+  },
+  color: labelling,
+  source: labelling,
+};
