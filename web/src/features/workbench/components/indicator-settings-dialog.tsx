@@ -1,4 +1,4 @@
-import type { Analysis, Value } from '@nkedge/script'
+import type { Analysis, StrategySettings, Value } from '@nkedge/script'
 
 import { Button } from '@ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
@@ -6,17 +6,20 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialo
 import { useWorkbenchCopy } from '../locales'
 
 import { ParamsForm } from './params-form'
+import { StrategyPropertiesForm } from './strategy-properties-form'
 
 export type SettingsTarget = {
 	name: string
 	analysis: Analysis | undefined
 	values: Record<string, Value>
+	properties?: StrategySettings | undefined
 }
 
 type IndicatorSettingsDialogProps = {
 	report: SettingsTarget | undefined
 	onClose: () => void
 	onChange: (name: string, value: Value) => void
+	onProperties?: (change: Partial<StrategySettings>) => void
 	onReset: () => void
 }
 
@@ -24,9 +27,10 @@ export const IndicatorSettingsDialog = ({
 	report,
 	onClose,
 	onChange,
+	onProperties,
 	onReset,
 }: IndicatorSettingsDialogProps) => {
-	const { settings: copy } = useWorkbenchCopy()
+	const { settings: copy, tester } = useWorkbenchCopy()
 	const definitions = report?.analysis?.params ?? []
 
 	return (
@@ -46,13 +50,24 @@ export const IndicatorSettingsDialog = ({
 							onChange={onChange}
 						/>
 					)}
+					{report?.properties && onProperties && (
+						<section className="mt-4 border-t pt-3">
+							<h3 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+								{tester.settings.title}
+							</h3>
+							<StrategyPropertiesForm
+								values={report.properties}
+								onChange={onProperties}
+							/>
+						</section>
+					)}
 				</div>
 				<div className="flex justify-between">
 					<Button
 						variant="ghost"
 						size="sm"
 						onClick={onReset}
-						disabled={definitions.length === 0}
+						disabled={definitions.length === 0 && !report?.properties}
 					>
 						{copy.reset}
 					</Button>

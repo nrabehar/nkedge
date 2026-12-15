@@ -8,7 +8,7 @@ import {
   NOTE_PLACES,
   SERIES_STYLES,
 } from '../semantic/schemas';
-import type { AlertEvent, DrawItem, Output } from './outputs';
+import type { AlertEvent, DrawItem, Output, OrderSignal } from './outputs';
 import { MISSING, toNumber, type Value } from './value';
 
 interface OutputInput {
@@ -28,6 +28,7 @@ export interface OutputRuntime {
   handle(id: number): OutputHandle;
   outputs(): Output[];
   alerts(): AlertEvent[];
+  orders(): OrderSignal[];
 }
 
 const blank = (length: number): number[] =>
@@ -55,15 +56,17 @@ export const createOutputs = (
 ): OutputRuntime => {
   const outputs: Output[] = [];
   const alerts: AlertEvent[] = [];
+  const orders: OrderSignal[] = [];
   const handles = new Map<number, OutputHandle>();
   for (const plan of plans) {
-    const handle = build(plan, length, outputs, alerts);
+    const handle = build(plan, length, outputs, alerts, orders);
     handles.set(plan.id, handle);
   }
   return {
     handle: (id) => handles.get(id) ?? NOOP,
     outputs: () => outputs,
     alerts: () => alerts,
+    orders: () => orders,
   };
 };
 
@@ -72,6 +75,7 @@ const build = (
   length: number,
   outputs: Output[],
   alerts: AlertEvent[],
+  orders: OrderSignal[],
 ): OutputHandle => {
   const props = plan.props;
   const baseColor = (fallback: number): number =>
@@ -175,6 +179,9 @@ const build = (
     }
     case 'draw':
       return drawHandle(plan, length, outputs);
+    case 'enter':
+    case 'exit':
+      return orderHandle(plan, orders);
     default:
       return {
         step: ({ bar, condition }) => {
@@ -183,6 +190,29 @@ const build = (
         },
       };
   }
+};
+
+const orderHandle = (plan: OutputPlan, orders: OrderSignal[]): OutputHandle => {
+  const action = plan.kind === 'exit' ? 'exit' : 'enter';
+  const side = plan.statement.side;
+  const label = plan.statement.title ? plan.title : '';
+  return {
+    step: ({ bar, condition, extra }) => {
+      if (condition !== true) return;
+      const setting = (key: string): number =>
+        toNumber(extra[key] ?? plan.props[key]);
+      orders.push({
+        bar,
+        action,
+        side,
+        label: label || plan.title,
+        size: setting('size'),
+        stop: setting('stop'),
+        target: setting('target'),
+        trail: setting('trail'),
+      });
+    },
+  };
 };
 
 const point = (value: Value): [number, number] | undefined => {

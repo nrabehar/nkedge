@@ -1,7 +1,7 @@
 import type { Analysis } from '../semantic/symbols';
 import { compileScript, ScriptRuntimeError } from './compiler';
 import type { Runtime } from './context';
-import type { AlertEvent, Output } from './outputs';
+import type { AlertEvent, Output, OrderSignal } from './outputs';
 import { resolveParams } from './params';
 import {
   DEFAULT_SYMBOL,
@@ -22,6 +22,7 @@ export interface RunOptions {
 export interface RunResult {
   outputs: Output[];
   alerts: AlertEvent[];
+  orders: OrderSignal[];
   params: Record<string, Value>;
   error: { code: string; message: string; bar: number } | undefined;
 }
@@ -58,6 +59,7 @@ export const run = (
   return {
     outputs: script.outputs.outputs(),
     alerts: script.outputs.alerts(),
+    orders: script.outputs.orders(),
     params,
     error,
   };

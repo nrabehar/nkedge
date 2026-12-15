@@ -11,6 +11,7 @@ import type { Diagnostic } from '../syntax/diagnostics';
 import type { SourceFile } from '../syntax/source';
 import type { Value } from '../runtime/value';
 import type { FunctionSpec, ValueSpec } from '../stdlib/spec';
+import type { StrategySettings } from './strategy-settings';
 import type { Type } from './types';
 
 export type VariableOrigin = 'let' | 'mut' | 'parameter' | 'argument' | 'loop';
@@ -98,6 +99,7 @@ export interface ScriptInfo {
   short: string;
   overlay: boolean;
   precision: number | undefined;
+  strategy: StrategySettings | undefined;
 }
 
 export interface Analysis {

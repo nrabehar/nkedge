@@ -1,5 +1,5 @@
 import { resolveParams } from '@nkedge/script'
-import type { Analysis, Diagnostic, Value } from '@nkedge/script'
+import type { Analysis, BacktestResult, Diagnostic, StrategySettings, Value } from '@nkedge/script'
 import { useMemo, useState } from 'react'
 
 import type { IndicatorInput } from '../chart/indicator-group'
@@ -8,6 +8,8 @@ import { compileCached } from '../engine/compile-cache'
 import { frameCodes, NO_FRAMES } from '../engine/frames'
 import type { FrameSet } from '../engine/frames'
 import type { ResolutionCode } from '../engine/resolutions'
+import { executeStrategy, strategySettings } from '../engine/run-strategy'
+import type { StrategyRun } from '../engine/run-strategy'
 import { executeScript } from '../engine/run-script'
 import { findScript } from '../library/script-library'
 import type { IndicatorInstance, UserScript } from '../state/workbench-state'
@@ -23,6 +25,9 @@ export type InstanceReport = {
 	diagnostics: readonly Diagnostic[]
 	values: Record<string, Value>
 	precision: number | undefined
+	strategy: boolean
+	result: BacktestResult | undefined
+	properties: StrategySettings | undefined
 }
 
 const summarize = (analysis: Analysis, values: Record<string, Value>): string =>
@@ -42,6 +47,9 @@ const baseReport = (instance: IndicatorInstance): InstanceReport => ({
 	diagnostics: [],
 	values: {},
 	precision: undefined,
+	strategy: false,
+	result: undefined,
+	properties: undefined,
 })
 
 export const useIndicatorInputs = (
@@ -76,7 +84,25 @@ export const useIndicatorInputs = (
 			const values = resolveParams(compiled.analysis.params, instance.params)
 			report.values = values
 			report.summary = summarize(compiled.analysis, values)
-			const result = executeScript(compiled.analysis, bars, step, values, ticker, {}, frames)
+			const result: StrategyRun = compiled.strategy
+				? executeStrategy(
+						compiled.analysis,
+						bars,
+						step,
+						values,
+						ticker,
+						instance.properties,
+						frames,
+					)
+				: {
+						...executeScript(compiled.analysis, bars, step, values, ticker, {}, frames),
+						result: undefined,
+					}
+			if (compiled.strategy) {
+				report.strategy = true
+				report.properties = strategySettings(compiled.analysis, instance.properties)
+				report.result = result.result
+			}
 			report.status = result.error ? 'failed' : 'ok'
 			report.message = result.error?.message
 			reports.push(report)

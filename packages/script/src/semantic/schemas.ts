@@ -1,3 +1,4 @@
+import { FILLS, SIZINGS } from './strategy-settings';
 import type {
   DrawShape,
   OutputKind,
@@ -36,6 +37,12 @@ const enumeration = (
   type: 'enum',
   needs: 'param',
   values,
+  fallback,
+});
+
+const number = (fallback: number): PropertySchema => ({
+  type: 'number',
+  needs: 'bar',
   fallback,
 });
 
@@ -104,6 +111,13 @@ export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
   },
   alert: {},
   draw: {},
+  enter: {
+    size: number(NaN),
+    stop: number(NaN),
+    target: number(NaN),
+    trail: number(NaN),
+  },
+  exit: { size: number(NaN) },
 };
 
 export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {
@@ -139,6 +153,14 @@ export const HEADER_SCHEMAS: Readonly<Record<ScriptKind, Schema>> = {
     overlay: { type: 'bool', needs: 'const', fallback: true },
     precision: { type: 'int', needs: 'const', fallback: 0 },
     short: { type: 'text', needs: 'const', fallback: '' },
+    capital: { type: 'number', needs: 'const', fallback: 10_000 },
+    commission: { type: 'number', needs: 'const', fallback: 0 },
+    slippage: { type: 'number', needs: 'const', fallback: 0 },
+    size: { type: 'number', needs: 'const', fallback: 100 },
+    sizing: enumeration(SIZINGS, 'percent'),
+    pyramiding: { type: 'int', needs: 'const', fallback: 1 },
+    leverage: { type: 'number', needs: 'const', fallback: 1 },
+    fill: enumeration(FILLS, 'nextOpen'),
   },
   library: {},
   tool: {

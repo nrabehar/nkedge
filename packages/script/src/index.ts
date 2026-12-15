@@ -1,6 +1,18 @@
 export { analyze, hasErrors } from './compile';
 export { run, type RunOptions, type RunResult } from './runtime/run';
 export { resolveParams } from './runtime/params';
+export {
+  backtest,
+  type BacktestOptions,
+  type BacktestRun,
+} from './backtest/index';
+export type * from './backtest/types';
+export { DEFAULT_STRATEGY, FILLS, SIZINGS } from './semantic/strategy-settings';
+export type {
+  StrategySettings,
+  Sizing,
+  Fill,
+} from './semantic/strategy-settings';
 export { requiredFrames } from './runtime/requirements';
 export { parseTimeframe, type Timeframe } from './runtime/timeframe';
 export type * from './runtime/outputs';

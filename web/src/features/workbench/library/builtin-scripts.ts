@@ -1,7 +1,7 @@
 export type BuiltinScript = {
 	id: string
 	name: string
-	category: 'trend' | 'momentum' | 'volatility' | 'volume' | 'timeframe'
+	category: 'trend' | 'momentum' | 'volatility' | 'volume' | 'timeframe' | 'strategy'
 	source: string
 }
 
@@ -354,7 +354,153 @@ shade when rising { color: green.alpha(0.06) }
 shade when !rising { color: red.alpha(0.06) }
 `,
 	),
-]
+	script(
+		'strategy-ma-cross',
+		'Moving Average Cross',
+		'strategy',
+		`
+strategy "Moving Average Cross" { overlay: true, short: "MA Cross", capital: 10000, size: 100, commission: 0.05 }
 
+param fastLength: int = 9 { min: 1, max: 200 }
+param slowLength: int = 21 { min: 2, max: 400 }
+param stopAtr = 2.0 { min: 0, max: 20, step: 0.1, label: "Stop (ATR multiple, 0 = none)" }
+param shorts = false { label: "Trade short" }
+
+let fast = ema(close, fastLength)
+let slow = ema(close, slowLength)
+let risk = atr(14) * stopAtr
+
+show fast as "Fast" { color: #2962FF }
+show slow as "Slow" { color: #FF6D00 }
+
+enter long when crossover(fast, slow) as "Long" { stop: if stopAtr > 0 { close - risk } else { none } }
+enter short when crossunder(fast, slow) && shorts as "Short" { stop: if stopAtr > 0 { close + risk } else { none } }
+exit long when crossunder(fast, slow)
+exit short when crossover(fast, slow)
+`,
+	),
+	script(
+		'strategy-rsi',
+		'RSI Reversion',
+		'strategy',
+		`
+strategy "RSI Reversion" { overlay: false, short: "RSI Rev", capital: 10000, size: 100, commission: 0.05, precision: 2 }
+
+param length: int = 14 { min: 2, max: 200 }
+param oversold = 30.0 { min: 1, max: 50 }
+param overbought = 70.0 { min: 50, max: 99 }
+param exitLevel = 55.0 { min: 1, max: 99, label: "Exit level" }
+param stopPercent = 3.0 { min: 0, max: 50, step: 0.1, label: "Stop (%, 0 = none)" }
+
+let value = rsi(close, length)
+
+show value as "RSI" { color: #7E57C2 }
+level overbought { color: gray, style: dashed }
+level oversold { color: gray, style: dashed }
+
+enter long when crossover(value, oversold) as "Long" { stop: if stopPercent > 0 { close * (1 - stopPercent / 100) } else { none } }
+exit long when value > exitLevel || crossunder(value, overbought)
+`,
+	),
+	script(
+		'strategy-bollinger',
+		'Bollinger Reversion',
+		'strategy',
+		`
+strategy "Bollinger Reversion" { overlay: true, short: "BB Rev", capital: 10000, size: 100, commission: 0.05 }
+
+param length: int = 20 { min: 2, max: 200 }
+param mult = 2.0 { min: 0.1, max: 10, step: 0.1 }
+param shorts = true { label: "Trade short" }
+
+let (middle, upper, lower) = bollinger(close, length, mult)
+
+show upper as "Upper" { color: #2962FF }
+show middle as "Basis" { color: #FF6D00 }
+show lower as "Lower" { color: #2962FF }
+fill upper to lower { color: #2962FF14 }
+
+enter long when crossunder(close, lower) as "Long" { target: middle }
+enter short when crossover(close, upper) && shorts as "Short" { target: middle }
+exit long when close > upper
+exit short when close < lower
+`,
+	),
+	script(
+		'strategy-donchian',
+		'Donchian Breakout',
+		'strategy',
+		`
+strategy "Donchian Breakout" { overlay: true, short: "Donchian", capital: 10000, size: 100, commission: 0.05 }
+
+param entryLength: int = 20 { min: 2, max: 300, label: "Entry channel" }
+param exitLength: int = 10 { min: 2, max: 300, label: "Exit channel" }
+param shorts = true { label: "Trade short" }
+
+let top = highest(high, entryLength).prev
+let bottom = lowest(low, entryLength).prev
+let exitTop = highest(high, exitLength).prev
+let exitBottom = lowest(low, exitLength).prev
+
+show top as "Entry high" { color: #26A69A }
+show bottom as "Entry low" { color: #EF5350 }
+
+enter long when close > top as "Long"
+enter short when close < bottom && shorts as "Short"
+exit long when close < exitBottom
+exit short when close > exitTop
+`,
+	),
+	script(
+		'strategy-supertrend',
+		'Supertrend Follower',
+		'strategy',
+		`
+strategy "Supertrend Follower" { overlay: true, short: "ST", capital: 10000, size: 100, commission: 0.05 }
+
+param factor = 3.0 { min: 0.1, max: 20, step: 0.1 }
+param length: int = 10 { min: 1, max: 200 }
+param shorts = true { label: "Trade short" }
+
+let (line, direction) = supertrend(factor, length)
+let up = if direction < 0 { line } else { none }
+let down = if direction < 0 { none } else { line }
+
+show up as "Up" { color: #26A69A, width: 2 }
+show down as "Down" { color: #EF5350, width: 2 }
+
+enter long when direction < 0 && direction.prev >= 0 as "Long"
+enter short when direction > 0 && direction.prev <= 0 && shorts as "Short"
+exit long when direction > 0
+exit short when direction < 0
+`,
+	),
+	script(
+		'strategy-mtf-trend',
+		'Multi-Timeframe Trend',
+		'strategy',
+		`
+strategy "Multi-Timeframe Trend" { overlay: true, short: "MTF Trend", capital: 10000, size: 100, commission: 0.05 }
+
+param tf = "4H" { options: ["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"], label: "Trend timeframe" }
+param trendLength: int = 50 { min: 2, max: 400, label: "Trend EMA" }
+param fastLength: int = 9 { min: 1, max: 200 }
+param slowLength: int = 21 { min: 2, max: 400 }
+param stopAtr = 2.0 { min: 0, max: 20, step: 0.1, label: "Stop (ATR multiple, 0 = none)" }
+
+let trend = on tf { ema(close, trendLength) }
+let fast = ema(close, fastLength)
+let slow = ema(close, slowLength)
+let risk = atr(14) * stopAtr
+
+show trend as "Trend" { color: #AB47BC, width: 2, style: step }
+show fast as "Fast" { color: #2962FF }
+show slow as "Slow" { color: #FF6D00 }
+
+enter long when crossover(fast, slow) && close > trend as "Long" { stop: if stopAtr > 0 { close - risk } else { none } }
+exit long when crossunder(fast, slow) || close < trend
+`,
+	),
+]
 export const findBuiltin = (id: string): BuiltinScript | undefined =>
 	BUILTIN_SCRIPTS.find((item) => item.id === id)

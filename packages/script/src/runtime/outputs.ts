@@ -115,6 +115,17 @@ export type Output =
   | MarkOutput
   | DrawOutput;
 
+export interface OrderSignal {
+  bar: number;
+  action: 'enter' | 'exit';
+  side: 'long' | 'short' | undefined;
+  label: string;
+  size: number;
+  stop: number;
+  target: number;
+  trail: number;
+}
+
 export interface AlertEvent {
   bar: number;
   title: string;

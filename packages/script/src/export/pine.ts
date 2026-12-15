@@ -158,7 +158,7 @@ class PineEmitter {
       case 'tool':
         return `indicator(${options.join(', ')})`;
       case 'strategy':
-        return `strategy(${options.join(', ')})`;
+        return `strategy(${[...options, ...this.strategyOptions()].join(', ')})`;
       default:
         this.report(
           'E001',
@@ -167,6 +167,36 @@ class PineEmitter {
         );
         return `indicator(${quote(script.title)})`;
     }
+  }
+
+  private strategyOptions(): string[] {
+    const settings = this.analysis.script.strategy;
+    if (!settings) return [];
+    const quantity = {
+      percent: 'strategy.percent_of_equity',
+      units: 'strategy.fixed',
+      cash: 'strategy.cash',
+    }[settings.sizing];
+    const margin = numberText(100 / settings.leverage);
+    const options = [
+      `initial_capital=${numberText(settings.capital)}`,
+      `default_qty_type=${quantity}`,
+      `default_qty_value=${numberText(settings.size)}`,
+      `pyramiding=${settings.pyramiding}`,
+      `margin_long=${margin}`,
+      `margin_short=${margin}`,
+    ];
+    if (settings.commission > 0) {
+      options.push(
+        'commission_type=strategy.commission.percent',
+        `commission_value=${numberText(settings.commission)}`,
+      );
+    }
+    if (settings.slippage > 0) {
+      options.push(`slippage=${numberText(settings.slippage)}`);
+    }
+    if (settings.fill === 'close') options.push('process_orders_on_close=true');
+    return options;
   }
 
   private drawsShape(shape: string): boolean {
@@ -587,9 +617,87 @@ class PineEmitter {
     this.scope.indent -= 1;
   }
 
+  private amount(plan: OutputPlan, key: string): string | undefined {
+    const node = plan.dynamic[key];
+    if (node) return this.expression(node).text;
+    const value = plan.props[key];
+    return typeof value === 'number' && Number.isFinite(value)
+      ? numberText(value)
+      : undefined;
+  }
+
+  private emitOrder(plan: OutputPlan): void {
+    const statement = plan.statement;
+    const condition = statement.condition
+      ? this.expression(statement.condition)
+      : atom('false');
+    const label = quote(plan.title);
+    const span = statement.span;
+    if (this.amount(plan, 'trail') !== undefined) {
+      this.report(
+        'E120',
+        'A trailing stop has no safe Pine equivalent yet. Use a stop level instead',
+        span,
+      );
+    }
+    if (plan.kind === 'exit') {
+      if (this.amount(plan, 'size') !== undefined) {
+        this.report(
+          'E121',
+          'Closing part of a position cannot be exported to Pine yet',
+          span,
+        );
+      }
+      const held =
+        statement.side === 'long'
+          ? ' and strategy.position_size > 0'
+          : statement.side === 'short'
+            ? ' and strategy.position_size < 0'
+            : '';
+      this.line(`if ${wrap(condition, AND + 1)}${held}`);
+      this.scope.indent += 1;
+      this.line(`strategy.close_all(comment=${label})`);
+      this.scope.indent -= 1;
+      return;
+    }
+    const direction =
+      statement.side === 'short' ? 'strategy.short' : 'strategy.long';
+    const settings = this.analysis.script.strategy;
+    const size = this.amount(plan, 'size');
+    let quantity = '';
+    if (size !== undefined && settings) {
+      const text =
+        settings.sizing === 'percent'
+          ? `strategy.equity * ${size} / 100 / close`
+          : settings.sizing === 'units'
+            ? size
+            : `${size} / close`;
+      quantity = `, qty=${text}`;
+    }
+    this.line(`if ${condition.text}`);
+    this.scope.indent += 1;
+    this.line(`strategy.entry(${label}, ${direction}${quantity})`);
+    const stop = this.amount(plan, 'stop');
+    const target = this.amount(plan, 'target');
+    if (stop !== undefined || target !== undefined) {
+      const levels = [
+        stop === undefined ? '' : `, stop=${stop}`,
+        target === undefined ? '' : `, limit=${target}`,
+      ].join('');
+      this.line(
+        `strategy.exit(${quote(`${plan.title} exit`)}, ${label}${levels})`,
+      );
+    }
+    this.scope.indent -= 1;
+  }
+
   private emitOutput(plan: OutputPlan): void {
     if (plan.kind === 'draw') {
       this.emitDraw(plan);
+      return;
+    }
+    if (plan.kind === 'enter' || plan.kind === 'exit') {
+      this.emitOrder(plan);
       return;
     }
     const statement = plan.statement;
@@ -1046,6 +1154,9 @@ class PineEmitter {
     return atom(name);
   }
 }
+
+const numberText = (value: number): string =>
+  Number.isInteger(value) ? value.toFixed(1) : String(value);
 
 const pineFrame = (text: string): string => {
   const found = parseTimeframe(text);

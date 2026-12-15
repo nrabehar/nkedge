@@ -40,7 +40,13 @@ import {
 	toggleWatch,
 	updateIndicator,
 } from '../state/workbench-state'
-import type { Anchors, Drawing, UserScript, WatchItem } from '../state/workbench-state'
+import type {
+	Anchors,
+	Drawing,
+	UserScript,
+	WatchItem,
+	WorkbenchState,
+} from '../state/workbench-state'
 
 import { ChartView } from './chart-view'
 import { DrawingSelectionBar } from './drawing-selection-bar'
@@ -48,6 +54,7 @@ import { DrawingToolbar } from './drawing-toolbar'
 import type { UserTool } from './drawing-toolbar'
 import { IndicatorSettingsDialog } from './indicator-settings-dialog'
 import { IndicatorsDialog } from './indicators-dialog'
+import { StrategyTester } from './strategy-tester'
 import { SymbolSearchDialog } from './symbol-search-dialog'
 import { TopToolbar } from './top-toolbar'
 import { WatchlistPanel } from './watchlist-panel'
@@ -57,6 +64,14 @@ const ScriptPanel = lazy(() =>
 )
 
 const update = workbenchStore.update
+
+const addScript = (current: WorkbenchState, scriptId: string): WorkbenchState => {
+	const next = addIndicator(current, scriptId, crypto.randomUUID())
+	const entry = findScript(current.scripts, scriptId)
+	return entry && compileCached(entry.source).strategy
+		? { ...next, panels: { ...next.panels, tester: true } }
+		: next
+}
 
 const toWatchItem = (instrument: Instrument): WatchItem => ({
 	id: instrument.id,
@@ -260,6 +275,7 @@ export const WorkbenchPage = () => {
 	)
 
 	const settings = reports.find((report) => report.instanceId === settingsFor)
+	const strategies = useMemo(() => reports.filter((report) => report.strategy), [reports])
 	const drawingTarget = drawingReports.find((item) => item.drawing.id === drawingSettings)
 	const watched = new Set(state.watchlist.map((item) => item.id))
 
@@ -286,6 +302,7 @@ export const WorkbenchPage = () => {
 					price={state.price}
 					volume={state.volume}
 					editorOpen={state.panels.editor}
+					testerOpen={state.panels.tester}
 					watchlistOpen={state.panels.watchlist}
 					onSearch={() => setSearching(true)}
 					onResolution={(resolution) => update((current) => ({ ...current, resolution }))}
@@ -297,6 +314,12 @@ export const WorkbenchPage = () => {
 						update((current) => ({
 							...current,
 							panels: { ...current.panels, editor: !current.panels.editor },
+						}))
+					}
+					onTester={() =>
+						update((current) => ({
+							...current,
+							panels: { ...current.panels, tester: !current.panels.tester },
 						}))
 					}
 					onWatchlist={() =>
@@ -432,6 +455,19 @@ export const WorkbenchPage = () => {
 							onSettings={setSettingsFor}
 							onRemove={(id) => update((current) => removeIndicator(current, id))}
 						/>
+						{state.panels.tester && (
+							<StrategyTester
+								strategies={strategies}
+								bars={bars}
+								onProperties={setSettingsFor}
+								onClose={() =>
+									update((current) => ({
+										...current,
+										panels: { ...current.panels, tester: false },
+									}))
+								}
+							/>
+						)}
 						{state.panels.editor && editing && (
 							<Suspense fallback={<div className="h-80 shrink-0 border-t" />}>
 								<ScriptPanel
@@ -454,9 +490,7 @@ export const WorkbenchPage = () => {
 											setSelection(undefined)
 											setTool(id)
 										} else {
-											update((current) =>
-												addIndicator(current, id, crypto.randomUUID()),
-											)
+											update((current) => addScript(current, id))
 										}
 									}}
 									onClose={() =>
@@ -494,9 +528,7 @@ export const WorkbenchPage = () => {
 					open={adding}
 					onOpenChange={setAdding}
 					scripts={state.scripts}
-					onAdd={(id) =>
-						update((current) => addIndicator(current, id, crypto.randomUUID()))
-					}
+					onAdd={(id) => update((current) => addScript(current, id))}
 				/>
 				<IndicatorSettingsDialog
 					report={drawingTarget}
@@ -521,10 +553,26 @@ export const WorkbenchPage = () => {
 					report={settings}
 					onClose={() => setSettingsFor(undefined)}
 					onChange={changeParam}
+					onProperties={(change) => {
+						if (!settingsFor) return
+						update((current) => {
+							const target = current.indicators.find(
+								(item) => item.id === settingsFor,
+							)
+							return target
+								? updateIndicator(current, settingsFor, {
+										properties: { ...target.properties, ...change },
+									})
+								: current
+						})
+					}}
 					onReset={() => {
 						if (settingsFor) {
 							update((current) =>
-								updateIndicator(current, settingsFor, { params: {} }),
+								updateIndicator(current, settingsFor, {
+									params: {},
+									properties: undefined,
+								}),
 							)
 						}
 					}}
