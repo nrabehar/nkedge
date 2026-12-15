@@ -22,6 +22,9 @@ export type MarkShape =
   | 'labelDown';
 export type MarkPlace = 'above' | 'below' | 'top' | 'bottom';
 export type MarkSize = 'tiny' | 'small' | 'normal' | 'large' | 'huge';
+export type DrawKind = 'line' | 'box' | 'note';
+export type DrawExtend = 'none' | 'left' | 'right' | 'both';
+export type NotePlace = 'right' | 'left' | 'above' | 'below' | 'center';
 
 export interface SeriesOutput {
   kind: 'series';
@@ -78,12 +81,39 @@ export interface MarkOutput {
   colors: (number | undefined)[];
 }
 
+export interface DrawItem {
+  bar: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: number | undefined;
+  fill: number | undefined;
+  text: string;
+}
+
+export interface DrawOutput {
+  kind: 'draw';
+  id: number;
+  title: string;
+  shape: DrawKind;
+  color: number;
+  fill: number;
+  width: number;
+  style: LineStyle;
+  extend: DrawExtend;
+  size: MarkSize;
+  place: NotePlace;
+  items: DrawItem[];
+}
+
 export type Output =
   | SeriesOutput
   | LevelOutput
   | BandOutput
   | ShadeOutput
-  | MarkOutput;
+  | MarkOutput
+  | DrawOutput;
 
 export interface AlertEvent {
   bar: number;

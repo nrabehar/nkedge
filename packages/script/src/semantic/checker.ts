@@ -3,6 +3,7 @@ import { SOURCE_NAMES } from '../stdlib/market';
 import { findFunction, findValue, isNamespace } from '../stdlib/registry';
 import type { FunctionSpec, ParamSpec } from '../stdlib/spec';
 import type {
+  AnchorDeclaration,
   Assignment,
   Block,
   CallExpression,
@@ -25,6 +26,7 @@ import type { SourceFile, Span } from '../syntax/source';
 import { bindArguments, type FormalParameter } from './binder';
 import { evaluateConst, type ConstEnvironment } from './const-eval';
 import {
+  DRAW_SCHEMAS,
   HEADER_SCHEMAS,
   OUTPUT_SCHEMAS,
   PARAM_SCHEMAS,
@@ -151,6 +153,7 @@ class Checker {
   private readonly userFunctions = new Map<string, FunctionSymbol>();
   private readonly paramDefinitions: ParamDefinition[] = [];
   private readonly outputPlans: OutputPlan[] = [];
+  private readonly anchorNames: string[] = [];
   private readonly scopes: Map<string, VariableSymbol>[] = [new Map()];
   private readonly frames: FunctionFrame[] = [];
   private readonly environment: ConstEnvironment = {
@@ -202,6 +205,7 @@ class Checker {
       functions: this.functions,
       params: this.paramDefinitions,
       outputs: this.outputPlans,
+      anchors: this.anchorNames,
       diagnostics: this.diagnostics.toArray(),
     };
   }
@@ -298,6 +302,9 @@ class Checker {
         if (symbol) this.ensureChecked(symbol);
         break;
       }
+      case 'anchor':
+        this.checkAnchor(statement);
+        break;
       case 'output':
         this.checkOutput(statement);
         break;
@@ -311,7 +318,7 @@ class Checker {
       default:
         this.error(
           'S010',
-          'Only param, let, fn and output statements are allowed at the top level',
+          'Only param, anchor, let, fn and output statements are allowed at the top level',
           statement.span,
         );
     }
@@ -1610,7 +1617,95 @@ class Checker {
     props[property.key] = word;
   }
 
+  private checkAnchor(statement: AnchorDeclaration): void {
+    const name = statement.name.name;
+    if (this.script.kind !== 'tool') {
+      this.error(
+        'S051',
+        "An anchor is a point placed by the user; only 'tool' scripts have anchors",
+        statement.span,
+      );
+    }
+    if (this.anchorNames.includes(name)) {
+      this.error(
+        'S003',
+        `The anchor '${name}' is already defined`,
+        statement.name.span,
+      );
+    }
+    this.anchorNames.push(name);
+    const symbol = this.declare(
+      name,
+      'parameter',
+      tupleOf([NUMBER, NUMBER]),
+      'param',
+      statement.name.span,
+    );
+    this.declarations.set(statement.id, [symbol]);
+  }
+
+  private expectPoint(node: Expression, found: ExprInfo, what: string): void {
+    const type = found.type;
+    const valid =
+      type.kind === 'any' ||
+      (type.kind === 'tuple' &&
+        type.elements.length === 2 &&
+        type.elements.every((item) => item.kind === 'any' || isNumeric(item)));
+    if (!valid) {
+      this.error(
+        'S052',
+        `${what} must be a point (time, price), found ${typeToString(type)}`,
+        node.span,
+      );
+    }
+  }
+
+  private checkDraw(statement: OutputStatement): void {
+    const shape = statement.shape ?? 'line';
+    if (statement.subject) {
+      this.expectPoint(
+        statement.subject,
+        this.check(statement.subject),
+        'The first point',
+      );
+    }
+    if (statement.target) {
+      this.expectPoint(
+        statement.target,
+        this.check(statement.target),
+        'The second point',
+      );
+    }
+    if (statement.condition) {
+      this.expect(
+        BOOL,
+        this.check(statement.condition).type,
+        statement.condition.span,
+        'The condition',
+      );
+    }
+    const title = this.outputTitle(statement);
+    const { props, dynamic } = this.checkProperties(
+      statement.properties,
+      DRAW_SCHEMAS[shape],
+      `'draw ${shape}'`,
+      false,
+    );
+    this.outputPlans.push({
+      id: this.outputPlans.length,
+      kind: 'draw',
+      statement,
+      title,
+      props,
+      dynamic,
+    });
+  }
+
   private checkOutput(statement: OutputStatement): void {
+    if (statement.output === 'draw') {
+      this.checkDraw(statement);
+      return;
+    }
     const subject = statement.subject
       ? this.check(statement.subject)
       : undefined;
@@ -1698,6 +1793,12 @@ class Checker {
         return 'Shade';
       case 'mark':
         return 'Mark';
+      case 'draw':
+        return statement.shape === 'box'
+          ? 'Box'
+          : statement.shape === 'note'
+            ? 'Note'
+            : 'Line';
       default:
         return 'Alert';
     }

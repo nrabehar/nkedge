@@ -97,11 +97,13 @@ describe('pine export', () => {
     expect(result.diagnostics[0]?.code).toBe('E000');
   });
 
-  it('declares strategies and rejects tools', () => {
+  it('declares strategies and rejects libraries', () => {
     expect(pine('strategy "S"\nshow close').code).toContain(
       'strategy("S", overlay=true)',
     );
-    expect(pine('tool "Pencil"\nshow close').diagnostics[0]?.code).toBe('E001');
+    expect(pine('library "Pencil"\nshow close').diagnostics[0]?.code).toBe(
+      'E001',
+    );
   });
 
   it('keeps memory-keeping calls out of conditional branches', () => {

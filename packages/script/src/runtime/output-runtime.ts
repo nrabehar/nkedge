@@ -1,12 +1,14 @@
 import type { OutputPlan } from '../semantic/symbols';
 import {
+  EXTENDS,
   LINE_STYLES,
   MARK_PLACES,
   MARK_SHAPES,
   MARK_SIZES,
+  NOTE_PLACES,
   SERIES_STYLES,
 } from '../semantic/schemas';
-import type { AlertEvent, Output } from './outputs';
+import type { AlertEvent, DrawItem, Output } from './outputs';
 import { MISSING, toNumber, type Value } from './value';
 
 interface OutputInput {
@@ -15,6 +17,7 @@ interface OutputInput {
   target: Value;
   condition: boolean | undefined;
   color: Value;
+  extra: Readonly<Record<string, Value>>;
 }
 
 interface OutputHandle {
@@ -41,6 +44,8 @@ const numberOr = (value: Value, fallback: number): number =>
 
 const colorAt = (value: Value): number | undefined =>
   typeof value === 'number' && !Number.isNaN(value) ? value : undefined;
+
+const MAX_DRAWINGS = 500;
 
 const NOOP: OutputHandle = { step: () => undefined };
 
@@ -168,6 +173,8 @@ const build = (
         },
       };
     }
+    case 'draw':
+      return drawHandle(plan, length, outputs);
     default:
       return {
         step: ({ bar, condition }) => {
@@ -176,4 +183,57 @@ const build = (
         },
       };
   }
+};
+
+const point = (value: Value): [number, number] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const x = toNumber(value[0]);
+  const y = toNumber(value[1]);
+  return Number.isNaN(x) || Number.isNaN(y) ? undefined : [x, y];
+};
+
+const drawHandle = (
+  plan: OutputPlan,
+  length: number,
+  outputs: Output[],
+): OutputHandle => {
+  const props = plan.props;
+  const shape = plan.statement.shape ?? 'line';
+  const fallbackText = plan.statement.title ? plan.title : '';
+  const output = {
+    kind: 'draw' as const,
+    id: plan.id,
+    title: plan.title,
+    shape,
+    color: numberOr(props['color'], shape === 'note' ? 0xd1d4dcff : 0x2962ffff),
+    fill: numberOr(props['fill'], shape === 'box' ? 0x2962ff26 : 0x00000000),
+    width: numberOr(props['width'], shape === 'box' ? 1 : 2),
+    style: pick(LINE_STYLES, props['style'], 'solid'),
+    extend: pick(EXTENDS, props['extend'], 'none'),
+    size: pick(MARK_SIZES, props['size'], 'normal'),
+    place: pick(NOTE_PLACES, props['place'], 'right'),
+    items: [] as DrawItem[],
+  };
+  outputs.push(output);
+  return {
+    step: ({ bar, subject, target, condition, color, extra }) => {
+      const active = condition === undefined ? bar === length - 1 : condition;
+      if (!active) return;
+      const from = point(subject);
+      const to = shape === 'note' ? from : point(target);
+      if (!from || !to) return;
+      const text = extra['text'] ?? props['text'];
+      if (output.items.length >= MAX_DRAWINGS) output.items.shift();
+      output.items.push({
+        bar,
+        x1: from[0],
+        y1: from[1],
+        x2: to[0],
+        y2: to[1],
+        color: colorAt(color),
+        fill: colorAt(extra['fill']),
+        text: typeof text === 'string' && text !== '' ? text : fallbackText,
+      });
+    },
+  };
 };

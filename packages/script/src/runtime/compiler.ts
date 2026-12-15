@@ -140,6 +140,8 @@ class Compiler {
         return this.compileParam(statement.id, statement.name.name);
       case 'declaration':
         return this.compileDeclaration(statement, unit, true);
+      case 'anchor':
+        return this.compileAnchor(statement.id, statement.name.name);
       case 'output': {
         const plan = this.analysis.outputs.find(
           (item) => item.statement === statement,
@@ -166,6 +168,20 @@ class Compiler {
         definition?.kind === 'source' && typeof value === 'string'
           ? readSource(value, this.callContext())
           : value;
+    };
+  }
+
+  private compileAnchor(
+    id: number,
+    name: string,
+  ): ((frame: Frame) => void) | undefined {
+    const symbol = this.analysis.declarations.get(id)?.[0];
+    if (!symbol) return undefined;
+    const slot = this.slotOf(symbol, this.globalUnit);
+    this.trackHistory(symbol, slot);
+    return (frame) => {
+      const point = this.runtime.anchors[name];
+      frame.slots[slot] = point ? [point[0], point[1]] : [MISSING, MISSING];
     };
   }
 
@@ -226,13 +242,19 @@ class Compiler {
       ? this.expression(statement.condition, unit)
       : undefined;
     const color = dynamic('color');
+    const extras = Object.keys(plan.dynamic)
+      .filter((key) => key !== 'color')
+      .map((key) => ({ key, evaluate: dynamic(key) }));
     return (frame) => {
+      const extra: Record<string, Value> = {};
+      for (const { key, evaluate } of extras) extra[key] = evaluate?.(frame);
       handle.step({
         bar: this.context.bar,
         subject: subject?.(frame),
         target: target?.(frame),
         condition: condition ? condition(frame) === true : undefined,
         color: color?.(frame),
+        extra,
       });
     };
   }

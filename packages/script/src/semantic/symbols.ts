@@ -111,5 +111,6 @@ export interface Analysis {
   functions: ReadonlyMap<number, FunctionSymbol>;
   params: readonly ParamDefinition[];
   outputs: readonly OutputPlan[];
+  anchors: readonly string[];
   diagnostics: readonly Diagnostic[];
 }

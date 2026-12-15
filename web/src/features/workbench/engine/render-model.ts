@@ -1,4 +1,14 @@
-import type { LineStyle, MarkPlace, MarkShape, MarkSize, Output, SeriesStyle } from '@nkedge/script'
+import type {
+	DrawExtend,
+	DrawKind,
+	LineStyle,
+	MarkPlace,
+	MarkShape,
+	MarkSize,
+	NotePlace,
+	Output,
+	SeriesStyle,
+} from '@nkedge/script'
 
 import { rgbaToCss } from './colors'
 
@@ -60,7 +70,30 @@ export type MarkModel = {
 	markers: MarkerModel[]
 }
 
-export type RenderModel = LineModel | LevelModel | BandModel | ShadeModel | MarkModel
+export type DrawItemModel = {
+	time1: number
+	price1: number
+	time2: number
+	price2: number
+	color: string
+	fill: string
+	text: string
+}
+
+export type DrawModel = {
+	kind: 'draw'
+	id: number
+	title: string
+	shape: DrawKind
+	width: number
+	style: LineStyle
+	extend: DrawExtend
+	size: MarkSize
+	place: NotePlace
+	items: DrawItemModel[]
+}
+
+export type RenderModel = LineModel | LevelModel | BandModel | ShadeModel | MarkModel | DrawModel
 
 export const timeAt = (
 	times: readonly number[],
@@ -181,6 +214,31 @@ const markModel = (
 	return { kind: 'mark', id: output.id, title: output.title, markers }
 }
 
+const drawModel = (output: Extract<Output, { kind: 'draw' }>): DrawModel => {
+	const base = rgbaToCss(output.color)
+	const fill = rgbaToCss(output.fill)
+	return {
+		kind: 'draw',
+		id: output.id,
+		title: output.title,
+		shape: output.shape,
+		width: output.width,
+		style: output.style,
+		extend: output.extend,
+		size: output.size,
+		place: output.place,
+		items: output.items.map((item) => ({
+			time1: item.x1 / 1000,
+			price1: item.y1,
+			time2: item.x2 / 1000,
+			price2: item.y2,
+			color: item.color === undefined ? base : rgbaToCss(item.color),
+			fill: item.fill === undefined ? fill : rgbaToCss(item.fill),
+			text: item.text,
+		})),
+	}
+}
+
 export const buildRenderModels = (
 	outputs: readonly Output[],
 	times: readonly number[],
@@ -204,6 +262,8 @@ export const buildRenderModels = (
 				return bandModel(output, times)
 			case 'shade':
 				return shadeModel(output, times)
+			case 'draw':
+				return drawModel(output)
 			default:
 				return markModel(output, times)
 		}

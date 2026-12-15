@@ -5,6 +5,7 @@ export interface Runtime {
   readonly symbol: SymbolInfo;
   readonly params: Readonly<Record<string, Value>>;
   readonly lastBarConfirmed: boolean;
+  readonly anchors: Readonly<Record<string, readonly [number, number]>>;
 }
 
 export interface CallContext {

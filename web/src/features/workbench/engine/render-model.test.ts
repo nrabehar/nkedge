@@ -111,4 +111,69 @@ describe('buildRenderModels', () => {
 			price: 70,
 		})
 	})
+
+	it('turns drawings into models in seconds with per-item colors', () => {
+		const output: Output = {
+			kind: 'draw',
+			id: 7,
+			title: 'Line',
+			shape: 'line',
+			color: 0xff0000ff,
+			fill: 0x00000000,
+			width: 2,
+			style: 'dashed',
+			extend: 'right',
+			size: 'normal',
+			place: 'right',
+			items: [
+				{
+					bar: 3,
+					x1: 100_000,
+					y1: 5,
+					x2: 280_000,
+					y2: 7,
+					color: undefined,
+					fill: undefined,
+					text: '',
+				},
+				{
+					bar: 3,
+					x1: 160_000,
+					y1: 1,
+					x2: 220_000,
+					y2: 2,
+					color: 0x00ff00ff,
+					fill: undefined,
+					text: 'x',
+				},
+			],
+		}
+		const [model] = buildRenderModels([output], TIMES, 60)
+		expect(model).toMatchObject({
+			kind: 'draw',
+			shape: 'line',
+			style: 'dashed',
+			extend: 'right',
+		})
+		expect(model?.kind === 'draw' ? model.items : []).toEqual([
+			{
+				time1: 100,
+				price1: 5,
+				time2: 280,
+				price2: 7,
+				color: 'rgb(255, 0, 0)',
+				fill: 'rgba(0, 0, 0, 0)',
+				text: '',
+			},
+			{
+				time1: 160,
+				price1: 1,
+				time2: 220,
+				price2: 2,
+				color: 'rgb(0, 255, 0)',
+				fill: 'rgba(0, 0, 0, 0)',
+				text: 'x',
+			},
+		])
+	})
 })

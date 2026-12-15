@@ -160,6 +160,20 @@ export const PINE_LINE_STYLES: Readonly<Record<string, string>> = {
   dotted: 'hline.style_dotted',
 };
 
+export const PINE_DRAW_STYLES: Readonly<Record<string, string>> = {
+  solid: 'line.style_solid',
+  dashed: 'line.style_dashed',
+  dotted: 'line.style_dotted',
+};
+
+export const PINE_NOTE_PLACES: Readonly<Record<string, string>> = {
+  right: 'label.style_label_left',
+  left: 'label.style_label_right',
+  above: 'label.style_label_down',
+  below: 'label.style_label_up',
+  center: 'label.style_label_center',
+};
+
 export const PINE_SHAPES: Readonly<Record<string, string>> = {
   cross: 'shape.cross',
   x: 'shape.xcross',
