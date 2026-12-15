@@ -30,7 +30,7 @@ export type IndicatorInput = {
 
 export type LegendEntry = { id: number; title: string; color: string; value: number | undefined }
 
-type LineHandle = { model: LineModel; series: ISeriesApi<SeriesType, Time> }
+type LineHandle = { model: LineModel; series: ISeriesApi<SeriesType> }
 
 type Visual =
 	| { kind: 'line'; handle: LineHandle }
@@ -54,7 +54,14 @@ export const signatureOf = ({ overlay, precision, models }: IndicatorInput): str
 				case 'line':
 					return [model.kind, model.id, model.style, model.width, model.color]
 				case 'level':
-					return [model.kind, model.id, model.price, model.color, model.style, model.width]
+					return [
+						model.kind,
+						model.id,
+						model.price,
+						model.color,
+						model.style,
+						model.width,
+					]
 				default:
 					return [model.kind, model.id]
 			}
@@ -71,14 +78,14 @@ export class IndicatorGroup {
 	readonly signature: string
 	readonly overlay: boolean
 	private readonly chart: IChartApi
-	private readonly host: ISeriesApi<SeriesType, Time>
+	private readonly host: ISeriesApi<SeriesType>
 	private readonly visuals = new Map<number, Visual>()
 	private readonly priceLines: IPriceLine[] = []
-	private readonly all: ISeriesApi<SeriesType, Time>[] = []
+	private readonly all: ISeriesApi<SeriesType>[] = []
 
 	constructor(
 		chart: IChartApi,
-		main: ISeriesApi<SeriesType, Time>,
+		main: ISeriesApi<SeriesType>,
 		input: IndicatorInput,
 		paneIndex: number,
 	) {
@@ -106,7 +113,7 @@ export class IndicatorGroup {
 		this.update(input.models)
 	}
 
-	private track<Series extends ISeriesApi<SeriesType, Time>>(series: Series): Series {
+	private track<Series extends ISeriesApi<SeriesType>>(series: Series): Series {
 		this.all.push(series)
 		return series
 	}
@@ -156,7 +163,7 @@ export class IndicatorGroup {
 		model: LineModel,
 		pane: number,
 		precision: number | undefined,
-	): ISeriesApi<SeriesType, Time> {
+	): ISeriesApi<SeriesType> {
 		const common = {
 			title: model.title,
 			priceFormat: priceFormat(precision),
@@ -249,7 +256,7 @@ export class IndicatorGroup {
 		}
 	}
 
-	series(): ISeriesApi<SeriesType, Time>[] {
+	series(): ISeriesApi<SeriesType>[] {
 		return this.all
 	}
 

@@ -33,6 +33,12 @@
 			}
 		},
 		{
+			"files": ["src/features/workbench/chart/**/*.ts"],
+			"rules": {
+				"typescript/no-unsafe-type-assertion": "off"
+			}
+		},
+		{
 			"files": ["src/shared/ui/**/*.tsx"],
 			"rules": {
 				"react/only-export-components": "off",

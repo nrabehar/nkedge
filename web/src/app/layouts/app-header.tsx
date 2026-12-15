@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useAppCopy } from '@/app/locales'
 import { LanguageSwitcher } from '@/shared/i18n'
 import { env } from '$config/env'
+import { Button } from '@ui/button'
 import { Logo } from '@ui/logo'
 
 import { ThemeMenu } from './theme-menu'
@@ -22,6 +23,9 @@ export const AppHeader = () => {
 					<span>{env.appName}</span>
 				</Link>
 				<div className="flex items-center gap-2">
+					<Button asChild variant="ghost">
+						<Link to="/chart">{header.chart}</Link>
+					</Button>
 					<LanguageSwitcher />
 					<ThemeMenu />
 				</div>

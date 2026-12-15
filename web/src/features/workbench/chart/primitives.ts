@@ -6,7 +6,6 @@ import type {
 	ISeriesPrimitive,
 	SeriesAttachedParameter,
 	SeriesType,
-	Time,
 } from 'lightweight-charts'
 
 import type { BandSegment, ShadeRange } from '../engine/render-model'
@@ -16,12 +15,12 @@ import { asTime } from './time'
 type Target = Parameters<IPrimitivePaneRenderer['draw']>[0]
 
 type Attached = {
-	chart: IChartApiBase<Time>
-	series: ISeriesApi<SeriesType, Time>
+	chart: IChartApiBase
+	series: ISeriesApi<SeriesType>
 	requestUpdate: () => void
 }
 
-abstract class BasePrimitive<Data> implements ISeriesPrimitive<Time> {
+abstract class BasePrimitive<Data> implements ISeriesPrimitive {
 	protected attachedTo: Attached | undefined
 	protected data: Data
 
@@ -29,7 +28,7 @@ abstract class BasePrimitive<Data> implements ISeriesPrimitive<Time> {
 		this.data = initial
 	}
 
-	attached(parameter: SeriesAttachedParameter<Time>): void {
+	attached(parameter: SeriesAttachedParameter): void {
 		this.attachedTo = {
 			chart: parameter.chart,
 			series: parameter.series,

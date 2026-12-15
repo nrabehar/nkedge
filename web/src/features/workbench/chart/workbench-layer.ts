@@ -6,13 +6,7 @@ import {
 	HistogramSeries,
 	LineSeries,
 } from 'lightweight-charts'
-import type {
-	IChartApi,
-	ISeriesApi,
-	MouseEventParams,
-	SeriesType,
-	Time,
-} from 'lightweight-charts'
+import type { IChartApi, ISeriesApi, MouseEventParams, SeriesType } from 'lightweight-charts'
 
 import type { ChartColors } from '@/shared/charts'
 import type { Bar } from '../engine/bar'
@@ -30,14 +24,14 @@ export type CrosshairSnapshot = {
 	indicators: { instanceId: string; entries: LegendEntry[] }[]
 }
 
-type MainSeries = ISeriesApi<SeriesType, Time>
+type MainSeries = ISeriesApi<SeriesType>
 
 const ALPHA = '66'
 
 export class WorkbenchLayer {
 	private readonly chart: IChartApi
 	private main: MainSeries | undefined
-	private volume: ISeriesApi<'Histogram', Time> | undefined
+	private volume: ISeriesApi<'Histogram'> | undefined
 	private bars: Bar[] = []
 	private type: ChartType = 'candles'
 	private showVolume = true
@@ -47,6 +41,8 @@ export class WorkbenchLayer {
 	private crosshairListener: ((snapshot: CrosshairSnapshot) => void) | undefined
 	private olderListener: (() => void) | undefined
 	private lastRequestedFor: number | undefined
+	private hoverTime: number | undefined
+	private precision: number | undefined
 
 	constructor(chart: IChartApi) {
 		this.chart = chart
@@ -61,12 +57,22 @@ export class WorkbenchLayer {
 
 	applyColors(colors: ChartColors): void {
 		this.colors = colors
+		this.chart.applyOptions({
+			layout: {
+				panes: {
+					enableResize: true,
+					separatorColor: colors.grid,
+					separatorHoverColor: colors.text,
+				},
+			},
+		})
 		this.applyMainColors()
 		this.applyVolume()
 	}
 
 	onCrosshair(listener: (snapshot: CrosshairSnapshot) => void): void {
 		this.crosshairListener = listener
+		this.emit()
 	}
 
 	onNeedOlder(listener: () => void): void {
@@ -77,6 +83,12 @@ export class WorkbenchLayer {
 		if (type === this.type && this.main) return
 		this.type = type
 		this.rebuildMain()
+	}
+
+	setPrecision(digits: number): void {
+		if (digits === this.precision) return
+		this.precision = digits
+		this.applyPrecision()
 	}
 
 	setVolume(visible: boolean): void {
@@ -103,11 +115,13 @@ export class WorkbenchLayer {
 		} else if (previous.length === 0) {
 			this.chart.timeScale().fitContent()
 		}
+		this.emit()
 	}
 
 	setIndicators(inputs: IndicatorInput[]): void {
 		this.inputs = inputs
 		this.syncIndicators()
+		this.emit()
 	}
 
 	fitContent(): void {
@@ -152,6 +166,7 @@ export class WorkbenchLayer {
 		this.groups.clear()
 		if (this.main) this.chart.removeSeries(this.main)
 		this.main = this.createMain()
+		this.applyPrecision()
 		this.applyMainColors()
 		this.ensureVolume()
 		this.pushData()
@@ -162,6 +177,14 @@ export class WorkbenchLayer {
 		this.main?.setData(this.mainSeriesData())
 		this.applyVolume()
 		this.syncIndicators()
+	}
+
+	private applyPrecision(): void {
+		const digits = this.precision
+		if (digits === undefined) return
+		this.main?.applyOptions({
+			priceFormat: { type: 'price', precision: digits, minMove: 10 ** -digits },
+		})
 	}
 
 	private applyMainColors(): void {
@@ -215,7 +238,7 @@ export class WorkbenchLayer {
 			lastValueVisible: false,
 			priceLineVisible: false,
 		})
-		this.chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } })
+		this.chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } })
 	}
 
 	private applyVolume(): void {
@@ -269,10 +292,15 @@ export class WorkbenchLayer {
 		})
 	}
 
-	private handleCrosshair(parameter: MouseEventParams<Time>): void {
+	private handleCrosshair(parameter: MouseEventParams): void {
+		this.hoverTime = typeof parameter.time === 'number' ? parameter.time : undefined
+		this.emit()
+	}
+
+	private emit(): void {
 		const listener = this.crosshairListener
 		if (!listener) return
-		const time = typeof parameter.time === 'number' ? parameter.time : undefined
+		const time = this.hoverTime
 		const bar =
 			time === undefined ? this.bars.at(-1) : this.bars.find((item) => item.time === time)
 		listener({

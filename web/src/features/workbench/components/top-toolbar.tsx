@@ -1,0 +1,232 @@
+import {
+	IconChartBar,
+	IconChartCandle,
+	IconChartLine,
+	IconCode,
+	IconLayoutSidebarRight,
+	IconSearch,
+	IconStack2,
+} from '@tabler/icons-react'
+import type { TablerIcon } from '@tabler/icons-react'
+import { Link } from '@tanstack/react-router'
+
+import { ThemeMenu } from '@/app/layouts/theme-menu'
+import { LanguageSwitcher } from '@/shared/i18n'
+import { cn } from '$/cn'
+import { Button } from '@ui/button'
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuTrigger,
+} from '@ui/dropdown-menu'
+import { Logo } from '@ui/logo'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
+
+import { PRICE_SIDES } from '../api/chart-api'
+import type { PriceSide } from '../api/chart-api'
+import { RESOLUTIONS } from '../engine/resolutions'
+import type { ResolutionCode } from '../engine/resolutions'
+import { useWorkbenchCopy } from '../locales'
+import { CHART_TYPES } from '../state/workbench-state'
+import type { ChartKind } from '../state/workbench-state'
+
+type TopToolbarProps = {
+	symbol: string | undefined
+	resolution: ResolutionCode
+	chartType: ChartKind
+	price: PriceSide
+	volume: boolean
+	editorOpen: boolean
+	watchlistOpen: boolean
+	onSearch: () => void
+	onResolution: (code: ResolutionCode) => void
+	onChartType: (type: ChartKind) => void
+	onPrice: (price: PriceSide) => void
+	onVolume: () => void
+	onIndicators: () => void
+	onEditor: () => void
+	onWatchlist: () => void
+}
+
+const CHART_ICONS: Record<ChartKind, TablerIcon> = {
+	candles: IconChartCandle,
+	hollow: IconChartCandle,
+	bars: IconChartBar,
+	heikin: IconChartCandle,
+	line: IconChartLine,
+	area: IconChartLine,
+	baseline: IconChartLine,
+}
+
+const isChartKind = (value: string): value is ChartKind =>
+	CHART_TYPES.some((type) => type === value)
+const isPrice = (value: string): value is PriceSide => PRICE_SIDES.some((side) => side === value)
+
+const Separator = () => <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+
+const ToggleButton = ({
+	label,
+	active,
+	onClick,
+	children,
+}: {
+	label: string
+	active: boolean
+	onClick: () => void
+	children: React.ReactNode
+}) => (
+	<Tooltip>
+		<TooltipTrigger asChild>
+			<Button
+				variant="ghost"
+				size="icon"
+				aria-label={label}
+				aria-pressed={active}
+				onClick={onClick}
+				className={cn(active && 'bg-muted text-foreground')}
+			>
+				{children}
+			</Button>
+		</TooltipTrigger>
+		<TooltipContent>{label}</TooltipContent>
+	</Tooltip>
+)
+
+export const TopToolbar = ({
+	symbol,
+	resolution,
+	chartType,
+	price,
+	volume,
+	editorOpen,
+	watchlistOpen,
+	onSearch,
+	onResolution,
+	onChartType,
+	onPrice,
+	onVolume,
+	onIndicators,
+	onEditor,
+	onWatchlist,
+}: TopToolbarProps) => {
+	const { toolbar, chartTypes, priceSides } = useWorkbenchCopy()
+	const ChartIcon = CHART_ICONS[chartType]
+
+	return (
+		<header className="flex h-12 shrink-0 items-center gap-1 border-b bg-background px-2">
+			<Link
+				to="/"
+				aria-label="NkEdge"
+				className="mr-1 flex size-8 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+			>
+				<Logo className="h-5 w-auto text-foreground" />
+			</Link>
+			<Button
+				variant="ghost"
+				onClick={onSearch}
+				aria-label={toolbar.search}
+				className="gap-2 font-semibold"
+			>
+				<IconSearch />
+				<span className="font-mono">{symbol ?? toolbar.search}</span>
+			</Button>
+			<Separator />
+			<fieldset className="m-0 flex items-center overflow-x-auto border-0 p-0">
+				<legend className="sr-only">{toolbar.resolution}</legend>
+				{RESOLUTIONS.map((item) => (
+					<Button
+						key={item.code}
+						aria-pressed={resolution === item.code}
+						variant="ghost"
+						size="sm"
+						onClick={() => onResolution(item.code)}
+						className={cn(
+							'px-2 font-mono text-xs',
+							resolution === item.code
+								? 'bg-muted text-foreground'
+								: 'text-muted-foreground',
+						)}
+					>
+						{item.label}
+					</Button>
+				))}
+			</fieldset>
+			<Separator />
+			<DropdownMenu>
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<DropdownMenuTrigger asChild>
+							<Button variant="ghost" size="icon" aria-label={toolbar.chartType}>
+								<ChartIcon />
+							</Button>
+						</DropdownMenuTrigger>
+					</TooltipTrigger>
+					<TooltipContent>{toolbar.chartType}</TooltipContent>
+				</Tooltip>
+				<DropdownMenuContent className="w-auto">
+					<DropdownMenuRadioGroup
+						value={chartType}
+						onValueChange={(value) => isChartKind(value) && onChartType(value)}
+					>
+						{CHART_TYPES.map((type) => (
+							<DropdownMenuRadioItem key={type} value={type}>
+								{chartTypes[type]}
+							</DropdownMenuRadioItem>
+						))}
+					</DropdownMenuRadioGroup>
+				</DropdownMenuContent>
+			</DropdownMenu>
+			<Button variant="ghost" onClick={onIndicators}>
+				<IconStack2 /> {toolbar.indicators}
+			</Button>
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild>
+					<Button
+						variant="ghost"
+						aria-label={toolbar.priceSide}
+						className="font-mono text-xs"
+					>
+						{priceSides[price]}
+					</Button>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent className="w-auto">
+					<DropdownMenuRadioGroup
+						value={price}
+						onValueChange={(value) => isPrice(value) && onPrice(value)}
+					>
+						{PRICE_SIDES.map((side) => (
+							<DropdownMenuRadioItem key={side} value={side}>
+								{priceSides[side]}
+							</DropdownMenuRadioItem>
+						))}
+					</DropdownMenuRadioGroup>
+				</DropdownMenuContent>
+			</DropdownMenu>
+			<Button
+				variant="ghost"
+				aria-pressed={volume}
+				onClick={onVolume}
+				className={cn(volume && 'bg-muted text-foreground')}
+			>
+				{toolbar.volume}
+			</Button>
+			<div className="ml-auto flex items-center gap-1">
+				<ToggleButton label={toolbar.editor} active={editorOpen} onClick={onEditor}>
+					<IconCode />
+				</ToggleButton>
+				<ToggleButton
+					label={toolbar.watchlist}
+					active={watchlistOpen}
+					onClick={onWatchlist}
+				>
+					<IconLayoutSidebarRight />
+				</ToggleButton>
+				<Separator />
+				<LanguageSwitcher />
+				<ThemeMenu />
+			</div>
+		</header>
+	)
+}

@@ -3,6 +3,7 @@ import type { AppLocale } from './en'
 export const fr: AppLocale = {
 	header: {
 		home: 'Accueil',
+		chart: 'Graphique',
 		changeTheme: 'Thème',
 	},
 	theme: {
@@ -12,5 +13,6 @@ export const fr: AppLocale = {
 	},
 	titles: {
 		home: 'Accueil',
+		chart: 'Graphique',
 	},
 }

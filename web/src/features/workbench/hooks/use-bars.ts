@@ -1,0 +1,122 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { fetchBars } from '../api/chart-api'
+import type { PriceSide } from '../api/chart-api'
+import type { Bar } from '../engine/bar'
+import { mergeBars } from '../engine/merge-bars'
+import type { ResolutionCode } from '../engine/resolutions'
+
+const INITIAL_LIMIT = 1500
+const OLDER_LIMIT = 1500
+const LIVE_LIMIT = 60
+const POLL_MS = 5000
+
+export type BarsStatus = 'idle' | 'loading' | 'ready' | 'error'
+
+type Slot = {
+	key: string
+	bars: Bar[]
+	status: BarsStatus
+	exhausted: boolean
+	loadingOlder: boolean
+}
+
+const EMPTY: Slot = { key: '', bars: [], status: 'idle', exhausted: false, loadingOlder: false }
+
+export type BarsSource = {
+	instrument: string | undefined
+	resolution: ResolutionCode
+	price: PriceSide
+}
+
+const keyOf = (
+	instrument: string | undefined,
+	resolution: string,
+	price: string,
+	attempt: number,
+) => (instrument ? `${instrument}|${resolution}|${price}|${attempt}` : '')
+
+export const useBars = ({ instrument, resolution, price }: BarsSource) => {
+	const [attempt, setAttempt] = useState(0)
+	const key = keyOf(instrument, resolution, price, attempt)
+	const [slot, setSlot] = useState<Slot>(EMPTY)
+	const latest = useRef(slot)
+
+	useEffect(() => {
+		latest.current = slot
+	}, [slot])
+
+	const patch = useCallback(
+		(target: string, change: (current: Slot) => Slot) =>
+			setSlot((current) => (current.key === target ? change(current) : current)),
+		[],
+	)
+
+	useEffect(() => {
+		if (!instrument) return undefined
+		const target = keyOf(instrument, resolution, price, attempt)
+		let active = true
+		fetchBars({ instrument, resolution, price, limit: INITIAL_LIMIT })
+			.then((bars) => {
+				if (!active) return
+				setSlot({
+					key: target,
+					bars,
+					status: 'ready',
+					exhausted: bars.length < INITIAL_LIMIT,
+					loadingOlder: false,
+				})
+			})
+			.catch(() => {
+				if (active) setSlot({ ...EMPTY, key: target, status: 'error' })
+			})
+		const timer = window.setInterval(() => {
+			const last = latest.current.bars.at(-1)
+			if (!last || latest.current.key !== target || document.hidden) return
+			fetchBars({ instrument, resolution, price, from: last.time, limit: LIVE_LIMIT })
+				.then((incoming) => {
+					if (active && incoming.length > 0) {
+						patch(target, (current) => ({
+							...current,
+							bars: mergeBars(current.bars, incoming),
+						}))
+					}
+				})
+				.catch(() => undefined)
+		}, POLL_MS)
+		return () => {
+			active = false
+			window.clearInterval(timer)
+		}
+	}, [instrument, resolution, price, patch, attempt])
+
+	const loadOlder = useCallback(() => {
+		const current = latest.current
+		const first = current.bars[0]
+		if (!instrument || !first || current.exhausted || current.loadingOlder || !current.key)
+			return
+		const target = current.key
+		patch(target, (state) => ({ ...state, loadingOlder: true }))
+		fetchBars({ instrument, resolution, price, to: first.time, limit: OLDER_LIMIT })
+			.then((older) => {
+				patch(target, (state) => ({
+					...state,
+					bars: mergeBars(older, state.bars),
+					exhausted: older.length < OLDER_LIMIT,
+					loadingOlder: false,
+				}))
+			})
+			.catch(() => patch(target, (state) => ({ ...state, loadingOlder: false })))
+	}, [instrument, resolution, price, patch])
+
+	const reload = useCallback(() => setAttempt((value) => value + 1), [])
+
+	const current = slot.key === key && key !== ''
+	return {
+		bars: current ? slot.bars : EMPTY.bars,
+		status: current ? slot.status : key === '' ? ('idle' as const) : ('loading' as const),
+		loadingOlder: current && slot.loadingOlder,
+		loadOlder,
+		reload,
+	}
+}

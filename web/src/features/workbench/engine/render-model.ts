@@ -1,11 +1,4 @@
-import type {
-	LineStyle,
-	MarkPlace,
-	MarkShape,
-	MarkSize,
-	Output,
-	SeriesStyle,
-} from '@nkedge/script'
+import type { LineStyle, MarkPlace, MarkShape, MarkSize, Output, SeriesStyle } from '@nkedge/script'
 
 import { rgbaToCss } from './colors'
 
@@ -69,7 +62,11 @@ export type MarkModel = {
 
 export type RenderModel = LineModel | LevelModel | BandModel | ShadeModel | MarkModel
 
-export const timeAt = (times: readonly number[], index: number, step: number): number | undefined => {
+export const timeAt = (
+	times: readonly number[],
+	index: number,
+	step: number,
+): number | undefined => {
 	if (index < 0) return undefined
 	const known = times[index]
 	if (known !== undefined) return known

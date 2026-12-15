@@ -31,6 +31,11 @@ describe('toSeriesMarkers', () => {
 			size: 1.5,
 			text: undefined,
 		})
-		expect(second).toMatchObject({ shape: 'square', position: 'belowBar', size: 0.5, text: 'Buy' })
+		expect(second).toMatchObject({
+			shape: 'square',
+			position: 'belowBar',
+			size: 0.5,
+			text: 'Buy',
+		})
 	})
 })

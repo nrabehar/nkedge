@@ -70,12 +70,12 @@ describe('buildRenderModels', () => {
 			active: [true, true, false, true],
 		}
 		const [model] = buildRenderModels([output], TIMES, 60)
-		expect(model?.kind === 'shade' ? model.ranges.map((item) => [item.from, item.to]) : []).toEqual(
-			[
-				[100, 160],
-				[280, 280],
-			],
-		)
+		expect(
+			model?.kind === 'shade' ? model.ranges.map((item) => [item.from, item.to]) : [],
+		).toEqual([
+			[100, 160],
+			[280, 280],
+		])
 	})
 
 	it('places marks on their bars', () => {
@@ -106,6 +106,9 @@ describe('buildRenderModels', () => {
 			style: 'dotted',
 			width: 1,
 		}
-		expect(buildRenderModels([output], TIMES, 60)[0]).toMatchObject({ kind: 'level', price: 70 })
+		expect(buildRenderModels([output], TIMES, 60)[0]).toMatchObject({
+			kind: 'level',
+			price: 70,
+		})
 	})
 })
