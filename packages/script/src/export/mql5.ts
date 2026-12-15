@@ -57,6 +57,7 @@ interface Plot {
   draw: string;
   label: string;
   buffers: string[];
+  colorBuffer?: string;
   colors: string[];
   width?: string;
   style?: string;
@@ -550,7 +551,11 @@ class Mql5Emitter {
     return name;
   }
 
-  private initText(expression: Expression, span: Span): string | undefined {
+  private initText(
+    expression: Expression,
+    span: Span,
+    silent = false,
+  ): string | undefined {
     const saved = this.scope;
     this.scope = { lines: [], pending: [], indent: 0 };
     const value = this.expression(expression);
@@ -560,14 +565,86 @@ class Mql5Emitter {
       /\bbar\b/.test(value.text);
     this.scope = saved;
     if (dirty) {
-      this.fail(
-        'E200',
-        'MQL5 reads this setting once when the indicator starts; it cannot change bar by bar',
-        span,
-      );
+      if (!silent) {
+        this.fail(
+          'E200',
+          'MQL5 reads this setting once when the indicator starts; it cannot change bar by bar',
+          span,
+        );
+      }
       return undefined;
     }
     return value.text;
+  }
+
+  private palette(
+    expression: Expression,
+  ): { index: string; colors: string[] } | undefined {
+    const colors: string[] = [];
+    const build = (node: Expression): string | undefined => {
+      if (node.kind === 'if') {
+        const whenTrue = this.single(node.consequent);
+        const otherwise = node.otherwise;
+        const whenFalse =
+          otherwise?.kind === 'if'
+            ? otherwise
+            : otherwise
+              ? this.single(otherwise)
+              : undefined;
+        if (!whenTrue || !whenFalse) return undefined;
+        const condition = this.expression(node.condition);
+        const first = build(whenTrue);
+        const second = build(whenFalse);
+        if (first === undefined || second === undefined) return undefined;
+        return `${wrap(condition, TERNARY + 1)} ? ${first} : ${second}`;
+      }
+      const text = this.initText(node, node.span, true);
+      if (text === undefined) return undefined;
+      let position = colors.indexOf(text);
+      if (position < 0) {
+        colors.push(text);
+        position = colors.length - 1;
+      }
+      return `${String(position)}.0`;
+    };
+    const index = build(expression);
+    if (index === undefined || colors.length > 64) {
+      this.fail(
+        'E200',
+        'MQL5 can switch between fixed colors, but it cannot compute a color bar by bar',
+        expression.span,
+      );
+      return undefined;
+    }
+    return { index, colors };
+  }
+
+  private fillPair(
+    plan: OutputPlan,
+    upper: string,
+    lower: string,
+  ): [string, string] | undefined {
+    const dynamic = plan.dynamic['color'];
+    if (dynamic?.kind !== 'if' || dynamic.otherwise?.kind !== 'block') {
+      return undefined;
+    }
+    const condition = dynamic.condition;
+    const whenTrue = this.single(dynamic.consequent);
+    const whenFalse = this.single(dynamic.otherwise);
+    if (condition.kind !== 'binary' || !whenTrue || !whenFalse)
+      return undefined;
+    const operator = condition.operator;
+    if (!['>', '>=', '<', '<='].includes(operator)) return undefined;
+    const left = this.expression(condition.left).text;
+    const right = this.expression(condition.right).text;
+    const straight = left === upper && right === lower;
+    const flipped = left === lower && right === upper;
+    if (!straight && !flipped) return undefined;
+    const greater = operator.startsWith('>') === straight;
+    const first = this.initText(whenTrue, whenTrue.span, true);
+    const second = this.initText(whenFalse, whenFalse.span, true);
+    if (first === undefined || second === undefined) return undefined;
+    return greater ? [first, second] : [second, first];
   }
 
   private colorOption(plan: OutputPlan, key = 'color'): string | undefined {
@@ -614,22 +691,34 @@ class Mql5Emitter {
     }
     this.use('nk_out');
     const value = this.expression(subject);
+    const dynamic = plan.dynamic['color'];
+    const colorful =
+      dynamic?.kind === 'if' && !style.zero && style.draw !== 'DRAW_FILLING';
     const first = this.buffer();
     const buffers = [first];
     this.line(`${first}[bar] = nk_out(${value.text});`);
-    const colors = this.colorOption(plan);
+    let draw = style.draw;
+    let colors: string[] = [];
+    let colorBuffer: string | undefined;
+    if (colorful) {
+      const choice = this.palette(dynamic);
+      if (choice) {
+        colorBuffer = this.buffer();
+        this.line(`${colorBuffer}[bar] = ${choice.index};`);
+        colors = choice.colors;
+        draw = draw.replace('DRAW_', 'DRAW_COLOR_');
+      }
+    } else {
+      const fixed = this.colorOption(plan);
+      if (fixed !== undefined) colors = style.zero ? [fixed, fixed] : [fixed];
+    }
     if (style.zero) {
       const second = this.buffer();
       buffers.push(second);
       this.line(`${second}[bar] = 0.0;`);
     }
-    const plot: Plot = {
-      draw: style.draw,
-      label: plan.title,
-      buffers,
-      colors:
-        colors === undefined ? [] : style.zero ? [colors, colors] : [colors],
-    };
+    const plot: Plot = { draw, label: plan.title, buffers, colors };
+    if (colorBuffer) plot.colorBuffer = colorBuffer;
     const width = this.widthOption(plan);
     if (width !== undefined) plot.width = width;
     if (style.arrow !== undefined) plot.arrow = style.arrow;
@@ -690,12 +779,27 @@ class Mql5Emitter {
     const second = this.buffer();
     this.line(`${first}[bar] = nk_out(${upper.text});`);
     this.line(`${second}[bar] = nk_out(${lower.text});`);
-    const color = this.colorOption(plan);
+    let colors: string[] = [];
+    if (plan.dynamic['color']?.kind === 'if') {
+      const pair = this.fillPair(plan, upper.text, lower.text);
+      if (pair) {
+        colors = pair;
+      } else {
+        this.fail(
+          'E200',
+          'MQL5 fills with one color, or two colors depending on which edge is higher',
+          plan.statement.span,
+        );
+      }
+    } else {
+      const color = this.colorOption(plan);
+      if (color !== undefined) colors = [color, color];
+    }
     this.plots.push({
       draw: 'DRAW_FILLING',
       label: plan.title,
       buffers: [first, second],
-      colors: color === undefined ? [] : [color, color],
+      colors,
     });
   }
 
@@ -1221,6 +1325,15 @@ class Mql5Emitter {
         add(`SetIndexBuffer(${String(buffer)}, ${name}, INDICATOR_DATA);`);
         buffer += 1;
       });
+      if (plot.colorBuffer) {
+        add(
+          `SetIndexBuffer(${String(buffer)}, ${plot.colorBuffer}, INDICATOR_COLOR_INDEX);`,
+        );
+        buffer += 1;
+        add(
+          `PlotIndexSetInteger(${p}, PLOT_COLOR_INDEXES, ${String(plot.colors.length)});`,
+        );
+      }
       add(`PlotIndexSetInteger(${p}, PLOT_DRAW_TYPE, ${plot.draw});`);
       add(`PlotIndexSetString(${p}, PLOT_LABEL, ${quote(plot.label)});`);
       add(`PlotIndexSetDouble(${p}, PLOT_EMPTY_VALUE, EMPTY_VALUE);`);
