@@ -106,4 +106,31 @@ describe('lexer', () => {
       'eof:',
     ]);
   });
+
+  it('scans pipe and default operators', () => {
+    expect(summary('a |> f() ?? none')).toEqual([
+      'identifier:a',
+      'operator:|>',
+      'identifier:f',
+      'operator:(',
+      'operator:)',
+      'operator:??',
+      'keyword:none',
+      'eof:',
+    ]);
+  });
+
+  it('continues a line when the next line starts with a pipe', () => {
+    const newlines = kinds(
+      'let x = close\n  |> sma(14)\n  |> ema(3)\nlet y = 1',
+    ).tokens.filter((token) => token.kind === 'newline');
+    expect(newlines).toHaveLength(1);
+  });
+
+  it('continues a line after then, as and when', () => {
+    const newlines = kinds('let x = 0 then\n 1\nshow x as\n "t"').tokens.filter(
+      (token) => token.kind === 'newline',
+    );
+    expect(newlines).toHaveLength(1);
+  });
 });

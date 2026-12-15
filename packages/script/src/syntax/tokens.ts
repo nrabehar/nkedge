@@ -20,7 +20,6 @@ export interface Token {
 export const KEYWORDS: ReadonlySet<string> = new Set([
   'let',
   'mut',
-  'var',
   'fn',
   'type',
   'if',
@@ -35,8 +34,26 @@ export const KEYWORDS: ReadonlySet<string> = new Set([
   'return',
   'true',
   'false',
-  'na',
+  'none',
   'export',
-  'import',
   'as',
+  'param',
+  'show',
+  'level',
+  'fill',
+  'shade',
+  'mark',
+  'alert',
+  'when',
+  'then',
+]);
+
+export const CONTINUING_KEYWORDS: ReadonlySet<string> = new Set([
+  'to',
+  'by',
+  'in',
+  'as',
+  'when',
+  'then',
+  'else',
 ]);

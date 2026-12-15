@@ -9,10 +9,9 @@ export interface TypeNode extends NodeBase {
   name: string;
   typeArgs: TypeNode[];
   arrayDepth: number;
-  qualifier?: Qualifier;
 }
 
-export type Qualifier = 'const' | 'input' | 'simple' | 'series';
+export type Qualifier = 'const' | 'param' | 'run' | 'bar';
 
 export interface Argument extends NodeBase {
   name?: string;
@@ -35,8 +34,8 @@ export interface BoolLiteral extends NodeBase {
   value: boolean;
 }
 
-export interface NaLiteral extends NodeBase {
-  kind: 'na';
+export interface NoneLiteral extends NodeBase {
+  kind: 'none';
 }
 
 export interface ColorLiteral extends NodeBase {
@@ -70,20 +69,14 @@ export type BinaryOperator =
   | '>'
   | '>='
   | '&&'
-  | '||';
+  | '||'
+  | '??';
 
 export interface BinaryExpression extends NodeBase {
   kind: 'binary';
   operator: BinaryOperator;
   left: Expression;
   right: Expression;
-}
-
-export interface TernaryExpression extends NodeBase {
-  kind: 'ternary';
-  condition: Expression;
-  whenTrue: Expression;
-  whenFalse: Expression;
 }
 
 export interface CallExpression extends NodeBase {
@@ -103,6 +96,12 @@ export interface IndexExpression extends NodeBase {
   kind: 'index';
   object: Expression;
   index: Expression;
+}
+
+export interface HistoryExpression extends NodeBase {
+  kind: 'history';
+  object: Expression;
+  offset?: Expression;
 }
 
 export interface IfExpression extends NodeBase {
@@ -126,15 +125,15 @@ export type Expression =
   | NumberLiteral
   | StringLiteral
   | BoolLiteral
-  | NaLiteral
+  | NoneLiteral
   | ColorLiteral
   | Identifier
   | UnaryExpression
   | BinaryExpression
-  | TernaryExpression
   | CallExpression
   | MemberExpression
   | IndexExpression
+  | HistoryExpression
   | IfExpression
   | ArrayLiteral
   | TupleExpression;
@@ -143,8 +142,6 @@ export interface Block extends NodeBase {
   kind: 'block';
   statements: Statement[];
 }
-
-export type DeclarationMode = 'let' | 'mut' | 'var';
 
 export type Pattern = Identifier | TuplePattern;
 
@@ -155,10 +152,37 @@ export interface TuplePattern extends NodeBase {
 
 export interface VariableDeclaration extends NodeBase {
   kind: 'declaration';
-  mode: DeclarationMode;
+  mutable: boolean;
   pattern: Pattern;
   typeAnnotation?: TypeNode;
   initializer: Expression;
+  recurrence?: Expression;
+}
+
+export interface Property extends NodeBase {
+  key: string;
+  keySpan: Span;
+  value: Expression;
+}
+
+export interface ParamDeclaration extends NodeBase {
+  kind: 'param';
+  name: Identifier;
+  typeAnnotation?: TypeNode;
+  defaultValue: Expression;
+  properties: Property[];
+}
+
+export type OutputKind = 'show' | 'level' | 'fill' | 'shade' | 'mark' | 'alert';
+
+export interface OutputStatement extends NodeBase {
+  kind: 'output';
+  output: OutputKind;
+  subject?: Expression;
+  target?: Expression;
+  condition?: Expression;
+  title?: Expression;
+  properties: Property[];
 }
 
 export type AssignmentOperator = '=' | '+=' | '-=' | '*=' | '/=' | '%=';
@@ -242,6 +266,8 @@ export interface TypeDeclaration extends NodeBase {
 
 export type Statement =
   | VariableDeclaration
+  | ParamDeclaration
+  | OutputStatement
   | Assignment
   | ExpressionStatement
   | ForStatement
@@ -253,11 +279,12 @@ export type Statement =
   | FunctionDeclaration
   | TypeDeclaration;
 
-export type ScriptKind = 'indicator' | 'strategy' | 'library' | 'drawing';
+export type ScriptKind = 'indicator' | 'strategy' | 'library' | 'tool';
 
 export interface ScriptHeader extends NodeBase {
   scriptKind: ScriptKind;
-  args: Argument[];
+  title: Expression;
+  properties: Property[];
 }
 
 export interface Program extends NodeBase {

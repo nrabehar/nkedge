@@ -1,5 +1,10 @@
 import { DiagnosticBag } from './diagnostics';
-import { KEYWORDS, type Token, type TokenKind } from './tokens';
+import {
+  CONTINUING_KEYWORDS,
+  KEYWORDS,
+  type Token,
+  type TokenKind,
+} from './tokens';
 
 const THREE_CHAR_OPERATORS = ['...'];
 const TWO_CHAR_OPERATORS = [
@@ -14,10 +19,11 @@ const TWO_CHAR_OPERATORS = [
   '*=',
   '/=',
   '%=',
-  '=>',
+  '|>',
+  '??',
   '->',
 ];
-const ONE_CHAR_OPERATORS = '+-*/%<>=!?:,.()[]{}';
+const ONE_CHAR_OPERATORS = '+-*/%<>=!:,.()[]{}';
 const CLOSING_BRACKETS = new Set([')', ']', '}']);
 const BRACKET_PAIRS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 
@@ -108,13 +114,21 @@ class Lexer {
     if (top === '(' || top === '[') return;
     const last = this.tokens[this.tokens.length - 1];
     if (!last || last.kind === 'newline') return;
-    if (this.continuesLine(last)) return;
+    if (this.continuesLine(last) || this.nextLineContinues(at + 1)) return;
     this.push('newline', text, at, at + 1);
   }
 
   private continuesLine(last: Token): boolean {
+    if (last.kind === 'keyword') return CONTINUING_KEYWORDS.has(last.text);
     if (last.kind !== 'operator') return false;
     return !CLOSING_BRACKETS.has(last.text) && last.text !== '{';
+  }
+
+  private nextLineContinues(from: number): boolean {
+    let index = from;
+    while (/\s/.test(this.text[index] ?? 'x')) index++;
+    const next = this.text.slice(index, index + 2);
+    return next === '|>' || next === '??';
   }
 
   private skipLineComment(): void {
