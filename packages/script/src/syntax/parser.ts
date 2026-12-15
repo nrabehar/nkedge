@@ -1,0 +1,854 @@
+import type {
+  Argument,
+  AssignmentOperator,
+  BinaryOperator,
+  Block,
+  DeclarationMode,
+  Expression,
+  FieldDeclaration,
+  FunctionDeclaration,
+  Identifier,
+  IfExpression,
+  Parameter,
+  Pattern,
+  Program,
+  Qualifier,
+  ScriptHeader,
+  ScriptKind,
+  Statement,
+  TypeDeclaration,
+  TypeNode,
+} from './ast';
+import { DiagnosticBag } from './diagnostics';
+import type { Span } from './source';
+import type { Token } from './tokens';
+
+const SCRIPT_KINDS: readonly ScriptKind[] = [
+  'indicator',
+  'strategy',
+  'library',
+  'drawing',
+];
+const QUALIFIERS: readonly Qualifier[] = ['const', 'input', 'simple', 'series'];
+const ASSIGNMENT_OPERATORS: readonly AssignmentOperator[] = [
+  '=',
+  '+=',
+  '-=',
+  '*=',
+  '/=',
+  '%=',
+];
+
+const BINARY_PRECEDENCE: Readonly<Record<BinaryOperator, number>> = {
+  '||': 2,
+  '&&': 3,
+  '==': 4,
+  '!=': 4,
+  '<': 5,
+  '<=': 5,
+  '>': 5,
+  '>=': 5,
+  '+': 6,
+  '-': 6,
+  '*': 7,
+  '/': 7,
+  '%': 7,
+};
+
+const findIn = <T extends string>(
+  values: readonly T[],
+  text: string,
+): T | undefined => values.find((value) => value === text);
+
+const isBinaryOperator = (text: string): text is BinaryOperator =>
+  text in BINARY_PRECEDENCE;
+const TERNARY_PRECEDENCE = 1;
+const UNARY_PRECEDENCE = 8;
+
+class ParseAbort extends Error {}
+
+const joinSpans = (first: Span, last: Span): Span => ({
+  start: first.start,
+  end: last.end,
+});
+
+const parseColor = (digits: string): number => {
+  const expanded =
+    digits.length === 3
+      ? digits
+          .split('')
+          .map((digit) => digit + digit)
+          .join('')
+      : digits;
+  const withAlpha = expanded.length === 6 ? `${expanded}ff` : expanded;
+  return Number.parseInt(withAlpha, 16) >>> 0;
+};
+
+class Parser {
+  private index = 0;
+  private nextId = 1;
+
+  constructor(
+    private readonly tokens: Token[],
+    private readonly diagnostics: DiagnosticBag,
+  ) {}
+
+  parseProgram(): Program {
+    this.skipNewlines();
+    const start = this.current.span;
+    const header = this.parseHeader();
+    const body = this.parseStatementList(() => this.atEnd());
+    const end = this.previousSpan(start);
+    return { id: this.id(), span: joinSpans(start, end), header, body };
+  }
+
+  private id(): number {
+    return this.nextId++;
+  }
+
+  private get current(): Token {
+    return this.tokens[this.index] ?? this.tokens[this.tokens.length - 1]!;
+  }
+
+  private peekToken(offset: number): Token {
+    return (
+      this.tokens[this.index + offset] ?? this.tokens[this.tokens.length - 1]!
+    );
+  }
+
+  private previousSpan(fallback: Span): Span {
+    return this.tokens[this.index - 1]?.span ?? fallback;
+  }
+
+  private atEnd(): boolean {
+    return this.current.kind === 'eof';
+  }
+
+  private isOperator(text: string, token: Token = this.current): boolean {
+    return token.kind === 'operator' && token.text === text;
+  }
+
+  private isKeyword(text: string, token: Token = this.current): boolean {
+    return token.kind === 'keyword' && token.text === text;
+  }
+
+  private advance(): Token {
+    const token = this.current;
+    if (token.kind !== 'eof') this.index++;
+    return token;
+  }
+
+  private matchOperator(text: string): Token | undefined {
+    return this.isOperator(text) ? this.advance() : undefined;
+  }
+
+  private matchKeyword(text: string): Token | undefined {
+    return this.isKeyword(text) ? this.advance() : undefined;
+  }
+
+  private fail(
+    code: string,
+    message: string,
+    span: Span = this.current.span,
+  ): never {
+    this.diagnostics.error(code, message, span);
+    throw new ParseAbort();
+  }
+
+  private expectOperator(text: string): Token {
+    const token = this.matchOperator(text);
+    if (!token) this.fail('P001', `Expected '${text}'`);
+    return token;
+  }
+
+  private expectKeyword(text: string): Token {
+    const token = this.matchKeyword(text);
+    if (!token) this.fail('P001', `Expected '${text}'`);
+    return token;
+  }
+
+  private expectIdentifier(what = 'identifier'): Identifier {
+    const token = this.current;
+    if (token.kind !== 'identifier') this.fail('P002', `Expected ${what}`);
+    this.advance();
+    return {
+      id: this.id(),
+      span: token.span,
+      kind: 'identifier',
+      name: token.text,
+    };
+  }
+
+  private skipNewlines(): void {
+    while (this.current.kind === 'newline') this.advance();
+  }
+
+  private parseHeader(): ScriptHeader | undefined {
+    const token = this.current;
+    const scriptKind =
+      token.kind === 'identifier'
+        ? findIn(SCRIPT_KINDS, token.text)
+        : undefined;
+    if (!scriptKind || !this.isOperator('(', this.peekToken(1))) {
+      this.diagnostics.error(
+        'P010',
+        'A script must start with indicator(...), strategy(...), library(...) or drawing(...)',
+        token.span,
+      );
+      return undefined;
+    }
+    try {
+      this.advance();
+      const args = this.parseArguments();
+      this.expectStatementEnd();
+      return {
+        id: this.id(),
+        span: joinSpans(token.span, this.previousSpan(token.span)),
+        scriptKind,
+        args,
+      };
+    } catch (error) {
+      if (!(error instanceof ParseAbort)) throw error;
+      this.recover();
+      return undefined;
+    }
+  }
+
+  private parseStatementList(isDone: () => boolean): Statement[] {
+    const statements: Statement[] = [];
+    this.skipNewlines();
+    while (!isDone() && !this.atEnd()) {
+      try {
+        statements.push(this.parseStatement());
+        if (!isDone()) this.expectStatementEnd();
+      } catch (error) {
+        if (!(error instanceof ParseAbort)) throw error;
+        this.recover();
+      }
+      this.skipNewlines();
+    }
+    return statements;
+  }
+
+  private expectStatementEnd(): void {
+    if (this.current.kind === 'newline') {
+      this.skipNewlines();
+      return;
+    }
+    if (this.atEnd() || this.isOperator('}')) return;
+    this.fail('P003', 'Expected end of statement');
+  }
+
+  private recover(): void {
+    let depth = 0;
+    while (!this.atEnd()) {
+      if (this.isOperator('{')) depth++;
+      if (this.isOperator('}')) {
+        if (depth === 0) return;
+        depth--;
+      }
+      if (this.current.kind === 'newline' && depth === 0) return;
+      this.advance();
+    }
+  }
+
+  private parseBlock(): Block {
+    const open = this.expectOperator('{');
+    const statements = this.parseStatementList(() => this.isOperator('}'));
+    const close = this.expectOperator('}');
+    return {
+      id: this.id(),
+      span: joinSpans(open.span, close.span),
+      kind: 'block',
+      statements,
+    };
+  }
+
+  private parseStatement(): Statement {
+    const token = this.current;
+    if (token.kind === 'keyword') {
+      switch (token.text) {
+        case 'let':
+        case 'mut':
+        case 'var':
+          return this.parseDeclaration(token.text);
+        case 'fn':
+          return this.parseFunction(false);
+        case 'type':
+          return this.parseTypeDeclaration(false);
+        case 'export':
+          return this.parseExported();
+        case 'for':
+          return this.parseFor();
+        case 'while':
+          return this.parseWhile();
+        case 'break':
+          this.advance();
+          return { id: this.id(), span: token.span, kind: 'break' };
+        case 'continue':
+          this.advance();
+          return { id: this.id(), span: token.span, kind: 'continue' };
+        case 'return':
+          return this.parseReturn();
+        default:
+          break;
+      }
+    }
+    return this.parseExpressionOrAssignment();
+  }
+
+  private parseExported(): Statement {
+    this.expectKeyword('export');
+    if (this.isKeyword('fn')) return this.parseFunction(true);
+    if (this.isKeyword('type')) return this.parseTypeDeclaration(true);
+    return this.fail('P004', "Expected 'fn' or 'type' after 'export'");
+  }
+
+  private parseDeclaration(mode: DeclarationMode): Statement {
+    const keyword = this.advance();
+    const pattern = this.parsePattern();
+    const typeAnnotation = this.matchOperator(':')
+      ? this.parseType()
+      : undefined;
+    this.expectOperator('=');
+    const initializer = this.parseExpression();
+    const declaration: Statement = {
+      id: this.id(),
+      span: joinSpans(keyword.span, initializer.span),
+      kind: 'declaration',
+      mode,
+      pattern,
+      initializer,
+    };
+    if (typeAnnotation) declaration.typeAnnotation = typeAnnotation;
+    return declaration;
+  }
+
+  private parsePattern(): Pattern {
+    if (!this.isOperator('(')) return this.expectIdentifier('variable name');
+    const open = this.advance();
+    const elements: Identifier[] = [];
+    do {
+      elements.push(this.expectIdentifier('variable name'));
+    } while (this.matchOperator(','));
+    const close = this.expectOperator(')');
+    return {
+      id: this.id(),
+      span: joinSpans(open.span, close.span),
+      kind: 'tuplePattern',
+      elements,
+    };
+  }
+
+  private parseType(): TypeNode {
+    const start = this.current;
+    const candidate =
+      this.current.kind === 'eof'
+        ? undefined
+        : findIn(QUALIFIERS, this.current.text);
+    const qualifier =
+      candidate && this.peekToken(1).kind === 'identifier'
+        ? candidate
+        : undefined;
+    if (qualifier) this.advance();
+    const name = this.expectIdentifier('type name');
+    const typeArgs: TypeNode[] = [];
+    if (this.matchOperator('<')) {
+      do {
+        typeArgs.push(this.parseType());
+      } while (this.matchOperator(','));
+      this.expectOperator('>');
+    }
+    let arrayDepth = 0;
+    while (this.isOperator('[') && this.isOperator(']', this.peekToken(1))) {
+      this.advance();
+      this.advance();
+      arrayDepth++;
+    }
+    const type: TypeNode = {
+      id: this.id(),
+      span: joinSpans(start.span, this.previousSpan(start.span)),
+      name: name.name,
+      typeArgs,
+      arrayDepth,
+    };
+    if (qualifier) type.qualifier = qualifier;
+    return type;
+  }
+
+  private parseFunction(exported: boolean): FunctionDeclaration {
+    const keyword = this.expectKeyword('fn');
+    let name = this.expectIdentifier('function name').name;
+    let receiver: string | undefined;
+    if (this.matchOperator('.')) {
+      receiver = name;
+      name = this.expectIdentifier('method name').name;
+    }
+    this.expectOperator('(');
+    const params: Parameter[] = [];
+    if (!this.isOperator(')')) {
+      do {
+        params.push(this.parseParameter());
+      } while (this.matchOperator(','));
+    }
+    this.expectOperator(')');
+    const returnType = this.matchOperator('->') ? this.parseType() : undefined;
+    const body = this.parseFunctionBody();
+    const declaration: FunctionDeclaration = {
+      id: this.id(),
+      span: joinSpans(keyword.span, body.span),
+      kind: 'function',
+      name,
+      params,
+      body,
+      exported,
+    };
+    if (receiver) declaration.receiver = receiver;
+    if (returnType) declaration.returnType = returnType;
+    return declaration;
+  }
+
+  private parseFunctionBody(): Block {
+    if (this.isOperator('{')) return this.parseBlock();
+    const arrow = this.expectOperator('=>');
+    const expression = this.parseExpression();
+    const statement: Statement = {
+      id: this.id(),
+      span: expression.span,
+      kind: 'expressionStatement',
+      expression,
+    };
+    return {
+      id: this.id(),
+      span: joinSpans(arrow.span, expression.span),
+      kind: 'block',
+      statements: [statement],
+    };
+  }
+
+  private parseParameter(): Parameter {
+    const name = this.expectIdentifier('parameter name');
+    const parameter: Parameter = {
+      id: this.id(),
+      span: name.span,
+      name: name.name,
+    };
+    if (this.matchOperator(':')) parameter.typeAnnotation = this.parseType();
+    if (this.matchOperator('='))
+      parameter.defaultValue = this.parseExpression();
+    parameter.span = joinSpans(name.span, this.previousSpan(name.span));
+    return parameter;
+  }
+
+  private parseTypeDeclaration(exported: boolean): TypeDeclaration {
+    const keyword = this.expectKeyword('type');
+    const name = this.expectIdentifier('type name');
+    this.expectOperator('{');
+    const fields: FieldDeclaration[] = [];
+    this.skipNewlines();
+    while (!this.isOperator('}') && !this.atEnd()) {
+      fields.push(this.parseField());
+      if (this.current.kind === 'newline') this.skipNewlines();
+      else if (!this.isOperator('}')) this.matchOperator(',');
+      this.skipNewlines();
+    }
+    const close = this.expectOperator('}');
+    return {
+      id: this.id(),
+      span: joinSpans(keyword.span, close.span),
+      kind: 'typeDeclaration',
+      name: name.name,
+      fields,
+      exported,
+    };
+  }
+
+  private parseField(): FieldDeclaration {
+    const name = this.expectIdentifier('field name');
+    this.expectOperator(':');
+    const typeAnnotation = this.parseType();
+    const field: FieldDeclaration = {
+      id: this.id(),
+      span: joinSpans(name.span, typeAnnotation.span),
+      name: name.name,
+      typeAnnotation,
+    };
+    if (this.matchOperator('=')) field.defaultValue = this.parseExpression();
+    return field;
+  }
+
+  private parseFor(): Statement {
+    const keyword = this.expectKeyword('for');
+    const variable = this.expectIdentifier('loop variable');
+    if (this.matchKeyword('in')) {
+      const iterable = this.parseExpression();
+      const body = this.parseBlock();
+      return {
+        id: this.id(),
+        span: joinSpans(keyword.span, body.span),
+        kind: 'forIn',
+        variable,
+        iterable,
+        body,
+      };
+    }
+    if (this.matchOperator(',')) {
+      const second = this.expectIdentifier('loop variable');
+      this.expectKeyword('in');
+      const iterable = this.parseExpression();
+      const body = this.parseBlock();
+      return {
+        id: this.id(),
+        span: joinSpans(keyword.span, body.span),
+        kind: 'forIn',
+        variable: second,
+        indexVariable: variable,
+        iterable,
+        body,
+      };
+    }
+    this.expectOperator('=');
+    const from = this.parseExpression();
+    this.expectKeyword('to');
+    const to = this.parseExpression();
+    const step = this.matchKeyword('by') ? this.parseExpression() : undefined;
+    const body = this.parseBlock();
+    const statement: Statement = {
+      id: this.id(),
+      span: joinSpans(keyword.span, body.span),
+      kind: 'for',
+      variable,
+      from,
+      to,
+      body,
+    };
+    if (step) statement.step = step;
+    return statement;
+  }
+
+  private parseWhile(): Statement {
+    const keyword = this.expectKeyword('while');
+    const condition = this.parseExpression();
+    const body = this.parseBlock();
+    return {
+      id: this.id(),
+      span: joinSpans(keyword.span, body.span),
+      kind: 'while',
+      condition,
+      body,
+    };
+  }
+
+  private parseReturn(): Statement {
+    const keyword = this.expectKeyword('return');
+    const hasValue =
+      this.current.kind !== 'newline' && !this.atEnd() && !this.isOperator('}');
+    if (!hasValue) return { id: this.id(), span: keyword.span, kind: 'return' };
+    const value = this.parseExpression();
+    return {
+      id: this.id(),
+      span: joinSpans(keyword.span, value.span),
+      kind: 'return',
+      value,
+    };
+  }
+
+  private parseExpressionOrAssignment(): Statement {
+    const expression = this.parseExpression();
+    const operator = this.current;
+    const assignmentOperator =
+      operator.kind === 'operator'
+        ? findIn(ASSIGNMENT_OPERATORS, operator.text)
+        : undefined;
+    if (assignmentOperator) {
+      this.advance();
+      const value = this.parseExpression();
+      return {
+        id: this.id(),
+        span: joinSpans(expression.span, value.span),
+        kind: 'assignment',
+        operator: assignmentOperator,
+        target: expression,
+        value,
+      };
+    }
+    return {
+      id: this.id(),
+      span: expression.span,
+      kind: 'expressionStatement',
+      expression,
+    };
+  }
+
+  parseExpression(minPrecedence = 0): Expression {
+    let left = this.parseUnary();
+    for (;;) {
+      const token = this.current;
+      if (token.kind !== 'operator') break;
+      if (token.text === '?' && TERNARY_PRECEDENCE >= minPrecedence) {
+        left = this.parseTernary(left);
+        continue;
+      }
+      if (!isBinaryOperator(token.text)) break;
+      const precedence = BINARY_PRECEDENCE[token.text];
+      if (precedence < minPrecedence) break;
+      this.advance();
+      const right = this.parseExpression(precedence + 1);
+      left = {
+        id: this.id(),
+        span: joinSpans(left.span, right.span),
+        kind: 'binary',
+        operator: token.text,
+        left,
+        right,
+      };
+    }
+    return left;
+  }
+
+  private parseTernary(condition: Expression): Expression {
+    this.expectOperator('?');
+    const whenTrue = this.parseExpression(TERNARY_PRECEDENCE);
+    this.expectOperator(':');
+    const whenFalse = this.parseExpression(TERNARY_PRECEDENCE);
+    return {
+      id: this.id(),
+      span: joinSpans(condition.span, whenFalse.span),
+      kind: 'ternary',
+      condition,
+      whenTrue,
+      whenFalse,
+    };
+  }
+
+  private parseUnary(): Expression {
+    const token = this.current;
+    if (
+      token.kind === 'operator' &&
+      (token.text === '-' || token.text === '+' || token.text === '!')
+    ) {
+      this.advance();
+      const operand = this.parseExpression(UNARY_PRECEDENCE);
+      return {
+        id: this.id(),
+        span: joinSpans(token.span, operand.span),
+        kind: 'unary',
+        operator: token.text,
+        operand,
+      };
+    }
+    return this.parsePostfix();
+  }
+
+  private parsePostfix(): Expression {
+    let expression = this.parsePrimary();
+    for (;;) {
+      if (this.isOperator('(')) {
+        const args = this.parseArguments();
+        expression = {
+          id: this.id(),
+          span: joinSpans(expression.span, this.previousSpan(expression.span)),
+          kind: 'call',
+          callee: expression,
+          args,
+        };
+      } else if (this.isOperator('[')) {
+        this.advance();
+        const index = this.parseExpression();
+        const close = this.expectOperator(']');
+        expression = {
+          id: this.id(),
+          span: joinSpans(expression.span, close.span),
+          kind: 'index',
+          object: expression,
+          index,
+        };
+      } else if (this.isOperator('.')) {
+        this.advance();
+        const property = this.current;
+        if (property.kind !== 'identifier' && property.kind !== 'keyword') {
+          this.fail('P002', 'Expected member name');
+        }
+        this.advance();
+        expression = {
+          id: this.id(),
+          span: joinSpans(expression.span, property.span),
+          kind: 'member',
+          object: expression,
+          property: property.text,
+          propertySpan: property.span,
+        };
+      } else {
+        return expression;
+      }
+    }
+  }
+
+  private parseArguments(): Argument[] {
+    this.expectOperator('(');
+    const args: Argument[] = [];
+    if (!this.isOperator(')')) {
+      do {
+        if (this.isOperator(')')) break;
+        args.push(this.parseArgument());
+      } while (this.matchOperator(','));
+    }
+    this.expectOperator(')');
+    return args;
+  }
+
+  private parseArgument(): Argument {
+    const token = this.current;
+    const isNamed =
+      token.kind === 'identifier' && this.isOperator('=', this.peekToken(1));
+    if (isNamed) {
+      this.advance();
+      this.advance();
+      const value = this.parseExpression();
+      return {
+        id: this.id(),
+        span: joinSpans(token.span, value.span),
+        name: token.text,
+        value,
+      };
+    }
+    const value = this.parseExpression();
+    return { id: this.id(), span: value.span, value };
+  }
+
+  private parsePrimary(): Expression {
+    const token = this.current;
+    switch (token.kind) {
+      case 'int':
+      case 'float':
+        this.advance();
+        return {
+          id: this.id(),
+          span: token.span,
+          kind: 'number',
+          value: Number(token.text),
+          isInt: token.kind === 'int',
+        };
+      case 'string':
+        this.advance();
+        return {
+          id: this.id(),
+          span: token.span,
+          kind: 'string',
+          value: token.text,
+        };
+      case 'color':
+        this.advance();
+        return {
+          id: this.id(),
+          span: token.span,
+          kind: 'color',
+          rgba: parseColor(token.text),
+        };
+      case 'identifier':
+        this.advance();
+        return {
+          id: this.id(),
+          span: token.span,
+          kind: 'identifier',
+          name: token.text,
+        };
+      case 'keyword':
+        return this.parseKeywordPrimary(token);
+      case 'operator':
+        return this.parseOperatorPrimary(token);
+      default:
+        return this.fail('P005', 'Expected expression');
+    }
+  }
+
+  private parseKeywordPrimary(token: Token): Expression {
+    switch (token.text) {
+      case 'true':
+      case 'false':
+        this.advance();
+        return {
+          id: this.id(),
+          span: token.span,
+          kind: 'bool',
+          value: token.text === 'true',
+        };
+      case 'na':
+        this.advance();
+        return { id: this.id(), span: token.span, kind: 'na' };
+      case 'if':
+        return this.parseIf();
+      default:
+        return this.fail('P005', 'Expected expression');
+    }
+  }
+
+  private parseOperatorPrimary(token: Token): Expression {
+    if (token.text === '(') return this.parseParenthesized();
+    if (token.text === '[') return this.parseArrayLiteral();
+    return this.fail('P005', 'Expected expression');
+  }
+
+  private parseParenthesized(): Expression {
+    const open = this.expectOperator('(');
+    const first = this.parseExpression();
+    if (!this.isOperator(',')) {
+      this.expectOperator(')');
+      return first;
+    }
+    const elements = [first];
+    while (this.matchOperator(',')) {
+      if (this.isOperator(')')) break;
+      elements.push(this.parseExpression());
+    }
+    const close = this.expectOperator(')');
+    return {
+      id: this.id(),
+      span: joinSpans(open.span, close.span),
+      kind: 'tuple',
+      elements,
+    };
+  }
+
+  private parseArrayLiteral(): Expression {
+    const open = this.expectOperator('[');
+    const elements: Expression[] = [];
+    if (!this.isOperator(']')) {
+      do {
+        if (this.isOperator(']')) break;
+        elements.push(this.parseExpression());
+      } while (this.matchOperator(','));
+    }
+    const close = this.expectOperator(']');
+    return {
+      id: this.id(),
+      span: joinSpans(open.span, close.span),
+      kind: 'array',
+      elements,
+    };
+  }
+
+  private parseIf(): IfExpression {
+    const keyword = this.expectKeyword('if');
+    const condition = this.parseExpression();
+    const consequent = this.parseBlock();
+    let otherwise: Block | IfExpression | undefined;
+    if (this.matchKeyword('else')) {
+      otherwise = this.isKeyword('if') ? this.parseIf() : this.parseBlock();
+    }
+    const expression: IfExpression = {
+      id: this.id(),
+      span: joinSpans(keyword.span, otherwise?.span ?? consequent.span),
+      kind: 'if',
+      condition,
+      consequent,
+    };
+    if (otherwise) expression.otherwise = otherwise;
+    return expression;
+  }
+}
+
+export const parseTokens = (
+  tokens: Token[],
+  diagnostics: DiagnosticBag,
+): Program => new Parser(tokens, diagnostics).parseProgram();

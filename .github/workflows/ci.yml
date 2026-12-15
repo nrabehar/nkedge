@@ -55,6 +55,26 @@ jobs:
       - run: npm run knip
       - run: npm run build
 
+  script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/script
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: packages/script/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run knip
+      - run: npm test
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
