@@ -116,8 +116,12 @@ export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
     stop: number(NaN),
     target: number(NaN),
     trail: number(NaN),
+    limit: number(NaN),
+    trigger: number(NaN),
+    expire: integer(1),
   },
   exit: { size: number(NaN) },
+  cancel: {},
 };
 
 export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {

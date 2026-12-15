@@ -640,6 +640,22 @@ class PineEmitter {
         span,
       );
     }
+    if (plan.kind === 'cancel') {
+      const labels = this.analysis.outputs
+        .filter(
+          (item) =>
+            item.kind === 'enter' &&
+            this.restingEntry(item) &&
+            (!statement.side || item.statement.side === statement.side),
+        )
+        .map((item) => quote(item.title));
+      if (labels.length === 0) return;
+      this.line(`if ${condition.text}`);
+      this.scope.indent += 1;
+      for (const entry of labels) this.line(`strategy.cancel(${entry})`);
+      this.scope.indent -= 1;
+      return;
+    }
     if (plan.kind === 'exit') {
       if (this.amount(plan, 'size') !== undefined) {
         this.report(
@@ -674,9 +690,19 @@ class PineEmitter {
             : `${size} / close`;
       quantity = `, qty=${text}`;
     }
+    const limit = this.amount(plan, 'limit');
+    const trigger = this.amount(plan, 'trigger');
+    const resting = limit !== undefined || trigger !== undefined;
+    const placed = [
+      limit === undefined ? '' : `, limit=${limit}`,
+      trigger === undefined ? '' : `, stop=${trigger}`,
+    ].join('');
+    const marker = `nk_order_${plan.id}`;
+    if (resting) this.line(`var int ${marker} = na`);
     this.line(`if ${condition.text}`);
     this.scope.indent += 1;
-    this.line(`strategy.entry(${label}, ${direction}${quantity})`);
+    this.line(`strategy.entry(${label}, ${direction}${quantity}${placed})`);
+    if (resting) this.line(`${marker} := bar_index`);
     const stop = this.amount(plan, 'stop');
     const target = this.amount(plan, 'target');
     if (stop !== undefined || target !== undefined) {
@@ -689,6 +715,21 @@ class PineEmitter {
       );
     }
     this.scope.indent -= 1;
+    if (resting) {
+      const expire = Math.max(1, Math.trunc(Number(plan.props.expire)) || 1);
+      this.line(`if not na(${marker}) and bar_index - ${marker} >= ${expire}`);
+      this.scope.indent += 1;
+      this.line(`strategy.cancel(${label})`);
+      this.line(`${marker} := na`);
+      this.scope.indent -= 1;
+    }
+  }
+
+  private restingEntry(plan: OutputPlan): boolean {
+    return (
+      this.amount(plan, 'limit') !== undefined ||
+      this.amount(plan, 'trigger') !== undefined
+    );
   }
 
   private emitOutput(plan: OutputPlan): void {
@@ -696,7 +737,11 @@ class PineEmitter {
       this.emitDraw(plan);
       return;
     }
-    if (plan.kind === 'enter' || plan.kind === 'exit') {
+    if (
+      plan.kind === 'enter' ||
+      plan.kind === 'exit' ||
+      plan.kind === 'cancel'
+    ) {
       this.emitOrder(plan);
       return;
     }

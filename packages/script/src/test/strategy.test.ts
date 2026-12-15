@@ -59,6 +59,34 @@ describe('strategy statements', () => {
     );
   });
 
+  it('rejects a cancel outside a strategy', () => {
+    expect(diagnose('indicator "T"\ncancel when close > open')).toContain(
+      'error:S070',
+    );
+  });
+
+  it('accepts a cancel with or without a side', () => {
+    expect(diagnose(`${HEADER}cancel when close > open`)).toEqual([]);
+    expect(diagnose(`${HEADER}cancel short when close > open`)).toEqual([]);
+  });
+
+  it('only takes numbers for the entry prices and a constant expiry', () => {
+    expect(
+      diagnose(
+        `${HEADER}enter long when close > open { limit: close - 1, trigger: high, expire: 4 }`,
+      ),
+    ).toEqual([]);
+    expect(
+      diagnose(`${HEADER}enter long when close > open { limit: "a" }`),
+    ).toContain('error:S020');
+    expect(
+      diagnose(`${HEADER}enter long when close > open { expire: close }`),
+    ).toContain('error:S040');
+    expect(
+      diagnose(`${HEADER}exit long when close > open { limit: 3 }`),
+    ).toContain('error:S046');
+  });
+
   it('accepts exits without a side', () => {
     expect(diagnose(`${HEADER}exit when close > open`)).toEqual([]);
   });
@@ -457,5 +485,247 @@ describe('pending orders', () => {
     const rows: Row[] = flat(4);
     const result = test('exit long when isLast\nenter long when isLast', rows);
     expect(result.pending.map((order) => order.action)).toEqual(['enter']);
+  });
+});
+
+const first = (result: ReturnType<typeof test>) =>
+  result.openTrades[0] ?? result.trades[0];
+
+describe('limit and stop entries', () => {
+  const quiet: Row = [100, 101, 99, 100];
+
+  it('fills a buy limit at its price when the market dips to it', () => {
+    const result = test('enter long when barIndex == 0 { limit: 98 }', [
+      quiet,
+      [100, 102, 97, 101],
+    ]);
+    expect(result.openTrades).toHaveLength(1);
+    expect(result.openTrades[0]?.entryBar).toBe(1);
+    expect(result.openTrades[0]?.entryPrice).toBe(98);
+    expect(result.openTrades[0]?.unrealized).toBe(3);
+  });
+
+  it('does not fill a limit as a market order at the next open', () => {
+    const result = test('enter long when barIndex == 0 { limit: 98 }', [
+      quiet,
+      [100, 102, 99, 101],
+    ]);
+    expect(result.openTrades).toHaveLength(0);
+    expect(result.trades).toHaveLength(0);
+    expect(result.pending).toHaveLength(0);
+  });
+
+  it('fills at the open when the market gaps through the limit', () => {
+    const result = test('enter long when barIndex == 0 { limit: 98 }', [
+      quiet,
+      [96, 99, 95, 97],
+    ]);
+    expect(first(result)?.entryPrice).toBe(96);
+  });
+
+  it('keeps the order alive for the requested number of bars', () => {
+    const rows: Row[] = [
+      quiet,
+      [100, 102, 99, 101],
+      [101, 102, 99, 100],
+      [100, 101, 97, 98],
+    ];
+    const long = test(
+      'enter long when barIndex == 0 { limit: 98, expire: 3 }',
+      rows,
+    );
+    expect(long.openTrades[0]?.entryBar).toBe(3);
+    expect(long.openTrades[0]?.entryPrice).toBe(98);
+    const short = test(
+      'enter long when barIndex == 0 { limit: 98, expire: 2 }',
+      rows,
+    );
+    expect(short.openTrades).toHaveLength(0);
+  });
+
+  it('sells at a limit above the market', () => {
+    const result = test('enter short when barIndex == 0 { limit: 102 }', [
+      quiet,
+      [100, 103, 99, 101],
+    ]);
+    expect(first(result)?.side).toBe('short');
+    expect(first(result)?.entryPrice).toBe(102);
+  });
+
+  it('fills a stop entry when the trigger is crossed', () => {
+    const result = test('enter long when barIndex == 0 { trigger: 103 }', [
+      quiet,
+      [100, 104, 99, 102],
+    ]);
+    expect(first(result)?.entryPrice).toBe(103);
+  });
+
+  it('fills a stop entry at the open when the market gaps through it', () => {
+    const result = test('enter long when barIndex == 0 { trigger: 103 }', [
+      quiet,
+      [105, 106, 104, 105],
+    ]);
+    expect(first(result)?.entryPrice).toBe(105);
+  });
+
+  it('moves a stop entry against the trader by the slippage, not a limit', () => {
+    const header =
+      'strategy "S" { sizing: "units", size: 1, capital: 1000, slippage: 100 }\n';
+    const rows: Row[] = [quiet, [100, 104, 99, 102]];
+    const stop = test(
+      'enter long when barIndex == 0 { trigger: 103 }',
+      rows,
+      {},
+      header,
+    );
+    expect(first(stop)?.entryPrice).toBe(104);
+    const limit = test(
+      'enter long when barIndex == 0 { limit: 99.5 }',
+      rows,
+      {},
+      header,
+    );
+    expect(first(limit)?.entryPrice).toBe(99.5);
+  });
+
+  it('sells short on a stop below the market', () => {
+    const result = test('enter short when barIndex == 0 { trigger: 98 }', [
+      quiet,
+      [100, 101, 97, 99],
+    ]);
+    expect(first(result)?.side).toBe('short');
+    expect(first(result)?.entryPrice).toBe(98);
+  });
+
+  it('fills a stop-limit once the trigger and then the limit are reached', () => {
+    const rows: Row[] = [quiet, [100, 106, 99, 105]];
+    const reachable = test(
+      'enter long when barIndex == 0 { trigger: 103, limit: 104 }',
+      rows,
+    );
+    expect(first(reachable)?.entryPrice).toBe(103);
+    const unreachable = test(
+      'enter long when barIndex == 0 { trigger: 103, limit: 101 }',
+      rows,
+    );
+    expect(unreachable.openTrades).toHaveLength(0);
+  });
+
+  it('keeps a triggered stop-limit resting until its limit is reached', () => {
+    const result = test(
+      'enter long when barIndex == 0 { trigger: 103, limit: 101, expire: 2 }',
+      [quiet, [100, 106, 99, 105], [105, 105, 100, 101]],
+    );
+    expect(first(result)?.entryBar).toBe(2);
+    expect(first(result)?.entryPrice).toBe(101);
+  });
+
+  it('manages the stop of a position filled inside the bar', () => {
+    const result = test(
+      'enter long when barIndex == 0 { limit: 98, stop: 96 }',
+      [quiet, [100, 102, 95, 99]],
+    );
+    const [trade] = result.trades;
+    expect(result.openTrades).toHaveLength(0);
+    expect(trade?.entryBar).toBe(1);
+    expect(trade?.exitBar).toBe(1);
+    expect(trade?.entryPrice).toBe(98);
+    expect(trade?.exitPrice).toBe(96);
+    expect(trade?.exitReason).toBe('stop');
+    expect(trade?.pnl).toBe(-2);
+  });
+
+  it('ignores the part of the bar that came before the fill', () => {
+    const result = test(
+      'enter long when barIndex == 0 { limit: 98, target: 101 }',
+      [quiet, [100, 102, 97, 100]],
+    );
+    expect(result.trades).toHaveLength(0);
+    expect(result.openTrades[0]?.entryPrice).toBe(98);
+  });
+
+  it('replaces a resting order that has the same label', () => {
+    const result = test(
+      'enter long when barIndex == 0 as "A" { limit: 90, expire: 9 }\nenter long when barIndex == 1 as "A" { limit: 85, expire: 9 }',
+      flat(5),
+    );
+    expect(result.pending).toHaveLength(1);
+    expect(result.pending[0]?.limit).toBe(85);
+  });
+
+  it('cancels a resting order', () => {
+    const rows: Row[] = [quiet, quiet, quiet, [100, 101, 88, 100]];
+    const kept = test(
+      'enter long when barIndex == 0 { limit: 90, expire: 9 }',
+      rows,
+    );
+    expect(first(kept)?.entryPrice).toBe(90);
+    const cancelled = test(
+      'enter long when barIndex == 0 { limit: 90, expire: 9 }\ncancel long when barIndex == 1',
+      rows,
+    );
+    expect(cancelled.openTrades).toHaveLength(0);
+    expect(cancelled.trades).toHaveLength(0);
+  });
+
+  it('cancels only the requested side', () => {
+    const result = test(
+      'enter long when barIndex == 0 { limit: 90, expire: 9 }\nenter short when barIndex == 0 { limit: 110, expire: 9 }\ncancel short when barIndex == 1',
+      flat(4),
+    );
+    expect(result.pending.map((order) => order.side)).toEqual(['long']);
+  });
+
+  it('starts a close-mode order on the bar after the signal', () => {
+    const header =
+      'strategy "S" { sizing: "units", size: 1, capital: 1000, fill: "close" }\n';
+    const early = test(
+      'enter long when barIndex == 0 { limit: 98 }',
+      [[100, 101, 95, 100], quiet],
+      {},
+      header,
+    );
+    expect(early.openTrades).toHaveLength(0);
+    const later = test(
+      'enter long when barIndex == 0 { limit: 98 }',
+      [quiet, [100, 102, 97, 101]],
+      {},
+      header,
+    );
+    expect(first(later)?.entryBar).toBe(1);
+    expect(first(later)?.entryPrice).toBe(98);
+  });
+
+  it('reports a resting order as pending', () => {
+    const result = test(
+      'enter long when barIndex == 0 { limit: 90, expire: 9 }',
+      flat(3),
+    );
+    expect(result.pending).toHaveLength(1);
+    expect(result.pending[0]?.limit).toBe(90);
+  });
+
+  it('respects pyramiding when a resting order fills', () => {
+    const result = test(
+      'enter long when barIndex == 0 as "A"\nenter long when barIndex == 1 as "B" { limit: 98 }',
+      [quiet, quiet, [100, 101, 97, 100]],
+    );
+    expect(result.openTrades).toHaveLength(1);
+    expect(result.openTrades[0]?.label).toBe('A');
+  });
+
+  it('keeps the trades of a limit strategy free of look-ahead', () => {
+    const rows: Row[] = Array.from({ length: 60 }, (_, index) => {
+      const base = 100 + Math.sin(index / 3) * 6;
+      return [base, base + 2, base - 2, base + Math.cos(index) * 1.2];
+    });
+    const body =
+      'enter long when close > open && barIndex % 5 == 0 { limit: close - 1, expire: 3, stop: close - 6, target: close + 5 }';
+    const full = test(body, rows);
+    expect(full.trades.length).toBeGreaterThan(1);
+    const cut = test(body, rows.slice(0, 40));
+    const early = (trades: typeof full.trades) =>
+      trades.filter((trade) => trade.exitBar < 39);
+    expect(early(cut.trades)).toEqual(early(full.trades));
   });
 });

@@ -190,7 +190,8 @@ export type OutputKind =
   | 'alert'
   | 'draw'
   | 'enter'
-  | 'exit';
+  | 'exit'
+  | 'cancel';
 
 export type OrderSide = 'long' | 'short';
 

@@ -240,8 +240,8 @@ export const fr: WorkbenchLocale = {
 		noTrades: 'Cette stratégie n’a pas encore tradé sur les bougies chargées.',
 		pending: (count: number) =>
 			count === 1
-				? '1 ordre attend la prochaine barre.'
-				: `${count} ordres attendent la prochaine barre.`,
+				? '1 ordre attend son exécution.'
+				: `${count} ordres attendent leur exécution.`,
 		failed: 'La stratégie s’est arrêtée sur une erreur.',
 		sort: 'Plus récents d’abord',
 		settings: {

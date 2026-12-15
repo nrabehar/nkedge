@@ -41,6 +41,7 @@ const OUTPUT_KINDS: readonly OutputKind[] = [
   'draw',
   'enter',
   'exit',
+  'cancel',
 ];
 const DRAW_SHAPES: readonly DrawShape[] = ['line', 'box', 'note'];
 const ASSIGNMENT_OPERATORS: readonly AssignmentOperator[] = [
@@ -328,6 +329,7 @@ class Parser {
         case 'draw':
         case 'enter':
         case 'exit':
+        case 'cancel':
           return this.parseOutput();
         case 'anchor':
           return this.parseAnchor();
@@ -443,7 +445,7 @@ class Parser {
       }
       if (this.matchKeyword('when'))
         statement.condition = this.parseExpression();
-    } else if (output === 'enter' || output === 'exit') {
+    } else if (output === 'enter' || output === 'exit' || output === 'cancel') {
       if (this.current.kind === 'identifier') {
         const side = this.advance();
         if (side.text !== 'long' && side.text !== 'short') {

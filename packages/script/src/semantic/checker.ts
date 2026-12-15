@@ -1861,7 +1861,9 @@ class Checker {
       return;
     }
     if (
-      (statement.output === 'enter' || statement.output === 'exit') &&
+      (statement.output === 'enter' ||
+        statement.output === 'exit' ||
+        statement.output === 'cancel') &&
       this.script.kind !== 'strategy'
     ) {
       this.error(
@@ -1961,6 +1963,8 @@ class Checker {
         return statement.side === 'short' ? 'Short' : 'Long';
       case 'exit':
         return statement.side ? `Exit ${statement.side}` : 'Exit';
+      case 'cancel':
+        return statement.side ? `Cancel ${statement.side}` : 'Cancel';
       case 'draw':
         return statement.shape === 'box'
           ? 'Box'

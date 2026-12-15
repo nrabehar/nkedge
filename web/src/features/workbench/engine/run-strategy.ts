@@ -83,11 +83,57 @@ const tradeLines = (result: BacktestResult, id: number): Output => {
 	}
 }
 
-export const tradeOutputs = (result: BacktestResult): Output[] => [
+const orderLines = (
+	result: BacktestResult,
+	bars: readonly Bar[],
+	step: number,
+	id: number,
+): Output => {
+	const last = bars.at(-1)
+	const items: DrawItem[] = []
+	for (const order of result.pending) {
+		const from = bars[order.bar]
+		if (!last || !from || order.action !== 'enter') continue
+		for (const price of [order.limit, order.trigger]) {
+			if (!Number.isFinite(price)) continue
+			items.push({
+				bar: bars.length - 1,
+				x1: from.time * 1000,
+				y1: price,
+				x2: (last.time + step) * 1000,
+				y2: price,
+				color: order.side === 'long' ? WIN : LOSS,
+				fill: undefined,
+				text: '',
+			})
+		}
+	}
+	return {
+		kind: 'draw',
+		id,
+		title: 'Orders',
+		shape: 'line',
+		color: WIN,
+		fill: 0,
+		width: 1,
+		style: 'dotted',
+		extend: 'none',
+		size: 'normal',
+		place: 'right',
+		items,
+	}
+}
+
+export const tradeOutputs = (
+	result: BacktestResult,
+	bars: readonly Bar[] = [],
+	step = 0,
+): Output[] => [
 	tradeLines(result, OVERLAY_BASE),
 	entryMarks(result, 'long', OVERLAY_BASE + 1),
 	entryMarks(result, 'short', OVERLAY_BASE + 2),
 	exitMarks(result, OVERLAY_BASE + 3),
+	orderLines(result, bars, step, OVERLAY_BASE + 4),
 ]
 
 export const strategySettings = (
@@ -118,7 +164,7 @@ export const executeStrategy = (
 	})
 	return {
 		models: buildRenderModels(
-			[...run.outputs, ...tradeOutputs(result)],
+			[...run.outputs, ...tradeOutputs(result, bars, step)],
 			bars.map((bar) => bar.time),
 			step,
 		),

@@ -28,6 +28,20 @@ interface Position {
   adverse: number;
 }
 
+interface Resting {
+  signal: OrderSignal;
+  side: TradeSide;
+  firstBar: number;
+  lastBar: number;
+  armed: boolean;
+}
+
+interface Fill {
+  price: number;
+  segment: number;
+  slipped: boolean;
+}
+
 export interface SimulationInput {
   candles: readonly Candle[];
   orders: readonly OrderSignal[];
@@ -38,6 +52,49 @@ export interface SimulationInput {
 const finite = (value: number): boolean => Number.isFinite(value);
 
 const direction = (side: TradeSide): number => (side === 'long' ? 1 : -1);
+
+const pathOf = (candle: Candle): number[] =>
+  candle.high - candle.open <= candle.open - candle.low
+    ? [candle.open, candle.high, candle.low, candle.close]
+    : [candle.open, candle.low, candle.high, candle.close];
+
+const isResting = (signal: OrderSignal): boolean =>
+  signal.action === 'enter' && (finite(signal.limit) || finite(signal.trigger));
+
+const resolve = (order: Resting, path: readonly number[]): Fill | undefined => {
+  const sign = direction(order.side);
+  const trigger = sign * order.signal.trigger;
+  const limit = sign * order.signal.limit;
+  const hasLimit = finite(limit);
+  let armed = !finite(trigger) || order.armed;
+  for (let leg = -1; leg < path.length - 1; leg += 1) {
+    const segment = Math.max(leg, 0);
+    const start = path[segment] ?? 0;
+    const end = leg < 0 ? start : (path[leg + 1] ?? start);
+    let from = sign * start;
+    const to = sign * end;
+    if (!armed) {
+      const hit = leg < 0 ? from >= trigger : from < trigger && to >= trigger;
+      if (!hit) continue;
+      const at = leg < 0 ? from : trigger;
+      if (!hasLimit) return { price: sign * at, segment, slipped: true };
+      armed = true;
+      from = at;
+      if (from <= limit) return { price: sign * from, segment, slipped: false };
+      if (to <= limit) {
+        return { price: order.signal.limit, segment, slipped: false };
+      }
+      continue;
+    }
+    if (leg < 0) {
+      if (from <= limit) return { price: start, segment, slipped: false };
+    } else if (from > limit && to <= limit) {
+      return { price: order.signal.limit, segment, slipped: false };
+    }
+  }
+  order.armed = armed;
+  return undefined;
+};
 
 const levels = (
   position: Position,
@@ -76,6 +133,7 @@ export const simulate = (
   }
   let cash = settings.capital;
   let positions: Position[] = [];
+  let resting: Resting[] = [];
   const trades: Trade[] = [];
   const equity: number[] = [];
   let nextId = 1;
@@ -137,22 +195,27 @@ export const simulate = (
     }
   };
 
-  const enter = (order: OrderSignal, price: number, bar: number): void => {
+  const enter = (
+    order: OrderSignal,
+    price: number,
+    bar: number,
+    slipped = true,
+  ): Position | undefined => {
     const side = order.side;
-    if (!side) return;
-    if (equityAt(price) <= 0) return;
+    if (!side) return undefined;
+    if (equityAt(price) <= 0) return undefined;
     for (const opposite of positions.filter((item) => item.side !== side)) {
       close(
         opposite,
         opposite.qty,
-        exitPrice(opposite.side, price),
+        slipped ? exitPrice(opposite.side, price) : price,
         bar,
         'reverse',
       );
     }
     const open = positions.filter((item) => item.side === side).length;
-    if (open >= settings.pyramiding) return;
-    const fill = entryPrice(side, price);
+    if (open >= settings.pyramiding) return undefined;
+    const fill = slipped ? entryPrice(side, price) : price;
     const current = equityAt(price);
     const used = positions.reduce(
       (total, item) => total + item.qty * item.entryPrice,
@@ -167,11 +230,11 @@ export const simulate = (
           ? size * fill
           : size;
     const notional = Math.min(wanted, current * settings.leverage - used);
-    if (!(notional > 0) || !(fill > 0)) return;
+    if (!(notional > 0) || !(fill > 0)) return undefined;
     const commission = notional * rate;
     cash -= commission;
     const sign = direction(side);
-    positions.push({
+    const position: Position = {
       id: nextId++,
       side,
       label: order.label,
@@ -190,15 +253,24 @@ export const simulate = (
       best: fill,
       favorable: 0,
       adverse: 0,
-    });
+    };
+    positions.push(position);
+    return position;
   };
 
   const execute = (
     signals: readonly OrderSignal[],
     price: number,
     bar: number,
+    active: number,
   ): void => {
     for (const signal of signals) {
+      if (signal.action === 'cancel') {
+        resting = resting.filter(
+          (order) => signal.side !== undefined && order.side !== signal.side,
+        );
+        continue;
+      }
       if (signal.action !== 'exit') continue;
       for (const position of positions) {
         if (signal.side && position.side !== signal.side) continue;
@@ -216,17 +288,33 @@ export const simulate = (
       }
     }
     for (const signal of signals) {
-      if (signal.action === 'enter') enter(signal, price, bar);
+      if (signal.action !== 'enter' || !signal.side) continue;
+      if (!isResting(signal)) {
+        enter(signal, price, bar);
+        continue;
+      }
+      const side = signal.side;
+      resting = resting.filter(
+        (order) =>
+          !(order.side === side && order.signal.label === signal.label),
+      );
+      resting.push({
+        signal,
+        side,
+        firstBar: active,
+        lastBar: active + signal.expire - 1,
+        armed: false,
+      });
     }
   };
 
-  const walk = (position: Position, candle: Candle, bar: number): void => {
+  const walk = (
+    position: Position,
+    path: readonly number[],
+    bar: number,
+  ): void => {
     const sign = direction(position.side);
-    const { open, high, low, close: last } = candle;
-    const path =
-      high - open <= open - low
-        ? [open, high, low, last]
-        : [open, low, high, last];
+    const open = path[0] ?? 0;
     const { stop, reason, target } = levels(position);
     const hasStop = finite(stop);
     const hasTarget = finite(target);
@@ -244,9 +332,9 @@ export const simulate = (
       close(position, position.qty, open, bar, 'target');
       return;
     }
-    for (let index = 0; index < 3; index += 1) {
+    for (let index = 0; index < path.length - 1; index += 1) {
       const from = path[index] ?? open;
-      const to = path[index + 1] ?? last;
+      const to = path[index + 1] ?? from;
       if (from === to) continue;
       const against = sign * (to - from) < 0;
       const low2 = Math.min(from, to);
@@ -268,10 +356,10 @@ export const simulate = (
     }
   };
 
-  const survive = (position: Position, candle: Candle): void => {
+  const survive = (position: Position, high: number, low: number): void => {
     const sign = direction(position.side);
-    const favorable = sign === 1 ? candle.high : candle.low;
-    const adverse = sign === 1 ? candle.low : candle.high;
+    const favorable = sign === 1 ? high : low;
+    const adverse = sign === 1 ? low : high;
     position.favorable = Math.max(
       position.favorable,
       sign * (favorable - position.entryPrice),
@@ -281,9 +369,7 @@ export const simulate = (
       -sign * (adverse - position.entryPrice),
     );
     position.best =
-      sign === 1
-        ? Math.max(position.best, candle.high)
-        : Math.min(position.best, candle.low);
+      sign === 1 ? Math.max(position.best, high) : Math.min(position.best, low);
     if (finite(position.trail) && position.trail > 0) {
       const candidate = position.best - sign * position.trail;
       position.trailStop = finite(position.trailStop)
@@ -294,16 +380,37 @@ export const simulate = (
     }
   };
 
+  const fillResting = (candle: Candle, bar: number): void => {
+    if (resting.length === 0) return;
+    const path = pathOf(candle);
+    for (const order of resting.filter((item) => item.firstBar <= bar)) {
+      const fill = resolve(order, path);
+      if (!fill) continue;
+      resting = resting.filter((item) => item !== order);
+      const position = enter(order.signal, fill.price, bar, fill.slipped);
+      if (!position) continue;
+      const rest = [fill.price, ...path.slice(fill.segment + 1)];
+      walk(position, rest, bar);
+      if (positions.includes(position)) {
+        survive(position, Math.max(...rest), Math.min(...rest));
+      }
+    }
+    resting = resting.filter((item) => item.lastBar > bar);
+  };
+
   candles.forEach((candle, bar) => {
     if (settings.fill === 'nextOpen') {
       const previous = byBar.get(bar - 1);
-      if (previous) execute(previous, candle.open, bar);
+      if (previous) execute(previous, candle.open, bar, bar);
     }
-    for (const position of positions) walk(position, candle, bar);
-    for (const position of positions) survive(position, candle);
+    const path = pathOf(candle);
+    for (const position of positions) walk(position, path, bar);
+    for (const position of positions)
+      survive(position, candle.high, candle.low);
+    fillResting(candle, bar);
     if (settings.fill === 'close') {
       const current = byBar.get(bar);
-      if (current) execute(current, candle.close, bar);
+      if (current) execute(current, candle.close, bar, bar + 1);
     }
     if (positions.length > 0) exposureBars += 1;
     equity.push(equityAt(candle.close));
@@ -333,14 +440,21 @@ export const simulate = (
     0,
   );
   const shape = curves(equity, settings.capital);
-  const pending =
+  const queued =
     settings.fill === 'nextOpen'
-      ? (byBar.get(candles.length - 1) ?? []).filter(
-          (signal) =>
-            signal.action === 'enter' ||
-            positions.some((item) => !signal.side || item.side === signal.side),
+      ? (byBar.get(candles.length - 1) ?? []).filter((signal) =>
+          signal.action === 'enter'
+            ? true
+            : signal.action === 'cancel'
+              ? resting.some(
+                  (item) => !signal.side || item.side === signal.side,
+                )
+              : positions.some(
+                  (item) => !signal.side || item.side === signal.side,
+                ),
         )
       : [];
+  const pending = [...resting.map((item) => item.signal), ...queued];
   return {
     trades,
     openTrades,
