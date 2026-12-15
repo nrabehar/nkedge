@@ -48,6 +48,7 @@ export const KEYWORDS: ReadonlySet<string> = new Set([
   'anchor',
   'enter',
   'exit',
+  'cancel',
   'on',
   'when',
   'then',

@@ -181,6 +181,7 @@ const build = (
       return drawHandle(plan, length, outputs);
     case 'enter':
     case 'exit':
+    case 'cancel':
       return orderHandle(plan, orders);
     default:
       return {
@@ -193,7 +194,8 @@ const build = (
 };
 
 const orderHandle = (plan: OutputPlan, orders: OrderSignal[]): OutputHandle => {
-  const action = plan.kind === 'exit' ? 'exit' : 'enter';
+  const action =
+    plan.kind === 'exit' || plan.kind === 'cancel' ? plan.kind : 'enter';
   const side = plan.statement.side;
   const label = plan.statement.title ? plan.title : '';
   return {
@@ -210,6 +212,9 @@ const orderHandle = (plan: OutputPlan, orders: OrderSignal[]): OutputHandle => {
         stop: setting('stop'),
         target: setting('target'),
         trail: setting('trail'),
+        limit: setting('limit'),
+        trigger: setting('trigger'),
+        expire: Math.max(1, Math.trunc(setting('expire')) || 1),
       });
     },
   };

@@ -47,6 +47,39 @@ describe('strategy export', () => {
     );
   });
 
+  it('places limit and stop entries and expires them after the requested bars', () => {
+    const { code, diagnostics } = pine(
+      [
+        'enter long when crossover(close, open) as "Dip" { limit: close - 1, expire: 3, stop: close - 5 }',
+        'enter short when crossunder(close, open) as "Break" { trigger: low, limit: low - 1 }',
+        'cancel long when close < open',
+        'cancel when high > 200',
+      ].join('\n'),
+    );
+    expect(diagnostics).toEqual([]);
+    expect(code).toContain(
+      'var int nk_order_0 = na\nif ta.crossover(close, open)\n    strategy.entry("Dip", strategy.long, limit=close - 1)\n    nk_order_0 := bar_index',
+    );
+    expect(code).toContain(
+      '    strategy.exit("Dip exit", "Dip", stop=close - 5)\nif not na(nk_order_0) and bar_index - nk_order_0 >= 3\n    strategy.cancel("Dip")\n    nk_order_0 := na',
+    );
+    expect(code).toContain(
+      'strategy.entry("Break", strategy.short, limit=low - 1, stop=low)',
+    );
+    expect(code).toContain(
+      'if not na(nk_order_1) and bar_index - nk_order_1 >= 1\n    strategy.cancel("Break")',
+    );
+    expect(code).toContain(
+      'if close < open\n    strategy.cancel("Dip")\nif high > 200\n    strategy.cancel("Dip")\n    strategy.cancel("Break")',
+    );
+  });
+
+  it('leaves market entries without expiry tracking', () => {
+    const { code } = pine('enter long when close > open');
+    expect(code).not.toContain('nk_order');
+    expect(code).not.toContain('strategy.cancel');
+  });
+
   it('reports what Pine cannot express', () => {
     const trailing = pine('enter long when close > open { trail: 2 }');
     expect(trailing.diagnostics.map((item) => item.code)).toEqual(['E120']);

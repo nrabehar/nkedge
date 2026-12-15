@@ -117,13 +117,16 @@ export type Output =
 
 export interface OrderSignal {
   bar: number;
-  action: 'enter' | 'exit';
+  action: 'enter' | 'exit' | 'cancel';
   side: 'long' | 'short' | undefined;
   label: string;
   size: number;
   stop: number;
   target: number;
   trail: number;
+  limit: number;
+  trigger: number;
+  expire: number;
 }
 
 export interface AlertEvent {
