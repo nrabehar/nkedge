@@ -111,6 +111,13 @@ export interface IfExpression extends NodeBase {
   otherwise?: Block | IfExpression;
 }
 
+export interface OnExpression extends NodeBase {
+  kind: 'on';
+  timeframe: Expression;
+  live: boolean;
+  body: Block;
+}
+
 export interface ArrayLiteral extends NodeBase {
   kind: 'array';
   elements: Expression[];
@@ -135,6 +142,7 @@ export type Expression =
   | IndexExpression
   | HistoryExpression
   | IfExpression
+  | OnExpression
   | ArrayLiteral
   | TupleExpression;
 

@@ -14,12 +14,16 @@ import type {
   Expression,
   HistoryExpression,
   IfExpression,
+  OnExpression,
   Statement,
 } from '../syntax/ast';
 import { isEffectFree } from '../syntax/purity';
-import type { CallContext, Runtime } from './context';
+import type { CallContext, Impl, Runtime } from './context';
+import { confirmedReader, liveReader, type FrameReader } from './frame-eval';
+import { createFrameView, type FrameView } from './frames';
 import { createOutputs, type OutputRuntime } from './output-runtime';
-import { isMissing, MISSING, toNumber, type Value } from './value';
+import { parseTimeframe, type Timeframe } from './timeframe';
+import { isMissing, MISSING, toNumber, type Candle, type Value } from './value';
 
 const NORMAL = 0;
 const BREAK = 1;
@@ -49,7 +53,23 @@ export class ScriptRuntimeError extends Error {
 
 export interface CompiledScript {
   step(bar: number): void;
+  restep(bar: number): void;
+  value(): Value;
   outputs: OutputRuntime;
+}
+
+interface InnerProgram {
+  statements: readonly Statement[];
+  result: Expression;
+  rewindable: boolean;
+}
+
+interface Site {
+  create: () => Impl;
+  impl: Impl;
+  log: Value[][];
+  last: number;
+  stale: boolean;
 }
 
 export interface CompileOptions {
@@ -77,31 +97,95 @@ class Compiler {
   private readonly analysis: Analysis;
   private readonly runtime: Runtime;
   private readonly options: CompileOptions;
-  constructor(analysis: Analysis, runtime: Runtime, options: CompileOptions) {
+  private readonly inner: InnerProgram | undefined;
+  private readonly views = new Map<string, FrameView>();
+  private readonly sites: Site[] = [];
+  private result: Value;
+  constructor(
+    analysis: Analysis,
+    runtime: Runtime,
+    options: CompileOptions,
+    inner?: InnerProgram,
+  ) {
     this.analysis = analysis;
     this.runtime = runtime;
     this.options = options;
+    this.inner = inner;
     this.context = { bar: 0, runtime };
     this.globals = newFrame(0);
-    this.outputs = createOutputs(analysis.outputs, runtime.candles.length);
+    this.outputs = createOutputs(
+      inner ? [] : analysis.outputs,
+      runtime.candles.length,
+    );
   }
 
   compile(): CompiledScript {
     const steps = this.compileTopLevel();
+    const result = this.inner
+      ? this.expression(this.inner.result, this.globalUnit)
+      : undefined;
     this.globals.slots = Array.from(
       { length: this.globalUnit.count },
       () => undefined,
     );
+    const step = (bar: number): void => {
+      this.context.bar = bar;
+      this.globals.flow = NORMAL;
+      for (const item of steps) item(this.globals);
+      if (result) this.result = result(this.globals);
+      for (const { symbol, slot } of this.historySymbols) {
+        this.recordHistory(symbol.id, bar, this.globals.slots[slot]);
+      }
+    };
     return {
       outputs: this.outputs,
-      step: (bar) => {
-        this.context.bar = bar;
-        this.globals.flow = NORMAL;
-        for (const step of steps) step(this.globals);
-        for (const { symbol, slot } of this.historySymbols) {
-          this.recordHistory(symbol.id, bar, this.globals.slots[slot]);
-        }
+      value: () => this.result,
+      step,
+      restep: (bar) => {
+        this.rewind(bar);
+        step(bar);
       },
+    };
+  }
+
+  private rewind(bar: number): void {
+    for (const site of this.sites) {
+      if (site.last < bar) continue;
+      site.stale = true;
+      if (site.log.length > bar) site.log.length = bar;
+    }
+  }
+
+  private rebuild(site: Site, bar: number): void {
+    site.impl = site.create();
+    const saved = this.context.bar;
+    for (let index = 0; index < bar; index += 1) {
+      const values = site.log[index];
+      if (!values) continue;
+      this.context.bar = index;
+      site.impl(values, this.context);
+    }
+    this.context.bar = saved;
+    site.stale = false;
+    if (site.log.length > bar) site.log.length = bar;
+  }
+
+  private replayable(create: () => Impl, args: (Eval | undefined)[]): Eval {
+    const site: Site = {
+      create,
+      impl: create(),
+      log: [],
+      last: -1,
+      stale: false,
+    };
+    this.sites.push(site);
+    return (frame) => {
+      const values = args.map((argument) => argument?.(frame));
+      const bar = this.context.bar;
+      if (site.stale || site.last >= bar) this.rebuild(site, bar);
+      site.log[bar] = values;
+      site.last = bar;
+      return site.impl(values, this.callContext());
     };
   }
 
@@ -124,7 +208,8 @@ class Compiler {
 
   private compileTopLevel(): ((frame: Frame) => void)[] {
     const steps: ((frame: Frame) => void)[] = [];
-    for (const statement of this.analysis.program.body) {
+    const body = this.inner?.statements ?? this.analysis.program.body;
+    for (const statement of body) {
       const step = this.compileTopLevelStatement(statement);
       if (step) steps.push(step);
     }
@@ -300,6 +385,8 @@ class Compiler {
         return this.historyRead(node, unit);
       case 'if':
         return this.conditional(node, unit);
+      case 'on':
+        return this.onBlock(node, unit);
       case 'array': {
         const elements = node.elements.map((element) =>
           this.expression(element, unit),
@@ -397,6 +484,106 @@ class Compiler {
     const operation = ARITHMETIC[operator];
     if (!operation) return () => MISSING;
     return (frame) => operation(toNumber(left(frame)), toNumber(right(frame)));
+  }
+
+  private onBlock(node: OnExpression, unit: Unit): Eval {
+    const timeframe = this.expression(node.timeframe, unit);
+    const type = this.analysis.info.get(node.id)?.type;
+    const arity = type?.kind === 'tuple' ? type.elements.length : 0;
+    const program = this.innerProgram(node);
+    let reader: FrameReader | undefined;
+    let chosen: string | undefined;
+    return (frame) => {
+      const text = timeframe(frame);
+      if (!reader || chosen !== text) {
+        const found = this.resolveTimeframe(text);
+        const view = this.frameView(found);
+        const create = (candles: readonly Candle[]): CompiledScript =>
+          new Compiler(
+            this.analysis,
+            {
+              ...this.runtime,
+              candles,
+              symbol: {
+                ...this.runtime.symbol,
+                timeframeSeconds: found.seconds,
+              },
+              lastBarConfirmed: true,
+              frames: {},
+            },
+            this.options,
+            program,
+          ).compile();
+        reader = node.live
+          ? liveReader(view, create, arity)
+          : confirmedReader(view, create, arity);
+        chosen = typeof text === 'string' ? text : undefined;
+      }
+      return reader(this.context.bar);
+    };
+  }
+
+  private innerProgram(node: OnExpression): InnerProgram {
+    const prelude = this.analysis.program.body.filter((statement) => {
+      if (statement.span.end > node.span.start) return false;
+      if (statement.kind === 'param' || statement.kind === 'anchor')
+        return true;
+      if (statement.kind !== 'declaration' || statement.recurrence)
+        return false;
+      const symbols = this.analysis.declarations.get(statement.id) ?? [];
+      return symbols.every((symbol) => symbol.qualifier !== 'bar');
+    });
+    const body = node.body.statements;
+    const last = body[body.length - 1];
+    const result =
+      last?.kind === 'expressionStatement'
+        ? last.expression
+        : ({ id: -1, span: node.span, kind: 'none' } as const);
+    return {
+      statements: [
+        ...prelude,
+        ...(last?.kind === 'expressionStatement' ? body.slice(0, -1) : body),
+      ],
+      result,
+      rewindable: node.live,
+    };
+  }
+
+  private resolveTimeframe(text: Value): Timeframe {
+    const found = typeof text === 'string' ? parseTimeframe(text) : undefined;
+    if (!found) {
+      throw new ScriptRuntimeError(
+        'R010',
+        `'${typeof text === 'string' ? text : 'this value'}' is not a timeframe. Use forms like 5m, 1H, 4H, 1D, 1W or 1M`,
+      );
+    }
+    const chart = this.runtime.symbol.timeframeSeconds;
+    const reachable =
+      found.seconds >= chart &&
+      (found.months > 0 ? chart <= 604_800 : found.seconds % chart === 0);
+    if (!reachable) {
+      throw new ScriptRuntimeError(
+        'R011',
+        `The timeframe ${found.text} cannot be built from ${chart} second bars. An on block needs the chart timeframe or a multiple of it`,
+      );
+    }
+    return found;
+  }
+
+  private frameView(found: Timeframe): FrameView {
+    this.runtime.request?.(found);
+    const key = found.text;
+    const existing = this.views.get(key);
+    if (existing) return existing;
+    const chart = this.runtime.candles;
+    const sameAsChart =
+      found.months === 0 &&
+      found.seconds === this.runtime.symbol.timeframeSeconds;
+    const supplied =
+      this.runtime.frames[found.seconds] ?? (sameAsChart ? chart : undefined);
+    const view = createFrameView(chart, found, supplied);
+    this.views.set(key, view);
+    return view;
   }
 
   private conditional(node: IfExpression, unit: Unit): Eval {
@@ -548,6 +735,8 @@ class Compiler {
       argument ? this.expression(argument, unit) : undefined,
     );
     if (info.callee.kind === 'builtin') {
+      if (this.inner?.rewindable && info.callee.spec.stateful)
+        return this.replayable(info.callee.spec.create, args);
       const impl = info.callee.spec.create();
       return (frame) => {
         const values = args.map((argument) => argument?.(frame));

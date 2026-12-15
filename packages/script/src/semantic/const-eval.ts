@@ -14,6 +14,7 @@ const CONSTANT_RUNTIME: Runtime = {
   params: {},
   lastBarConfirmed: true,
   anchors: {},
+  frames: {},
 };
 
 const context = { bar: 0, runtime: CONSTANT_RUNTIME };

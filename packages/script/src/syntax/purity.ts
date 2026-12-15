@@ -46,6 +46,10 @@ export const isEffectFree = (expression: Expression): boolean => {
             ? blockIsEffectFree(expression.otherwise)
             : isEffectFree(expression.otherwise)))
       );
+    case 'on':
+      return (
+        isEffectFree(expression.timeframe) && blockIsEffectFree(expression.body)
+      );
     case 'array':
     case 'tuple':
       return expression.elements.every(isEffectFree);

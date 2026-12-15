@@ -9,6 +9,7 @@ import type {
   FunctionDeclaration,
   Identifier,
   IfExpression,
+  OnExpression,
   Parameter,
   Pattern,
   Program,
@@ -937,6 +938,8 @@ class Parser {
         return { id: this.id(), span: token.span, kind: 'none' };
       case 'if':
         return this.parseIf();
+      case 'on':
+        return this.parseOn();
       default:
         return this.fail('P005', 'Expected expression');
     }
@@ -984,6 +987,23 @@ class Parser {
       span: joinSpans(open.span, close.span),
       kind: 'array',
       elements,
+    };
+  }
+
+  private parseOn(): OnExpression {
+    const keyword = this.expectKeyword('on');
+    const timeframe = this.parseExpression();
+    const live =
+      this.current.kind === 'identifier' && this.current.text === 'live';
+    if (live) this.advance();
+    const body = this.parseBlock();
+    return {
+      id: this.id(),
+      span: joinSpans(keyword.span, body.span),
+      kind: 'on',
+      timeframe,
+      live,
+      body,
     };
   }
 
