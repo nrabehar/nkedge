@@ -1,0 +1,824 @@
+import type {
+  Analysis,
+  FunctionSymbol,
+  OutputPlan,
+  ParamDefinition,
+} from '../semantic/symbols';
+import { isPrimitive } from '../semantic/types';
+import { PALETTE } from '../stdlib/color';
+import type {
+  Block,
+  CallExpression,
+  Expression,
+  IfExpression,
+  Statement,
+} from '../syntax/ast';
+import type { Span } from '../syntax/source';
+import {
+  PINE_FUNCTIONS,
+  PINE_LINE_STYLES,
+  PINE_PLACES,
+  PINE_RESERVED,
+  PINE_SERIES_STYLES,
+  PINE_SHAPES,
+  PINE_SOURCES,
+  PINE_VALUES,
+  type Operand,
+} from './pine-names';
+
+export interface ExportDiagnostic {
+  code: string;
+  message: string;
+  span: Span;
+}
+
+export interface ExportResult {
+  code: string;
+  diagnostics: ExportDiagnostic[];
+}
+
+interface Emitted {
+  text: string;
+  precedence: number;
+}
+
+interface Scope {
+  lines: string[];
+  pending: string[];
+  indent: number;
+}
+
+const TERNARY = 1;
+const OR = 2;
+const AND = 3;
+const EQUALITY = 4;
+const COMPARISON = 5;
+const ADDITIVE = 6;
+const MULTIPLICATIVE = 7;
+const UNARY = 8;
+const ATOM = 10;
+
+const BINARY_TEXT: Readonly<Record<string, [string, number]>> = {
+  '||': ['or', OR],
+  '&&': ['and', AND],
+  '==': ['==', EQUALITY],
+  '!=': ['!=', EQUALITY],
+  '<': ['<', COMPARISON],
+  '<=': ['<=', COMPARISON],
+  '>': ['>', COMPARISON],
+  '>=': ['>=', COMPARISON],
+  '+': ['+', ADDITIVE],
+  '-': ['-', ADDITIVE],
+  '*': ['*', MULTIPLICATIVE],
+  '/': ['/', MULTIPLICATIVE],
+  '%': ['%', MULTIPLICATIVE],
+};
+
+const COLOR_NAMES: ReadonlyMap<number, string> = new Map(
+  Object.entries(PALETTE).map(([name, value]) => [value, name]),
+);
+
+const atom = (text: string): Emitted => ({ text, precedence: ATOM });
+
+const wrap = (item: Emitted, minimum: number): string =>
+  item.precedence < minimum ? `(${item.text})` : item.text;
+
+const hex = (value: number): string => value.toString(16).padStart(2, '0');
+
+const colorLiteral = (rgba: number): string => {
+  const known = COLOR_NAMES.get(rgba);
+  if (known) return `color.${known}`;
+  const red = (rgba >>> 24) & 255;
+  const green = (rgba >>> 16) & 255;
+  const blue = (rgba >>> 8) & 255;
+  const alpha = rgba & 255;
+  return `#${hex(red)}${hex(green)}${hex(blue)}${alpha === 255 ? '' : hex(alpha)}`.toUpperCase();
+};
+
+const numberLiteral = (value: number, isInt: boolean): string => {
+  if (isInt || !Number.isInteger(value)) return String(value);
+  return value.toFixed(1);
+};
+
+const quote = (value: string): string => JSON.stringify(value);
+
+const number = (value: number | undefined): string | undefined =>
+  value === undefined ? undefined : String(value);
+
+class PineEmitter {
+  private readonly root: Scope = { lines: [], pending: [], indent: 0 };
+  private scope: Scope = this.root;
+  private readonly diagnostics: ExportDiagnostic[] = [];
+  private readonly emittedFunctions = new Set<number>();
+  private temporaries = 0;
+  private conditional = 0;
+
+  constructor(private readonly analysis: Analysis) {}
+
+  run(): ExportResult {
+    this.scope.lines.push('//@version=6');
+    this.scope.lines.push(this.header());
+    this.scope.lines.push('');
+    for (const statement of this.analysis.program.body) {
+      this.emitTopLevel(statement);
+    }
+    return {
+      code: `${this.scope.lines
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trimEnd()}\n`,
+      diagnostics: this.diagnostics,
+    };
+  }
+
+  private report(code: string, message: string, span: Span): void {
+    this.diagnostics.push({ code, message, span });
+  }
+
+  private header(): string {
+    const { script, program } = this.analysis;
+    const span = program.header?.span ?? program.span;
+    const options: string[] = [quote(script.title)];
+    if (script.short !== '') options.push(`shorttitle=${quote(script.short)}`);
+    options.push(`overlay=${script.overlay}`);
+    if (script.precision !== undefined) {
+      options.push(`precision=${script.precision}`);
+    }
+    switch (script.kind) {
+      case 'indicator':
+        return `indicator(${options.join(', ')})`;
+      case 'strategy':
+        return `strategy(${options.join(', ')})`;
+      default:
+        this.report(
+          'E001',
+          `A ${script.kind} script has no Pine equivalent`,
+          span,
+        );
+        return `indicator(${quote(script.title)})`;
+    }
+  }
+
+  private indentation(): string {
+    return '    '.repeat(this.scope.indent);
+  }
+
+  private line(text: string): void {
+    const indent = this.indentation();
+    for (const pending of this.scope.pending) {
+      this.scope.lines.push(`${indent}${pending}`);
+    }
+    this.scope.pending = [];
+    this.scope.lines.push(`${indent}${text}`);
+  }
+
+  private hoist(text: string): Emitted {
+    this.temporaries += 1;
+    const name = `_t${this.temporaries}`;
+    this.scope.pending.push(`${name} = ${text}`);
+    return atom(name);
+  }
+
+  private name(raw: string): string {
+    return PINE_RESERVED.has(raw) ? `${raw}_` : raw;
+  }
+
+  private emitTopLevel(statement: Statement): void {
+    switch (statement.kind) {
+      case 'param':
+        this.emitParam(statement.id);
+        break;
+      case 'declaration':
+        this.emitDeclaration(statement, true);
+        break;
+      case 'function': {
+        const symbol = this.analysis.functions.get(statement.id);
+        if (symbol) this.ensureFunction(symbol);
+        break;
+      }
+      case 'output': {
+        const plan = this.analysis.outputs.find(
+          (item) => item.statement === statement,
+        );
+        if (plan) this.emitOutput(plan);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  private emitParam(id: number): void {
+    const symbol = this.analysis.declarations.get(id)?.[0];
+    const definition = this.analysis.params.find(
+      (item) => item.name === symbol?.name,
+    );
+    if (!symbol || !definition) return;
+    this.line(`${this.name(symbol.name)} = ${this.inputCall(definition)}`);
+  }
+
+  private inputCall(definition: ParamDefinition): string {
+    const options: string[] = [];
+    const add = (key: string, value: string | undefined): void => {
+      if (value !== undefined) options.push(`${key}=${value}`);
+    };
+    const label = quote(definition.label);
+    const fallback = definition.defaultValue;
+    let base: string;
+    switch (definition.kind) {
+      case 'int':
+        base = `input.int(${String(fallback)}, ${label}`;
+        add('minval', number(definition.min));
+        add('maxval', number(definition.max));
+        add('step', number(definition.step));
+        break;
+      case 'number':
+        base = `input.float(${numberLiteral(Number(fallback), false)}, ${label}`;
+        add('minval', number(definition.min));
+        add('maxval', number(definition.max));
+        add('step', number(definition.step));
+        break;
+      case 'bool':
+        base = `input.bool(${String(fallback)}, ${label}`;
+        break;
+      case 'color':
+        base = `input.color(${colorLiteral(Number(fallback))}, ${label}`;
+        break;
+      case 'source':
+        base = `input.source(${PINE_SOURCES[String(fallback)] ?? 'close'}, ${label}`;
+        break;
+      case 'choice':
+        base = `input.string(${quote(String(fallback))}, ${label}`;
+        add(
+          'options',
+          `[${(definition.options ?? []).map((option) => quote(option)).join(', ')}]`,
+        );
+        break;
+      default:
+        base = `input.string(${quote(String(fallback))}, ${label}`;
+    }
+    if (definition.tooltip) add('tooltip', quote(definition.tooltip));
+    if (definition.inline) add('inline', quote(definition.inline));
+    if (definition.group) add('group', quote(definition.group));
+    return `${base}${options.length > 0 ? `, ${options.join(', ')}` : ''})`;
+  }
+
+  private emitDeclaration(
+    statement: Statement & { kind: 'declaration' },
+    topLevel: boolean,
+  ): void {
+    const symbols = this.analysis.declarations.get(statement.id) ?? [];
+    const names = symbols.map((symbol) => this.name(symbol.name));
+    const target =
+      names.length === 1 ? (names[0] ?? '_') : `[${names.join(', ')}]`;
+    if (!statement.recurrence) {
+      const value = this.expression(statement.initializer);
+      this.line(`${target} = ${value.text}`);
+      return;
+    }
+    if (!topLevel) return;
+    this.conditional += 1;
+    const initial = this.expression(statement.initializer);
+    const next = this.expression(statement.recurrence);
+    this.conditional -= 1;
+    this.line(
+      `${target} = bar_index == 0 ? ${wrap(initial, TERNARY + 1)} : ${wrap(next, TERNARY + 1)}`,
+    );
+  }
+
+  private ensureFunction(symbol: FunctionSymbol): void {
+    if (this.emittedFunctions.has(symbol.id)) return;
+    this.emittedFunctions.add(symbol.id);
+    const outer = this.scope;
+    const savedConditional = this.conditional;
+    this.conditional = 0;
+    this.scope = { lines: [], pending: [], indent: 1 };
+    const params = symbol.params.map((param) => this.name(param.name));
+    this.emitStatements(symbol.declaration.body.statements, true);
+    const body = this.scope.lines;
+    this.scope = outer;
+    this.conditional = savedConditional;
+    this.root.lines.push(
+      `${this.name(symbol.name)}(${params.join(', ')}) =>`,
+      ...body,
+      '',
+    );
+  }
+
+  private emitStatements(
+    statements: readonly Statement[],
+    valueUsed: boolean,
+  ): void {
+    statements.forEach((statement, index) => {
+      this.emitStatement(
+        statement,
+        valueUsed && index === statements.length - 1,
+      );
+    });
+  }
+
+  private emitStatement(statement: Statement, isValue: boolean): void {
+    switch (statement.kind) {
+      case 'declaration':
+        this.emitDeclaration(statement, false);
+        return;
+      case 'assignment':
+        this.emitAssignment(statement);
+        return;
+      case 'expressionStatement':
+        this.emitExpressionStatement(statement.expression, isValue);
+        return;
+      case 'for':
+        this.emitFor(statement);
+        return;
+      case 'forIn':
+        this.emitForIn(statement);
+        return;
+      case 'while':
+        this.emitWhile(statement);
+        return;
+      case 'break':
+        this.line('break');
+        return;
+      case 'continue':
+        this.line('continue');
+        return;
+      case 'return':
+        this.emitReturn(statement, isValue);
+        return;
+      default:
+        return;
+    }
+  }
+
+  private emitReturn(
+    statement: Statement & { kind: 'return' },
+    isValue: boolean,
+  ): void {
+    if (!isValue) {
+      this.report(
+        'E300',
+        'Pine functions return their last expression; an early return cannot be exported. Restructure with if/else',
+        statement.span,
+      );
+      return;
+    }
+    if (statement.value) this.line(this.expression(statement.value).text);
+  }
+
+  private emitAssignment(statement: Statement & { kind: 'assignment' }): void {
+    const target = statement.target;
+    const value = this.expression(statement.value);
+    if (target.kind === 'identifier') {
+      const operator = statement.operator === '=' ? ':=' : statement.operator;
+      this.line(`${this.name(target.name)} ${operator} ${value.text}`);
+      return;
+    }
+    if (target.kind === 'index') {
+      const list = this.expression(target.object);
+      const index = this.expression(target.index);
+      const updated =
+        statement.operator === '='
+          ? value.text
+          : `array.get(${list.text}, ${index.text}) ${statement.operator.slice(0, 1)} ${wrap(value, MULTIPLICATIVE + 1)}`;
+      this.line(`array.set(${list.text}, ${index.text}, ${updated})`);
+    }
+  }
+
+  private emitExpressionStatement(
+    expression: Expression,
+    isValue: boolean,
+  ): void {
+    if (expression.kind === 'if' && !isValue) {
+      this.emitIfStatement(expression);
+      return;
+    }
+    this.line(this.expression(expression).text);
+  }
+
+  private emitIfStatement(node: IfExpression, keyword = 'if'): void {
+    const condition = this.expression(node.condition);
+    this.line(`${keyword} ${condition.text}`);
+    this.emitIndented(node.consequent.statements, false);
+    if (!node.otherwise) return;
+    if (node.otherwise.kind === 'if') {
+      this.emitIfStatement(node.otherwise, 'else if');
+      return;
+    }
+    this.line('else');
+    this.emitIndented(node.otherwise.statements, false);
+  }
+
+  private emitIndented(
+    statements: readonly Statement[],
+    valueUsed: boolean,
+  ): void {
+    this.scope.indent += 1;
+    const before = this.scope.lines.length;
+    this.emitStatements(statements, valueUsed);
+    if (this.scope.lines.length === before) this.line('na');
+    this.scope.indent -= 1;
+  }
+
+  private emitFor(statement: Statement & { kind: 'for' }): void {
+    const variable = this.analysis.declarations.get(statement.id)?.[0];
+    const name = this.name(variable?.name ?? statement.variable.name);
+    const from = this.expression(statement.from);
+    const to = this.expression(statement.to);
+    const step = statement.step ? this.expression(statement.step) : undefined;
+    this.line(
+      `for ${name} = ${from.text} to ${to.text}${step ? ` by ${step.text}` : ''}`,
+    );
+    this.emitIndented(statement.body.statements, false);
+  }
+
+  private emitForIn(statement: Statement & { kind: 'forIn' }): void {
+    const iterable = this.expression(statement.iterable);
+    const value = this.name(statement.variable.name);
+    const index = statement.indexVariable
+      ? this.name(statement.indexVariable.name)
+      : undefined;
+    this.line(
+      `for ${index ? `[${index}, ${value}]` : value} in ${iterable.text}`,
+    );
+    this.emitIndented(statement.body.statements, false);
+  }
+
+  private emitWhile(statement: Statement & { kind: 'while' }): void {
+    this.line(`while ${this.expression(statement.condition).text}`);
+    this.emitIndented(statement.body.statements, false);
+  }
+
+  private colorOption(plan: OutputPlan, key = 'color'): string | undefined {
+    const dynamic = plan.dynamic[key];
+    if (dynamic) return this.expression(dynamic).text;
+    const value = plan.props[key];
+    return typeof value === 'number' ? colorLiteral(value) : undefined;
+  }
+
+  private emitOutput(plan: OutputPlan): void {
+    const statement = plan.statement;
+    const title = quote(plan.title);
+    const subject = statement.subject
+      ? this.expression(statement.subject)
+      : undefined;
+    const target = statement.target
+      ? this.expression(statement.target)
+      : undefined;
+    const condition = statement.condition
+      ? this.expression(statement.condition)
+      : undefined;
+    const color = this.colorOption(plan);
+    const options: string[] = [];
+    const add = (key: string, value: string | undefined): void => {
+      if (value !== undefined) options.push(`${key}=${value}`);
+    };
+    switch (plan.kind) {
+      case 'show': {
+        add('title', title);
+        add('color', color);
+        add('linewidth', this.numberProp(plan, 'width'));
+        add('style', this.mapped(PINE_SERIES_STYLES, plan, 'style'));
+        add('offset', this.numberProp(plan, 'offset'));
+        this.line(`plot(${wrapArg(subject)}${tail(options)})`);
+        return;
+      }
+      case 'level': {
+        this.emitLevel(plan, subject, title, color);
+        return;
+      }
+      case 'fill': {
+        this.temporaries += 1;
+        const first = `_p${this.temporaries}`;
+        this.temporaries += 1;
+        const second = `_p${this.temporaries}`;
+        this.line(
+          `${first} = plot(${wrapArg(subject)}, display=display.none, editable=false)`,
+        );
+        this.line(
+          `${second} = plot(${wrapArg(target)}, display=display.none, editable=false)`,
+        );
+        add('title', title);
+        add('color', color);
+        this.line(`fill(${first}, ${second}${tail(options)})`);
+        return;
+      }
+      case 'shade': {
+        const fallback = colorLiteral(0x787b8626);
+        this.line(
+          `bgcolor(${wrapArg(condition)} ? ${color ?? fallback} : na, title=${title})`,
+        );
+        return;
+      }
+      case 'mark': {
+        add('title', title);
+        add('style', this.mapped(PINE_SHAPES, plan, 'shape') ?? 'shape.circle');
+        add(
+          'location',
+          this.mapped(PINE_PLACES, plan, 'place') ?? 'location.abovebar',
+        );
+        add('color', color);
+        const size = plan.props['size'];
+        add('size', typeof size === 'string' ? `size.${size}` : undefined);
+        const text = plan.props['text'];
+        add(
+          'text',
+          typeof text === 'string' && text !== '' ? quote(text) : undefined,
+        );
+        add('textcolor', this.colorOption(plan, 'textColor'));
+        this.line(`plotshape(${wrapArg(condition)}${tail(options)})`);
+        return;
+      }
+      default: {
+        this.line(
+          `alertcondition(${wrapArg(condition)}, title=${title}, message=${title})`,
+        );
+      }
+    }
+  }
+
+  private emitLevel(
+    plan: OutputPlan,
+    subject: Emitted | undefined,
+    title: string,
+    color: string | undefined,
+  ): void {
+    const node = plan.statement.subject;
+    const info = node ? this.analysis.info.get(node.id) : undefined;
+    if (info && (info.qualifier === 'run' || info.qualifier === 'bar')) {
+      this.report(
+        'E200',
+        'Pine only draws a level at a price that is a constant or a param',
+        node?.span ?? plan.statement.span,
+      );
+    }
+    const options = [`title=${title}`];
+    if (color) options.push(`color=${color}`);
+    const style = this.mapped(PINE_LINE_STYLES, plan, 'style');
+    if (style) options.push(`linestyle=${style}`);
+    const width = this.numberProp(plan, 'width');
+    if (width) options.push(`linewidth=${width}`);
+    this.line(`hline(${wrapArg(subject)}, ${options.join(', ')})`);
+  }
+
+  private numberProp(plan: OutputPlan, key: string): string | undefined {
+    const value = plan.props[key];
+    if (typeof value === 'number') return String(value);
+    const dynamic = plan.dynamic[key];
+    return dynamic ? this.expression(dynamic).text : undefined;
+  }
+
+  private mapped(
+    table: Readonly<Record<string, string>>,
+    plan: OutputPlan,
+    key: string,
+  ): string | undefined {
+    const value = plan.props[key];
+    return typeof value === 'string' ? table[value] : undefined;
+  }
+
+  private expression(node: Expression): Emitted {
+    switch (node.kind) {
+      case 'number':
+        return atom(numberLiteral(node.value, node.isInt));
+      case 'string':
+        return atom(quote(node.value));
+      case 'bool':
+        return atom(String(node.value));
+      case 'none':
+        return atom('na');
+      case 'color':
+        return atom(colorLiteral(node.rgba));
+      case 'identifier':
+      case 'member':
+        return this.reference(node);
+      case 'unary': {
+        const operand = this.expression(node.operand);
+        const text = wrap(operand, UNARY);
+        return {
+          text:
+            node.operator === '!' ? `not ${text}` : `${node.operator}${text}`,
+          precedence: UNARY,
+        };
+      }
+      case 'binary':
+        return this.binary(node);
+      case 'call':
+        return this.call(node);
+      case 'index': {
+        const list = this.expression(node.object);
+        const index = this.expression(node.index);
+        return atom(`array.get(${list.text}, ${index.text})`);
+      }
+      case 'history':
+        return this.history(node);
+      case 'if':
+        return this.conditionalValue(node);
+      case 'array': {
+        const items = node.elements.map((item) => this.expression(item).text);
+        return atom(`array.from(${items.join(', ')})`);
+      }
+      default: {
+        const items = node.elements.map((item) => this.expression(item).text);
+        return atom(`[${items.join(', ')}]`);
+      }
+    }
+  }
+
+  private reference(node: Expression): Emitted {
+    const resolution = this.analysis.resolutions.get(node.id);
+    if (resolution?.kind === 'variable') {
+      return atom(this.name(resolution.symbol.name));
+    }
+    if (resolution?.kind === 'value') {
+      const spec = resolution.spec;
+      if (spec.category === 'color') return atom(`color.${spec.name}`);
+      const mapped = PINE_VALUES[spec.name];
+      if (mapped === undefined) {
+        this.report('E100', `'${spec.name}' has no Pine equivalent`, node.span);
+        return atom('na');
+      }
+      return atom(mapped);
+    }
+    return atom('na');
+  }
+
+  private binary(node: Expression & { kind: 'binary' }): Emitted {
+    const lazy = node.operator === '&&' || node.operator === '||';
+    const left = this.expression(node.left);
+    if (lazy) this.conditional += 1;
+    const right = this.expression(node.right);
+    if (lazy) this.conditional -= 1;
+    if (node.operator === '??') return atom(`nz(${left.text}, ${right.text})`);
+    const entry = BINARY_TEXT[node.operator];
+    if (!entry) return atom('na');
+    const [symbol, precedence] = entry;
+    const textual =
+      node.operator === '+' &&
+      isPrimitive(
+        this.analysis.info.get(node.id)?.type ?? { kind: 'any' },
+        'text',
+      );
+    const render = (
+      operand: Expression,
+      item: Emitted,
+      minimum: number,
+    ): string =>
+      textual && !this.isText(operand)
+        ? `str.tostring(${item.text})`
+        : wrap(item, minimum);
+    return {
+      text: `${render(node.left, left, precedence)} ${symbol} ${render(node.right, right, precedence + 1)}`,
+      precedence,
+    };
+  }
+
+  private isText(node: Expression): boolean {
+    const type = this.analysis.info.get(node.id)?.type;
+    return type !== undefined && isPrimitive(type, 'text');
+  }
+
+  private call(node: CallExpression): Emitted {
+    const info = this.analysis.calls.get(node.id);
+    if (!info) return atom('na');
+    const operand = (expression: Expression | undefined): Operand | undefined =>
+      expression
+        ? { text: this.expression(expression).text, node: expression }
+        : undefined;
+    if (info.callee.kind === 'function') {
+      const symbol = info.callee.symbol;
+      this.ensureFunction(symbol);
+      const args = symbol.params.map((_param, index) => {
+        const expression =
+          info.args[index] ?? symbol.declaration.params[index]?.defaultValue;
+        return expression ? this.expression(expression).text : 'na';
+      });
+      const text = `${this.name(symbol.name)}(${args.join(', ')})`;
+      return this.settle(symbol.stateful, text);
+    }
+    if (info.callee.kind !== 'builtin') return atom('na');
+    const spec = info.callee.spec;
+    const translate = PINE_FUNCTIONS[spec.name];
+    if (!translate) {
+      this.report('E100', `'${spec.name}' has no Pine equivalent`, node.span);
+      return atom('na');
+    }
+    const args = info.args.map(operand);
+    const rest = info.rest.flatMap((item) => operand(item) ?? []);
+    return this.settle(spec.stateful, translate(args, rest));
+  }
+
+  private settle(stateful: boolean, text: string): Emitted {
+    if (stateful && this.conditional > 0) return this.hoist(text);
+    return atom(text);
+  }
+
+  private history(node: Expression & { kind: 'history' }): Emitted {
+    const subject = node.object;
+    const object = this.expression(subject);
+    const offset = node.offset ? this.expression(node.offset).text : '1';
+    const direct =
+      subject.kind === 'identifier' ||
+      subject.kind === 'member' ||
+      subject.kind === 'call';
+    const target = direct ? object : this.hoist(object.text);
+    return atom(`${target.text}[${offset}]`);
+  }
+
+  private conditionalValue(node: IfExpression): Emitted {
+    const chain = this.ternaryChain(node);
+    if (chain) return chain;
+    return this.hoistIf(node);
+  }
+
+  private ternaryChain(node: IfExpression): Emitted | undefined {
+    const consequent = this.single(node.consequent);
+    const otherwise = node.otherwise
+      ? node.otherwise.kind === 'block'
+        ? this.single(node.otherwise)
+        : undefined
+      : undefined;
+    if (!consequent) return undefined;
+    if (node.otherwise?.kind === 'if') {
+      const condition = this.expression(node.condition);
+      this.conditional += 1;
+      const whenTrue = this.expression(consequent);
+      const nested = this.ternaryChain(node.otherwise);
+      this.conditional -= 1;
+      if (!nested) return undefined;
+      return {
+        text: `${wrap(condition, TERNARY + 1)} ? ${wrap(whenTrue, TERNARY + 1)} : ${wrap(nested, TERNARY)}`,
+        precedence: TERNARY,
+      };
+    }
+    if (node.otherwise && !otherwise) return undefined;
+    const condition = this.expression(node.condition);
+    this.conditional += 1;
+    const whenTrue = this.expression(consequent);
+    const whenFalse = otherwise ? this.expression(otherwise) : atom('na');
+    this.conditional -= 1;
+    return {
+      text: `${wrap(condition, TERNARY + 1)} ? ${wrap(whenTrue, TERNARY + 1)} : ${wrap(whenFalse, TERNARY + 1)}`,
+      precedence: TERNARY,
+    };
+  }
+
+  private single(block: Block): Expression | undefined {
+    const only = block.statements[0];
+    return block.statements.length === 1 && only?.kind === 'expressionStatement'
+      ? only.expression
+      : undefined;
+  }
+
+  private hoistIf(node: IfExpression): Emitted {
+    this.temporaries += 1;
+    const name = `_t${this.temporaries}`;
+    const outer = this.scope;
+    const condition = this.expression(node.condition);
+    const captured = (statements: readonly Statement[]): string[] => {
+      this.scope = { lines: [], pending: [], indent: 1 };
+      this.emitStatements(statements, true);
+      if (this.scope.lines.length === 0) this.line('na');
+      const lines = this.scope.lines;
+      this.scope = outer;
+      return lines;
+    };
+    const lines = [
+      `${name} = if ${condition.text}`,
+      ...captured(node.consequent.statements),
+    ];
+    let branch = node.otherwise;
+    while (branch?.kind === 'if') {
+      lines.push(`else if ${this.expression(branch.condition).text}`);
+      lines.push(...captured(branch.consequent.statements));
+      branch = branch.otherwise;
+    }
+    if (branch?.kind === 'block') {
+      lines.push('else', ...captured(branch.statements));
+    }
+    this.scope.pending.push(...lines);
+    return atom(name);
+  }
+}
+
+const wrapArg = (item: Emitted | undefined): string => item?.text ?? 'na';
+
+const tail = (options: readonly string[]): string =>
+  options.length > 0 ? `, ${options.join(', ')}` : '';
+
+export const exportPine = (analysis: Analysis): ExportResult => {
+  const failed = analysis.diagnostics.some((item) => item.severity === 'error');
+  if (failed) {
+    return {
+      code: '',
+      diagnostics: [
+        {
+          code: 'E000',
+          message: 'Fix the errors of the script before exporting it',
+          span: analysis.program.span,
+        },
+      ],
+    };
+  }
+  return new PineEmitter(analysis).run();
+};
