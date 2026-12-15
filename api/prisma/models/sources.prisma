@@ -1,0 +1,17 @@
+model DataSource {
+  id   String @id @default(uuid(7)) @db.Uuid
+  name String @unique
+
+  provider    String
+  environment String
+  config      Json
+  enabled     Boolean @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  instruments Instrument[]
+
+  @@map("data_sources")
+  @@schema("sources")
+}

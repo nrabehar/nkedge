@@ -12,7 +12,7 @@ x-hardening: &hardening
   cap_drop:
     - ALL
 
-x-database-url: &database-url postgresql://${POSTGRES_USER:-nkedge}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-nkedge}?schema=public
+x-database-url: &database-url postgresql://${POSTGRES_USER:-nkedge}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-nkedge}
 
 services:
   api:
@@ -50,6 +50,45 @@ services:
           cpus: '1.0'
           memory: 512M
     stop_grace_period: 30s
+    networks:
+      - default
+      - data
+    logging: *logging
+
+  collector:
+    image: ${API_IMAGE:-nkedge/api:latest}
+    command: ['node', '--enable-source-maps', 'dist/collector.main.js']
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${API_LOG_LEVEL:-info}
+      DATABASE_URL: *database-url
+      DATABASE_POOL_MAX: ${COLLECTOR_DATABASE_POOL_MAX:-5}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      VAULT_MASTER_KEYS: ${VAULT_MASTER_KEYS:?run npm run vault:keygen in api and export VAULT_MASTER_KEYS}
+      COLLECTOR_INTERVAL_SECONDS: ${COLLECTOR_INTERVAL_SECONDS:-60}
+      COLLECTOR_LOCK_TTL_SECONDS: ${COLLECTOR_LOCK_TTL_SECONDS:-30}
+      COLLECTOR_CONSOLIDATE_INTERVAL_HOURS: ${COLLECTOR_CONSOLIDATE_INTERVAL_HOURS:-6}
+      COLLECTOR_CONSOLIDATE_WINDOW_DAYS: ${COLLECTOR_CONSOLIDATE_WINDOW_DAYS:-3}
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 384M
+    stop_grace_period: 60s
     networks:
       - default
       - data

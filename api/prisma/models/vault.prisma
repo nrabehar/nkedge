@@ -1,0 +1,15 @@
+model Secret {
+  id   String @id @default(uuid(7)) @db.Uuid
+  name String @unique
+
+  keyVersion String @map("key_version")
+  wrappedKey Bytes  @map("wrapped_key")
+  payload    Bytes
+  hint       String
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("secrets")
+  @@schema("vault")
+}

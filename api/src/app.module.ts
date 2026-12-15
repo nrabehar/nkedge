@@ -12,6 +12,7 @@ import { LoggerModule } from '@core/logger/logger.module';
 import { REDIS_CLIENT } from '@core/redis/redis.constants';
 import { RedisModule } from '@core/redis/redis.module';
 import { RedisThrottlerStorage } from '@core/throttler/redis-throttler.storage';
+import { MarketDataModule } from '#/market-data/market-data.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { RedisThrottlerStorage } from '@core/throttler/redis-throttler.storage';
       }),
     }),
     HealthModule,
+    MarketDataModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

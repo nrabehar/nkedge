@@ -2,13 +2,22 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService as NestConfigService } from '@nestjs/config';
 
 import type { AppConfig } from './app.config';
+import type { CollectorConfig } from './collector.config';
 import type { DbConfig } from './db.config';
 import type { LoggerConfig } from './logger.config';
 import type { RedisConfig } from './redis.config';
 import type { ThrottleConfig } from './throttle.config';
+import type { VaultConfig } from './vault.config';
 
 interface IConfigs
-  extends AppConfig, DbConfig, RedisConfig, LoggerConfig, ThrottleConfig {}
+  extends
+    AppConfig,
+    DbConfig,
+    RedisConfig,
+    LoggerConfig,
+    ThrottleConfig,
+    CollectorConfig,
+    VaultConfig {}
 
 @Injectable()
 export class ConfigService {
@@ -34,5 +43,13 @@ export class ConfigService {
 
   get throttle() {
     return this.nestConfigService.get('throttle', { infer: true });
+  }
+
+  get collector() {
+    return this.nestConfigService.get('collector', { infer: true });
+  }
+
+  get vault() {
+    return this.nestConfigService.get('vault', { infer: true });
   }
 }

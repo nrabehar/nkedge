@@ -1,0 +1,43 @@
+model Instrument {
+  id       String @id @default(uuid(7)) @db.Uuid
+  sourceId String @map("source_id") @db.Uuid
+
+  symbol    String
+  name      String
+  type      String
+  tradeable Boolean @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  source   DataSource         @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  candles  Candle[]
+  targets  CollectionTarget[]
+  coverage Coverage[]
+
+  @@unique([sourceId, symbol])
+  @@map("instruments")
+  @@schema("market")
+}
+
+model Candle {
+  instrumentId String   @map("instrument_id") @db.Uuid
+  resolution   String
+  time         DateTime @db.Timestamptz(3)
+
+  bidOpen  Decimal @map("bid_open") @db.Decimal(24, 10)
+  bidHigh  Decimal @map("bid_high") @db.Decimal(24, 10)
+  bidLow   Decimal @map("bid_low") @db.Decimal(24, 10)
+  bidClose Decimal @map("bid_close") @db.Decimal(24, 10)
+  askOpen  Decimal @map("ask_open") @db.Decimal(24, 10)
+  askHigh  Decimal @map("ask_high") @db.Decimal(24, 10)
+  askLow   Decimal @map("ask_low") @db.Decimal(24, 10)
+  askClose Decimal @map("ask_close") @db.Decimal(24, 10)
+  volume   Int
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@id([instrumentId, resolution, time])
+  @@map("candles")
+  @@schema("market")
+}
