@@ -28,6 +28,7 @@ import {
 
 export interface ExportDiagnostic {
   code: string;
+  severity: 'error' | 'warning';
   message: string;
   span: Span;
 }
@@ -132,7 +133,7 @@ class PineEmitter {
   }
 
   private report(code: string, message: string, span: Span): void {
-    this.diagnostics.push({ code, message, span });
+    this.diagnostics.push({ code, severity: 'error', message, span });
   }
 
   private header(): string {
@@ -814,6 +815,7 @@ export const exportPine = (analysis: Analysis): ExportResult => {
       diagnostics: [
         {
           code: 'E000',
+          severity: 'error',
           message: 'Fix the errors of the script before exporting it',
           span: analysis.program.span,
         },
