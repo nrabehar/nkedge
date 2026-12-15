@@ -443,6 +443,14 @@ void nk_bollinger(const double &s[], double &mid[], double &upper[], double &low
 void nk_supertrend(const double &h[], const double &l[], const double &c[], const double &tr[], double &value[], double &direction[], double &atr[], double &upper_band[], double &lower_band[], const int bar, const double factor, const int len)
 {
    nk_rma(tr, atr, bar, len);
+   if(nk_na(atr[bar]))
+   {
+      direction[bar] = NK_NA;
+      value[bar] = NK_NA;
+      upper_band[bar] = NK_NA;
+      lower_band[bar] = NK_NA;
+      return;
+   }
    const double middle = (h[bar] + l[bar]) / 2.0;
    double upper = middle + factor * atr[bar];
    double lower = middle - factor * atr[bar];

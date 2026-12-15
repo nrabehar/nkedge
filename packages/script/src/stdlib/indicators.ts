@@ -253,6 +253,10 @@ const supertrendKernel = (): Impl => {
     const factor = num(args, 0);
     atr ??= makeRma(num(args, 1));
     const atrValue = atr(trueRange(context));
+    if (Number.isNaN(atrValue)) {
+      closePrevious = candle.close;
+      return [MISSING, MISSING];
+    }
     const middle = (candle.high + candle.low) / 2;
     let upper = middle + factor * atrValue;
     let lower = middle - factor * atrValue;
