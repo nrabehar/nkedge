@@ -88,6 +88,34 @@ services:
           path: ./api/tsconfig.json
           target: /app/tsconfig.json
 
+  collector:
+    build:
+      context: ./api
+      target: development
+    command: ["npm", "run", "start:collector"]
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: ${API_LOG_LEVEL:-debug}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nkedge}:${POSTGRES_PASSWORD:-nkedge}@postgres:5432/${POSTGRES_DB:-nkedge}
+      REDIS_URL: redis://redis:6379/0
+      VAULT_MASTER_KEYS: ${VAULT_MASTER_KEYS:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./api/src
+          target: /app/src
+          ignore:
+            - generated/
+        - action: rebuild
+          path: ./api/package.json
+        - action: rebuild
+          path: ./api/package-lock.json
+
   postgres:
     image: postgres:18-alpine
     environment:

@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "prisma": false,
-  "entry": ["src/main.ts", "prisma.config.ts"],
+  "entry": ["src/main.ts", "src/collector.main.ts", "prisma.config.ts"],
   "project": ["src/**/*.ts", "!src/generated/**"],
   "ignoreDependencies": ["pg", "@types/pg", "pino-pretty"],
   "ignoreIssues": {

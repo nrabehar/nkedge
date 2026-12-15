@@ -1,0 +1,32 @@
+model CollectionTarget {
+  id           String @id @default(uuid(7)) @db.Uuid
+  instrumentId String @map("instrument_id") @db.Uuid
+  resolution   String
+
+  since   DateTime @db.Timestamptz(3)
+  enabled Boolean  @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@unique([instrumentId, resolution])
+  @@map("targets")
+  @@schema("collection")
+}
+
+model Coverage {
+  id           String @id @default(uuid(7)) @db.Uuid
+  instrumentId String @map("instrument_id") @db.Uuid
+  resolution   String
+
+  fromAt DateTime @map("from_at") @db.Timestamptz(3)
+  toAt   DateTime @map("to_at") @db.Timestamptz(3)
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@index([instrumentId, resolution, fromAt])
+  @@map("coverage")
+  @@schema("collection")
+}

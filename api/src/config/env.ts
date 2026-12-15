@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { parseMasterKeys } from '../core/vault/vault.crypto';
+
 const booleanString = z
   .enum(['true', 'false'])
   .transform((value) => value === 'true');
@@ -29,6 +31,11 @@ const envSchema = z.object({
   REDIS_URL: z.url(),
   THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
   THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+  VAULT_MASTER_KEYS: z.string().default('').transform(parseMasterKeys),
+  COLLECTOR_INTERVAL_SECONDS: z.coerce.number().positive().default(60),
+  COLLECTOR_LOCK_TTL_SECONDS: z.coerce.number().min(5).default(30),
+  COLLECTOR_CONSOLIDATE_INTERVAL_HOURS: z.coerce.number().positive().default(6),
+  COLLECTOR_CONSOLIDATE_WINDOW_DAYS: z.coerce.number().positive().default(3),
 });
 
 export type Env = z.infer<typeof envSchema>;
