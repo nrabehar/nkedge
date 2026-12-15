@@ -1018,8 +1018,8 @@ class Checker {
       const fromDefault = param.defaultValue
         ? this.check(param.defaultValue).type
         : NUMBER;
-      const type =
-        annotated ?? (fromDefault.kind === 'any' ? NUMBER : fromDefault);
+      const widened = isPrimitive(fromDefault, 'int') ? NUMBER : fromDefault;
+      const type = annotated ?? (widened.kind === 'any' ? NUMBER : widened);
       return this.declare(
         param.name,
         'argument',

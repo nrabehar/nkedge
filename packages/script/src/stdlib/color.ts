@@ -18,7 +18,7 @@ const rgba = (red: number, green: number, blue: number, alpha = 255): number =>
 const channel = (color: number, shift: number): number =>
   Number.isNaN(color) ? MISSING : (color >>> shift) & 255;
 
-const PALETTE: Readonly<Record<string, number>> = {
+export const PALETTE: Readonly<Record<string, number>> = {
   aqua: 0x00bcd4ff,
   black: 0x000000ff,
   blue: 0x2962ffff,
