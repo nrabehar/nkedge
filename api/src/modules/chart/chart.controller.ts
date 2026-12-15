@@ -1,0 +1,46 @@
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
+
+import {
+  candleQuerySchema,
+  instrumentQuerySchema,
+  type CandleQuery,
+  type InstrumentQuery,
+} from './chart.schemas';
+import { ChartService } from './chart.service';
+import type { CandleSeries, InstrumentSummary } from './chart.types';
+
+const idSchema = z.uuid();
+
+@ApiTags('chart')
+@Controller()
+export class ChartController {
+  constructor(private readonly chart: ChartService) {}
+
+  @Get('instruments')
+  instruments(
+    @Query({ schema: instrumentQuerySchema }) query: InstrumentQuery,
+  ): Promise<InstrumentSummary[]> {
+    return this.chart.instruments(query);
+  }
+
+  @Get('instruments/:id')
+  instrument(
+    @Param('id', { schema: idSchema }) id: string,
+  ): Promise<InstrumentSummary> {
+    return this.chart.instrument(id);
+  }
+
+  @Get('resolutions')
+  resolutions(): { code: string; seconds: number }[] {
+    return this.chart.resolutions();
+  }
+
+  @Get('candles')
+  candles(
+    @Query({ schema: candleQuerySchema }) query: CandleQuery,
+  ): Promise<CandleSeries> {
+    return this.chart.candles(query);
+  }
+}
