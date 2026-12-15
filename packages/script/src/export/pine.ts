@@ -34,10 +34,12 @@ import {
 } from './emit';
 import {
   PINE_DRAW_STYLES,
+  PINE_EXTENDS,
   PINE_FUNCTIONS,
   PINE_LINE_STYLES,
   PINE_NOTE_PLACES,
   PINE_PLACES,
+  PINE_SIZES,
   PINE_RESERVED,
   PINE_SERIES_STYLES,
   PINE_SHAPES,
@@ -536,11 +538,9 @@ class PineEmitter {
         );
     const color = this.colorOption(plan);
     const fill = this.colorOption(plan, 'fill');
-    const style = this.mapped(PINE_DRAW_STYLES, plan, 'style');
+    const style = this.choice(PINE_DRAW_STYLES, plan, 'style');
     const width = this.numberProp(plan, 'width');
-    const extend = plan.props['extend'];
-    const extension =
-      typeof extend === 'string' ? `extend.${extend}` : undefined;
+    const extension = this.choice(PINE_EXTENDS, plan, 'extend');
     const options: string[] = [];
     const add = (key: string, value: string | undefined): void => {
       if (value !== undefined) options.push(`${key}=${value}`);
@@ -563,11 +563,10 @@ class PineEmitter {
       call = `box.new(math.min(${x1}, ${x2}), math.max(${y1}, ${y2}), math.max(${x1}, ${x2}), math.min(${y1}, ${y2})${tail(options)})`;
     } else {
       add('xloc', 'xloc.bar_time');
-      add('style', this.mapped(PINE_NOTE_PLACES, plan, 'place'));
+      add('style', this.choice(PINE_NOTE_PLACES, plan, 'place'));
       add('color', fill ?? colorLiteral(0x00000000));
       add('textcolor', color ?? colorLiteral(0xd1d4dcff));
-      const size = plan.props['size'];
-      add('size', typeof size === 'string' ? `size.${size}` : undefined);
+      add('size', this.choice(PINE_SIZES, plan, 'size'));
       call = `label.new(${x1}, ${y1}, ${text}${tail(options)})`;
     }
     this.line(`if ${condition}`);
@@ -690,6 +689,25 @@ class PineEmitter {
     if (typeof value === 'number') return String(value);
     const dynamic = plan.dynamic[key];
     return dynamic ? this.expression(dynamic).text : undefined;
+  }
+
+  private choice(
+    table: Readonly<Record<string, string>>,
+    plan: OutputPlan,
+    key: string,
+  ): string | undefined {
+    const node = plan.dynamic[key];
+    if (!node) return this.mapped(table, plan, key);
+    const chosen = wrap(this.expression(node), COMPARISON + 1);
+    const entries = Object.entries(table);
+    const fallback = entries[0]?.[1] ?? 'na';
+    return entries
+      .slice(1)
+      .reduceRight(
+        (otherwise, [word, value]) =>
+          `${chosen} == ${quote(word)} ? ${value} : ${otherwise}`,
+        fallback,
+      );
   }
 
   private mapped(

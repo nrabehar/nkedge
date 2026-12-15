@@ -2,6 +2,7 @@ import { analyze, hasErrors, run } from '@nkedge/script'
 import type { Analysis, Candle, Diagnostic, Value } from '@nkedge/script'
 
 import type { Bar } from './bar'
+import { priceDigits } from './format'
 import { buildRenderModels } from './render-model'
 import type { RenderModel } from './render-model'
 
@@ -15,24 +16,26 @@ export type CompiledScript = {
 	analysis: Analysis
 	diagnostics: readonly Diagnostic[]
 	runnable: boolean
+	tool: boolean
 }
 
 export const compileScript = (source: string): CompiledScript => {
 	const analysis = analyze(source)
-	const runnable = !hasErrors(analysis) && analysis.script.kind === 'indicator'
+	const kind = analysis.script.kind
+	const runnable = !hasErrors(analysis) && (kind === 'indicator' || kind === 'tool')
 	const diagnostics =
-		!hasErrors(analysis) && analysis.script.kind !== 'indicator'
+		!hasErrors(analysis) && kind !== 'indicator' && kind !== 'tool'
 			? [
 					...analysis.diagnostics,
 					{
 						severity: 'error' as const,
 						code: 'W001',
-						message: `A ${analysis.script.kind} cannot be drawn on the chart yet. Use an indicator.`,
+						message: `A ${kind} cannot be drawn on the chart yet. Use an indicator or a tool.`,
 						span: { start: 0, end: 0 },
 					},
 				]
 			: analysis.diagnostics
-	return { analysis, diagnostics, runnable }
+	return { analysis, diagnostics, runnable, tool: kind === 'tool' }
 }
 
 export const toCandles = (bars: readonly Bar[]): Candle[] =>
@@ -44,12 +47,18 @@ export const executeScript = (
 	step: number,
 	params: Readonly<Record<string, Value>>,
 	ticker: string,
+	anchors: Readonly<Record<string, readonly [number, number]>> = {},
 ): ScriptRun => {
 	if (bars.length === 0) return { models: [], error: undefined, alerts: 0 }
 	const result = run(analysis, toCandles(bars), {
 		params,
+		anchors,
 		liveLastBar: true,
-		symbol: { ticker, timeframeSeconds: step },
+		symbol: {
+			ticker,
+			timeframeSeconds: step,
+			mintick: 10 ** -priceDigits(bars.at(-1)?.close),
+		},
 	})
 	return {
 		models: buildRenderModels(

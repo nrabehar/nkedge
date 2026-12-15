@@ -22,6 +22,17 @@ const indicatorSchema = z.object({
 	visible: z.boolean(),
 })
 
+const anchorSchema = z.tuple([z.number(), z.number()])
+
+const drawingSchema = z.object({
+	id: z.string(),
+	scriptId: z.string(),
+	anchors: z.record(z.string(), anchorSchema),
+	params: z.record(z.string(), paramValueSchema),
+	visible: z.boolean(),
+	locked: z.boolean(),
+})
+
 const userScriptSchema = z.object({
 	id: z.string(),
 	name: z.string(),
@@ -43,6 +54,10 @@ export const workbenchStateSchema = z.object({
 	indicators: z.array(indicatorSchema),
 	scripts: z.array(userScriptSchema),
 	watchlist: z.array(watchItemSchema),
+	drawings: z.record(z.string(), z.array(drawingSchema)).default({}),
+	drawingOptions: z
+		.object({ magnet: z.boolean(), hidden: z.boolean() })
+		.default({ magnet: false, hidden: false }),
 	panels: z.object({ watchlist: z.boolean(), editor: z.boolean() }),
 	editing: z.string().optional(),
 })
@@ -52,6 +67,8 @@ export type ChartKind = WorkbenchState['chartType']
 export type IndicatorInstance = WorkbenchState['indicators'][number]
 export type UserScript = WorkbenchState['scripts'][number]
 export type WatchItem = WorkbenchState['watchlist'][number]
+export type Drawing = z.infer<typeof drawingSchema>
+export type Anchors = Drawing['anchors']
 
 export const DEFAULT_STATE: WorkbenchState = {
 	resolution: 'H1',
@@ -61,6 +78,8 @@ export const DEFAULT_STATE: WorkbenchState = {
 	indicators: [],
 	scripts: [],
 	watchlist: [],
+	drawings: {},
+	drawingOptions: { magnet: false, hidden: false },
 	panels: { watchlist: true, editor: false },
 }
 
@@ -103,8 +122,65 @@ export const deleteScript = (state: WorkbenchState, id: string): WorkbenchState 
 	...state,
 	scripts: state.scripts.filter((item) => item.id !== id),
 	indicators: state.indicators.filter((item) => item.scriptId !== id),
+	drawings: Object.fromEntries(
+		Object.entries(state.drawings).map(([instrument, items]) => [
+			instrument,
+			items.filter((item) => item.scriptId !== id),
+		]),
+	),
 	editing: state.editing === id ? undefined : state.editing,
 })
+
+const NO_DRAWINGS: Drawing[] = []
+
+export const drawingsOf = (state: WorkbenchState, instrumentId: string | undefined): Drawing[] =>
+	instrumentId === undefined ? NO_DRAWINGS : (state.drawings[instrumentId] ?? NO_DRAWINGS)
+
+const withDrawings = (
+	state: WorkbenchState,
+	instrumentId: string,
+	change: (items: Drawing[]) => Drawing[],
+): WorkbenchState => ({
+	...state,
+	drawings: { ...state.drawings, [instrumentId]: change(state.drawings[instrumentId] ?? []) },
+})
+
+export const addDrawing = (
+	state: WorkbenchState,
+	instrumentId: string,
+	drawing: Drawing,
+): WorkbenchState => withDrawings(state, instrumentId, (items) => [...items, drawing])
+
+export const updateDrawing = (
+	state: WorkbenchState,
+	instrumentId: string,
+	id: string,
+	change: Partial<Omit<Drawing, 'id'>>,
+): WorkbenchState =>
+	withDrawings(state, instrumentId, (items) =>
+		items.map((item) => (item.id === id ? { ...item, ...change } : item)),
+	)
+
+export const removeDrawing = (
+	state: WorkbenchState,
+	instrumentId: string,
+	id: string,
+): WorkbenchState =>
+	withDrawings(state, instrumentId, (items) => items.filter((item) => item.id !== id))
+
+export const clearDrawings = (state: WorkbenchState, instrumentId: string): WorkbenchState =>
+	withDrawings(state, instrumentId, () => [])
+
+export const cloneDrawing = (
+	state: WorkbenchState,
+	instrumentId: string,
+	id: string,
+	newId: string,
+): WorkbenchState =>
+	withDrawings(state, instrumentId, (items) => {
+		const source = items.find((item) => item.id === id)
+		return source ? [...items, { ...source, id: newId, locked: false }] : items
+	})
 
 export const toggleWatch = (state: WorkbenchState, item: WatchItem): WorkbenchState => ({
 	...state,

@@ -39,6 +39,26 @@ export const textFunctions: FunctionSpec[] = [
     (args) =>
       formatValue(args[0], typeof args[1] === 'string' ? args[1] : undefined),
   ),
+  {
+    name: 'fmtPrice',
+    category: 'text',
+    summary: 'Turn a price into text with the decimals of the symbol',
+    params: [required('value', NUMBER)],
+    returns: TEXT,
+    result: 'args',
+    stateful: false,
+    create: pure((args, context) => {
+      const tick = context.runtime.symbol.mintick;
+      const decimals = Math.min(
+        10,
+        Math.max(0, Math.ceil(-Math.log10(tick) - 1e-9)),
+      );
+      const value = args[0];
+      return typeof value === 'number' && !Number.isNaN(value)
+        ? value.toFixed(decimals)
+        : 'none';
+    }),
+  },
   define(
     'parseNumber',
     'Read a number from text, or none',

@@ -1544,6 +1544,7 @@ class Checker {
     schema: Schema,
     owner: string,
     constantOnly: boolean,
+    dynamicChoices = false,
   ): { props: Record<string, Value>; dynamic: Record<string, Expression> } {
     const props: Record<string, Value> = {};
     const dynamic: Record<string, Expression> = {};
@@ -1568,7 +1569,12 @@ class Checker {
       }
       seen.add(property.key);
       if (definition.type === 'enum') {
-        this.checkEnumProperty(property, definition.values ?? [], props);
+        this.checkEnumProperty(
+          property,
+          definition.values ?? [],
+          props,
+          dynamicChoices && !constantOnly ? dynamic : undefined,
+        );
         continue;
       }
       const expected = PROPERTY_TYPES[definition.type];
@@ -1598,14 +1604,37 @@ class Checker {
     property: Property,
     values: readonly string[],
     props: Record<string, Value>,
+    dynamic: Record<string, Expression> | undefined,
   ): void {
     const node = property.value;
+    const variable =
+      node.kind === 'identifier' ? this.lookup(node.name) : undefined;
     const word =
       node.kind === 'identifier'
         ? node.name
         : node.kind === 'string'
           ? node.value
           : undefined;
+    if (
+      dynamic &&
+      (variable || (node.kind !== 'identifier' && node.kind !== 'string'))
+    ) {
+      const found = this.check(node);
+      this.expect(
+        TEXT,
+        found.type,
+        node.span,
+        `The property '${property.key}'`,
+      );
+      this.requireQualifier(
+        found,
+        'param',
+        node.span,
+        `The property '${property.key}'`,
+      );
+      dynamic[property.key] = node;
+      return;
+    }
     if (word === undefined || !values.includes(word)) {
       this.error(
         'S047',
@@ -1690,6 +1719,7 @@ class Checker {
       DRAW_SCHEMAS[shape],
       `'draw ${shape}'`,
       false,
+      true,
     );
     this.outputPlans.push({
       id: this.outputPlans.length,

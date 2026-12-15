@@ -1,0 +1,236 @@
+import type {
+	IChartApiBase,
+	IPrimitivePaneRenderer,
+	ISeriesApi,
+	ISeriesPrimitive,
+	SeriesAttachedParameter,
+	SeriesType,
+	Logical,
+	PrimitiveHoveredItem,
+} from 'lightweight-charts'
+
+import {
+	distanceToSegment,
+	estimateTextWidth,
+	hitShape,
+	noteRect,
+	projectModel,
+} from '../drawings/geometry'
+import type { Point, Projection, Shape } from '../drawings/geometry'
+import { timeToLogical } from '../drawings/time-axis'
+import type { TimeAxis } from '../drawings/time-axis'
+import type { DrawModel } from '../engine/render-model'
+
+export type ChartObjectAnchor = { name: string; time: number; price: number }
+
+export type ChartObject = {
+	id: string
+	models: readonly DrawModel[]
+	anchors: readonly ChartObjectAnchor[]
+	selected: boolean
+}
+
+export type ObjectHit = { id: string; anchor: string | undefined }
+
+type Target = Parameters<IPrimitivePaneRenderer['draw']>[0]
+
+type Attached = {
+	chart: IChartApiBase
+	series: ISeriesApi<SeriesType>
+	requestUpdate: () => void
+}
+
+const DASHES: Readonly<Record<string, number[]>> = { solid: [], dashed: [6, 4], dotted: [2, 3] }
+const HANDLE_RADIUS = 5
+const HANDLE_TOLERANCE = 8
+const BODY_TOLERANCE = 5
+const ACCENT = '#2962ff'
+
+export class DrawingsPrimitive implements ISeriesPrimitive {
+	private attachedTo: Attached | undefined
+	private objects: readonly ChartObject[] = []
+	private axis: TimeAxis = { times: [], step: 60 }
+
+	attached(parameter: SeriesAttachedParameter): void {
+		this.attachedTo = {
+			chart: parameter.chart,
+			series: parameter.series,
+			requestUpdate: parameter.requestUpdate,
+		}
+	}
+
+	detached(): void {
+		this.attachedTo = undefined
+	}
+
+	setObjects(objects: readonly ChartObject[]): void {
+		this.objects = objects
+		this.attachedTo?.requestUpdate()
+	}
+
+	setAxis(axis: TimeAxis): void {
+		this.axis = axis
+		this.attachedTo?.requestUpdate()
+	}
+
+	updateAllViews(): void {}
+
+	paneViews() {
+		return [
+			{
+				zOrder: () => 'top' as const,
+				renderer: (): IPrimitivePaneRenderer => ({
+					draw: (target) => this.paint(target),
+				}),
+			},
+		]
+	}
+
+	hitTest(x: number, y: number): PrimitiveHoveredItem | null {
+		const found = this.hit(x, y)
+		if (!found) return null
+		return {
+			cursorStyle: found.anchor === undefined ? 'pointer' : 'move',
+			externalId: found.id,
+			zOrder: 'top',
+		}
+	}
+
+	hit(x: number, y: number): ObjectHit | undefined {
+		const projection = this.projection()
+		if (!projection) return undefined
+		const point = { x, y }
+		for (let index = this.objects.length - 1; index >= 0; index -= 1) {
+			const object = this.objects[index]
+			if (object?.selected) {
+				const handle = this.hitAnchor(object, projection, point)
+				if (handle) return { id: object.id, anchor: handle }
+			}
+		}
+		for (let index = this.objects.length - 1; index >= 0; index -= 1) {
+			const object = this.objects[index]
+			if (!object) continue
+			const shapes = object.models.flatMap((model) => projectModel(model, projection))
+			if (shapes.some((shape) => hitShape(shape, point, BODY_TOLERANCE))) {
+				return { id: object.id, anchor: undefined }
+			}
+		}
+		return undefined
+	}
+
+	private projection(): Projection | undefined {
+		const attached = this.attachedTo
+		if (!attached || this.axis.times.length === 0) return undefined
+		const { chart, series } = attached
+		const timeScale = chart.timeScale()
+		return {
+			x: (time) => {
+				const logical = timeToLogical(this.axis, time)
+				if (logical === undefined) return undefined
+				return timeScale.logicalToCoordinate(logical as Logical) ?? undefined
+			},
+			y: (price) => series.priceToCoordinate(price) ?? undefined,
+		}
+	}
+
+	private anchorPoints(
+		object: ChartObject,
+		projection: Projection,
+	): { name: string; point: Point }[] {
+		return object.anchors.flatMap((anchor) => {
+			const x = projection.x(anchor.time)
+			const y = projection.y(anchor.price)
+			return x === undefined || y === undefined
+				? []
+				: [{ name: anchor.name, point: { x, y } }]
+		})
+	}
+
+	private hitAnchor(
+		object: ChartObject,
+		projection: Projection,
+		point: Point,
+	): string | undefined {
+		const candidates = this.anchorPoints(object, projection)
+			.map((item) => ({
+				name: item.name,
+				distance: distanceToSegment(point, item.point, item.point),
+			}))
+			.filter((item) => item.distance <= HANDLE_TOLERANCE)
+			.toSorted((a, b) => a.distance - b.distance)
+		return candidates[0]?.name
+	}
+
+	private paint(target: Target): void {
+		const projection = this.projection()
+		if (!projection) return
+		target.useMediaCoordinateSpace(({ context }) => {
+			for (const object of this.objects) {
+				for (const model of object.models) {
+					for (const shape of projectModel(model, projection)) paintShape(context, shape)
+				}
+				if (!object.selected) continue
+				for (const { point } of this.anchorPoints(object, projection))
+					paintHandle(context, point)
+			}
+		})
+	}
+}
+
+const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
+	context.save()
+	switch (shape.kind) {
+		case 'line':
+			context.strokeStyle = shape.color
+			context.lineWidth = shape.width
+			context.setLineDash(DASHES[shape.style] ?? [])
+			context.beginPath()
+			context.moveTo(shape.from.x, shape.from.y)
+			context.lineTo(shape.to.x, shape.to.y)
+			context.stroke()
+			break
+		case 'box':
+			context.fillStyle = shape.fill
+			context.fillRect(
+				shape.left,
+				shape.top,
+				shape.right - shape.left,
+				shape.bottom - shape.top,
+			)
+			context.strokeStyle = shape.color
+			context.lineWidth = shape.width
+			context.setLineDash(DASHES[shape.style] ?? [])
+			context.strokeRect(
+				shape.left,
+				shape.top,
+				shape.right - shape.left,
+				shape.bottom - shape.top,
+			)
+			break
+		default: {
+			context.font = `${shape.size}px sans-serif`
+			context.textBaseline = 'middle'
+			context.textAlign = 'left'
+			const width =
+				context.measureText(shape.text).width || estimateTextWidth(shape.text, shape.size)
+			const rect = noteRect(shape, width)
+			context.fillStyle = shape.fill
+			context.fillRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
+			context.fillStyle = shape.color
+			context.fillText(shape.text, rect.left + 4, (rect.top + rect.bottom) / 2)
+		}
+	}
+	context.restore()
+}
+
+const paintHandle = (context: CanvasRenderingContext2D, point: Point): void => {
+	context.save()
+	context.beginPath()
+	context.arc(point.x, point.y, HANDLE_RADIUS, 0, Math.PI * 2)
+	context.fillStyle = '#ffffff'
+	context.fill()
+	context.lineWidth = 2
+	context.strokeStyle = ACCENT
+	context.stroke()
+	context.restore()
+}

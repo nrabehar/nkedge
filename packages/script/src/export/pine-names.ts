@@ -105,6 +105,7 @@ export const PINE_FUNCTIONS: Readonly<Record<string, Translation>> = {
   greenOf: same('color.g'),
   blueOf: same('color.b'),
   fmt: same('str.tostring'),
+  fmtPrice: (args) => `str.tostring(${args[0]?.text ?? ''}, format.mintick)`,
   parseNumber: same('str.tonumber'),
   len: same('str.length'),
   upper: same('str.upper'),
@@ -164,6 +165,21 @@ export const PINE_DRAW_STYLES: Readonly<Record<string, string>> = {
   solid: 'line.style_solid',
   dashed: 'line.style_dashed',
   dotted: 'line.style_dotted',
+};
+
+export const PINE_EXTENDS: Readonly<Record<string, string>> = {
+  none: 'extend.none',
+  left: 'extend.left',
+  right: 'extend.right',
+  both: 'extend.both',
+};
+
+export const PINE_SIZES: Readonly<Record<string, string>> = {
+  normal: 'size.normal',
+  tiny: 'size.tiny',
+  small: 'size.small',
+  large: 'size.large',
+  huge: 'size.huge',
 };
 
 export const PINE_NOTE_PLACES: Readonly<Record<string, string>> = {

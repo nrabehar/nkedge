@@ -219,10 +219,16 @@ const drawHandle = (
     step: ({ bar, subject, target, condition, color, extra }) => {
       const active = condition === undefined ? bar === length - 1 : condition;
       if (!active) return;
+      const setting = (key: string): Value => extra[key] ?? props[key];
+      output.width = numberOr(setting('width'), output.width);
+      output.style = pick(LINE_STYLES, setting('style'), output.style);
+      output.extend = pick(EXTENDS, setting('extend'), output.extend);
+      output.size = pick(MARK_SIZES, setting('size'), output.size);
+      output.place = pick(NOTE_PLACES, setting('place'), output.place);
       const from = point(subject);
       const to = shape === 'note' ? from : point(target);
       if (!from || !to) return;
-      const text = extra['text'] ?? props['text'];
+      const text = setting('text');
       if (output.items.length >= MAX_DRAWINGS) output.items.shift();
       output.items.push({
         bar,

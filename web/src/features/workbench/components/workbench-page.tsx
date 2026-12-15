@@ -1,30 +1,50 @@
 import type { Value } from '@nkedge/script'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { TooltipProvider } from '@ui/tooltip'
 
 import type { Instrument } from '../api/chart-api'
+import type { ControllerEvents, Draft, ToolSpec } from '../chart/drawing-controller'
+import type { ChartObject } from '../chart/drawing-primitive'
+import { compileCached } from '../engine/compile-cache'
 import { priceDigits } from '../engine/format'
 import { secondsOf } from '../engine/resolutions'
 import { useBars } from '../hooks/use-bars'
+import { useDrawings } from '../hooks/use-drawings'
 import { useIndicatorInputs } from '../hooks/use-indicator-inputs'
 import { useInstrument, useInstrumentSearch } from '../hooks/use-instruments'
 import { BUILTIN_SCRIPTS } from '../library/builtin-scripts'
-import { findScript, NEW_SCRIPT_SOURCE, retitle, titleOf } from '../library/script-library'
+import { toolLabel } from '../library/builtin-tools'
+import {
+	findScript,
+	NEW_SCRIPT_SOURCE,
+	NEW_TOOL_SOURCE,
+	retitle,
+	titleOf,
+} from '../library/script-library'
 import type { ScriptEntry } from '../library/script-library'
 import { useWorkbenchCopy } from '../locales'
 import { useWorkbench, workbenchStore } from '../state/workbench-store'
 import {
+	addDrawing,
 	addIndicator,
+	clearDrawings,
+	cloneDrawing,
 	deleteScript,
+	drawingsOf,
+	removeDrawing,
+	updateDrawing,
 	removeIndicator,
 	saveScript,
 	toggleWatch,
 	updateIndicator,
 } from '../state/workbench-state'
-import type { UserScript, WatchItem } from '../state/workbench-state'
+import type { Anchors, Drawing, UserScript, WatchItem } from '../state/workbench-state'
 
 import { ChartView } from './chart-view'
+import { DrawingSelectionBar } from './drawing-selection-bar'
+import { DrawingToolbar } from './drawing-toolbar'
+import type { UserTool } from './drawing-toolbar'
 import { IndicatorSettingsDialog } from './indicator-settings-dialog'
 import { IndicatorsDialog } from './indicators-dialog'
 import { SymbolSearchDialog } from './symbol-search-dialog'
@@ -43,9 +63,44 @@ const toWatchItem = (instrument: Instrument): WatchItem => ({
 	name: instrument.name,
 })
 
+const NEW_DRAWING = 'draft'
+
+const mergeDraft = (stored: readonly Drawing[], draft: Draft | undefined): readonly Drawing[] => {
+	if (!draft) return stored
+	if (draft.id === NEW_DRAWING) {
+		return [
+			...stored,
+			{
+				id: NEW_DRAWING,
+				scriptId: draft.scriptId,
+				anchors: draft.anchors,
+				params: {},
+				visible: true,
+				locked: false,
+			},
+		]
+	}
+	return stored.map((item) => (item.id === draft.id ? { ...item, anchors: draft.anchors } : item))
+}
+
+const toAnchorList = (anchors: Anchors) =>
+	Object.entries(anchors).map(([name, [time, price]]) => ({ name, time: time / 1000, price }))
+
 export const WorkbenchPage = () => {
 	const state = useWorkbench()
-	const { editor: editorCopy } = useWorkbenchCopy()
+	const { editor: editorCopy, drawings: drawingCopy } = useWorkbenchCopy()
+	const [tool, setTool] = useState<string>()
+	const [selection, setSelection] = useState<string>()
+	const [draft, setDraft] = useState<Draft>()
+	const [drawingSettings, setDrawingSettings] = useState<string>()
+	const [scope, setScope] = useState(state.instrumentId)
+	if (scope !== state.instrumentId) {
+		setScope(state.instrumentId)
+		setTool(undefined)
+		setSelection(undefined)
+		setDraft(undefined)
+		setDrawingSettings(undefined)
+	}
 	const [searching, setSearching] = useState(false)
 	const [adding, setAdding] = useState(false)
 	const [settingsFor, setSettingsFor] = useState<string>()
@@ -65,6 +120,103 @@ export const WorkbenchPage = () => {
 		secondsOf(state.resolution),
 		symbol ?? 'SYMBOL',
 	)
+
+	const step = secondsOf(state.resolution)
+	const stored = drawingsOf(state, state.instrumentId)
+	const shown = useMemo(() => mergeDraft(stored, draft), [stored, draft])
+	const drawingReports = useDrawings(shown, state.scripts, bars, step, symbol ?? 'SYMBOL')
+	const hidden = state.drawingOptions.hidden
+
+	const toolSpec = useMemo((): (ToolSpec & { name: string }) | undefined => {
+		if (tool === undefined) return undefined
+		const entry = findScript(state.scripts, tool)
+		if (!entry) return undefined
+		const compiled = compileCached(entry.source)
+		if (!compiled.runnable || !compiled.tool) return undefined
+		return {
+			scriptId: tool,
+			anchors: compiled.analysis.anchors,
+			name: toolLabel(drawingCopy.tools, tool, compiled.analysis.script.title),
+		}
+	}, [tool, state.scripts, drawingCopy])
+
+	const userTools = useMemo(
+		(): UserTool[] =>
+			state.scripts.flatMap((script) => {
+				const compiled = compileCached(script.source)
+				return compiled.runnable && compiled.tool
+					? [{ id: script.id, name: compiled.analysis.script.title || script.name }]
+					: []
+			}),
+		[state.scripts],
+	)
+
+	const { objects, tracked } = useMemo(() => {
+		const visible = hidden ? [] : drawingReports.filter((item) => item.drawing.visible)
+		const drawn: ChartObject[] = visible
+			.filter((item) => item.status === 'ok')
+			.map((item) => ({
+				id: item.drawing.id,
+				models: item.models,
+				anchors: toAnchorList(item.drawing.anchors),
+				selected: item.drawing.id === selection,
+			}))
+		const known = new Map(
+			visible
+				.filter((item) => item.drawing.id !== NEW_DRAWING)
+				.map((item) => [
+					item.drawing.id,
+					{ anchors: item.drawing.anchors, locked: item.drawing.locked },
+				]),
+		)
+		return { objects: drawn, tracked: known }
+	}, [drawingReports, hidden, selection])
+
+	const events = useMemo(
+		(): ControllerEvents => ({
+			draft: setDraft,
+			create: (scriptId, anchors) => {
+				const instrumentId = workbenchStore.get().instrumentId
+				if (instrumentId === undefined) return
+				const id = crypto.randomUUID()
+				update((current) =>
+					addDrawing(current, instrumentId, {
+						id,
+						scriptId,
+						anchors,
+						params: {},
+						visible: true,
+						locked: false,
+					}),
+				)
+				setSelection(id)
+			},
+			change: (id, anchors) => {
+				const instrumentId = workbenchStore.get().instrumentId
+				if (instrumentId !== undefined) {
+					update((current) => updateDrawing(current, instrumentId, id, { anchors }))
+				}
+			},
+			select: setSelection,
+			open: setDrawingSettings,
+			remove: (id) => {
+				const instrumentId = workbenchStore.get().instrumentId
+				if (instrumentId === undefined) return
+				update((current) => removeDrawing(current, instrumentId, id))
+				setSelection(undefined)
+			},
+			finish: () => setTool(undefined),
+		}),
+		[],
+	)
+
+	const selectedReport = drawingReports.find((item) => item.drawing.id === selection)
+
+	const patchDrawing = (id: string, change: Partial<Omit<Drawing, 'id'>>) => {
+		if (state.instrumentId === undefined) return
+		const instrumentId = state.instrumentId
+		update((current) => updateDrawing(current, instrumentId, id, change))
+	}
 
 	const firstAvailable = state.watchlist[0]?.id ?? fallback.data?.[0]?.id
 	useEffect(() => {
@@ -104,6 +256,7 @@ export const WorkbenchPage = () => {
 	)
 
 	const settings = reports.find((report) => report.instanceId === settingsFor)
+	const drawingTarget = drawingReports.find((item) => item.drawing.id === drawingSettings)
 	const watched = new Set(state.watchlist.map((item) => item.id))
 
 	const changeParam = (name: string, value: Value) => {
@@ -150,9 +303,108 @@ export const WorkbenchPage = () => {
 					}
 				/>
 				<div className="flex min-h-0 flex-1">
+					<DrawingToolbar
+						activeTool={tool}
+						userTools={userTools}
+						magnet={state.drawingOptions.magnet}
+						hidden={hidden}
+						hasDrawings={stored.length > 0}
+						onTool={(id) => {
+							setTool(id)
+							setSelection(undefined)
+						}}
+						onMagnet={() =>
+							update((current) => ({
+								...current,
+								drawingOptions: {
+									...current.drawingOptions,
+									magnet: !current.drawingOptions.magnet,
+								},
+							}))
+						}
+						onHidden={() =>
+							update((current) => ({
+								...current,
+								drawingOptions: {
+									...current.drawingOptions,
+									hidden: !current.drawingOptions.hidden,
+								},
+							}))
+						}
+						onClear={() => {
+							const instrumentId = state.instrumentId
+							if (
+								instrumentId !== undefined &&
+								window.confirm(drawingCopy.confirmClear)
+							) {
+								update((current) => clearDrawings(current, instrumentId))
+								setSelection(undefined)
+							}
+						}}
+					/>
 					<div className="flex min-w-0 flex-1 flex-col">
 						<ChartView
 							bars={bars}
+							step={step}
+							drawing={{
+								objects,
+								tracked,
+								tool: toolSpec,
+								toolName: toolSpec?.name,
+								magnet: state.drawingOptions.magnet,
+								selected: selection,
+								events,
+								overlay:
+									selectedReport && selectedReport.drawing.id !== NEW_DRAWING ? (
+										<DrawingSelectionBar
+											report={selectedReport}
+											onParam={(name, value) => {
+												if (
+													typeof value === 'object' ||
+													value === null ||
+													value === undefined
+												)
+													return
+												patchDrawing(selectedReport.drawing.id, {
+													params: {
+														...selectedReport.drawing.params,
+														[name]: value,
+													},
+												})
+											}}
+											onSettings={() =>
+												setDrawingSettings(selectedReport.drawing.id)
+											}
+											onLock={() =>
+												patchDrawing(selectedReport.drawing.id, {
+													locked: !selectedReport.drawing.locked,
+												})
+											}
+											onVisibility={() =>
+												patchDrawing(selectedReport.drawing.id, {
+													visible: !selectedReport.drawing.visible,
+												})
+											}
+											onClone={() => {
+												const instrumentId = state.instrumentId
+												if (instrumentId === undefined) return
+												const id = crypto.randomUUID()
+												update((current) =>
+													cloneDrawing(
+														current,
+														instrumentId,
+														selectedReport.drawing.id,
+														id,
+													),
+												)
+												setSelection(id)
+											}}
+											onRemove={() =>
+												events.remove(selectedReport.drawing.id)
+											}
+										/>
+									) : undefined,
+							}}
 							status={status}
 							hasInstrument={state.instrumentId !== undefined}
 							symbol={symbol}
@@ -191,11 +443,18 @@ export const WorkbenchPage = () => {
 										createScript(retitle(entry.source, ' (copy)'))
 									}
 									onDelete={removeScript}
-									onAddToChart={(id) =>
-										update((current) =>
-											addIndicator(current, id, crypto.randomUUID()),
-										)
-									}
+									onCreateTool={() => createScript(NEW_TOOL_SOURCE)}
+									onAddToChart={(id) => {
+										const target = findScript(state.scripts, id)
+										if (target && compileCached(target.source).tool) {
+											setSelection(undefined)
+											setTool(id)
+										} else {
+											update((current) =>
+												addIndicator(current, id, crypto.randomUUID()),
+											)
+										}
+									}}
 									onClose={() =>
 										update((current) => ({
 											...current,
@@ -234,6 +493,25 @@ export const WorkbenchPage = () => {
 					onAdd={(id) =>
 						update((current) => addIndicator(current, id, crypto.randomUUID()))
 					}
+				/>
+				<IndicatorSettingsDialog
+					report={drawingTarget}
+					onClose={() => setDrawingSettings(undefined)}
+					onChange={(name, value) => {
+						if (
+							!drawingTarget ||
+							typeof value === 'object' ||
+							value === null ||
+							value === undefined
+						)
+							return
+						patchDrawing(drawingTarget.drawing.id, {
+							params: { ...drawingTarget.drawing.params, [name]: value },
+						})
+					}}
+					onReset={() => {
+						if (drawingTarget) patchDrawing(drawingTarget.drawing.id, { params: {} })
+					}}
 				/>
 				<IndicatorSettingsDialog
 					report={settings}

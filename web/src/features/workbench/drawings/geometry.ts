@@ -1,0 +1,244 @@
+import type { LineStyle, MarkSize, NotePlace } from '@nkedge/script'
+
+import type { DrawItemModel, DrawModel } from '../engine/render-model'
+
+export type Point = { x: number; y: number }
+
+export type Projection = {
+	x: (time: number) => number | undefined
+	y: (price: number) => number | undefined
+}
+
+export type LineShape = {
+	kind: 'line'
+	from: Point
+	to: Point
+	color: string
+	width: number
+	style: LineStyle
+}
+
+export type BoxShape = {
+	kind: 'box'
+	left: number
+	top: number
+	right: number
+	bottom: number
+	color: string
+	fill: string
+	width: number
+	style: LineStyle
+}
+
+export type NoteShape = {
+	kind: 'note'
+	at: Point
+	text: string
+	color: string
+	fill: string
+	size: number
+	place: NotePlace
+}
+
+export type Shape = LineShape | BoxShape | NoteShape
+
+export type Rect = { left: number; top: number; right: number; bottom: number }
+
+export const FONT_SIZES: Readonly<Record<MarkSize, number>> = {
+	tiny: 9,
+	small: 10,
+	normal: 12,
+	large: 16,
+	huge: 22,
+}
+
+const FAR = 100_000
+const NOTE_GAP = 6
+const NOTE_PADDING = 4
+
+const extended = (from: Point, to: Point, left: boolean, right: boolean): [Point, Point] => {
+	const dx = to.x - from.x
+	const dy = to.y - from.y
+	const length = Math.hypot(dx, dy)
+	if (length === 0 || (!left && !right)) return [from, to]
+	const ordered = dx > 0 || (dx === 0 && dy >= 0)
+	const scale = FAR / length
+	const backward = ordered ? left : right
+	const forward = ordered ? right : left
+	return [
+		backward ? { x: from.x - dx * scale, y: from.y - dy * scale } : from,
+		forward ? { x: to.x + dx * scale, y: to.y + dy * scale } : to,
+	]
+}
+
+const projectLine = (
+	model: DrawModel,
+	item: DrawItemModel,
+	projection: Projection,
+): LineShape | undefined => {
+	const x1 = projection.x(item.time1)
+	const y1 = projection.y(item.price1)
+	const x2 = projection.x(item.time2)
+	const y2 = projection.y(item.price2)
+	if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined)
+		return undefined
+	const [from, to] = extended(
+		{ x: x1, y: y1 },
+		{ x: x2, y: y2 },
+		model.extend === 'left' || model.extend === 'both',
+		model.extend === 'right' || model.extend === 'both',
+	)
+	return { kind: 'line', from, to, color: item.color, width: model.width, style: model.style }
+}
+
+const projectBox = (
+	model: DrawModel,
+	item: DrawItemModel,
+	projection: Projection,
+): BoxShape | undefined => {
+	const x1 = projection.x(item.time1)
+	const y1 = projection.y(item.price1)
+	const x2 = projection.x(item.time2)
+	const y2 = projection.y(item.price2)
+	if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined)
+		return undefined
+	const left = model.extend === 'left' || model.extend === 'both'
+	const right = model.extend === 'right' || model.extend === 'both'
+	return {
+		kind: 'box',
+		left: left ? -FAR : Math.min(x1, x2),
+		right: right ? FAR : Math.max(x1, x2),
+		top: Math.min(y1, y2),
+		bottom: Math.max(y1, y2),
+		color: item.color,
+		fill: item.fill,
+		width: model.width,
+		style: model.style,
+	}
+}
+
+const projectNote = (
+	model: DrawModel,
+	item: DrawItemModel,
+	projection: Projection,
+): NoteShape | undefined => {
+	const x = projection.x(item.time1)
+	const y = projection.y(item.price1)
+	if (x === undefined || y === undefined || item.text === '') return undefined
+	return {
+		kind: 'note',
+		at: { x, y },
+		text: item.text,
+		color: item.color,
+		fill: item.fill,
+		size: FONT_SIZES[model.size],
+		place: model.place,
+	}
+}
+
+export const projectItem = (
+	model: DrawModel,
+	item: DrawItemModel,
+	projection: Projection,
+): Shape | undefined => {
+	switch (model.shape) {
+		case 'line':
+			return projectLine(model, item, projection)
+		case 'box':
+			return projectBox(model, item, projection)
+		default:
+			return projectNote(model, item, projection)
+	}
+}
+
+export const projectModel = (model: DrawModel, projection: Projection): Shape[] =>
+	model.items.flatMap((item) => {
+		const shape = projectItem(model, item, projection)
+		return shape ? [shape] : []
+	})
+
+export const estimateTextWidth = (text: string, size: number): number => text.length * size * 0.6
+
+export const noteRect = (shape: NoteShape, textWidth: number): Rect => {
+	const width = textWidth + NOTE_PADDING * 2
+	const height = shape.size + NOTE_PADDING * 2
+	const { x, y } = shape.at
+	switch (shape.place) {
+		case 'left':
+			return {
+				left: x - NOTE_GAP - width,
+				top: y - height / 2,
+				right: x - NOTE_GAP,
+				bottom: y + height / 2,
+			}
+		case 'above':
+			return {
+				left: x - width / 2,
+				top: y - NOTE_GAP - height,
+				right: x + width / 2,
+				bottom: y - NOTE_GAP,
+			}
+		case 'below':
+			return {
+				left: x - width / 2,
+				top: y + NOTE_GAP,
+				right: x + width / 2,
+				bottom: y + NOTE_GAP + height,
+			}
+		case 'center':
+			return {
+				left: x - width / 2,
+				top: y - height / 2,
+				right: x + width / 2,
+				bottom: y + height / 2,
+			}
+		default:
+			return {
+				left: x + NOTE_GAP,
+				top: y - height / 2,
+				right: x + NOTE_GAP + width,
+				bottom: y + height / 2,
+			}
+	}
+}
+
+export const distanceToSegment = (point: Point, from: Point, to: Point): number => {
+	const dx = to.x - from.x
+	const dy = to.y - from.y
+	const squared = dx * dx + dy * dy
+	if (squared === 0) return Math.hypot(point.x - from.x, point.y - from.y)
+	const t = Math.max(
+		0,
+		Math.min(1, ((point.x - from.x) * dx + (point.y - from.y) * dy) / squared),
+	)
+	return Math.hypot(point.x - (from.x + t * dx), point.y - (from.y + t * dy))
+}
+
+const inside = (rect: Rect, point: Point, margin = 0): boolean =>
+	point.x >= rect.left - margin &&
+	point.x <= rect.right + margin &&
+	point.y >= rect.top - margin &&
+	point.y <= rect.bottom + margin
+
+const isVisible = (color: string): boolean => !/,\s*0\)$/.test(color) && color !== 'transparent'
+
+export const hitShape = (shape: Shape, point: Point, tolerance: number): boolean => {
+	switch (shape.kind) {
+		case 'line':
+			return distanceToSegment(point, shape.from, shape.to) <= tolerance + shape.width / 2
+		case 'box': {
+			const rect = shape
+			if (!inside(rect, point, tolerance)) return false
+			if (isVisible(shape.fill)) return true
+			const inner = {
+				left: rect.left + tolerance,
+				right: rect.right - tolerance,
+				top: rect.top + tolerance,
+				bottom: rect.bottom - tolerance,
+			}
+			return !inside(inner, point)
+		}
+		default:
+			return inside(noteRect(shape, estimateTextWidth(shape.text, shape.size)), point, 2)
+	}
+}

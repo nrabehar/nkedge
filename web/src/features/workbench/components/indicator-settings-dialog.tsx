@@ -1,15 +1,20 @@
-import type { Value } from '@nkedge/script'
+import type { Analysis, Value } from '@nkedge/script'
 
 import { Button } from '@ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 
-import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import { useWorkbenchCopy } from '../locales'
 
 import { ParamsForm } from './params-form'
 
+export type SettingsTarget = {
+	name: string
+	analysis: Analysis | undefined
+	values: Record<string, Value>
+}
+
 type IndicatorSettingsDialogProps = {
-	report: InstanceReport | undefined
+	report: SettingsTarget | undefined
 	onClose: () => void
 	onChange: (name: string, value: Value) => void
 	onReset: () => void

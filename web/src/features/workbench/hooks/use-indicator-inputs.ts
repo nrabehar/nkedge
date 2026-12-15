@@ -4,8 +4,8 @@ import { useMemo } from 'react'
 
 import type { IndicatorInput } from '../chart/indicator-group'
 import type { Bar } from '../engine/bar'
-import { compileScript, executeScript } from '../engine/run-script'
-import type { CompiledScript } from '../engine/run-script'
+import { compileCached } from '../engine/compile-cache'
+import { executeScript } from '../engine/run-script'
 import { findScript } from '../library/script-library'
 import type { IndicatorInstance, UserScript } from '../state/workbench-state'
 
@@ -20,23 +20,6 @@ export type InstanceReport = {
 	diagnostics: readonly Diagnostic[]
 	values: Record<string, Value>
 	precision: number | undefined
-}
-
-const CACHE_LIMIT = 64
-const cache = new Map<string, CompiledScript>()
-
-export const compileCached = (source: string): CompiledScript => {
-	const hit = cache.get(source)
-	if (hit) {
-		cache.delete(source)
-		cache.set(source, hit)
-		return hit
-	}
-	const compiled = compileScript(source)
-	cache.set(source, compiled)
-	const oldest = cache.keys().next()
-	if (cache.size > CACHE_LIMIT && !oldest.done) cache.delete(oldest.value)
-	return compiled
 }
 
 const summarize = (analysis: Analysis, values: Record<string, Value>): string =>
@@ -81,7 +64,7 @@ export const useIndicatorInputs = (
 			report.precision = compiled.analysis.script.precision
 			report.diagnostics = compiled.diagnostics
 			report.name = compiled.analysis.script.title || entry.name
-			if (!compiled.runnable) {
+			if (!compiled.runnable || compiled.tool) {
 				report.status = 'invalid'
 				reports.push(report)
 				continue

@@ -5,10 +5,13 @@ import type { IChartApi } from 'lightweight-charts'
 import { Button } from '@ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
+import type { ControllerEvents, ToolSpec, Anchors } from '../chart/drawing-controller'
+import type { ChartObject } from '../chart/drawing-primitive'
 import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
 import type { ChartType, CrosshairSnapshot } from '../chart/workbench-layer'
 import type { Bar } from '../engine/bar'
+import type { TimeAxis } from '../drawings/time-axis'
 import { useLightweightChart } from '@/shared/charts'
 import type { BarsStatus } from '../hooks/use-bars'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
@@ -16,8 +19,21 @@ import { useWorkbenchCopy } from '../locales'
 
 import { ChartLegend } from './chart-legend'
 
+export type DrawingLayerProps = {
+	objects: readonly ChartObject[]
+	tracked: ReadonlyMap<string, { anchors: Anchors; locked: boolean }>
+	tool: ToolSpec | undefined
+	toolName: string | undefined
+	magnet: boolean
+	selected: string | undefined
+	events: ControllerEvents
+	overlay: React.ReactNode
+}
+
 type ChartViewProps = {
 	bars: readonly Bar[]
+	step: number
+	drawing: DrawingLayerProps
 	status: BarsStatus
 	hasInstrument: boolean
 	symbol: string | undefined
@@ -39,6 +55,8 @@ const createLayer = (chart: IChartApi) => new WorkbenchLayer(chart)
 
 export const ChartView = ({
 	bars,
+	step,
+	drawing,
 	status,
 	hasInstrument,
 	symbol,
@@ -55,7 +73,7 @@ export const ChartView = ({
 	onRemove,
 	onRetry,
 }: ChartViewProps) => {
-	const { toolbar, status: copy } = useWorkbenchCopy()
+	const { toolbar, status: copy, drawings: drawingCopy } = useWorkbenchCopy()
 	const container = useRef<HTMLDivElement>(null)
 	const layer = useLightweightChart(container, createLayer)
 	const [snapshot, setSnapshot] = useState<CrosshairSnapshot>()
@@ -83,8 +101,48 @@ export const ChartView = ({
 	}, [layer, volume])
 
 	useEffect(() => {
+		const axis: TimeAxis = { times: bars.map((bar) => bar.time), step }
+		layer.current?.setAxis(axis)
+	}, [layer, bars, step])
+
+	useEffect(() => {
 		layer.current?.setBars([...bars])
 	}, [layer, bars])
+
+	const { events, objects, tracked, tool, magnet, selected } = drawing
+	const latestEvents = useRef(events)
+
+	useEffect(() => {
+		latestEvents.current = events
+	}, [events])
+
+	useEffect(() => {
+		layer.current?.onDrawing({
+			draft: (draft) => latestEvents.current.draft(draft),
+			create: (scriptId, anchors) => latestEvents.current.create(scriptId, anchors),
+			change: (id, anchors) => latestEvents.current.change(id, anchors),
+			select: (id) => latestEvents.current.select(id),
+			open: (id) => latestEvents.current.open(id),
+			remove: (id) => latestEvents.current.remove(id),
+			finish: () => latestEvents.current.finish(),
+		})
+	}, [layer])
+
+	useEffect(() => {
+		layer.current?.setObjects(objects, tracked)
+	}, [layer, objects, tracked])
+
+	useEffect(() => {
+		layer.current?.setTool(tool)
+	}, [layer, tool])
+
+	useEffect(() => {
+		layer.current?.setMagnet(magnet)
+	}, [layer, magnet])
+
+	useEffect(() => {
+		layer.current?.setSelected(selected)
+	}, [layer, selected])
 
 	useEffect(() => {
 		layer.current?.setIndicators(inputs)
@@ -106,6 +164,12 @@ export const ChartView = ({
 	return (
 		<div className="relative min-h-0 flex-1">
 			<div ref={container} className="absolute inset-0 overflow-hidden" />
+			{drawing.overlay}
+			{drawing.toolName && (
+				<div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-md border bg-popover px-3 py-1 text-xs text-popover-foreground shadow-md">
+					{drawingCopy.placing(drawing.toolName)}
+				</div>
+			)}
 			<ChartLegend
 				symbol={symbol}
 				resolution={resolution}

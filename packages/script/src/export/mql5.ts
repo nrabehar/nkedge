@@ -105,9 +105,9 @@ const numberLiteral = (value: number): string =>
 const TRIVIAL = /^(?:-?\d+(?:\.\d+)?|_?\w+|\w+\[bar\])$/;
 
 const MQL5_NOTE_SIZES: Readonly<Record<string, number>> = {
+  normal: 10,
   tiny: 7,
   small: 8,
-  normal: 10,
   large: 14,
   huge: 20,
 };
@@ -908,6 +908,47 @@ class Mql5Emitter {
     return [time.text, price.text];
   }
 
+  private drawChoice(
+    table: Readonly<Record<string, string | number>>,
+    plan: OutputPlan,
+    key: string,
+  ): string {
+    const entries = Object.entries(table);
+    const fallback = String(entries[0]?.[1] ?? 0);
+    const node = plan.dynamic[key];
+    if (!node) {
+      const word = plan.props[key];
+      return String(
+        (typeof word === 'string' ? table[word] : undefined) ?? fallback,
+      );
+    }
+    const chosen = wrap(this.expression(node), EQUALITY + 1);
+    const chain = entries
+      .slice(1)
+      .reduceRight(
+        (otherwise, [word, value]) =>
+          `${chosen} == ${quote(word)} ? ${String(value)} : ${otherwise}`,
+        fallback,
+      );
+    return `(${chain})`;
+  }
+
+  private drawExtend(plan: OutputPlan): [string, string] {
+    const node = plan.dynamic['extend'];
+    if (!node) {
+      const extend = plan.props['extend'];
+      return [
+        String(extend === 'left' || extend === 'both'),
+        String(extend === 'right' || extend === 'both'),
+      ];
+    }
+    const chosen = wrap(this.expression(node), EQUALITY + 1);
+    return [
+      `(${chosen} == "left" || ${chosen} == "both")`,
+      `(${chosen} == "right" || ${chosen} == "both")`,
+    ];
+  }
+
   private emitDraw(plan: OutputPlan): void {
     const statement = plan.statement;
     const shape = statement.shape ?? 'line';
@@ -927,20 +968,17 @@ class Mql5Emitter {
     const color = this.drawColor(plan, 'color');
     const fill = this.drawColor(plan, 'fill');
     const width = this.widthOption(plan) ?? (shape === 'box' ? '1' : '2');
-    const style =
-      MQL5_LINE_STYLES[String(plan.props['style'] ?? 'solid')] ?? 'STYLE_SOLID';
+    const style = this.drawChoice(MQL5_LINE_STYLES, plan, 'style');
     let call: string;
     if (shape === 'line') {
       this.use('nk_line');
-      const extend = plan.props['extend'];
-      const left = extend === 'left' || extend === 'both';
-      const right = extend === 'right' || extend === 'both';
-      call = `nk_line(${name}, ${t1}, ${p1}, ${t2}, ${p2}, ${color ?? colorLiteral(0x2962ffff)}, ${width}, ${style}, ${String(left)}, ${String(right)});`;
+      const [left, right] = this.drawExtend(plan);
+      call = `nk_line(${name}, ${t1}, ${p1}, ${t2}, ${p2}, ${color ?? colorLiteral(0x2962ffff)}, ${width}, ${style}, ${left}, ${right});`;
     } else if (shape === 'box') {
       this.use('nk_box');
       if (
-        plan.props['extend'] !== undefined &&
-        plan.props['extend'] !== 'none'
+        plan.dynamic['extend'] !== undefined ||
+        (plan.props['extend'] !== undefined && plan.props['extend'] !== 'none')
       ) {
         this.warn(
           'W100',
@@ -976,12 +1014,9 @@ class Mql5Emitter {
                 ? plan.title
                 : '',
           );
-      const size =
-        MQL5_NOTE_SIZES[String(plan.props['size'] ?? 'normal')] ?? 10;
-      const anchor =
-        MQL5_NOTE_ANCHORS[String(plan.props['place'] ?? 'right')] ??
-        'ANCHOR_LEFT';
-      call = `nk_note(${name}, ${t1}, ${p1}, ${text}, ${color ?? colorLiteral(0xd1d4dcff)}, ${String(size)}, ${anchor});`;
+      const size = this.drawChoice(MQL5_NOTE_SIZES, plan, 'size');
+      const anchor = this.drawChoice(MQL5_NOTE_ANCHORS, plan, 'place');
+      call = `nk_note(${name}, ${t1}, ${p1}, ${text}, ${color ?? colorLiteral(0xd1d4dcff)}, ${size}, ${anchor});`;
     }
     this.line(`if(${condition})`);
     this.line('{');

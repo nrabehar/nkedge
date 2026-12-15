@@ -12,6 +12,12 @@ import type { ChartColors } from '@/shared/charts'
 import type { Bar } from '../engine/bar'
 import { heikinAshi } from '../engine/heikin-ashi'
 
+import type { TimeAxis } from '../drawings/time-axis'
+
+import { DrawingController } from './drawing-controller'
+import type { Anchors, ControllerEvents, ToolSpec } from './drawing-controller'
+import { DrawingsPrimitive } from './drawing-primitive'
+import type { ChartObject } from './drawing-primitive'
 import { IndicatorGroup, signatureOf } from './indicator-group'
 import type { IndicatorInput, LegendEntry } from './indicator-group'
 import { asTime } from './time'
@@ -43,9 +49,13 @@ export class WorkbenchLayer {
 	private lastRequestedFor: number | undefined
 	private hoverTime: number | undefined
 	private precision: number | undefined
+	private axis: TimeAxis = { times: [], step: 60 }
+	private readonly drawings = new DrawingsPrimitive()
+	private readonly controller: DrawingController
 
 	constructor(chart: IChartApi) {
 		this.chart = chart
+		this.controller = new DrawingController(chart)
 		chart.subscribeCrosshairMove((parameter) => this.handleCrosshair(parameter))
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
@@ -99,6 +109,7 @@ export class WorkbenchLayer {
 	setBars(bars: Bar[]): void {
 		const previous = this.bars
 		this.bars = bars
+		this.controller.setBars(bars)
 		const first = bars[0]
 		if (first && previous[0] && first.time !== previous[0].time) {
 			this.lastRequestedFor = undefined
@@ -116,6 +127,37 @@ export class WorkbenchLayer {
 			this.chart.timeScale().fitContent()
 		}
 		this.emit()
+	}
+
+	setAxis(axis: TimeAxis): void {
+		this.axis = axis
+		this.drawings.setAxis(axis)
+		this.controller.setAxis(axis)
+		for (const group of this.groups.values()) group.setAxis(axis)
+	}
+
+	setObjects(
+		objects: readonly ChartObject[],
+		tracked: ReadonlyMap<string, { anchors: Anchors; locked: boolean }>,
+	): void {
+		this.drawings.setObjects(objects)
+		this.controller.setTracked(tracked)
+	}
+
+	setTool(tool: ToolSpec | undefined): void {
+		this.controller.setTool(tool)
+	}
+
+	setMagnet(enabled: boolean): void {
+		this.controller.setMagnet(enabled)
+	}
+
+	setSelected(id: string | undefined): void {
+		this.controller.setSelected(id)
+	}
+
+	onDrawing(events: ControllerEvents): void {
+		this.controller.on(events)
 	}
 
 	setIndicators(inputs: IndicatorInput[]): void {
@@ -166,6 +208,8 @@ export class WorkbenchLayer {
 		this.groups.clear()
 		if (this.main) this.chart.removeSeries(this.main)
 		this.main = this.createMain()
+		this.main.attachPrimitive(this.drawings)
+		this.controller.attach(this.main, this.drawings)
 		this.applyPrecision()
 		this.applyMainColors()
 		this.ensureVolume()
@@ -275,7 +319,10 @@ export class WorkbenchLayer {
 			} else {
 				existing?.dispose()
 				this.groups.delete(input.instanceId)
-				this.groups.set(input.instanceId, new IndicatorGroup(this.chart, main, input, pane))
+				this.groups.set(
+					input.instanceId,
+					new IndicatorGroup(this.chart, main, input, pane, this.axis),
+				)
 			}
 			if (!input.overlay) {
 				this.groups.get(input.instanceId)?.moveToPane(pane)
@@ -314,6 +361,7 @@ export class WorkbenchLayer {
 	}
 
 	dispose(): void {
+		this.controller.dispose()
 		for (const group of this.groups.values()) group.dispose()
 		this.groups.clear()
 	}

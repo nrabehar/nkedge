@@ -26,6 +26,25 @@ describe('compileScript', () => {
 	})
 })
 
+describe('compileScript for tools', () => {
+	it('runs tools with their anchors', () => {
+		const compiled = compileScript('tool "T"\nanchor a\ndraw note a as "x"')
+		expect(compiled.runnable).toBe(true)
+		expect(compiled.tool).toBe(true)
+		const first = bars[3]?.time ?? 0
+		const run = executeScript(compiled.analysis, bars, 3600, {}, 'EURUSD', {
+			a: [first * 1000, 5],
+		})
+		expect(run.models[0]).toMatchObject({ kind: 'draw', shape: 'note' })
+	})
+
+	it('draws nothing while the anchors are not placed', () => {
+		const compiled = compileScript('tool "T"\nanchor a\ndraw note a as "x"')
+		const run = executeScript(compiled.analysis, bars, 3600, {}, 'EURUSD')
+		expect(run.models[0]?.kind === 'draw' ? run.models[0].items : undefined).toEqual([])
+	})
+})
+
 describe('executeScript', () => {
 	it('turns a script into render models on the bar times', () => {
 		const compiled = compileScript(
