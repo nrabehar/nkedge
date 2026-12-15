@@ -1,0 +1,292 @@
+import {
+	AreaSeries,
+	BarSeries,
+	BaselineSeries,
+	CandlestickSeries,
+	HistogramSeries,
+	LineSeries,
+} from 'lightweight-charts'
+import type {
+	IChartApi,
+	ISeriesApi,
+	MouseEventParams,
+	SeriesType,
+	Time,
+} from 'lightweight-charts'
+
+import type { ChartColors } from '@/shared/charts'
+import type { Bar } from '../engine/bar'
+import { heikinAshi } from '../engine/heikin-ashi'
+
+import { IndicatorGroup, signatureOf } from './indicator-group'
+import type { IndicatorInput, LegendEntry } from './indicator-group'
+import { asTime } from './time'
+
+export type ChartType = 'candles' | 'hollow' | 'bars' | 'heikin' | 'line' | 'area' | 'baseline'
+
+export type CrosshairSnapshot = {
+	time: number | undefined
+	bar: Bar | undefined
+	indicators: { instanceId: string; entries: LegendEntry[] }[]
+}
+
+type MainSeries = ISeriesApi<SeriesType, Time>
+
+const ALPHA = '66'
+
+export class WorkbenchLayer {
+	private readonly chart: IChartApi
+	private main: MainSeries | undefined
+	private volume: ISeriesApi<'Histogram', Time> | undefined
+	private bars: Bar[] = []
+	private type: ChartType = 'candles'
+	private showVolume = true
+	private colors: ChartColors | undefined
+	private groups = new Map<string, IndicatorGroup>()
+	private inputs: IndicatorInput[] = []
+	private crosshairListener: ((snapshot: CrosshairSnapshot) => void) | undefined
+	private olderListener: (() => void) | undefined
+	private lastRequestedFor: number | undefined
+
+	constructor(chart: IChartApi) {
+		this.chart = chart
+		chart.subscribeCrosshairMove((parameter) => this.handleCrosshair(parameter))
+		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+			const first = this.bars[0]
+			if (!range || !first || range.from > 40 || this.lastRequestedFor === first.time) return
+			this.lastRequestedFor = first.time
+			this.olderListener?.()
+		})
+	}
+
+	applyColors(colors: ChartColors): void {
+		this.colors = colors
+		this.applyMainColors()
+		this.applyVolume()
+	}
+
+	onCrosshair(listener: (snapshot: CrosshairSnapshot) => void): void {
+		this.crosshairListener = listener
+	}
+
+	onNeedOlder(listener: () => void): void {
+		this.olderListener = listener
+	}
+
+	setChartType(type: ChartType): void {
+		if (type === this.type && this.main) return
+		this.type = type
+		this.rebuildMain()
+	}
+
+	setVolume(visible: boolean): void {
+		this.showVolume = visible
+		this.applyVolume()
+	}
+
+	setBars(bars: Bar[]): void {
+		const previous = this.bars
+		this.bars = bars
+		const first = bars[0]
+		if (first && previous[0] && first.time !== previous[0].time) {
+			this.lastRequestedFor = undefined
+		}
+		const range = this.chart.timeScale().getVisibleLogicalRange()
+		const prepended =
+			previous[0] && first ? bars.findIndex((bar) => bar.time === previous[0]?.time) : 0
+		if (!this.main) this.rebuildMain()
+		else this.pushData()
+		if (range && prepended > 0) {
+			this.chart
+				.timeScale()
+				.setVisibleLogicalRange({ from: range.from + prepended, to: range.to + prepended })
+		} else if (previous.length === 0) {
+			this.chart.timeScale().fitContent()
+		}
+	}
+
+	setIndicators(inputs: IndicatorInput[]): void {
+		this.inputs = inputs
+		this.syncIndicators()
+	}
+
+	fitContent(): void {
+		this.chart.timeScale().fitContent()
+	}
+
+	scrollToLatest(): void {
+		this.chart.timeScale().scrollToRealTime()
+	}
+
+	private mainSeriesData() {
+		const source = this.type === 'heikin' ? heikinAshi(this.bars) : this.bars
+		if (this.type === 'line' || this.type === 'area' || this.type === 'baseline') {
+			return source.map((bar) => ({ time: asTime(bar.time), value: bar.close }))
+		}
+		return source.map((bar) => ({
+			time: asTime(bar.time),
+			open: bar.open,
+			high: bar.high,
+			low: bar.low,
+			close: bar.close,
+		}))
+	}
+
+	private createMain(): MainSeries {
+		switch (this.type) {
+			case 'bars':
+				return this.chart.addSeries(BarSeries)
+			case 'line':
+				return this.chart.addSeries(LineSeries, { lineWidth: 2 })
+			case 'area':
+				return this.chart.addSeries(AreaSeries, { lineWidth: 2 })
+			case 'baseline':
+				return this.chart.addSeries(BaselineSeries)
+			default:
+				return this.chart.addSeries(CandlestickSeries)
+		}
+	}
+
+	private rebuildMain(): void {
+		for (const group of this.groups.values()) group.dispose()
+		this.groups.clear()
+		if (this.main) this.chart.removeSeries(this.main)
+		this.main = this.createMain()
+		this.applyMainColors()
+		this.ensureVolume()
+		this.pushData()
+		this.syncIndicators()
+	}
+
+	private pushData(): void {
+		this.main?.setData(this.mainSeriesData())
+		this.applyVolume()
+		this.syncIndicators()
+	}
+
+	private applyMainColors(): void {
+		const colors = this.colors
+		const main = this.main
+		if (!colors || !main) return
+		switch (this.type) {
+			case 'bars':
+				main.applyOptions({ upColor: colors.bodyUp, downColor: colors.bodyDown })
+				return
+			case 'line':
+				main.applyOptions({ color: colors.bodyUp })
+				return
+			case 'area':
+				main.applyOptions({
+					lineColor: colors.bodyUp,
+					topColor: `${colors.bodyUp}${ALPHA}`,
+					bottomColor: 'transparent',
+				})
+				return
+			case 'baseline': {
+				const base = this.bars[0]?.close ?? 0
+				main.applyOptions({
+					baseValue: { type: 'price', price: base },
+					topLineColor: colors.bodyUp,
+					bottomLineColor: colors.bodyDown,
+					topFillColor1: `${colors.bodyUp}${ALPHA}`,
+					topFillColor2: 'transparent',
+					bottomFillColor1: 'transparent',
+					bottomFillColor2: `${colors.bodyDown}${ALPHA}`,
+				})
+				return
+			}
+			default:
+				main.applyOptions({
+					upColor: this.type === 'hollow' ? 'transparent' : colors.bodyUp,
+					downColor: colors.bodyDown,
+					borderUpColor: colors.borderUp,
+					borderDownColor: colors.borderDown,
+					wickUpColor: colors.wickUp,
+					wickDownColor: colors.wickDown,
+				})
+		}
+	}
+
+	private ensureVolume(): void {
+		if (this.volume) return
+		this.volume = this.chart.addSeries(HistogramSeries, {
+			priceFormat: { type: 'volume' },
+			priceScaleId: 'volume',
+			lastValueVisible: false,
+			priceLineVisible: false,
+		})
+		this.chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } })
+	}
+
+	private applyVolume(): void {
+		const volume = this.volume
+		if (!volume) return
+		volume.applyOptions({ visible: this.showVolume })
+		if (!this.showVolume) return
+		const up = `${this.colors?.bodyUp ?? '#26a69a'}${ALPHA}`
+		const down = `${this.colors?.bodyDown ?? '#ef5350'}${ALPHA}`
+		volume.setData(
+			this.bars.map((bar) => ({
+				time: asTime(bar.time),
+				value: bar.volume,
+				color: bar.close >= bar.open ? up : down,
+			})),
+		)
+	}
+
+	private syncIndicators(): void {
+		const main = this.main
+		if (!main) return
+		const wanted = new Set(this.inputs.map((input) => input.instanceId))
+		for (const [id, group] of this.groups) {
+			if (!wanted.has(id)) {
+				group.dispose()
+				this.groups.delete(id)
+			}
+		}
+		let pane = 1
+		for (const input of this.inputs) {
+			const existing = this.groups.get(input.instanceId)
+			if (existing && existing.signature === signatureOf(input)) {
+				existing.update(input.models)
+			} else {
+				existing?.dispose()
+				this.groups.delete(input.instanceId)
+				this.groups.set(input.instanceId, new IndicatorGroup(this.chart, main, input, pane))
+			}
+			if (!input.overlay) {
+				this.groups.get(input.instanceId)?.moveToPane(pane)
+				pane += 1
+			}
+		}
+		this.resizePanes()
+	}
+
+	private resizePanes(): void {
+		const panes = this.chart.panes()
+		panes.forEach((pane, index) => {
+			pane.setStretchFactor(index === 0 ? 3 : 1)
+		})
+	}
+
+	private handleCrosshair(parameter: MouseEventParams<Time>): void {
+		const listener = this.crosshairListener
+		if (!listener) return
+		const time = typeof parameter.time === 'number' ? parameter.time : undefined
+		const bar =
+			time === undefined ? this.bars.at(-1) : this.bars.find((item) => item.time === time)
+		listener({
+			time,
+			bar,
+			indicators: [...this.groups.values()].map((group) => ({
+				instanceId: group.instanceId,
+				entries: group.legend(time),
+			})),
+		})
+	}
+
+	dispose(): void {
+		for (const group of this.groups.values()) group.dispose()
+		this.groups.clear()
+	}
+}

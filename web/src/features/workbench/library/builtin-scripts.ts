@@ -1,0 +1,288 @@
+export type BuiltinScript = {
+	id: string
+	name: string
+	category: 'trend' | 'momentum' | 'volatility' | 'volume'
+	source: string
+}
+
+const script = (
+	id: string,
+	name: string,
+	category: BuiltinScript['category'],
+	source: string,
+): BuiltinScript => ({ id: `builtin:${id}`, name, category, source: `${source.trim()}\n` })
+
+export const BUILTIN_SCRIPTS: readonly BuiltinScript[] = [
+	script(
+		'sma',
+		'Moving Average (SMA)',
+		'trend',
+		`
+indicator "Moving Average" { overlay: true, short: "SMA" }
+
+param length: int = 20 { min: 1, max: 500 }
+param src: source = close
+
+show sma(src, length) as "SMA" { color: #2962FF, width: 2 }
+`,
+	),
+	script(
+		'ema',
+		'Moving Average (EMA)',
+		'trend',
+		`
+indicator "Exponential Moving Average" { overlay: true, short: "EMA" }
+
+param length: int = 20 { min: 1, max: 500 }
+param src: source = close
+
+show ema(src, length) as "EMA" { color: #FF6D00, width: 2 }
+`,
+	),
+	script(
+		'hma',
+		'Hull Moving Average',
+		'trend',
+		`
+indicator "Hull Moving Average" { overlay: true, short: "HMA" }
+
+param length: int = 21 { min: 2, max: 500 }
+param src: source = close
+
+show hma(src, length) as "HMA" { color: #AB47BC, width: 2 }
+`,
+	),
+	script(
+		'bollinger',
+		'Bollinger Bands',
+		'volatility',
+		`
+indicator "Bollinger Bands" { overlay: true, short: "BB" }
+
+param length: int = 20 { min: 1, max: 500 }
+param mult = 2.0 { min: 0.1, max: 10, step: 0.1 }
+param src: source = close
+
+let (basis, upper, lower) = bollinger(src, length, mult)
+
+show basis as "Basis" { color: #FF6D00 }
+show upper as "Upper" { color: #2962FF }
+show lower as "Lower" { color: #2962FF }
+fill upper to lower { color: #2962FF1A }
+`,
+	),
+	script(
+		'keltner',
+		'Keltner Channels',
+		'volatility',
+		`
+indicator "Keltner Channels" { overlay: true, short: "KC" }
+
+param length: int = 20 { min: 1, max: 500 }
+param range: int = 10 { min: 1, max: 500 }
+param mult = 2.0 { min: 0.1, max: 10, step: 0.1 }
+
+let basis = ema(close, length)
+let width = atr(range) * mult
+
+show basis as "Basis" { color: #2962FF }
+show basis + width as "Upper" { color: #2962FF }
+show basis - width as "Lower" { color: #2962FF }
+fill basis + width to basis - width { color: #2962FF14 }
+`,
+	),
+	script(
+		'donchian',
+		'Donchian Channels',
+		'volatility',
+		`
+indicator "Donchian Channels" { overlay: true, short: "DC" }
+
+param length: int = 20 { min: 1, max: 500 }
+
+let upper = highest(high, length)
+let lower = lowest(low, length)
+let basis = avg(upper, lower)
+
+show upper as "Upper" { color: #2962FF }
+show lower as "Lower" { color: #2962FF }
+show basis as "Basis" { color: #FF6D00 }
+fill upper to lower { color: #2962FF14 }
+`,
+	),
+	script(
+		'ichimoku',
+		'Ichimoku Cloud',
+		'trend',
+		`
+indicator "Ichimoku Cloud" { overlay: true, short: "Ichi" }
+
+param conversion: int = 9 { min: 1, max: 200 }
+param base: int = 26 { min: 1, max: 200 }
+param span: int = 52 { min: 1, max: 400 }
+param shift: int = 26 { min: 1, max: 200 }
+
+let tenkan = avg(highest(high, conversion), lowest(low, conversion))
+let kijun = avg(highest(high, base), lowest(low, base))
+let spanA = avg(tenkan, kijun)
+let spanB = avg(highest(high, span), lowest(low, span))
+let cloudA = spanA.prev(shift - 1)
+let cloudB = spanB.prev(shift - 1)
+
+show tenkan as "Conversion" { color: #2962FF }
+show kijun as "Base" { color: #B71C1C }
+show close as "Lagging" { color: #43A047, offset: 1 - shift }
+show cloudA as "Span A" { color: #A5D6A7 }
+show cloudB as "Span B" { color: #FAA1A4 }
+fill cloudA to cloudB { color: if cloudA >= cloudB { #43A04733 } else { #F2364533 } }
+`,
+	),
+	script(
+		'supertrend',
+		'Supertrend',
+		'trend',
+		`
+indicator "Supertrend" { overlay: true, short: "ST" }
+
+param factor = 3.0 { min: 0.1, max: 20, step: 0.1 }
+param length: int = 10 { min: 1, max: 200 }
+
+let (line, direction) = supertrend(factor, length)
+let up = if direction < 0 { line } else { none }
+let down = if direction < 0 { none } else { line }
+
+show up as "Up" { color: #26A69A, width: 2 }
+show down as "Down" { color: #EF5350, width: 2 }
+fill up to mid { color: #26A69A1A }
+fill down to mid { color: #EF53501A }
+mark when direction < 0 && direction.prev > 0 { shape: arrowUp, place: below, color: #26A69A, text: "Buy" }
+mark when direction > 0 && direction.prev < 0 { shape: arrowDown, place: above, color: #EF5350, text: "Sell" }
+`,
+	),
+	script(
+		'vwap',
+		'VWAP',
+		'volume',
+		`
+indicator "Volume Weighted Average Price" { overlay: true, short: "VWAP" }
+
+param src: source = typical
+
+show vwap(src) as "VWAP" { color: #FF6D00, width: 2 }
+`,
+	),
+	script(
+		'rsi',
+		'Relative Strength Index',
+		'momentum',
+		`
+indicator "Relative Strength Index" { overlay: false, short: "RSI", precision: 2 }
+
+param length: int = 14 { min: 1, max: 200 }
+param src: source = close
+param upper = 70.0
+param lower = 30.0
+
+let value = rsi(src, length)
+
+show value as "RSI" { color: #7E57C2 }
+level upper as "Overbought" { color: gray, style: dashed }
+level 50 as "Middle" { color: gray, style: dotted }
+level lower as "Oversold" { color: gray, style: dashed }
+fill value to 50 { color: #7E57C21A }
+`,
+	),
+	script(
+		'macd',
+		'MACD',
+		'momentum',
+		`
+indicator "MACD" { overlay: false, short: "MACD", precision: 4 }
+
+param fast: int = 12 { min: 1, max: 200 }
+param slow: int = 26 { min: 1, max: 400 }
+param smooth: int = 9 { min: 1, max: 200 }
+param src: source = close
+
+let (line, signal, histogram) = macd(src, fast, slow, smooth)
+
+show histogram as "Histogram" { style: columns, color: if histogram >= 0 { #26A69A } else { #EF5350 } }
+show line as "MACD" { color: #2962FF }
+show signal as "Signal" { color: #FF6D00 }
+level 0 { color: gray, style: dotted }
+`,
+	),
+	script(
+		'stochastic',
+		'Stochastic',
+		'momentum',
+		`
+indicator "Stochastic" { overlay: false, short: "Stoch", precision: 2 }
+
+param length: int = 14 { min: 1, max: 200 }
+param smooth: int = 3 { min: 1, max: 50 }
+
+let k = sma(stoch(close, high, low, length), smooth)
+let d = sma(k, smooth)
+
+show k as "%K" { color: #2962FF }
+show d as "%D" { color: #FF6D00 }
+level 80 { color: gray, style: dashed }
+level 20 { color: gray, style: dashed }
+`,
+	),
+	script(
+		'cci',
+		'Commodity Channel Index',
+		'momentum',
+		`
+indicator "Commodity Channel Index" { overlay: false, short: "CCI", precision: 2 }
+
+param length: int = 20 { min: 1, max: 200 }
+
+show cci(typical, length) as "CCI" { color: #2962FF }
+level 100 { color: gray, style: dashed }
+level 0 { color: gray, style: dotted }
+level -100 { color: gray, style: dashed }
+`,
+	),
+	script(
+		'atr',
+		'Average True Range',
+		'volatility',
+		`
+indicator "Average True Range" { overlay: false, short: "ATR", precision: 4 }
+
+param length: int = 14 { min: 1, max: 200 }
+
+show atr(length) as "ATR" { color: #B71C1C }
+`,
+	),
+	script(
+		'obv',
+		'On-Balance Volume',
+		'volume',
+		`
+indicator "On-Balance Volume" { overlay: false, short: "OBV", precision: 0 }
+
+show obv() as "OBV" { color: #2962FF }
+`,
+	),
+	script(
+		'mfi',
+		'Money Flow Index',
+		'volume',
+		`
+indicator "Money Flow Index" { overlay: false, short: "MFI", precision: 2 }
+
+param length: int = 14 { min: 1, max: 200 }
+
+show mfi(typical, length, volume) as "MFI" { color: #7E57C2 }
+level 80 { color: gray, style: dashed }
+level 20 { color: gray, style: dashed }
+`,
+	),
+]
+
+export const findBuiltin = (id: string): BuiltinScript | undefined =>
+	BUILTIN_SCRIPTS.find((item) => item.id === id)

@@ -1,0 +1,287 @@
+import {
+	AreaSeries,
+	createSeriesMarkers,
+	HistogramSeries,
+	LineSeries,
+	LineStyle,
+	LineType,
+} from 'lightweight-charts'
+import type {
+	IChartApi,
+	IPriceLine,
+	ISeriesApi,
+	ISeriesMarkersPluginApi,
+	SeriesType,
+	Time,
+} from 'lightweight-charts'
+
+import type { LineModel, RenderModel } from '../engine/render-model'
+
+import { toSeriesMarkers } from './marker-map'
+import { BandPrimitive, ShadePrimitive } from './primitives'
+import { asTime } from './time'
+
+export type IndicatorInput = {
+	instanceId: string
+	overlay: boolean
+	precision: number | undefined
+	models: RenderModel[]
+}
+
+export type LegendEntry = { id: number; title: string; color: string; value: number | undefined }
+
+type LineHandle = { model: LineModel; series: ISeriesApi<SeriesType, Time> }
+
+type Visual =
+	| { kind: 'line'; handle: LineHandle }
+	| { kind: 'band'; primitive: BandPrimitive }
+	| { kind: 'shade'; primitive: ShadePrimitive }
+	| { kind: 'mark'; plugin: ISeriesMarkersPluginApi<Time> }
+	| { kind: 'level' }
+
+const LINE_STYLES = {
+	solid: LineStyle.Solid,
+	dashed: LineStyle.Dashed,
+	dotted: LineStyle.Dotted,
+} as const
+
+export const signatureOf = ({ overlay, precision, models }: IndicatorInput): string =>
+	JSON.stringify([
+		overlay,
+		precision,
+		models.map((model) => {
+			switch (model.kind) {
+				case 'line':
+					return [model.kind, model.id, model.style, model.width, model.color]
+				case 'level':
+					return [model.kind, model.id, model.price, model.color, model.style, model.width]
+				default:
+					return [model.kind, model.id]
+			}
+		}),
+	])
+
+const priceFormat = (precision: number | undefined) =>
+	precision === undefined
+		? undefined
+		: { type: 'price' as const, precision, minMove: 10 ** -precision }
+
+export class IndicatorGroup {
+	readonly instanceId: string
+	readonly signature: string
+	readonly overlay: boolean
+	private readonly chart: IChartApi
+	private readonly host: ISeriesApi<SeriesType, Time>
+	private readonly visuals = new Map<number, Visual>()
+	private readonly priceLines: IPriceLine[] = []
+	private readonly all: ISeriesApi<SeriesType, Time>[] = []
+
+	constructor(
+		chart: IChartApi,
+		main: ISeriesApi<SeriesType, Time>,
+		input: IndicatorInput,
+		paneIndex: number,
+	) {
+		this.chart = chart
+		this.instanceId = input.instanceId
+		this.signature = signatureOf(input)
+		this.overlay = input.overlay
+		const pane = input.overlay ? 0 : paneIndex
+		this.host = input.overlay
+			? main
+			: this.track(
+					chart.addSeries(
+						LineSeries,
+						{
+							lineVisible: false,
+							lastValueVisible: false,
+							priceLineVisible: false,
+							crosshairMarkerVisible: false,
+							priceFormat: priceFormat(input.precision),
+						},
+						pane,
+					),
+				)
+		for (const model of input.models) this.create(model, pane, input.precision)
+		this.update(input.models)
+	}
+
+	private track<Series extends ISeriesApi<SeriesType, Time>>(series: Series): Series {
+		this.all.push(series)
+		return series
+	}
+
+	private create(model: RenderModel, pane: number, precision: number | undefined): void {
+		switch (model.kind) {
+			case 'line':
+				this.visuals.set(model.id, {
+					kind: 'line',
+					handle: { model, series: this.createLine(model, pane, precision) },
+				})
+				return
+			case 'band': {
+				const primitive = new BandPrimitive([])
+				this.host.attachPrimitive(primitive)
+				this.visuals.set(model.id, { kind: 'band', primitive })
+				return
+			}
+			case 'shade': {
+				const primitive = new ShadePrimitive([])
+				this.host.attachPrimitive(primitive)
+				this.visuals.set(model.id, { kind: 'shade', primitive })
+				return
+			}
+			case 'mark':
+				this.visuals.set(model.id, {
+					kind: 'mark',
+					plugin: createSeriesMarkers(this.host, []),
+				})
+				return
+			default:
+				this.priceLines.push(
+					this.host.createPriceLine({
+						price: model.price,
+						color: model.color,
+						lineWidth: Math.min(4, Math.max(1, model.width)) as 1 | 2 | 3 | 4,
+						lineStyle: LINE_STYLES[model.style],
+						title: model.title,
+						axisLabelVisible: true,
+					}),
+				)
+				this.visuals.set(model.id, { kind: 'level' })
+		}
+	}
+
+	private createLine(
+		model: LineModel,
+		pane: number,
+		precision: number | undefined,
+	): ISeriesApi<SeriesType, Time> {
+		const common = {
+			title: model.title,
+			priceFormat: priceFormat(precision),
+			lastValueVisible: false,
+			priceLineVisible: false,
+		}
+		const width = Math.min(4, Math.max(1, model.width)) as 1 | 2 | 3 | 4
+		switch (model.style) {
+			case 'bars':
+			case 'columns':
+				return this.track(
+					this.chart.addSeries(HistogramSeries, { ...common, color: model.color }, pane),
+				)
+			case 'area':
+				return this.track(
+					this.chart.addSeries(
+						AreaSeries,
+						{
+							...common,
+							lineColor: model.color,
+							topColor: model.color,
+							bottomColor: 'transparent',
+							lineWidth: width,
+						},
+						pane,
+					),
+				)
+			case 'dots':
+			case 'cross':
+				return this.track(
+					this.chart.addSeries(
+						LineSeries,
+						{
+							...common,
+							color: model.color,
+							lineVisible: false,
+							pointMarkersVisible: true,
+							pointMarkersRadius: model.style === 'cross' ? width + 2 : width + 1,
+						},
+						pane,
+					),
+				)
+			default:
+				return this.track(
+					this.chart.addSeries(
+						LineSeries,
+						{
+							...common,
+							color: model.color,
+							lineWidth: width,
+							lineType: model.style === 'step' ? LineType.WithSteps : LineType.Simple,
+						},
+						pane,
+					),
+				)
+		}
+	}
+
+	update(models: readonly RenderModel[]): void {
+		for (const model of models) {
+			const visual = this.visuals.get(model.id)
+			if (!visual) continue
+			if (visual.kind === 'line' && model.kind === 'line') {
+				visual.handle.model = model
+				visual.handle.series.setData(
+					model.points.map((point) =>
+						point.value === undefined
+							? { time: asTime(point.time) }
+							: {
+									time: asTime(point.time),
+									value: point.value,
+									...(point.color ? { color: point.color } : {}),
+								},
+					),
+				)
+			} else if (visual.kind === 'band' && model.kind === 'band') {
+				visual.primitive.setData(model.segments)
+			} else if (visual.kind === 'shade' && model.kind === 'shade') {
+				visual.primitive.setData(model.ranges)
+			} else if (visual.kind === 'mark' && model.kind === 'mark') {
+				visual.plugin.setMarkers(toSeriesMarkers(model.markers))
+			}
+		}
+	}
+
+	moveToPane(index: number): void {
+		if (this.overlay) return
+		for (const series of this.all) {
+			if (series.getPane().paneIndex() !== index) series.moveToPane(index)
+		}
+	}
+
+	series(): ISeriesApi<SeriesType, Time>[] {
+		return this.all
+	}
+
+	legend(time: number | undefined): LegendEntry[] {
+		const entries: LegendEntry[] = []
+		for (const visual of this.visuals.values()) {
+			if (visual.kind !== 'line') continue
+			const { model } = visual.handle
+			const point =
+				time === undefined
+					? model.points.findLast((item) => item.value !== undefined)
+					: model.points.find((item) => item.time === time)
+			entries.push({
+				id: model.id,
+				title: model.title,
+				color: point?.color ?? model.color,
+				value: point?.value,
+			})
+		}
+		return entries
+	}
+
+	dispose(): void {
+		for (const visual of this.visuals.values()) {
+			if (visual.kind === 'band' || visual.kind === 'shade') {
+				this.host.detachPrimitive(visual.primitive)
+			} else if (visual.kind === 'mark') {
+				visual.plugin.detach()
+			}
+		}
+		for (const line of this.priceLines) this.host.removePriceLine(line)
+		for (const series of this.all) this.chart.removeSeries(series)
+		this.visuals.clear()
+	}
+}
