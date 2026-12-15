@@ -1081,6 +1081,13 @@ class Mql5Emitter {
         const parts = node.elements.map((item) => this.expression(item));
         return { ...(parts[0] ?? atom('NK_NA')), parts };
       }
+      case 'on':
+        this.fail(
+          'E101',
+          'Multi-timeframe on blocks cannot be exported to MQL5 yet. Export to Pine instead',
+          node.span,
+        );
+        return atom('NK_NA');
       default:
         this.fail('E100', 'Lists cannot be exported to MQL5', node.span);
         return atom('NK_NA');

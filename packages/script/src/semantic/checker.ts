@@ -11,6 +11,7 @@ import type {
   HistoryExpression,
   IfExpression,
   MemberExpression,
+  OnExpression,
   OutputStatement,
   ParamDeclaration,
   Program,
@@ -24,6 +25,7 @@ import { DiagnosticBag } from '../syntax/diagnostics';
 import { isEffectFree } from '../syntax/purity';
 import type { SourceFile, Span } from '../syntax/source';
 import { bindArguments, type FormalParameter } from './binder';
+import { parseTimeframe } from '../runtime/timeframe';
 import { evaluateConst, type ConstEnvironment } from './const-eval';
 import {
   DRAW_SCHEMAS,
@@ -163,6 +165,8 @@ class Checker {
   private nextSymbol = 1;
   private conditional = 0;
   private loops = 0;
+  private onScope = 0;
+  private onOrigin = 0;
   private script: ScriptInfo = {
     kind: 'indicator',
     title: 'Untitled',
@@ -354,7 +358,9 @@ class Checker {
       origin,
       type,
       qualifier,
-      global: this.frames.length === 0 && this.scopes.length === 1,
+      global:
+        this.frames.length === 0 &&
+        (this.scopes.length === 1 || this.scopes.length === this.onScope),
       history: false,
       defining: false,
       polymorphic,
@@ -442,6 +448,8 @@ class Checker {
         return this.checkHistory(node);
       case 'if':
         return this.checkIf(node);
+      case 'on':
+        return this.checkOn(node);
       case 'array':
         return this.checkList(node.elements, node.span);
       default: {
@@ -464,6 +472,13 @@ class Checker {
     const variable = this.lookup(name);
     if (variable) {
       this.resolutions.set(id, { kind: 'variable', symbol: variable });
+      if (this.onScope > 0 && !this.visibleInOn(variable)) {
+        this.error(
+          'S061',
+          `'${name}' changes from bar to bar outside the on block, so it is not visible inside. Only params and constants are shared; compute it again inside the block`,
+          span,
+        );
+      }
       if (variable.defining && !past) {
         this.error(
           'S021',
@@ -799,6 +814,84 @@ class Checker {
       strongest(branches, condition.qualifier),
       union([condition.params, ...branches.map((branch) => branch.params)]),
     );
+  }
+
+  private visibleInOn(symbol: VariableSymbol): boolean {
+    if (symbol.id >= this.onOrigin) return true;
+    return (
+      symbol.origin === 'parameter' ||
+      compareQualifiers(symbol.qualifier, 'param') <= 0
+    );
+  }
+
+  private checkOn(node: OnExpression): ExprInfo {
+    const timeframe = this.check(node.timeframe);
+    this.expect(TEXT, timeframe.type, node.timeframe.span, 'The timeframe');
+    this.requireQualifier(
+      timeframe,
+      'param',
+      node.timeframe.span,
+      'The timeframe of an on block',
+    );
+    const named = this.constant(node.timeframe);
+    if (typeof named === 'string' && !parseTimeframe(named)) {
+      this.error(
+        'S064',
+        `'${named}' is not a timeframe. Use forms like 5m, 1H, 4H, 1D, 1W or 1M`,
+        node.timeframe.span,
+      );
+    }
+    if (this.frames.length > 0 || this.onScope > 0) {
+      this.error(
+        'S062',
+        this.onScope > 0
+          ? 'An on block cannot contain another on block'
+          : 'An on block is only allowed outside functions',
+        node.span,
+      );
+      return info(ANY, 'bar', timeframe.params);
+    }
+    const saved = { scope: this.onScope, origin: this.onOrigin };
+    this.pushScope();
+    this.onScope = this.scopes.length;
+    this.onOrigin = this.nextSymbol;
+    const value = this.checkOnBody(node);
+    this.popScope();
+    this.onScope = saved.scope;
+    this.onOrigin = saved.origin;
+    return info(value.type, 'bar', timeframe.params);
+  }
+
+  private checkOnBody(node: OnExpression): ExprInfo {
+    const statements = node.body.statements;
+    let value = info(ANY, 'bar');
+    statements.forEach((statement, index) => {
+      const last = index === statements.length - 1;
+      if (statement.kind === 'declaration') {
+        this.checkTopLevelDeclaration(statement);
+        if (last) {
+          this.error(
+            'S060',
+            'An on block must end with the value it gives back',
+            statement.span,
+          );
+        }
+        return;
+      }
+      if (statement.kind === 'expressionStatement' && last) {
+        value = this.check(statement.expression);
+        return;
+      }
+      this.error(
+        'S060',
+        'An on block only holds let declarations and a final value',
+        statement.span,
+      );
+    });
+    if (statements.length === 0) {
+      this.error('S060', 'An on block must give back a value', node.span);
+    }
+    return value;
   }
 
   private checkBlockValue(block: Block): ExprInfo {

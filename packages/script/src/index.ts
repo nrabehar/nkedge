@@ -1,6 +1,8 @@
 export { analyze, hasErrors } from './compile';
 export { run, type RunOptions, type RunResult } from './runtime/run';
 export { resolveParams } from './runtime/params';
+export { requiredFrames } from './runtime/requirements';
+export { parseTimeframe, type Timeframe } from './runtime/timeframe';
 export type * from './runtime/outputs';
 export type { Candle, SymbolInfo, Value } from './runtime/value';
 export type {

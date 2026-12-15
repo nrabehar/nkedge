@@ -1,10 +1,13 @@
 import { resolveParams } from '@nkedge/script'
 import type { Analysis, Diagnostic, Value } from '@nkedge/script'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import type { IndicatorInput } from '../chart/indicator-group'
 import type { Bar } from '../engine/bar'
 import { compileCached } from '../engine/compile-cache'
+import { frameCodes, NO_FRAMES } from '../engine/frames'
+import type { FrameSet } from '../engine/frames'
+import type { ResolutionCode } from '../engine/resolutions'
 import { executeScript } from '../engine/run-script'
 import { findScript } from '../library/script-library'
 import type { IndicatorInstance, UserScript } from '../state/workbench-state'
@@ -47,6 +50,7 @@ export const useIndicatorInputs = (
 	bars: readonly Bar[],
 	step: number,
 	ticker: string,
+	frames: FrameSet = NO_FRAMES,
 ): { inputs: IndicatorInput[]; reports: InstanceReport[] } =>
 	useMemo(() => {
 		const inputs: IndicatorInput[] = []
@@ -72,7 +76,7 @@ export const useIndicatorInputs = (
 			const values = resolveParams(compiled.analysis.params, instance.params)
 			report.values = values
 			report.summary = summarize(compiled.analysis, values)
-			const result = executeScript(compiled.analysis, bars, step, values, ticker)
+			const result = executeScript(compiled.analysis, bars, step, values, ticker, {}, frames)
 			report.status = result.error ? 'failed' : 'ok'
 			report.message = result.error?.message
 			reports.push(report)
@@ -86,4 +90,29 @@ export const useIndicatorInputs = (
 			}
 		}
 		return { inputs, reports }
-	}, [indicators, scripts, bars, step, ticker])
+	}, [indicators, scripts, bars, step, ticker, frames])
+
+const sameCodes = (a: readonly ResolutionCode[], b: readonly ResolutionCode[]): boolean =>
+	a.length === b.length && a.every((code, index) => code === b[index])
+
+export const useRequiredFrames = (
+	indicators: readonly IndicatorInstance[],
+	scripts: readonly UserScript[],
+	step: number,
+): readonly ResolutionCode[] => {
+	const computed = useMemo(() => {
+		const codes = new Set<ResolutionCode>()
+		for (const instance of indicators) {
+			const entry = findScript(scripts, instance.scriptId)
+			if (!entry) continue
+			const compiled = compileCached(entry.source)
+			if (!compiled.runnable || compiled.tool) continue
+			const values = resolveParams(compiled.analysis.params, instance.params)
+			for (const code of frameCodes(compiled.analysis, values, step)) codes.add(code)
+		}
+		return [...codes].toSorted()
+	}, [indicators, scripts, step])
+	const [stable, setStable] = useState(computed)
+	if (!sameCodes(stable, computed)) setStable(computed)
+	return stable
+}

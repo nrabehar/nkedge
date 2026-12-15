@@ -11,9 +11,11 @@ import type {
   CallExpression,
   Expression,
   IfExpression,
+  OnExpression,
   Statement,
 } from '../syntax/ast';
 import type { Span } from '../syntax/source';
+import { parseTimeframe } from '../runtime/timeframe';
 import {
   ADDITIVE,
   AND,
@@ -105,6 +107,9 @@ class PineEmitter {
   private readonly emittedFunctions = new Set<number>();
   private temporaries = 0;
   private conditional = 0;
+  private frameBlocks = 0;
+  private frameText = false;
+  private readonly aliases = new Map<string, string>();
 
   private readonly analysis: Analysis;
   constructor(analysis: Analysis) {
@@ -118,6 +123,7 @@ class PineEmitter {
     for (const statement of this.analysis.program.body) {
       this.emitTopLevel(statement);
     }
+    if (this.frameText) this.root.lines.splice(3, 0, ...TIMEFRAME_FUNCTION);
     return {
       code: `${this.scope.lines
         .join('\n')
@@ -129,6 +135,10 @@ class PineEmitter {
 
   private report(code: string, message: string, span: Span): void {
     this.diagnostics.push({ code, severity: 'error', message, span });
+  }
+
+  private warn(code: string, message: string, span: Span): void {
+    this.diagnostics.push({ code, severity: 'warning', message, span });
   }
 
   private header(): string {
@@ -186,6 +196,8 @@ class PineEmitter {
   }
 
   private name(raw: string): string {
+    const alias = this.aliases.get(raw);
+    if (alias) return alias;
     return PINE_RESERVED.has(raw) ? `${raw}_` : raw;
   }
 
@@ -756,6 +768,8 @@ class PineEmitter {
         return this.history(node);
       case 'if':
         return this.conditionalValue(node);
+      case 'on':
+        return this.onBlock(node);
       case 'array': {
         const items = node.elements.map((item) => this.expression(item).text);
         return atom(`array.from(${items.join(', ')})`);
@@ -874,6 +888,89 @@ class PineEmitter {
     return atom(`${target.text}[${offset}]`);
   }
 
+  private pineTimeframe(node: Expression): string {
+    if (node.kind === 'string') {
+      const found = parseTimeframe(node.value);
+      if (found) return quote(pineFrame(found.text));
+    }
+    this.frameText = true;
+    return `nk_timeframe(${this.expression(node).text})`;
+  }
+
+  private onBlock(node: OnExpression): Emitted {
+    this.frameBlocks += 1;
+    const label = `nk_on_${this.frameBlocks}`;
+    const timeframe = this.pineTimeframe(node.timeframe);
+    const statements = node.body.statements;
+    const last = statements[statements.length - 1];
+    const declarations = statements.filter(
+      (statement) => statement.kind === 'declaration',
+    );
+    const saved = {
+      scope: this.scope,
+      conditional: this.conditional,
+      aliases: new Map(this.aliases),
+    };
+    for (const statement of declarations) {
+      const symbols = this.analysis.declarations.get(statement.id) ?? [];
+      for (const symbol of symbols) {
+        this.aliases.set(symbol.name, `${symbol.name}_${label}`);
+      }
+    }
+    this.conditional = 0;
+    this.scope = { lines: [], pending: [], indent: 1 };
+    for (const statement of declarations) {
+      if (statement.kind === 'declaration')
+        this.emitDeclaration(statement, true);
+    }
+    const shift = node.live ? '' : '[1]';
+    const value =
+      last?.kind === 'expressionStatement' ? last.expression : undefined;
+    const type = this.analysis.info.get(node.id)?.type;
+    const shifted = (item: Emitted): string => {
+      const target = item.precedence >= 10 ? item : this.hoist(item.text);
+      return `${target.text}${shift}`;
+    };
+    if (value?.kind === 'tuple') {
+      const items = value.elements.map((element) =>
+        shifted(this.expression(element)),
+      );
+      this.line(`[${items.join(', ')}]`);
+    } else if (value && type?.kind === 'tuple') {
+      const names = type.elements.map((_, index) => `${label}_${index}`);
+      this.line(`[${names.join(', ')}] = ${this.expression(value).text}`);
+      this.line(`[${names.map((name) => `${name}${shift}`).join(', ')}]`);
+    } else if (value) {
+      this.line(shifted(this.expression(value)));
+    }
+    const body = this.scope.lines;
+    this.scope = saved.scope;
+    this.conditional = saved.conditional;
+    this.aliases.clear();
+    for (const [key, alias] of saved.aliases) this.aliases.set(key, alias);
+    this.root.lines.push(`${label}() =>`, ...body, '');
+    if (node.live) {
+      this.warn(
+        'W110',
+        'Pine shows the developing value of a live on block only in real time. On past bars it shows the value of the completed bar',
+        node.span,
+      );
+    }
+    this.guardTimeframe(timeframe);
+    const lookahead = node.live ? '' : ', lookahead = barmerge.lookahead_on';
+    return this.settle(
+      true,
+      `request.security(syminfo.tickerid, ${timeframe}, ${label}()${lookahead})`,
+    );
+  }
+
+  private guardTimeframe(timeframe: string): void {
+    this.scope.pending.push(
+      `if timeframe.in_seconds() > timeframe.in_seconds(${timeframe})`,
+      '    runtime.error("An on block needs the chart timeframe or a higher one")',
+    );
+  }
+
   private conditionalValue(node: IfExpression): Emitted {
     const chain = this.ternaryChain(node);
     if (chain) return chain;
@@ -949,6 +1046,28 @@ class PineEmitter {
     return atom(name);
   }
 }
+
+const pineFrame = (text: string): string => {
+  const found = parseTimeframe(text);
+  if (!found) return text;
+  const count = Number(text.slice(0, -1));
+  const unit = text.slice(-1);
+  if (found.months > 0) return `${count}M`;
+  if (unit === 's') return `${count}S`;
+  if (unit === 'm') return `${count}`;
+  if (unit === 'H' || unit === 'h') return `${count * 60}`;
+  if (unit === 'D' || unit === 'd') return `${count}D`;
+  return `${count}W`;
+};
+
+const TIMEFRAME_FUNCTION = [
+  'nk_timeframe(string value) =>',
+  '    int size = str.length(value)',
+  '    string unit = str.substring(value, size - 1)',
+  '    string count = str.substring(value, 0, size - 1)',
+  '    unit == "s" ? count + "S" : unit == "m" ? count : unit == "H" or unit == "h" ? str.tostring(int(str.tonumber(count)) * 60) : unit == "D" or unit == "d" ? count + "D" : unit == "W" or unit == "w" ? count + "W" : count + "M"',
+  '',
+];
 
 const wrapArg = (item: Emitted | undefined): string => item?.text ?? 'na';
 

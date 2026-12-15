@@ -11,7 +11,8 @@ import { priceDigits } from '../engine/format'
 import { secondsOf } from '../engine/resolutions'
 import { useBars } from '../hooks/use-bars'
 import { useDrawings } from '../hooks/use-drawings'
-import { useIndicatorInputs } from '../hooks/use-indicator-inputs'
+import { useFrames } from '../hooks/use-frames'
+import { useIndicatorInputs, useRequiredFrames } from '../hooks/use-indicator-inputs'
 import { useInstrument, useInstrumentSearch } from '../hooks/use-instruments'
 import { BUILTIN_SCRIPTS } from '../library/builtin-scripts'
 import { toolLabel } from '../library/builtin-tools'
@@ -113,15 +114,18 @@ export const WorkbenchPage = () => {
 		price: state.price,
 	})
 	const symbol = instrument.data?.symbol
+	const step = secondsOf(state.resolution)
+	const frameCodes = useRequiredFrames(state.indicators, state.scripts, step)
+	const frames = useFrames(state.instrumentId, state.price, frameCodes)
 	const { inputs, reports } = useIndicatorInputs(
 		state.indicators,
 		state.scripts,
 		bars,
-		secondsOf(state.resolution),
+		step,
 		symbol ?? 'SYMBOL',
+		frames,
 	)
 
-	const step = secondsOf(state.resolution)
 	const stored = drawingsOf(state, state.instrumentId)
 	const shown = useMemo(() => mergeDraft(stored, draft), [stored, draft])
 	const drawingReports = useDrawings(shown, state.scripts, bars, step, symbol ?? 'SYMBOL')

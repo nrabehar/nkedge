@@ -50,7 +50,13 @@ export const groupBuiltins = (
 	filter: string,
 ): { category: BuiltinScript['category']; scripts: BuiltinScript[] }[] => {
 	const needle = filter.trim().toLowerCase()
-	const order: BuiltinScript['category'][] = ['trend', 'momentum', 'volatility', 'volume']
+	const order: BuiltinScript['category'][] = [
+		'trend',
+		'momentum',
+		'volatility',
+		'volume',
+		'timeframe',
+	]
 	return order
 		.map((category) => ({
 			category,
