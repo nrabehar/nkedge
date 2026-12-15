@@ -27,7 +27,7 @@ export type ChartType = 'candles' | 'hollow' | 'bars' | 'heikin' | 'line' | 'are
 export type CrosshairSnapshot = {
 	time: number | undefined
 	bar: Bar | undefined
-	indicators: { instanceId: string; entries: LegendEntry[] }[]
+	indicators: { instanceId: string; pane: number; entries: LegendEntry[] }[]
 }
 
 type MainSeries = ISeriesApi<SeriesType>
@@ -52,10 +52,14 @@ export class WorkbenchLayer {
 	private axis: TimeAxis = { times: [], step: 60 }
 	private readonly drawings = new DrawingsPrimitive()
 	private readonly controller: DrawingController
+	private readonly observer: ResizeObserver
+	private layoutListener: ((tops: number[]) => void) | undefined
+	private tops: number[] = []
 
 	constructor(chart: IChartApi) {
 		this.chart = chart
 		this.controller = new DrawingController(chart)
+		this.observer = new ResizeObserver(() => this.measure())
 		chart.subscribeCrosshairMove((parameter) => this.handleCrosshair(parameter))
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
@@ -134,6 +138,35 @@ export class WorkbenchLayer {
 		this.drawings.setAxis(axis)
 		this.controller.setAxis(axis)
 		for (const group of this.groups.values()) group.setAxis(axis)
+	}
+
+	onLayout(listener: (tops: number[]) => void): void {
+		this.layoutListener = listener
+		this.measure()
+	}
+
+	private measure(): void {
+		const origin = this.chart.chartElement().getBoundingClientRect().top
+		const tops = this.chart
+			.panes()
+			.map((pane) =>
+				Math.round((pane.getHTMLElement()?.getBoundingClientRect().top ?? origin) - origin),
+			)
+		const same =
+			tops.length === this.tops.length && tops.every((top, index) => top === this.tops[index])
+		if (same) return
+		this.tops = tops
+		this.layoutListener?.(tops)
+	}
+
+	private observePanes(): void {
+		this.observer.disconnect()
+		this.observer.observe(this.chart.chartElement())
+		for (const pane of this.chart.panes()) {
+			const element = pane.getHTMLElement()
+			if (element) this.observer.observe(element)
+		}
+		requestAnimationFrame(() => this.measure())
 	}
 
 	setObjects(
@@ -330,6 +363,7 @@ export class WorkbenchLayer {
 			}
 		}
 		this.resizePanes()
+		this.observePanes()
 	}
 
 	private resizePanes(): void {
@@ -355,12 +389,14 @@ export class WorkbenchLayer {
 			bar,
 			indicators: [...this.groups.values()].map((group) => ({
 				instanceId: group.instanceId,
+				pane: group.paneIndex(),
 				entries: group.legend(time),
 			})),
 		})
 	}
 
 	dispose(): void {
+		this.observer.disconnect()
 		this.controller.dispose()
 		for (const group of this.groups.values()) group.dispose()
 		this.groups.clear()

@@ -266,6 +266,10 @@ export class IndicatorGroup {
 		}
 	}
 
+	paneIndex(): number {
+		return this.host.getPane().paneIndex()
+	}
+
 	setAxis(axis: TimeAxis): void {
 		this.axis = axis
 		for (const visual of this.visuals.values()) {
