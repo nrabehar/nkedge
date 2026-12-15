@@ -3,7 +3,8 @@ name: nkedge-web
 services:
     web:
         build:
-            context: .
+            context: ..
+            dockerfile: web/Dockerfile
             target: production
             args:
                 VITE_APP_NAME: ${VITE_APP_NAME:-NkEdge}

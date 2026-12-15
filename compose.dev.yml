@@ -16,7 +16,8 @@ services:
 
   web:
     build:
-      context: ./web
+      context: .
+      dockerfile: web/Dockerfile
       target: development
     environment:
       VITE_APP_NAME: ${VITE_APP_NAME:-NkEdge}
@@ -30,6 +31,9 @@ services:
           target: /app/src
           ignore:
             - routeTree.gen.ts
+        - action: sync
+          path: ./packages/script/src
+          target: /packages/script/src
         - action: sync
           path: ./web/public
           target: /app/public
