@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialo
 import { Input } from '@ui/input'
 
 import { groupBuiltins } from '../library/script-library'
+import { compileCached } from '../engine/compile-cache'
 import { useWorkbenchCopy } from '../locales'
 import type { UserScript } from '../state/workbench-state'
 
@@ -35,7 +36,10 @@ export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: Indicat
 	const [filter, setFilter] = useState('')
 	const groups = groupBuiltins(filter)
 	const needle = filter.trim().toLowerCase()
-	const mine = scripts.filter((script) => script.name.toLowerCase().includes(needle))
+	const mine = scripts.filter(
+		(script) =>
+			script.name.toLowerCase().includes(needle) && !compileCached(script.source).tool,
+	)
 
 	const add = (id: string) => {
 		onAdd(id)

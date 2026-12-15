@@ -1,0 +1,293 @@
+export type ToolGroup = 'lines' | 'channels' | 'fib' | 'shapes' | 'positions' | 'notes'
+
+export type ToolIcon =
+	| 'trend'
+	| 'ray'
+	| 'extended'
+	| 'horizontal'
+	| 'horizontalRay'
+	| 'vertical'
+	| 'channel'
+	| 'pitchfork'
+	| 'fib'
+	| 'rectangle'
+	| 'long'
+	| 'short'
+	| 'note'
+	| 'measure'
+
+export type BuiltinTool = {
+	id: string
+	name: string
+	group: ToolGroup
+	icon: ToolIcon
+	source: string
+}
+
+export const TOOL_GROUPS: readonly ToolGroup[] = [
+	'lines',
+	'channels',
+	'fib',
+	'shapes',
+	'positions',
+	'notes',
+]
+
+const STROKE = `param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }`
+
+const tool = (
+	id: string,
+	name: string,
+	group: ToolGroup,
+	icon: ToolIcon,
+	source: string,
+): BuiltinTool => ({ id: `builtin:tool:${id}`, name, group, icon, source: `${source.trim()}\n` })
+
+const segment = (id: string, name: string, icon: ToolIcon, extend: string): BuiltinTool =>
+	tool(
+		id,
+		name,
+		'lines',
+		icon,
+		`
+tool "${name}" { overlay: true }
+
+${STROKE}
+
+anchor a
+anchor b
+
+draw line a to b as "${name}" { color: stroke, width: thickness, style: look, extend: ${extend} }
+`,
+	)
+
+const flat = (id: string, name: string, icon: ToolIcon, extend: string): BuiltinTool =>
+	tool(
+		id,
+		name,
+		'lines',
+		icon,
+		`
+tool "${name}" { overlay: true }
+
+${STROKE}
+
+anchor a
+
+let (t, p) = a
+
+draw line (t, p) to (t + frame.seconds * 1000, p) as "${name}" { color: stroke, width: thickness, style: look, extend: ${extend} }
+`,
+	)
+
+const LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1]
+
+const fibonacci = (): string => {
+	const lines = LEVELS.map((level, index) => {
+		const price = `pb + (pa - pb) * ${String(level)}`
+		const color = index === 0 || index === LEVELS.length - 1 ? 'edge' : 'stroke'
+		return `draw line (ta, ${price}) to (tb, ${price}) as "${String(level)}" { color: ${color}, width: thickness, style: look, extend: reach }
+draw note (if tb > ta { tb } else { ta }, ${price}) { text: "${String(level)} (" + fmtPrice(${price}) + ")", color: ${color}, place: right, size: small }`
+	})
+	return `
+tool "Fib retracement" { overlay: true }
+
+param stroke: color = #787B86 { label: "Levels color" }
+param edge: color = #2962FF { label: "Edge color" }
+param thickness: int = 1 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param reach = "none" { label: "Extend", options: ["none", "left", "right", "both"] }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+draw line a to b as "Trend" { color: stroke, width: 1, style: dashed }
+${lines.join('\n')}
+`
+}
+
+const position = (id: string, name: string, icon: ToolIcon): BuiltinTool =>
+	tool(
+		id,
+		name,
+		'positions',
+		icon,
+		`
+tool "${name}" { overlay: true }
+
+param gain: color = #26A69A26 { label: "Profit zone" }
+param pain: color = #EF535026 { label: "Loss zone" }
+param gainLine: color = #26A69A { label: "Profit border" }
+param painLine: color = #EF5350 { label: "Loss border" }
+
+anchor entry
+anchor target
+anchor stop
+
+let (te, pe) = entry
+let (tt, pt) = target
+let (ts, ps) = stop
+
+let reward = abs(pt - pe)
+let risk = abs(pe - ps)
+
+draw box (te, pe) to (tt, pt) as "Profit" { color: gainLine, fill: gain, width: 1 }
+draw box (te, pe) to (tt, ps) as "Loss" { color: painLine, fill: pain, width: 1 }
+draw line (te, pe) to (tt, pe) as "Entry" { color: gainLine, width: 1, style: dashed }
+draw note (tt, pt) { text: "${name}  R:R " + fmt(reward / risk ?? 0, "0.00"), color: gainLine, place: above, size: small }
+`,
+	)
+
+export const BUILTIN_TOOLS: readonly BuiltinTool[] = [
+	segment('trend', 'Trend line', 'trend', 'none'),
+	segment('ray', 'Ray', 'ray', 'right'),
+	segment('extended', 'Extended line', 'extended', 'both'),
+	flat('horizontal', 'Horizontal line', 'horizontal', 'both'),
+	flat('horizontal-ray', 'Horizontal ray', 'horizontalRay', 'right'),
+	tool(
+		'vertical',
+		'Vertical line',
+		'lines',
+		'vertical',
+		`
+tool "Vertical line" { overlay: true }
+
+${STROKE}
+
+anchor a
+
+let (t, p) = a
+
+draw line (t, p) to (t, p + symbol.tick) as "Vertical line" { color: stroke, width: thickness, style: look, extend: both }
+`,
+	),
+	tool(
+		'channel',
+		'Parallel channel',
+		'channels',
+		'channel',
+		`
+tool "Parallel channel" { overlay: true }
+
+${STROKE}
+param reach = "none" { label: "Extend", options: ["none", "left", "right", "both"] }
+
+anchor a
+anchor b
+anchor c
+
+let (ta, pa) = a
+let (tb, pb) = b
+let (tc, pc) = c
+
+let slope = (pb - pa) / (tb - ta) ?? 0
+let shift = pc - (pa + slope * (tc - ta))
+
+draw line a to b as "Base" { color: stroke, width: thickness, style: look, extend: reach }
+draw line (ta, pa + shift) to (tb, pb + shift) as "Parallel" { color: stroke, width: thickness, style: look, extend: reach }
+draw line (ta, pa + shift / 2) to (tb, pb + shift / 2) as "Middle" { color: stroke, width: 1, style: dashed, extend: reach }
+`,
+	),
+	tool(
+		'pitchfork',
+		'Pitchfork',
+		'channels',
+		'pitchfork',
+		`
+tool "Pitchfork" { overlay: true }
+
+${STROKE}
+
+anchor a
+anchor b
+anchor c
+
+let (ta, pa) = a
+let (tb, pb) = b
+let (tc, pc) = c
+
+let tm = (tb + tc) / 2
+let pm = (pb + pc) / 2
+
+draw line (ta, pa) to (tm, pm) as "Median" { color: stroke, width: thickness, style: look, extend: right }
+draw line (tb, pb) to (tb + tm - ta, pb + pm - pa) as "Upper" { color: stroke, width: thickness, style: look, extend: right }
+draw line (tc, pc) to (tc + tm - ta, pc + pm - pa) as "Lower" { color: stroke, width: thickness, style: look, extend: right }
+draw line b to c as "Handle" { color: stroke, width: 1, style: dashed }
+`,
+	),
+	tool('fib', 'Fib retracement', 'fib', 'fib', fibonacci()),
+	tool(
+		'rectangle',
+		'Rectangle',
+		'shapes',
+		'rectangle',
+		`
+tool "Rectangle" { overlay: true }
+
+${STROKE}
+param tint: color = #2962FF26 { label: "Fill" }
+param reach = "none" { label: "Extend", options: ["none", "left", "right", "both"] }
+
+anchor a
+anchor b
+
+draw box a to b as "Rectangle" { color: stroke, fill: tint, width: thickness, style: look, extend: reach }
+`,
+	),
+	position('long', 'Long position', 'long'),
+	position('short', 'Short position', 'short'),
+	tool(
+		'note',
+		'Text',
+		'notes',
+		'note',
+		`
+tool "Text" { overlay: true }
+
+param label = "Text" { label: "Text" }
+param ink: color = #D1D4DC { label: "Text color" }
+param backdrop: color = #2962FF { label: "Background" }
+param scale = "normal" { label: "Size", options: ["tiny", "small", "normal", "large", "huge"] }
+
+anchor a
+
+draw note a { text: label, color: ink, fill: backdrop, size: scale, place: right }
+`,
+	),
+	tool(
+		'measure',
+		'Measure',
+		'notes',
+		'measure',
+		`
+tool "Measure" { overlay: true }
+
+param up: color = #26A69A { label: "Up color" }
+param down: color = #EF5350 { label: "Down color" }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let move = pb - pa
+let rise = move >= 0
+let bars = round(abs(tb - ta) / (frame.seconds * 1000))
+
+draw box a to b as "Measure" { color: if rise { up } else { down }, fill: if rise { up.alpha(0.15) } else { down.alpha(0.15) }, width: 1 }
+draw note (tb, pb) { text: fmtPrice(move) + " (" + fmt(move / pa * 100 ?? 0, "0.00") + "%) · " + fmt(bars, "0") + " bars", color: if rise { up } else { down }, place: above, size: small }
+`,
+	),
+]
+
+export const toolLabel = (names: Record<string, string>, id: string, fallback: string): string =>
+	names[id.replace('builtin:tool:', '')] ?? fallback
+
+export const findBuiltinTool = (id: string): BuiltinTool | undefined =>
+	BUILTIN_TOOLS.find((item) => item.id === id)

@@ -15,8 +15,10 @@ import type {
 	Time,
 } from 'lightweight-charts'
 
+import type { TimeAxis } from '../drawings/time-axis'
 import type { LineModel, RenderModel } from '../engine/render-model'
 
+import { DrawingsPrimitive } from './drawing-primitive'
 import { toSeriesMarkers } from './marker-map'
 import { BandPrimitive, ShadePrimitive } from './primitives'
 import { asTime } from './time'
@@ -38,7 +40,7 @@ type Visual =
 	| { kind: 'shade'; primitive: ShadePrimitive }
 	| { kind: 'mark'; plugin: ISeriesMarkersPluginApi<Time> }
 	| { kind: 'level' }
-	| { kind: 'draw' }
+	| { kind: 'draw'; primitive: DrawingsPrimitive }
 
 const LINE_STYLES = {
 	solid: LineStyle.Solid,
@@ -83,13 +85,16 @@ export class IndicatorGroup {
 	private readonly visuals = new Map<number, Visual>()
 	private readonly priceLines: IPriceLine[] = []
 	private readonly all: ISeriesApi<SeriesType>[] = []
+	private axis: TimeAxis
 
 	constructor(
 		chart: IChartApi,
 		main: ISeriesApi<SeriesType>,
 		input: IndicatorInput,
 		paneIndex: number,
+		axis: TimeAxis,
 	) {
+		this.axis = axis
 		this.chart = chart
 		this.instanceId = input.instanceId
 		this.signature = signatureOf(input)
@@ -145,9 +150,13 @@ export class IndicatorGroup {
 					plugin: createSeriesMarkers(this.host, []),
 				})
 				return
-			case 'draw':
-				this.visuals.set(model.id, { kind: 'draw' })
+			case 'draw': {
+				const primitive = new DrawingsPrimitive()
+				primitive.setAxis(this.axis)
+				this.host.attachPrimitive(primitive)
+				this.visuals.set(model.id, { kind: 'draw', primitive })
 				return
+			}
 			default:
 				this.priceLines.push(
 					this.host.createPriceLine({
@@ -249,7 +258,18 @@ export class IndicatorGroup {
 				visual.primitive.setData(model.ranges)
 			} else if (visual.kind === 'mark' && model.kind === 'mark') {
 				visual.plugin.setMarkers(toSeriesMarkers(model.markers))
+			} else if (visual.kind === 'draw' && model.kind === 'draw') {
+				visual.primitive.setObjects([
+					{ id: String(model.id), models: [model], anchors: [], selected: false },
+				])
 			}
+		}
+	}
+
+	setAxis(axis: TimeAxis): void {
+		this.axis = axis
+		for (const visual of this.visuals.values()) {
+			if (visual.kind === 'draw') visual.primitive.setAxis(axis)
 		}
 	}
 
@@ -285,7 +305,7 @@ export class IndicatorGroup {
 
 	dispose(): void {
 		for (const visual of this.visuals.values()) {
-			if (visual.kind === 'band' || visual.kind === 'shade') {
+			if (visual.kind === 'band' || visual.kind === 'shade' || visual.kind === 'draw') {
 				this.host.detachPrimitive(visual.primitive)
 			} else if (visual.kind === 'mark') {
 				visual.plugin.detach()

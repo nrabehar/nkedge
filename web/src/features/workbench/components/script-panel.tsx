@@ -4,6 +4,7 @@ import {
 	IconChartLine,
 	IconCopy,
 	IconDownload,
+	IconPencil,
 	IconPlus,
 	IconTrash,
 	IconX,
@@ -24,8 +25,9 @@ import { toast } from '@ui/toast-manager'
 import { CodeEditor } from '../editor/code-editor'
 import { downloadText, lineOf, slugify } from '../engine/download'
 import { useDebounced } from '../hooks/use-debounced'
-import { compileCached } from '../hooks/use-indicator-inputs'
+import { compileCached } from '../engine/compile-cache'
 import { BUILTIN_SCRIPTS } from '../library/builtin-scripts'
+import { BUILTIN_TOOLS } from '../library/builtin-tools'
 import { titleOf } from '../library/script-library'
 import type { ScriptEntry } from '../library/script-library'
 import { useWorkbenchCopy } from '../locales'
@@ -40,6 +42,7 @@ type ScriptPanelProps = {
 	onClone: (entry: ScriptEntry) => void
 	onDelete: (id: string) => void
 	onAddToChart: (id: string) => void
+	onCreateTool: () => void
 	onClose: () => void
 }
 
@@ -61,6 +64,7 @@ export const ScriptPanel = ({
 	onClone,
 	onDelete,
 	onAddToChart,
+	onCreateTool,
 	onClose,
 }: ScriptPanelProps) => {
 	const { editor: copy } = useWorkbenchCopy()
@@ -142,6 +146,13 @@ export const ScriptPanel = ({
 							</option>
 						))}
 					</optgroup>
+					<optgroup label="NkScript tools">
+						{BUILTIN_TOOLS.map((script) => (
+							<option key={script.id} value={script.id}>
+								{script.name}
+							</option>
+						))}
+					</optgroup>
 				</NativeSelect>
 				{entry.builtin && (
 					<span className="text-xs text-muted-foreground">{copy.builtinReadonly}</span>
@@ -149,6 +160,9 @@ export const ScriptPanel = ({
 				<div className="ml-auto flex items-center gap-1">
 					<Button variant="ghost" size="sm" onClick={onCreate}>
 						<IconPlus /> {copy.newScript}
+					</Button>
+					<Button variant="ghost" size="sm" onClick={onCreateTool}>
+						<IconPencil /> {copy.newTool}
 					</Button>
 					<Button
 						variant="ghost"
@@ -189,7 +203,8 @@ export const ScriptPanel = ({
 						disabled={!compiled.runnable}
 						onClick={() => onAddToChart(entry.id)}
 					>
-						<IconChartLine /> {copy.addToChart}
+						{compiled.tool ? <IconPencil /> : <IconChartLine />}{' '}
+						{compiled.tool ? copy.useTool : copy.addToChart}
 					</Button>
 					<Button
 						variant="ghost"

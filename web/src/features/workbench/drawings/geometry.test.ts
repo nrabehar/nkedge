@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest'
+
+import type { DrawModel } from '../engine/render-model'
+
+import { distanceToSegment, hitShape, noteRect, projectItem, projectModel } from './geometry'
+import type { Projection, Shape } from './geometry'
+
+const PROJECTION: Projection = {
+	x: (time) => (time >= 0 ? time : undefined),
+	y: (price) => 1000 - price,
+}
+
+const model = (overrides: Partial<DrawModel>): DrawModel => ({
+	kind: 'draw',
+	id: 1,
+	title: 'x',
+	shape: 'line',
+	width: 2,
+	style: 'solid',
+	extend: 'none',
+	size: 'normal',
+	place: 'right',
+	items: [
+		{
+			time1: 100,
+			price1: 900,
+			time2: 300,
+			price2: 800,
+			color: 'red',
+			fill: 'rgba(0, 0, 0, 0)',
+			text: '',
+		},
+	],
+	...overrides,
+})
+
+const only = (value: DrawModel): Shape => {
+	const [shape] = projectModel(value, PROJECTION)
+	if (!shape) throw new Error('no shape')
+	return shape
+}
+
+describe('projectItem', () => {
+	it('projects a line to pixel coordinates', () => {
+		expect(only(model({}))).toMatchObject({
+			kind: 'line',
+			from: { x: 100, y: 100 },
+			to: { x: 300, y: 200 },
+		})
+	})
+
+	it('extends a line along its direction', () => {
+		const shape = only(model({ extend: 'right' }))
+		if (shape.kind !== 'line') throw new Error('line expected')
+		expect(shape.from).toEqual({ x: 100, y: 100 })
+		expect(shape.to.x).toBeGreaterThan(50_000)
+		expect((shape.to.y - 100) / (shape.to.x - 100)).toBeCloseTo(0.5, 6)
+	})
+
+	it('extends to the left of the earlier point whatever the click order', () => {
+		const flipped = model({
+			extend: 'left',
+			items: [
+				{
+					time1: 300,
+					price1: 800,
+					time2: 100,
+					price2: 900,
+					color: 'red',
+					fill: '',
+					text: '',
+				},
+			],
+		})
+		const shape = only(flipped)
+		if (shape.kind !== 'line') throw new Error('line expected')
+		const xs = [shape.from.x, shape.to.x]
+		expect(Math.min(...xs)).toBeLessThan(-50_000)
+		expect(Math.max(...xs)).toBe(300)
+	})
+
+	it('keeps a vertical line extended in both directions', () => {
+		const vertical = model({
+			extend: 'both',
+			items: [
+				{
+					time1: 100,
+					price1: 900,
+					time2: 100,
+					price2: 901,
+					color: 'red',
+					fill: '',
+					text: '',
+				},
+			],
+		})
+		const shape = only(vertical)
+		if (shape.kind !== 'line') throw new Error('line expected')
+		expect(shape.from.x).toBeCloseTo(100, 6)
+		expect(Math.abs(shape.from.y - shape.to.y)).toBeGreaterThan(100_000)
+	})
+
+	it('normalizes boxes and skips items outside the axis', () => {
+		const box = only(
+			model({
+				shape: 'box',
+				items: [
+					{
+						time1: 300,
+						price1: 800,
+						time2: 100,
+						price2: 900,
+						color: 'red',
+						fill: 'blue',
+						text: '',
+					},
+				],
+			}),
+		)
+		expect(box).toMatchObject({ kind: 'box', left: 100, right: 300, top: 100, bottom: 200 })
+		const missing = model({
+			items: [
+				{
+					time1: -5,
+					price1: 900,
+					time2: 300,
+					price2: 800,
+					color: 'red',
+					fill: '',
+					text: '',
+				},
+			],
+		})
+		expect(
+			projectItem(missing, missing.items[0] ?? missing.items[0]!, PROJECTION),
+		).toBeUndefined()
+	})
+
+	it('skips notes without text', () => {
+		const note = model({
+			shape: 'note',
+			items: [
+				{
+					time1: 100,
+					price1: 900,
+					time2: 100,
+					price2: 900,
+					color: 'red',
+					fill: '',
+					text: '',
+				},
+			],
+		})
+		expect(projectModel(note, PROJECTION)).toEqual([])
+	})
+})
+
+describe('hit testing', () => {
+	it('measures the distance to a segment', () => {
+		expect(distanceToSegment({ x: 5, y: 5 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(5)
+		expect(distanceToSegment({ x: 15, y: 0 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(5)
+		expect(distanceToSegment({ x: 3, y: 4 }, { x: 0, y: 0 }, { x: 0, y: 0 })).toBe(5)
+	})
+
+	it('hits a line within the tolerance only', () => {
+		const shape = only(model({}))
+		expect(hitShape(shape, { x: 200, y: 150 }, 4)).toBe(true)
+		expect(hitShape(shape, { x: 200, y: 170 }, 4)).toBe(false)
+	})
+
+	it('hits the border of an empty box and the whole of a filled box', () => {
+		const empty = only(
+			model({
+				shape: 'box',
+				items: [
+					{
+						time1: 100,
+						price1: 900,
+						time2: 300,
+						price2: 800,
+						color: 'red',
+						fill: 'rgba(0, 0, 0, 0)',
+						text: '',
+					},
+				],
+			}),
+		)
+		expect(hitShape(empty, { x: 200, y: 150 }, 4)).toBe(false)
+		expect(hitShape(empty, { x: 200, y: 101 }, 4)).toBe(true)
+		const filled = only(
+			model({
+				shape: 'box',
+				items: [
+					{
+						time1: 100,
+						price1: 900,
+						time2: 300,
+						price2: 800,
+						color: 'red',
+						fill: 'rgba(41, 98, 255, 0.15)',
+						text: '',
+					},
+				],
+			}),
+		)
+		expect(hitShape(filled, { x: 200, y: 150 }, 4)).toBe(true)
+	})
+
+	it('places the text of a note around its point', () => {
+		const note = only(
+			model({
+				shape: 'note',
+				place: 'above',
+				items: [
+					{
+						time1: 100,
+						price1: 900,
+						time2: 100,
+						price2: 900,
+						color: 'red',
+						fill: '',
+						text: 'abc',
+					},
+				],
+			}),
+		)
+		if (note.kind !== 'note') throw new Error('note expected')
+		const rect = noteRect(note, 30)
+		expect(rect.bottom).toBeLessThan(note.at.y)
+		expect(rect.left).toBeLessThan(note.at.x)
+		expect(rect.right).toBeGreaterThan(note.at.x)
+		expect(hitShape(note, { x: note.at.x, y: rect.top + 2 }, 4)).toBe(true)
+	})
+})
