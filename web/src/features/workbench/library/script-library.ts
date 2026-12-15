@@ -56,6 +56,7 @@ export const groupBuiltins = (
 		'volatility',
 		'volume',
 		'timeframe',
+		'strategy',
 	]
 	return order
 		.map((category) => ({

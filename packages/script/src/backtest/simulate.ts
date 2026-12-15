@@ -335,7 +335,11 @@ export const simulate = (
   const shape = curves(equity, settings.capital);
   const pending =
     settings.fill === 'nextOpen'
-      ? [...(byBar.get(candles.length - 1) ?? [])]
+      ? (byBar.get(candles.length - 1) ?? []).filter(
+          (signal) =>
+            signal.action === 'enter' ||
+            positions.some((item) => !signal.side || item.side === signal.side),
+        )
       : [];
   return {
     trades,

@@ -19,25 +19,27 @@ export type CompiledScript = {
 	diagnostics: readonly Diagnostic[]
 	runnable: boolean
 	tool: boolean
+	strategy: boolean
 }
 
 export const compileScript = (source: string): CompiledScript => {
 	const analysis = analyze(source)
 	const kind = analysis.script.kind
-	const runnable = !hasErrors(analysis) && (kind === 'indicator' || kind === 'tool')
+	const runnable = !hasErrors(analysis) && kind !== 'library'
 	const diagnostics =
-		!hasErrors(analysis) && kind !== 'indicator' && kind !== 'tool'
+		!hasErrors(analysis) && kind === 'library'
 			? [
 					...analysis.diagnostics,
 					{
 						severity: 'error' as const,
 						code: 'W001',
-						message: `A ${kind} cannot be drawn on the chart yet. Use an indicator or a tool.`,
+						message:
+							'A library cannot be drawn on the chart. Use an indicator, a strategy or a tool.',
 						span: { start: 0, end: 0 },
 					},
 				]
 			: analysis.diagnostics
-	return { analysis, diagnostics, runnable, tool: kind === 'tool' }
+	return { analysis, diagnostics, runnable, tool: kind === 'tool', strategy: kind === 'strategy' }
 }
 
 export const toCandles = (bars: readonly Bar[]): Candle[] =>

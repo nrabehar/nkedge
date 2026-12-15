@@ -451,3 +451,11 @@ describe('no look-ahead', () => {
     expect(first.equity.slice(0, 79)).toEqual(second.equity.slice(0, 79));
   });
 });
+
+describe('pending orders', () => {
+  it('leaves out an exit that has nothing to close', () => {
+    const rows: Row[] = flat(4);
+    const result = test('exit long when isLast\nenter long when isLast', rows);
+    expect(result.pending.map((order) => order.action)).toEqual(['enter']);
+  });
+});

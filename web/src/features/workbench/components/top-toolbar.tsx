@@ -4,6 +4,7 @@ import {
 	IconChartLine,
 	IconCode,
 	IconLayoutSidebarRight,
+	IconReportAnalytics,
 	IconSearch,
 	IconStack2,
 } from '@tabler/icons-react'
@@ -39,6 +40,7 @@ type TopToolbarProps = {
 	price: PriceSide
 	volume: boolean
 	editorOpen: boolean
+	testerOpen: boolean
 	watchlistOpen: boolean
 	onSearch: () => void
 	onResolution: (code: ResolutionCode) => void
@@ -47,6 +49,7 @@ type TopToolbarProps = {
 	onVolume: () => void
 	onIndicators: () => void
 	onEditor: () => void
+	onTester: () => void
 	onWatchlist: () => void
 }
 
@@ -101,6 +104,7 @@ export const TopToolbar = ({
 	price,
 	volume,
 	editorOpen,
+	testerOpen,
 	watchlistOpen,
 	onSearch,
 	onResolution,
@@ -109,6 +113,7 @@ export const TopToolbar = ({
 	onVolume,
 	onIndicators,
 	onEditor,
+	onTester,
 	onWatchlist,
 }: TopToolbarProps) => {
 	const { toolbar, chartTypes, priceSides } = useWorkbenchCopy()
@@ -215,6 +220,9 @@ export const TopToolbar = ({
 			<div className="ml-auto flex items-center gap-1">
 				<ToggleButton label={toolbar.editor} active={editorOpen} onClick={onEditor}>
 					<IconCode />
+				</ToggleButton>
+				<ToggleButton label={toolbar.tester} active={testerOpen} onClick={onTester}>
+					<IconReportAnalytics />
 				</ToggleButton>
 				<ToggleButton
 					label={toolbar.watchlist}

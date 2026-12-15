@@ -1,4 +1,4 @@
-import { analyze, exportMql5, exportPine, run } from '@nkedge/script'
+import { analyze, backtest, exportMql5, exportPine, run } from '@nkedge/script'
 import type { Candle } from '@nkedge/script'
 import { describe, expect, it } from 'vitest'
 
@@ -6,7 +6,7 @@ import { BUILTIN_SCRIPTS } from './builtin-scripts'
 
 const candles = (): Candle[] =>
 	Array.from({ length: 400 }, (_, index) => {
-		const close = 100 + Math.sin(index / 9) * 8 + index * 0.05
+		const close = 100 + Math.sin(index / 9) * 8 + index * 0.05 + (((index * 37) % 11) - 5) * 0.2
 		return {
 			time: Date.UTC(2026, 0, 1) + index * 3_600_000,
 			open: close - 0.4,
@@ -30,6 +30,14 @@ describe.each(BUILTIN_SCRIPTS)('$name', (builtin) => {
 		expect(result.outputs.length).toBeGreaterThan(0)
 	})
 
+	it.runIf(builtin.category === 'strategy')('trades on candles', () => {
+		const { backtest: result, run: scriptRun } = backtest(analysis, candles())
+		expect(scriptRun.error).toBeUndefined()
+		expect(result.trades.length + result.openTrades.length).toBeGreaterThan(0)
+		expect(result.equity).toHaveLength(400)
+		expect(Number.isFinite(result.metrics.risk.finalEquity)).toBe(true)
+	})
+
 	it('exports to Pine without errors', () => {
 		const result = exportPine(analysis)
 		expect(result.diagnostics.filter((item) => item.severity === 'error')).toEqual([])
@@ -39,8 +47,10 @@ describe.each(BUILTIN_SCRIPTS)('$name', (builtin) => {
 	it('exports to MQL5 without errors', () => {
 		const result = exportMql5(analysis)
 		const errors = result.diagnostics.filter((item) => item.severity === 'error')
-		if (builtin.category === 'timeframe') {
-			expect(errors.map((item) => item.code)).toContain('E101')
+		if (builtin.category === 'timeframe' || builtin.category === 'strategy') {
+			expect(errors.map((item) => item.code)).toContain(
+				builtin.category === 'strategy' ? 'E001' : 'E101',
+			)
 			return
 		}
 		expect(errors).toEqual([])

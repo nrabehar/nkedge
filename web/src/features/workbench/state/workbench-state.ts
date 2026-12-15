@@ -15,11 +15,23 @@ export const CHART_TYPES = [
 
 const paramValueSchema = z.union([z.number(), z.boolean(), z.string()])
 
+const strategyPropertiesSchema = z.object({
+	capital: z.number(),
+	commission: z.number(),
+	slippage: z.number(),
+	size: z.number(),
+	sizing: z.enum(['percent', 'units', 'cash']),
+	pyramiding: z.number(),
+	leverage: z.number(),
+	fill: z.enum(['nextOpen', 'close']),
+})
+
 const indicatorSchema = z.object({
 	id: z.string(),
 	scriptId: z.string(),
 	params: z.record(z.string(), paramValueSchema),
 	visible: z.boolean(),
+	properties: strategyPropertiesSchema.partial().optional(),
 })
 
 const anchorSchema = z.tuple([z.number(), z.number()])
@@ -58,7 +70,11 @@ export const workbenchStateSchema = z.object({
 	drawingOptions: z
 		.object({ magnet: z.boolean(), hidden: z.boolean() })
 		.default({ magnet: false, hidden: false }),
-	panels: z.object({ watchlist: z.boolean(), editor: z.boolean() }),
+	panels: z.object({
+		watchlist: z.boolean(),
+		editor: z.boolean(),
+		tester: z.boolean().default(false),
+	}),
 	editing: z.string().optional(),
 })
 
@@ -80,7 +96,7 @@ export const DEFAULT_STATE: WorkbenchState = {
 	watchlist: [],
 	drawings: {},
 	drawingOptions: { magnet: false, hidden: false },
-	panels: { watchlist: true, editor: false },
+	panels: { watchlist: true, editor: false, tester: false },
 }
 
 export const parseState = (raw: unknown): WorkbenchState => {
