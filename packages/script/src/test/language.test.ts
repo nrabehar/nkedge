@@ -8,6 +8,43 @@ const CLOSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const series = (body: string, closes: readonly number[] = CLOSES) =>
   values(seriesOf(execute(HEADER + body, closes).outputs));
 
+describe('memory on every bar', () => {
+  const CLIMB = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  it('advances a built-in in a branch that is not taken', () => {
+    const gated = series(
+      'let late = close > 6\nshow if late { sma(close, 3) } else { 0 }',
+      CLIMB,
+    );
+    const direct = series('show sma(close, 3)', CLIMB);
+    expect(gated.slice(6)).toEqual(direct.slice(6));
+    expect(gated[6]).toBe(6);
+  });
+
+  it('advances the right side of a logical operator', () => {
+    const gated = series(
+      'let late = close > 6\nshow if late && rising(close, 3) { 1 } else { 0 }',
+      CLIMB,
+    );
+    expect(gated).toEqual([0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
+  });
+
+  it('advances a function that keeps memory', () => {
+    const gated = series(
+      'fn average(x: number) = sma(x, 3)\nlet late = close > 6\nshow if late { average(close) } else { 0 }',
+      CLIMB,
+    );
+    expect(gated[6]).toBe(6);
+  });
+
+  it('keeps branches with assignments lazy', () => {
+    const source =
+      'fn pick(x: number) -> number {\n  let mut out = 0.0\n  if x > 6 {\n    out = sma(x, 3)\n  }\n  out\n}\nshow pick(close)';
+    const result = series(source, CLIMB);
+    expect(result[6]).not.toBe(6);
+  });
+});
+
 describe('series equations', () => {
   it('shows a built-in series', () => {
     expect(series('show close')).toEqual(CLOSES);
@@ -299,9 +336,21 @@ describe('diagnostics', () => {
     );
   });
 
-  it('warns when memory-keeping functions sit in a condition', () => {
+  it('does not warn when a condition only picks between two values', () => {
     expect(
       diagnose(HEADER + 'show if close > 1 { sma(close, 2) } else { 0 }'),
+    ).not.toContain('warning:S050');
+    expect(
+      diagnose(HEADER + 'show close > 1 && rising(close, 2)'),
+    ).not.toContain('warning:S050');
+  });
+
+  it('warns when memory-keeping functions sit in a loop', () => {
+    expect(
+      diagnose(
+        HEADER +
+          'fn total(x: number) -> number {\n  let mut sum = 0.0\n  for i = 0 to 2 {\n    sum += sma(x, 2)\n  }\n  sum\n}\nshow total(close)',
+      ),
     ).toContain('warning:S050');
   });
 

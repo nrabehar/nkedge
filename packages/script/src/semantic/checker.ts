@@ -20,6 +20,7 @@ import type {
   VariableDeclaration,
 } from '../syntax/ast';
 import { DiagnosticBag } from '../syntax/diagnostics';
+import { isEffectFree } from '../syntax/purity';
 import type { SourceFile, Span } from '../syntax/source';
 import { bindArguments, type FormalParameter } from './binder';
 import { evaluateConst, type ConstEnvironment } from './const-eval';
@@ -537,9 +538,10 @@ class Checker {
       node.operator === '&&' ||
       node.operator === '||' ||
       node.operator === '??';
-    if (lazy) this.conditional += 1;
+    const skipped = lazy && !isEffectFree(node.right);
+    if (skipped) this.conditional += 1;
     const right = this.check(node.right);
-    if (lazy) this.conditional -= 1;
+    if (skipped) this.conditional -= 1;
     return info(
       this.binaryType(node, left.type, right.type),
       maxQualifier(left.qualifier, right.qualifier),
@@ -754,7 +756,8 @@ class Checker {
   private checkIf(node: IfExpression): ExprInfo {
     const condition = this.check(node.condition);
     this.expect(BOOL, condition.type, node.condition.span, 'The condition');
-    this.conditional += 1;
+    const skipped = !isEffectFree(node);
+    if (skipped) this.conditional += 1;
     const branches: ExprInfo[] = [this.checkBlockValue(node.consequent)];
     if (node.otherwise) {
       branches.push(
@@ -763,7 +766,7 @@ class Checker {
           : this.check(node.otherwise),
       );
     }
-    this.conditional -= 1;
+    if (skipped) this.conditional -= 1;
     let type: Type = ANY;
     for (const branch of branches) {
       const merged = unify(type, branch.type);

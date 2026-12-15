@@ -197,6 +197,12 @@ describe('language features match the runtime', () => {
     );
   });
 
+  it('advances stateful calls inside conditions on every bar', () => {
+    compare(
+      'let late = close > open\nshow if late { sma(close, 5) } else { 0 }\nshow if late && rising(close, 3) { 1 } else { 0 }\nshow if close > 100 { ema(close, 4) } else if close > 90 { sma(close, 3) } else { rsi(close, 5) }',
+    );
+  });
+
   it('keeps one state per call site of a stateful function', () => {
     compare(
       'fn smooth(x, n: int) = ema(x, n)\nshow smooth(close, 5)\nshow smooth(open, 12)\nshow smooth(close, 5) - smooth(open, 12)',

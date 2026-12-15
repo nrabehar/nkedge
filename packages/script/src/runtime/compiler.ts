@@ -16,6 +16,7 @@ import type {
   IfExpression,
   Statement,
 } from '../syntax/ast';
+import { isEffectFree } from '../syntax/purity';
 import type { CallContext, Runtime } from './context';
 import { createOutputs, type OutputRuntime } from './output-runtime';
 import { isMissing, MISSING, toNumber, type Value } from './value';
@@ -260,6 +261,7 @@ class Compiler {
           node.operator,
           this.expression(node.left, unit),
           this.expression(node.right, unit),
+          this.everyBar(node.right),
         );
       case 'call':
         return this.call(node, unit);
@@ -315,13 +317,39 @@ class Compiler {
     return (frame) => toNumber(operand(frame));
   }
 
-  private binary(operator: string, left: Eval, right: Eval): Eval {
+  private binary(
+    operator: string,
+    left: Eval,
+    right: Eval,
+    eager = false,
+  ): Eval {
     switch (operator) {
       case '&&':
+        if (eager) {
+          return (frame) => {
+            const first = left(frame) === true;
+            const second = right(frame) === true;
+            return first && second;
+          };
+        }
         return (frame) => left(frame) === true && right(frame) === true;
       case '||':
+        if (eager) {
+          return (frame) => {
+            const first = left(frame) === true;
+            const second = right(frame) === true;
+            return first || second;
+          };
+        }
         return (frame) => left(frame) === true || right(frame) === true;
       case '??':
+        if (eager) {
+          return (frame) => {
+            const value = left(frame);
+            const fallback = right(frame);
+            return isMissing(value) ? fallback : value;
+          };
+        }
         return (frame) => {
           const value = left(frame);
           return isMissing(value) ? right(frame) : value;
@@ -357,10 +385,80 @@ class Compiler {
         ? this.block(node.otherwise, unit)
         : this.conditional(node.otherwise, unit)
       : undefined;
+    if (this.everyBar(node)) {
+      return (frame) => {
+        const taken = condition(frame) === true;
+        const first = consequent(frame);
+        const second = otherwise?.(frame);
+        return taken ? first : otherwise ? second : MISSING;
+      };
+    }
     return (frame) => {
       if (condition(frame) === true) return consequent(frame);
       return otherwise ? otherwise(frame) : MISSING;
     };
+  }
+
+  private everyBar(node: Expression): boolean {
+    return isEffectFree(node) && this.keepsMemory(node);
+  }
+
+  private blockKeepsMemory(block: Block): boolean {
+    return block.statements.some((statement) => {
+      switch (statement.kind) {
+        case 'declaration':
+          return (
+            statement.recurrence !== undefined ||
+            this.keepsMemory(statement.initializer)
+          );
+        case 'expressionStatement':
+          return this.keepsMemory(statement.expression);
+        default:
+          return false;
+      }
+    });
+  }
+
+  private keepsMemory(node: Expression): boolean {
+    switch (node.kind) {
+      case 'unary':
+        return this.keepsMemory(node.operand);
+      case 'binary':
+        return this.keepsMemory(node.left) || this.keepsMemory(node.right);
+      case 'call': {
+        const info = this.analysis.calls.get(node.id);
+        const callee = info?.callee;
+        if (callee?.kind === 'builtin' && callee.spec.stateful) return true;
+        if (callee?.kind === 'function' && callee.symbol.stateful) return true;
+        const args = info
+          ? [...info.args, ...info.rest]
+          : node.args.map((argument) => argument.value);
+        return args.some((argument) => argument && this.keepsMemory(argument));
+      }
+      case 'member':
+        return this.keepsMemory(node.object);
+      case 'index':
+        return this.keepsMemory(node.object) || this.keepsMemory(node.index);
+      case 'history':
+        return (
+          node.object.kind !== 'identifier' || this.keepsMemory(node.object)
+        );
+      case 'if':
+        return (
+          this.keepsMemory(node.condition) ||
+          this.blockKeepsMemory(node.consequent) ||
+          (node.otherwise
+            ? node.otherwise.kind === 'block'
+              ? this.blockKeepsMemory(node.otherwise)
+              : this.keepsMemory(node.otherwise)
+            : false)
+        );
+      case 'array':
+      case 'tuple':
+        return node.elements.some((element) => this.keepsMemory(element));
+      default:
+        return false;
+    }
   }
 
   private block(block: Block, unit: Unit): Eval {
