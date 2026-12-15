@@ -96,7 +96,10 @@ class PineEmitter {
   private temporaries = 0;
   private conditional = 0;
 
-  constructor(private readonly analysis: Analysis) {}
+  private readonly analysis: Analysis;
+  constructor(analysis: Analysis) {
+    this.analysis = analysis;
+  }
 
   run(): ExportResult {
     this.scope.lines.push('//@version=6');

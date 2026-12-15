@@ -96,10 +96,12 @@ class Parser {
   private index = 0;
   private nextId = 1;
 
-  constructor(
-    private readonly tokens: Token[],
-    private readonly diagnostics: DiagnosticBag,
-  ) {}
+  private readonly tokens: Token[];
+  private readonly diagnostics: DiagnosticBag;
+  constructor(tokens: Token[], diagnostics: DiagnosticBag) {
+    this.tokens = tokens;
+    this.diagnostics = diagnostics;
+  }
 
   parseProgram(): Program {
     this.skipNewlines();
@@ -255,12 +257,14 @@ class Parser {
     const statements: Statement[] = [];
     this.skipNewlines();
     while (!isDone() && !this.atEnd()) {
+      const before = this.index;
       try {
         statements.push(this.parseStatement());
         if (!isDone()) this.expectStatementEnd();
       } catch (error) {
         if (!(error instanceof ParseAbort)) throw error;
         this.recover();
+        if (this.index === before && !isDone() && !this.atEnd()) this.advance();
       }
       this.skipNewlines();
     }

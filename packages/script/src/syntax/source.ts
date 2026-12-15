@@ -11,7 +11,9 @@ export interface Position {
 export class SourceFile {
   private readonly lineStarts: number[];
 
-  constructor(readonly text: string) {
+  readonly text: string;
+  constructor(text: string) {
+    this.text = text;
     this.lineStarts = [0];
     for (let index = 0; index < text.length; index++) {
       if (text.charCodeAt(index) === 10) this.lineStarts.push(index + 1);

@@ -1,0 +1,265 @@
+import { exportMql5, exportPine } from '@nkedge/script'
+import type { ExportResult } from '@nkedge/script'
+import {
+	IconChartLine,
+	IconCopy,
+	IconDownload,
+	IconPlus,
+	IconTrash,
+	IconX,
+} from '@tabler/icons-react'
+import { useEffect, useRef, useState } from 'react'
+
+import { cn } from '$/cn'
+import { Button } from '@ui/button'
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from '@ui/dropdown-menu'
+import { NativeSelect } from '@ui/input'
+import { toast } from '@ui/toast-manager'
+
+import { CodeEditor } from '../editor/code-editor'
+import { downloadText, lineOf, slugify } from '../engine/download'
+import { useDebounced } from '../hooks/use-debounced'
+import { compileCached } from '../hooks/use-indicator-inputs'
+import { BUILTIN_SCRIPTS } from '../library/builtin-scripts'
+import { titleOf } from '../library/script-library'
+import type { ScriptEntry } from '../library/script-library'
+import { useWorkbenchCopy } from '../locales'
+import type { UserScript } from '../state/workbench-state'
+
+type ScriptPanelProps = {
+	entry: ScriptEntry
+	scripts: readonly UserScript[]
+	onSelect: (id: string) => void
+	onSave: (script: UserScript) => void
+	onCreate: () => void
+	onClone: (entry: ScriptEntry) => void
+	onDelete: (id: string) => void
+	onAddToChart: (id: string) => void
+	onClose: () => void
+}
+
+const COMMIT_DELAY = 300
+
+const exportTargets = [
+	{ key: 'exportPine', run: exportPine, extension: 'pine' },
+	{ key: 'exportMql5', run: exportMql5, extension: 'mq5' },
+] as const
+
+type ExportTarget = (typeof exportTargets)[number]
+
+export const ScriptPanel = ({
+	entry,
+	scripts,
+	onSelect,
+	onSave,
+	onCreate,
+	onClone,
+	onDelete,
+	onAddToChart,
+	onClose,
+}: ScriptPanelProps) => {
+	const { editor: copy } = useWorkbenchCopy()
+	const [draft, setDraft] = useState(entry.source)
+	const settledDraft = useDebounced(draft, COMMIT_DELAY)
+	const pending = useRef(draft)
+	const saved = useRef(entry)
+	const save = useRef(onSave)
+
+	useEffect(() => {
+		pending.current = draft
+		save.current = onSave
+		saved.current = entry
+	})
+
+	useEffect(() => {
+		if (entry.builtin) return
+		const nextName = titleOf(settledDraft) ?? copy.untitled
+		if (settledDraft === entry.source && nextName === entry.name) return
+		onSave({ id: entry.id, name: nextName, source: settledDraft })
+	}, [settledDraft, entry, onSave, copy.untitled])
+
+	useEffect(
+		() => () => {
+			const current = saved.current
+			const latest = pending.current
+			const nextName = titleOf(latest) ?? current.name
+			if (current.builtin || (latest === current.source && nextName === current.name)) return
+			save.current({ id: current.id, name: nextName, source: latest })
+		},
+		[],
+	)
+
+	const compiled = compileCached(draft)
+	const errors = compiled.diagnostics.filter((item) => item.severity === 'error')
+	const warnings = compiled.diagnostics.filter((item) => item.severity === 'warning')
+
+	const exportTo = (target: ExportTarget) => {
+		if (errors.length > 0) {
+			toast.error(copy.exportFailed, copy.errors(errors.length))
+			return
+		}
+		const result: ExportResult = target.run(compiled.analysis)
+		const failed = result.diagnostics.filter((item) => item.severity === 'error')
+		if (failed.length > 0) {
+			toast.error(copy.exportFailed, failed.map((item) => item.message).join('\n'))
+			return
+		}
+		downloadText(`${slugify(titleOf(draft) ?? entry.name)}.${target.extension}`, result.code)
+		const approximated = result.diagnostics.length
+		toast.success(
+			copy.exported,
+			approximated > 0 ? copy.exportWarnings(approximated) : undefined,
+		)
+	}
+
+	return (
+		<section aria-label={copy.title} className="flex h-80 shrink-0 flex-col border-t">
+			<div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
+				<NativeSelect
+					aria-label={copy.scripts}
+					value={entry.id}
+					onChange={(event) => onSelect(event.target.value)}
+					className="w-56"
+				>
+					{scripts.length > 0 && (
+						<optgroup label={copy.scripts}>
+							{scripts.map((script) => (
+								<option key={script.id} value={script.id}>
+									{script.name}
+								</option>
+							))}
+						</optgroup>
+					)}
+					<optgroup label="NkScript">
+						{BUILTIN_SCRIPTS.map((script) => (
+							<option key={script.id} value={script.id}>
+								{script.name}
+							</option>
+						))}
+					</optgroup>
+				</NativeSelect>
+				{entry.builtin && (
+					<span className="text-xs text-muted-foreground">{copy.builtinReadonly}</span>
+				)}
+				<div className="ml-auto flex items-center gap-1">
+					<Button variant="ghost" size="sm" onClick={onCreate}>
+						<IconPlus /> {copy.newScript}
+					</Button>
+					<Button
+						variant="ghost"
+						size="sm"
+						onClick={() => onClone({ ...entry, source: draft })}
+					>
+						<IconCopy /> {entry.builtin ? copy.cloneBuiltin : copy.duplicate}
+					</Button>
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button variant="ghost" size="sm">
+								<IconDownload /> {copy.export}
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end" className="w-auto">
+							{exportTargets.map((target) => (
+								<DropdownMenuItem
+									key={target.key}
+									onSelect={() => exportTo(target)}
+								>
+									{copy[target.key]}
+								</DropdownMenuItem>
+							))}
+						</DropdownMenuContent>
+					</DropdownMenu>
+					{!entry.builtin && (
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label={copy.delete}
+							onClick={() => onDelete(entry.id)}
+						>
+							<IconTrash />
+						</Button>
+					)}
+					<Button
+						size="sm"
+						disabled={!compiled.runnable}
+						onClick={() => onAddToChart(entry.id)}
+					>
+						<IconChartLine /> {copy.addToChart}
+					</Button>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label={copy.close}
+						onClick={onClose}
+					>
+						<IconX />
+					</Button>
+				</div>
+			</div>
+			<div className="flex min-h-0 flex-1">
+				<CodeEditor
+					value={draft}
+					onChange={setDraft}
+					diagnostics={compiled.diagnostics}
+					readOnly={entry.builtin}
+					label={copy.title}
+					className="min-w-0 flex-1"
+				/>
+				<div className="flex w-72 shrink-0 flex-col border-l">
+					<h3 className="flex items-center gap-2 border-b px-3 py-1.5 text-xs font-medium">
+						{copy.problems}
+						<span
+							className={cn(
+								errors.length > 0 ? 'text-destructive' : 'text-muted-foreground',
+							)}
+						>
+							{errors.length > 0 || warnings.length > 0
+								? [
+										errors.length > 0 ? copy.errors(errors.length) : undefined,
+										warnings.length > 0
+											? copy.warnings(warnings.length)
+											: undefined,
+									]
+										.filter(Boolean)
+										.join(' · ')
+								: copy.noProblems}
+						</span>
+					</h3>
+					<ul className="min-h-0 flex-1 overflow-y-auto text-xs">
+						{compiled.diagnostics.map((item, index) => (
+							<li
+								key={`${item.code}-${item.span.start}-${index}`}
+								className="border-b px-3 py-1.5"
+							>
+								<span
+									className={cn(
+										'mr-1 font-mono',
+										item.severity === 'error'
+											? 'text-destructive'
+											: 'text-warning',
+									)}
+								>
+									{item.code}
+								</span>
+								<span className="text-muted-foreground">
+									{copy.line} {lineOf(draft, item.span.start)}
+								</span>
+								<p className="mt-0.5">{item.message}</p>
+							</li>
+						))}
+					</ul>
+					{entry.builtin && (
+						<p className="border-t px-3 py-1.5 text-xs text-muted-foreground">
+							{copy.readonlyHint}
+						</p>
+					)}
+				</div>
+			</div>
+		</section>
+	)
+}

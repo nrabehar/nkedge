@@ -206,6 +206,17 @@ describe('oscillators', () => {
     expect(directions[11]).toBe(1);
   });
 
+  it('supertrend stays empty until the ATR is ready', () => {
+    const closes = [10, 11.3, 12.6, 13.9, 15.2, 16.5];
+    const result = execute(
+      HEADER + 'let (value, direction) = supertrend(0.5, 3)\nshow value',
+      closes,
+    );
+    const series = values(seriesOf(result.outputs));
+    expect(series.slice(0, 2)).toEqual([null, null]);
+    expect(series[3]).not.toBeNull();
+  });
+
   it('vwap resets every day', () => {
     const result = line('show vwap(close)', [10, 20]);
     expect(result[0]).toBe(10);

@@ -167,11 +167,15 @@ class Checker {
     precision: undefined,
   };
 
+  private readonly source: SourceFile;
+  private readonly program: Program;
   constructor(
-    private readonly source: SourceFile,
-    private readonly program: Program,
+    source: SourceFile,
+    program: Program,
     diagnostics: DiagnosticBag,
   ) {
+    this.source = source;
+    this.program = program;
     for (const item of diagnostics.toArray()) {
       this.diagnostics.report(
         item.severity,

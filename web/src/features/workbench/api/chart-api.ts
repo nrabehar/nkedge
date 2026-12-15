@@ -1,0 +1,76 @@
+import { z } from 'zod'
+
+import { http } from '$api/http-client'
+
+import type { Bar } from '../engine/bar'
+import type { ResolutionCode } from '../engine/resolutions'
+
+export const PRICE_SIDES = ['bid', 'ask', 'mid'] as const
+export type PriceSide = (typeof PRICE_SIDES)[number]
+
+export const instrumentSchema = z.object({
+	id: z.uuid(),
+	symbol: z.string(),
+	name: z.string(),
+	type: z.string(),
+	source: z.string(),
+})
+
+export type Instrument = z.infer<typeof instrumentSchema>
+
+const candleSchema = z.object({
+	time: z.number(),
+	open: z.number(),
+	high: z.number(),
+	low: z.number(),
+	close: z.number(),
+	volume: z.number(),
+})
+
+const candleSeriesSchema = z.object({
+	instrument: z.string(),
+	resolution: z.string(),
+	price: z.enum(PRICE_SIDES),
+	candles: z.array(candleSchema),
+})
+
+export type CandleRequest = {
+	instrument: string
+	resolution: ResolutionCode
+	price: PriceSide
+	from?: number
+	to?: number
+	limit?: number
+}
+
+const toBar = (candle: z.infer<typeof candleSchema>): Bar => ({
+	...candle,
+	time: Math.floor(candle.time / 1000),
+})
+
+const iso = (seconds: number | undefined) =>
+	seconds === undefined ? undefined : new Date(seconds * 1000).toISOString()
+
+export const fetchInstruments = (query: string, limit = 50) =>
+	http.get('/v1/instruments', {
+		schema: z.array(instrumentSchema),
+		query: { q: query.trim() || undefined, limit },
+	})
+
+export const fetchInstrument = (id: string) =>
+	http.get(`/v1/instruments/${id}`, { schema: instrumentSchema })
+
+export const fetchBars = async ({
+	instrument,
+	resolution,
+	price,
+	from,
+	to,
+	limit,
+}: CandleRequest): Promise<Bar[]> => {
+	const series = await http.get('/v1/candles', {
+		schema: candleSeriesSchema,
+		query: { instrument, resolution, price, from: iso(from), to: iso(to), limit },
+	})
+	return series.candles.map(toBar)
+}

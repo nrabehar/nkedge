@@ -39,11 +39,10 @@ interface Unit {
 }
 
 export class ScriptRuntimeError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-  ) {
+  readonly code: string;
+  constructor(code: string, message: string) {
     super(message);
+    this.code = code;
   }
 }
 
@@ -74,11 +73,13 @@ class Compiler {
   private readonly context: { bar: number; runtime: Runtime };
   private readonly outputs: OutputRuntime;
 
-  constructor(
-    private readonly analysis: Analysis,
-    private readonly runtime: Runtime,
-    private readonly options: CompileOptions,
-  ) {
+  private readonly analysis: Analysis;
+  private readonly runtime: Runtime;
+  private readonly options: CompileOptions;
+  constructor(analysis: Analysis, runtime: Runtime, options: CompileOptions) {
+    this.analysis = analysis;
+    this.runtime = runtime;
+    this.options = options;
     this.context = { bar: 0, runtime };
     this.globals = newFrame(0);
     this.outputs = createOutputs(analysis.outputs, runtime.candles.length);

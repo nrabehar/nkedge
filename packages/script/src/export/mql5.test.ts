@@ -495,6 +495,35 @@ describe('outputs', () => {
     ).toBe(true);
   });
 
+  it('switches a plot between fixed colors with a color index buffer', () => {
+    const analysis = analyze(
+      `${HEADER}let delta = close - open\nshow delta { style: columns, color: if delta >= 0 { green } else if delta > -1.0 { orange } else { red } }`,
+    );
+    const code = exportMql5(analysis);
+    expect(code.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(code.code).toContain('DRAW_COLOR_HISTOGRAM');
+    expect(code.code).toContain('INDICATOR_COLOR_INDEX');
+    expect(code.code).toContain('PLOT_COLOR_INDEXES, 3');
+    const result = simulate(code.code, toSim(BARS));
+    const values = result.buffers[0] ?? [];
+    const indexes = result.buffers[1] ?? [];
+    BARS.forEach((bar, at) => {
+      const delta = bar.close - bar.open;
+      const expected = delta >= 0 ? 0 : delta > -1 ? 1 : 2;
+      expect(indexes[at]).toBe(expected);
+      expect(values[at]).toBeCloseTo(delta, 9);
+    });
+  });
+
+  it('maps a two-color fill onto the two colors of a filling plot', () => {
+    const code = exported(
+      `${HEADER}let fast = sma(close, 5)\nlet slow = sma(close, 12)\nfill fast to slow { color: if fast >= slow { green } else { red } }`,
+    );
+    expect(code.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(code.code).toContain('DRAW_FILLING');
+    expect(code.code).toMatch(/PLOT_LINE_COLOR, 0, .*\n.*PLOT_LINE_COLOR, 1/);
+  });
+
   it('alerts once, on the last bar only', () => {
     const analysis = analyze(
       `${HEADER}alert when isLast as "end"\nalert when close > 0 as "always"\nshow close`,
@@ -567,10 +596,16 @@ describe('what cannot be exported', () => {
     ).toBe(true);
   });
 
-  it('refuses colors that change bar by bar', () => {
+  it('refuses colors computed bar by bar', () => {
+    expect(
+      messages(`${HEADER}show close { color: rgb(close, 0, 0) }`, 'error')[0],
+    ).toMatch(/^E200/);
+  });
+
+  it('refuses a fill that switches colors on an unrelated condition', () => {
     expect(
       messages(
-        `${HEADER}show close { color: if close > open { green } else { red } }`,
+        `${HEADER}fill high to low { color: if close > open { green } else { red } }`,
         'error',
       )[0],
     ).toMatch(/^E200/);

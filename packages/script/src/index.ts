@@ -11,8 +11,11 @@ export type {
 } from './semantic/symbols';
 export { parse, type ParseResult } from './syntax/parse';
 export type { Diagnostic, Severity } from './syntax/diagnostics';
+export { tokenize, type TokenizeResult } from './syntax/tokenize';
+export { KEYWORDS, type Token, type TokenKind } from './syntax/tokens';
 export type * from './syntax/ast';
 export { listFunctions, listValues } from './stdlib/registry';
+export { SOURCE_NAMES } from './stdlib/market';
 export type { FunctionSpec, ValueSpec } from './stdlib/spec';
 export { exportPine } from './export/pine';
 export { exportMql5 } from './export/mql5';

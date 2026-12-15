@@ -20,6 +20,7 @@
 		"erasableSyntaxOnly": true,
 		"noFallthroughCasesInSwitch": true,
 		"paths": {
+			"@nkedge/script": ["../packages/script/src/index.ts"],
 			"#/*": ["./src/features/*"],
 			"@ui/*": ["./src/shared/ui/*"],
 			"$/*": ["./src/shared/lib/*"],

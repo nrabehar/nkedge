@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DiagnosticBag } from './diagnostics';
 import { lex } from './lexer';
+import { tokenize } from './tokenize';
 
 const kinds = (text: string) => {
   const diagnostics = new DiagnosticBag();
@@ -132,5 +133,20 @@ describe('lexer', () => {
       (token) => token.kind === 'newline',
     );
     expect(newlines).toHaveLength(1);
+  });
+});
+
+describe('tokenize', () => {
+  it('returns the tokens and the lexical diagnostics', () => {
+    const clean = tokenize('let x = 1');
+    expect(clean.tokens.map((token) => token.kind)).toEqual([
+      'keyword',
+      'identifier',
+      'operator',
+      'int',
+      'eof',
+    ]);
+    expect(clean.diagnostics).toEqual([]);
+    expect(tokenize('let x = "open').diagnostics.length).toBeGreaterThan(0);
   });
 });

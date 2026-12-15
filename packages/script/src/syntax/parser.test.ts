@@ -289,3 +289,24 @@ describe('parser outputs', () => {
     expect(parseBody('shade inSession').diagnostics.length).toBeGreaterThan(0);
   });
 });
+
+describe('parser recovery', () => {
+  it('skips a stray closing brace instead of looping', () => {
+    const result = parse('indicator "T" { o}\nshow close');
+    expect(result.diagnostics.some((item) => item.severity === 'error')).toBe(
+      true,
+    );
+    expect(result.program.body.length).toBeGreaterThan(0);
+  });
+
+  it('terminates on every prefix of a script, with and without auto-closed brackets', () => {
+    const script =
+      'indicator "Spread" { overlay: false }\nparam length: int = 5 { min: 1 }\nlet gap = close - open\nfn twice(x: number) -> number { if x > 0 { x * 2 } else { 0 } }\nshow gap as "Gap" { style: columns, color: if gap >= 0 { #26A69A } else { #EF5350 } }\nmark when crossover(gap, 0) { shape: arrowUp }\n';
+    for (let end = 0; end <= script.length; end += 1) {
+      const prefix = script.slice(0, end);
+      expect(() => parse(prefix)).not.toThrow();
+      expect(() => parse(`${prefix})]}`)).not.toThrow();
+      expect(() => parse(`${prefix}}`)).not.toThrow();
+    }
+  });
+});

@@ -8,12 +8,13 @@ ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_AUDIT=false
 
 FROM base AS deps
-COPY package.json package-lock.json ./
+COPY web/package.json web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci --no-audit
 
 FROM deps AS development
 ENV NODE_ENV=development
-COPY . .
+COPY packages/script /packages/script
+COPY web ./
 EXPOSE 5173
 CMD ["npm", "run", "dev"]
 
@@ -22,12 +23,13 @@ ARG VITE_APP_NAME=NkEdge
 ARG VITE_API_BASE_URL=/api
 ENV VITE_APP_NAME=${VITE_APP_NAME} \
     VITE_API_BASE_URL=${VITE_API_BASE_URL}
-COPY . .
+COPY packages/script /packages/script
+COPY web ./
 RUN npm run build
 
 FROM ${NGINX_IMAGE} AS production
-COPY nginx/default.conf /etc/nginx/conf.d/default.conf
-COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY web/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY web/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
