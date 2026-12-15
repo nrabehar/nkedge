@@ -104,6 +104,22 @@ const numberLiteral = (value: number): string =>
 
 const TRIVIAL = /^(?:-?\d+(?:\.\d+)?|_?\w+|\w+\[bar\])$/;
 
+const MQL5_NOTE_SIZES: Readonly<Record<string, number>> = {
+  tiny: 7,
+  small: 8,
+  normal: 10,
+  large: 14,
+  huge: 20,
+};
+
+const MQL5_NOTE_ANCHORS: Readonly<Record<string, string>> = {
+  right: 'ANCHOR_LEFT',
+  left: 'ANCHOR_RIGHT',
+  above: 'ANCHOR_LOWER',
+  below: 'ANCHOR_UPPER',
+  center: 'ANCHOR_CENTER',
+};
+
 const DEFAULTS: Readonly<Record<string, string>> = {
   double: 'NK_NA',
   bool: 'false',
@@ -134,6 +150,7 @@ class Mql5Emitter {
   private trueRangeUsed = false;
   private sourceEnumUsed = false;
   private bufferCount = 0;
+  private drawsUsed = false;
 
   private readonly analysis: Analysis;
   constructor(analysis: Analysis) {
@@ -142,7 +159,7 @@ class Mql5Emitter {
 
   run(): ExportResult {
     const { script, program } = this.analysis;
-    if (script.kind !== 'indicator') {
+    if (script.kind !== 'indicator' && script.kind !== 'tool') {
       this.fail(
         'E001',
         `A ${script.kind} script has no MQL5 indicator equivalent`,
@@ -232,6 +249,9 @@ class Mql5Emitter {
       case 'declaration':
         this.emitGlobalDeclaration(statement);
         break;
+      case 'anchor':
+        this.emitAnchor(statement.name.name);
+        break;
       case 'output': {
         const plan = this.analysis.outputs.find(
           (item) => item.statement === statement,
@@ -243,6 +263,22 @@ class Mql5Emitter {
         break;
     }
     this.flush();
+  }
+
+  private emitAnchor(name: string): void {
+    const safe = this.safe(name);
+    if (this.lastGroup !== 'Anchors') {
+      this.inputs.push('input group "Anchors"');
+      this.lastGroup = 'Anchors';
+    }
+    this.inputs.push(
+      `input datetime ${safe}_time = D'2026.01.01 00:00'; // ${name}`,
+      `input double ${safe}_price = 0.0; // ${name}`,
+    );
+  }
+
+  private isAnchor(symbol: VariableSymbol): boolean {
+    return symbol.global && this.analysis.anchors.includes(symbol.name);
   }
 
   private emitParam(id: number): void {
@@ -539,6 +575,9 @@ class Mql5Emitter {
         return;
       case 'mark':
         this.emitMark(plan);
+        return;
+      case 'draw':
+        this.emitDraw(plan);
         return;
       default:
         this.emitAlert(plan);
@@ -840,6 +879,118 @@ class Mql5Emitter {
     });
   }
 
+  private drawColor(plan: OutputPlan, key: string): string | undefined {
+    const dynamic = plan.dynamic[key];
+    if (dynamic) return this.expression(dynamic).text;
+    const value = plan.props[key];
+    if (typeof value !== 'number') return undefined;
+    if (hasAlpha(value) && !COLOR_NAMES.has(value)) {
+      this.warn(
+        'W100',
+        'MQL5 colors have no transparency; the opacity is dropped',
+        plan.statement.span,
+      );
+    }
+    return colorLiteral(value);
+  }
+
+  private drawPoint(
+    node: Expression | undefined,
+    span: Span,
+  ): [string, string] {
+    const parts = node ? this.expression(node).parts : undefined;
+    const time = parts?.[0];
+    const price = parts?.[1];
+    if (!time || !price) {
+      this.fail('E100', 'This point cannot be exported', node?.span ?? span);
+      return ['NK_NA', 'NK_NA'];
+    }
+    return [time.text, price.text];
+  }
+
+  private emitDraw(plan: OutputPlan): void {
+    const statement = plan.statement;
+    const shape = statement.shape ?? 'line';
+    const [t1, p1] = this.drawPoint(statement.subject, statement.span);
+    const [t2, p2] =
+      shape === 'note'
+        ? [t1, p1]
+        : this.drawPoint(statement.target, statement.span);
+    const condition = statement.condition
+      ? wrap(this.expression(statement.condition), AND + 1)
+      : 'bar == rates_total - 1';
+    const prefix = `MQLInfoString(MQL_PROGRAM_NAME) + "_d${String(plan.id)}"`;
+    const name = statement.condition
+      ? `${prefix} + "_" + IntegerToString(bar % 500)`
+      : prefix;
+    this.drawsUsed = true;
+    const color = this.drawColor(plan, 'color');
+    const fill = this.drawColor(plan, 'fill');
+    const width = this.widthOption(plan) ?? (shape === 'box' ? '1' : '2');
+    const style =
+      MQL5_LINE_STYLES[String(plan.props['style'] ?? 'solid')] ?? 'STYLE_SOLID';
+    let call: string;
+    if (shape === 'line') {
+      this.use('nk_line');
+      const extend = plan.props['extend'];
+      const left = extend === 'left' || extend === 'both';
+      const right = extend === 'right' || extend === 'both';
+      call = `nk_line(${name}, ${t1}, ${p1}, ${t2}, ${p2}, ${color ?? colorLiteral(0x2962ffff)}, ${width}, ${style}, ${String(left)}, ${String(right)});`;
+    } else if (shape === 'box') {
+      this.use('nk_box');
+      if (
+        plan.props['extend'] !== undefined &&
+        plan.props['extend'] !== 'none'
+      ) {
+        this.warn(
+          'W100',
+          'MQL5 rectangles cannot be extended; the extension is dropped',
+          statement.span,
+        );
+      }
+      if (fill !== undefined) {
+        this.warn(
+          'W100',
+          'MQL5 rectangles have one color; the fill color replaces the border color',
+          statement.span,
+        );
+      }
+      call = `nk_box(${name}, ${t1}, ${p1}, ${t2}, ${p2}, ${fill ?? color ?? colorLiteral(0x2962ffff)}, ${width}, ${style}, ${String(fill !== undefined)});`;
+    } else {
+      this.use('nk_note');
+      if (fill !== undefined) {
+        this.warn(
+          'W100',
+          'MQL5 text objects have no background; the fill is dropped',
+          statement.span,
+        );
+      }
+      const dynamicText = plan.dynamic['text'];
+      const fixed = plan.props['text'];
+      const text = dynamicText
+        ? this.expression(dynamicText).text
+        : quote(
+            typeof fixed === 'string' && fixed !== ''
+              ? fixed
+              : statement.title
+                ? plan.title
+                : '',
+          );
+      const size =
+        MQL5_NOTE_SIZES[String(plan.props['size'] ?? 'normal')] ?? 10;
+      const anchor =
+        MQL5_NOTE_ANCHORS[String(plan.props['place'] ?? 'right')] ??
+        'ANCHOR_LEFT';
+      call = `nk_note(${name}, ${t1}, ${p1}, ${text}, ${color ?? colorLiteral(0xd1d4dcff)}, ${String(size)}, ${anchor});`;
+    }
+    this.line(`if(${condition})`);
+    this.line('{');
+    this.scope.indent += 1;
+    this.line(call);
+    this.scope.indent -= 1;
+    this.line('}');
+  }
+
   private emitAlert(plan: OutputPlan): void {
     const condition = plan.statement.condition;
     if (!condition) return;
@@ -935,6 +1086,11 @@ class Mql5Emitter {
   }
 
   private variable(symbol: VariableSymbol): Emitted {
+    if (this.isAnchor(symbol)) {
+      const name = this.safe(symbol.name);
+      const time = atom(`((double)${name}_time * 1000.0)`);
+      return { ...time, parts: [time, atom(`${name}_price`)] };
+    }
     const local = this.localNames.get(symbol.id);
     if (local !== undefined) {
       return this.localArrays.has(symbol.id)
@@ -1306,6 +1462,15 @@ class Mql5Emitter {
     lines.push(...this.globals, '');
     lines.push(...this.initFunction(), '');
     lines.push(...this.calculateFunction());
+    if (this.drawsUsed) {
+      lines.push(
+        '',
+        'void OnDeinit(const int reason)',
+        '{',
+        '    ObjectsDeleteAll(0, MQLInfoString(MQL_PROGRAM_NAME) + "_d");',
+        '}',
+      );
+    }
     return `${lines
       .join('\n')
       .replace(/\n{3,}/g, '\n\n')

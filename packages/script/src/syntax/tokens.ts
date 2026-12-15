@@ -44,6 +44,8 @@ export const KEYWORDS: ReadonlySet<string> = new Set([
   'shade',
   'mark',
   'alert',
+  'draw',
+  'anchor',
   'when',
   'then',
 ]);

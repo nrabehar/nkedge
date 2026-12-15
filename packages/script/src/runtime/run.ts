@@ -13,6 +13,7 @@ import {
 export interface RunOptions {
   params?: Readonly<Record<string, Value>>;
   symbol?: Partial<SymbolInfo>;
+  anchors?: Readonly<Record<string, readonly [number, number]>>;
   liveLastBar?: boolean;
   maxLoopIterations?: number;
 }
@@ -37,6 +38,7 @@ export const run = (
     symbol: { ...DEFAULT_SYMBOL, ...options.symbol },
     params,
     lastBarConfirmed: !options.liveLastBar,
+    anchors: options.anchors ?? {},
   };
   const script = compileScript(analysis, runtime, {
     maxLoopIterations: options.maxLoopIterations ?? DEFAULT_MAX_LOOP_ITERATIONS,

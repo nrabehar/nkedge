@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+
+import { analyze } from '../compile';
+import { parse } from '../syntax/parse';
+import type { DrawOutput } from '../runtime/outputs';
+import { diagnose, execute, failing } from './helpers';
+
+const HEADER = 'indicator "T"\n';
+const CLOSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+const draws = (source: string, closes: readonly number[] = CLOSES) =>
+  execute(source, closes).outputs.filter(
+    (output): output is DrawOutput => output.kind === 'draw',
+  );
+
+describe('draw statements', () => {
+  it('parses every shape', () => {
+    const source = [
+      HEADER,
+      'draw line (time, close) to (time, open)',
+      'draw box (time, high) to (closeTime, low) when close > open',
+      'draw note (time, high) as "Hello"',
+    ].join('\n');
+    const { program, diagnostics } = parse(source);
+    expect(diagnostics.filter((item) => item.severity === 'error')).toEqual([]);
+    const shapes = program.body.flatMap((statement) =>
+      statement.kind === 'output' ? [statement.shape] : [],
+    );
+    expect(shapes).toEqual(['line', 'box', 'note']);
+  });
+
+  it('draws once on the last bar by default', () => {
+    const [line] = draws(`${HEADER}draw line (time, close) to (time, open)`);
+    expect(line?.items).toHaveLength(1);
+    expect(line?.items[0]?.bar).toBe(CLOSES.length - 1);
+    expect(line?.items[0]?.y1).toBe(10);
+  });
+
+  it('draws on every bar where the condition holds', () => {
+    const [box] = draws(
+      `${HEADER}draw box (time, high) to (closeTime, low) when close > 7`,
+    );
+    expect(box?.items.map((item) => item.bar)).toEqual([7, 8, 9]);
+  });
+
+  it('applies static properties', () => {
+    const [line] = draws(
+      `${HEADER}draw line (time, close) to (time, open) { width: 4, style: dashed, extend: right, color: #ff0000 }`,
+    );
+    expect(line?.width).toBe(4);
+    expect(line?.style).toBe('dashed');
+    expect(line?.extend).toBe('right');
+    expect(line?.color).toBe(0xff0000ff);
+  });
+
+  it('evaluates per-bar colors and text', () => {
+    const [note] = draws(
+      `${HEADER}draw note (time, high) when close > 8 { text: fmt(close, "0.0"), color: if close > 9 { #00ff00 } else { #ff0000 } }`,
+    );
+    expect(note?.items.map((item) => item.text)).toEqual(['9.0', '10.0']);
+    expect(note?.items.map((item) => item.color)).toEqual([
+      0xff0000ff, 0x00ff00ff,
+    ]);
+  });
+
+  it('uses the title as the text of a note', () => {
+    const [note] = draws(`${HEADER}draw note (time, high) as "Hello"`);
+    expect(note?.items[0]?.text).toBe('Hello');
+  });
+
+  it('keeps only the most recent drawings', () => {
+    const closes = Array.from({ length: 700 }, (_, index) => index + 1);
+    const [line] = draws(
+      `${HEADER}draw line (time, close) to (time, open) when true`,
+      closes,
+    );
+    expect(line?.items).toHaveLength(500);
+    expect(line?.items[499]?.bar).toBe(699);
+  });
+
+  it('skips drawings whose coordinates are missing', () => {
+    const [line] = draws(
+      `${HEADER}draw line (time, sma(close, 5)) to (time, close) when true`,
+    );
+    expect(line?.items[0]?.bar).toBe(4);
+  });
+
+  it('rejects points that are not a pair of numbers', () => {
+    expect(diagnose(`${HEADER}draw line close to (time, open)`)).toContain(
+      'error:S052',
+    );
+    expect(
+      diagnose(`${HEADER}draw line (time, close, open) to (time, open)`),
+    ).toContain('error:S052');
+  });
+
+  it('rejects unknown shapes and properties', () => {
+    expect(failing(`${HEADER}draw circle (time, close)`)).toBe(true);
+    expect(
+      diagnose(
+        `${HEADER}draw line (time, close) to (time, open) { fill: #fff }`,
+      ),
+    ).toContain('error:S046');
+  });
+});
+
+describe('anchors', () => {
+  const TOOL = 'tool "Segment"\nanchor a\nanchor b\ndraw line a to b';
+
+  it('are only allowed in tool scripts', () => {
+    expect(diagnose(`${HEADER}anchor a`)).toContain('error:S051');
+    expect(failing(TOOL)).toBe(false);
+  });
+
+  it('are listed by the analysis', () => {
+    expect(analyze(TOOL).anchors).toEqual(['a', 'b']);
+  });
+
+  it('feed the drawing with the placed points', () => {
+    const result = execute(TOOL, CLOSES, {
+      anchors: { a: [1000, 5], b: [2000, 7] },
+    });
+    const line = result.outputs.find(
+      (output): output is DrawOutput => output.kind === 'draw',
+    );
+    expect(line?.items[0]).toMatchObject({ x1: 1000, y1: 5, x2: 2000, y2: 7 });
+  });
+
+  it('draw nothing until they are placed', () => {
+    const result = execute(TOOL, CLOSES);
+    const line = result.outputs.find(
+      (output): output is DrawOutput => output.kind === 'draw',
+    );
+    expect(line?.items).toEqual([]);
+  });
+
+  it('can be destructured', () => {
+    const source =
+      'tool "T"\nanchor a\nlet (t, p) = a\ndraw note (t, p) as "x"';
+    const result = execute(source, CLOSES, { anchors: { a: [10, 20] } });
+    const note = result.outputs.find(
+      (output): output is DrawOutput => output.kind === 'draw',
+    );
+    expect(note?.items[0]).toMatchObject({ x1: 10, y1: 20 });
+  });
+});

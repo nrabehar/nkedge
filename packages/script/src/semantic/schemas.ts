@@ -1,4 +1,9 @@
-import type { OutputKind, Qualifier, ScriptKind } from '../syntax/ast';
+import type {
+  DrawShape,
+  OutputKind,
+  Qualifier,
+  ScriptKind,
+} from '../syntax/ast';
 
 export type PropertyType =
   | 'color'
@@ -66,6 +71,14 @@ export const MARK_SHAPES = [
 ] as const;
 export const MARK_PLACES = ['above', 'below', 'top', 'bottom'] as const;
 export const MARK_SIZES = ['tiny', 'small', 'normal', 'large', 'huge'] as const;
+export const EXTENDS = ['none', 'left', 'right', 'both'] as const;
+export const NOTE_PLACES = [
+  'right',
+  'left',
+  'above',
+  'below',
+  'center',
+] as const;
 
 export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
   show: {
@@ -90,6 +103,30 @@ export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
     size: enumeration(MARK_SIZES, 'small'),
   },
   alert: {},
+  draw: {},
+};
+
+export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {
+  line: {
+    color: color(0x2962ffff),
+    width: integer(2),
+    style: enumeration(LINE_STYLES, 'solid'),
+    extend: enumeration(EXTENDS, 'none'),
+  },
+  box: {
+    color: color(0x2962ffff),
+    fill: color(0x2962ff26),
+    width: integer(1),
+    style: enumeration(LINE_STYLES, 'solid'),
+    extend: enumeration(EXTENDS, 'none'),
+  },
+  note: {
+    text: { type: 'text', needs: 'bar', fallback: '' },
+    color: color(0xd1d4dcff),
+    fill: color(0x00000000),
+    size: enumeration(MARK_SIZES, 'normal'),
+    place: enumeration(NOTE_PLACES, 'right'),
+  },
 };
 
 export const HEADER_SCHEMAS: Readonly<Record<ScriptKind, Schema>> = {

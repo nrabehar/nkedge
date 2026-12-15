@@ -33,8 +33,10 @@ import {
   type ExportResult,
 } from './emit';
 import {
+  PINE_DRAW_STYLES,
   PINE_FUNCTIONS,
   PINE_LINE_STYLES,
+  PINE_NOTE_PLACES,
   PINE_PLACES,
   PINE_RESERVED,
   PINE_SERIES_STYLES,
@@ -85,6 +87,12 @@ const numberLiteral = (value: number, isInt: boolean): string => {
   return value.toFixed(1);
 };
 
+const DRAW_LIMITS: readonly (readonly [string, string])[] = [
+  ['line', 'max_lines_count'],
+  ['box', 'max_boxes_count'],
+  ['note', 'max_labels_count'],
+];
+
 const number = (value: number | undefined): string | undefined =>
   value === undefined ? undefined : String(value);
 
@@ -130,8 +138,12 @@ class PineEmitter {
     if (script.precision !== undefined) {
       options.push(`precision=${script.precision}`);
     }
+    for (const [shape, option] of DRAW_LIMITS) {
+      if (this.drawsShape(shape)) options.push(`${option}=500`);
+    }
     switch (script.kind) {
       case 'indicator':
+      case 'tool':
         return `indicator(${options.join(', ')})`;
       case 'strategy':
         return `strategy(${options.join(', ')})`;
@@ -143,6 +155,12 @@ class PineEmitter {
         );
         return `indicator(${quote(script.title)})`;
     }
+  }
+
+  private drawsShape(shape: string): boolean {
+    return this.analysis.outputs.some(
+      (plan) => plan.kind === 'draw' && plan.statement.shape === shape,
+    );
   }
 
   private indentation(): string {
@@ -177,6 +195,9 @@ class PineEmitter {
       case 'declaration':
         this.emitDeclaration(statement, true);
         break;
+      case 'anchor':
+        this.emitAnchor(statement.name.name);
+        break;
       case 'function': {
         const symbol = this.analysis.functions.get(statement.id);
         if (symbol) this.ensureFunction(symbol);
@@ -192,6 +213,51 @@ class PineEmitter {
       default:
         break;
     }
+  }
+
+  private emitAnchor(name: string): void {
+    const label = quote(name);
+    this.line(
+      `${this.name(name)}_time = input.time(timestamp(2026, 1, 1, 0, 0), ${label}, confirm=true)`,
+    );
+    this.line(
+      `${this.name(name)}_price = input.price(0.0, ${label}, confirm=true)`,
+    );
+  }
+
+  private isAnchor(node: Expression): boolean {
+    if (node.kind !== 'identifier') return false;
+    const resolution = this.analysis.resolutions.get(node.id);
+    return (
+      resolution?.kind === 'variable' &&
+      resolution.symbol.global &&
+      this.analysis.anchors.includes(resolution.symbol.name)
+    );
+  }
+
+  private pointParts(node: Expression): [Emitted, Emitted] | undefined {
+    if (node.kind === 'tuple' && node.elements.length === 2) {
+      const [first, second] = node.elements;
+      if (first && second)
+        return [this.expression(first), this.expression(second)];
+    }
+    if (node.kind === 'identifier' && this.isAnchor(node)) {
+      const name = this.name(node.name);
+      return [atom(`${name}_time`), atom(`${name}_price`)];
+    }
+    return undefined;
+  }
+
+  private point(node: Expression): [string, string] {
+    const direct = this.pointParts(node);
+    if (direct) return [direct[0].text, direct[1].text];
+    const value = this.expression(node);
+    this.temporaries += 1;
+    const x = `_t${this.temporaries}`;
+    this.temporaries += 1;
+    const y = `_t${this.temporaries}`;
+    this.scope.pending.push(`[${x}, ${y}] = ${value.text}`);
+    return [x, y];
   }
 
   private emitParam(id: number): void {
@@ -258,6 +324,13 @@ class PineEmitter {
     const target =
       names.length === 1 ? (names[0] ?? '_') : `[${names.join(', ')}]`;
     if (!statement.recurrence) {
+      const parts =
+        names.length === 2 ? this.pointParts(statement.initializer) : undefined;
+      if (parts) {
+        this.line(`${names[0] ?? '_'} = ${parts[0].text}`);
+        this.line(`${names[1] ?? '_'} = ${parts[1].text}`);
+        return;
+      }
       const value = this.expression(statement.initializer);
       this.line(`${target} = ${value.text}`);
       return;
@@ -442,7 +515,72 @@ class PineEmitter {
     return typeof value === 'number' ? colorLiteral(value) : undefined;
   }
 
+  private emitDraw(plan: OutputPlan): void {
+    const statement = plan.statement;
+    const shape = statement.shape ?? 'line';
+    const [x1, y1] = statement.subject
+      ? this.point(statement.subject)
+      : ['na', 'na'];
+    const [x2, y2] = statement.target ? this.point(statement.target) : [x1, y1];
+    const condition = statement.condition
+      ? this.expression(statement.condition).text
+      : 'barstate.islast';
+    const text = plan.dynamic['text']
+      ? this.expression(plan.dynamic['text']).text
+      : quote(
+          typeof plan.props['text'] === 'string' && plan.props['text'] !== ''
+            ? plan.props['text']
+            : statement.title
+              ? plan.title
+              : '',
+        );
+    const color = this.colorOption(plan);
+    const fill = this.colorOption(plan, 'fill');
+    const style = this.mapped(PINE_DRAW_STYLES, plan, 'style');
+    const width = this.numberProp(plan, 'width');
+    const extend = plan.props['extend'];
+    const extension =
+      typeof extend === 'string' ? `extend.${extend}` : undefined;
+    const options: string[] = [];
+    const add = (key: string, value: string | undefined): void => {
+      if (value !== undefined) options.push(`${key}=${value}`);
+    };
+    let call: string;
+    if (shape === 'line') {
+      add('xloc', 'xloc.bar_time');
+      add('extend', extension);
+      add('color', color);
+      add('style', style);
+      add('width', width);
+      call = `line.new(${x1}, ${y1}, ${x2}, ${y2}${tail(options)})`;
+    } else if (shape === 'box') {
+      add('xloc', 'xloc.bar_time');
+      add('extend', extension);
+      add('border_color', color);
+      add('border_style', style);
+      add('border_width', width);
+      add('bgcolor', fill);
+      call = `box.new(math.min(${x1}, ${x2}), math.max(${y1}, ${y2}), math.max(${x1}, ${x2}), math.min(${y1}, ${y2})${tail(options)})`;
+    } else {
+      add('xloc', 'xloc.bar_time');
+      add('style', this.mapped(PINE_NOTE_PLACES, plan, 'place'));
+      add('color', fill ?? colorLiteral(0x00000000));
+      add('textcolor', color ?? colorLiteral(0xd1d4dcff));
+      const size = plan.props['size'];
+      add('size', typeof size === 'string' ? `size.${size}` : undefined);
+      call = `label.new(${x1}, ${y1}, ${text}${tail(options)})`;
+    }
+    this.line(`if ${condition}`);
+    this.scope.indent += 1;
+    this.line(call);
+    this.scope.indent -= 1;
+  }
+
   private emitOutput(plan: OutputPlan): void {
+    if (plan.kind === 'draw') {
+      this.emitDraw(plan);
+      return;
+    }
     const statement = plan.statement;
     const title = quote(plan.title);
     const subject = statement.subject
@@ -614,6 +752,13 @@ class PineEmitter {
   private reference(node: Expression): Emitted {
     const resolution = this.analysis.resolutions.get(node.id);
     if (resolution?.kind === 'variable') {
+      if (this.isAnchor(node)) {
+        this.report(
+          'E202',
+          'Pine only takes an anchor as a point of a drawing or in a destructuring let',
+          node.span,
+        );
+      }
       return atom(this.name(resolution.symbol.name));
     }
     if (resolution?.kind === 'value') {

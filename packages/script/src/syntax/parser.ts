@@ -3,6 +3,7 @@ import type {
   AssignmentOperator,
   BinaryOperator,
   Block,
+  DrawShape,
   Expression,
   FieldDeclaration,
   FunctionDeclaration,
@@ -36,7 +37,9 @@ const OUTPUT_KINDS: readonly OutputKind[] = [
   'shade',
   'mark',
   'alert',
+  'draw',
 ];
+const DRAW_SHAPES: readonly DrawShape[] = ['line', 'box', 'note'];
 const ASSIGNMENT_OPERATORS: readonly AssignmentOperator[] = [
   '=',
   '+=',
@@ -319,7 +322,10 @@ class Parser {
         case 'shade':
         case 'mark':
         case 'alert':
+        case 'draw':
           return this.parseOutput();
+        case 'anchor':
+          return this.parseAnchor();
         case 'fn':
           return this.parseFunction(false);
         case 'type':
@@ -414,7 +420,25 @@ class Parser {
       output,
       properties: [],
     };
-    if (output === 'show' || output === 'level' || output === 'fill') {
+    if (output === 'draw') {
+      const shape = this.expectIdentifier('shape: line, box or note');
+      const known = findIn(DRAW_SHAPES, shape.name);
+      if (!known) {
+        return this.fail(
+          'P005',
+          'A drawing is a line, a box or a note',
+          shape.span,
+        );
+      }
+      statement.shape = known;
+      statement.subject = this.parseExpression();
+      if (known !== 'note') {
+        this.expectKeyword('to');
+        statement.target = this.parseExpression();
+      }
+      if (this.matchKeyword('when'))
+        statement.condition = this.parseExpression();
+    } else if (output === 'show' || output === 'level' || output === 'fill') {
       statement.subject = this.parseExpression();
       if (output === 'fill') {
         this.expectKeyword('to');
@@ -428,6 +452,17 @@ class Parser {
     if (this.isOperator('{')) statement.properties = this.parseProperties();
     statement.span = joinSpans(keyword.span, this.previousSpan(keyword.span));
     return statement;
+  }
+
+  private parseAnchor(): Statement {
+    const keyword = this.expectKeyword('anchor');
+    const name = this.expectIdentifier('anchor name');
+    return {
+      id: this.id(),
+      span: joinSpans(keyword.span, name.span),
+      kind: 'anchor',
+      name,
+    };
   }
 
   private parsePattern(): Pattern {

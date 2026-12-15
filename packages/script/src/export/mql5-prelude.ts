@@ -10,6 +10,78 @@ const helper = (needs: readonly string[], code: string): Helper => ({
 
 const HELPERS: Readonly<Record<string, Helper>> = {
   NK_NA: helper([], '#define NK_NA ((double)"nan")'),
+  nk_time: helper(
+    [],
+    `
+datetime nk_time(const double milliseconds)
+{
+   return (datetime)(long)MathRound(milliseconds / 1000.0);
+}`,
+  ),
+  nk_anchor: helper(
+    ['nk_time'],
+    `
+void nk_anchor(const string name, const ENUM_OBJECT type, const double t1, const double p1, const double t2, const double p2)
+{
+   if(ObjectFind(0, name) < 0)
+   {
+      ObjectCreate(0, name, type, 0, nk_time(t1), p1, nk_time(t2), p2);
+      ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
+      return;
+   }
+   ObjectSetInteger(0, name, OBJPROP_TIME, 0, nk_time(t1));
+   ObjectSetDouble(0, name, OBJPROP_PRICE, 0, p1);
+   ObjectSetInteger(0, name, OBJPROP_TIME, 1, nk_time(t2));
+   ObjectSetDouble(0, name, OBJPROP_PRICE, 1, p2);
+}`,
+  ),
+  nk_line: helper(
+    ['nk_anchor'],
+    `
+void nk_line(const string name, const double t1, const double p1, const double t2, const double p2, const color clr, const int width, const ENUM_LINE_STYLE style, const bool left, const bool right)
+{
+   nk_anchor(name, OBJ_TREND, t1, p1, t2, p2);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
+   ObjectSetInteger(0, name, OBJPROP_WIDTH, width);
+   ObjectSetInteger(0, name, OBJPROP_STYLE, style);
+   ObjectSetInteger(0, name, OBJPROP_RAY_LEFT, left);
+   ObjectSetInteger(0, name, OBJPROP_RAY_RIGHT, right);
+}`,
+  ),
+  nk_box: helper(
+    ['nk_anchor'],
+    `
+void nk_box(const string name, const double t1, const double p1, const double t2, const double p2, const color clr, const int width, const ENUM_LINE_STYLE style, const bool filled)
+{
+   nk_anchor(name, OBJ_RECTANGLE, t1, p1, t2, p2);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
+   ObjectSetInteger(0, name, OBJPROP_WIDTH, width);
+   ObjectSetInteger(0, name, OBJPROP_STYLE, style);
+   ObjectSetInteger(0, name, OBJPROP_FILL, filled);
+   ObjectSetInteger(0, name, OBJPROP_BACK, filled);
+}`,
+  ),
+  nk_note: helper(
+    ['nk_time'],
+    `
+void nk_note(const string name, const double t, const double p, const string text, const color clr, const int size, const ENUM_ANCHOR_POINT anchor)
+{
+   if(ObjectFind(0, name) < 0)
+   {
+      ObjectCreate(0, name, OBJ_TEXT, 0, nk_time(t), p);
+      ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
+   }
+   else
+   {
+      ObjectSetInteger(0, name, OBJPROP_TIME, 0, nk_time(t));
+      ObjectSetDouble(0, name, OBJPROP_PRICE, 0, p);
+   }
+   ObjectSetString(0, name, OBJPROP_TEXT, text);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
+   ObjectSetInteger(0, name, OBJPROP_FONTSIZE, size);
+   ObjectSetInteger(0, name, OBJPROP_ANCHOR, anchor);
+}`,
+  ),
   nk_na: helper(
     ['NK_NA'],
     `

@@ -38,6 +38,7 @@ type Visual =
 	| { kind: 'shade'; primitive: ShadePrimitive }
 	| { kind: 'mark'; plugin: ISeriesMarkersPluginApi<Time> }
 	| { kind: 'level' }
+	| { kind: 'draw' }
 
 const LINE_STYLES = {
 	solid: LineStyle.Solid,
@@ -143,6 +144,9 @@ export class IndicatorGroup {
 					kind: 'mark',
 					plugin: createSeriesMarkers(this.host, []),
 				})
+				return
+			case 'draw':
+				this.visuals.set(model.id, { kind: 'draw' })
 				return
 			default:
 				this.priceLines.push(

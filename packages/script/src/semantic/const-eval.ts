@@ -13,6 +13,7 @@ const CONSTANT_RUNTIME: Runtime = {
   symbol: DEFAULT_SYMBOL,
   params: {},
   lastBarConfirmed: true,
+  anchors: {},
 };
 
 const context = { bar: 0, runtime: CONSTANT_RUNTIME };

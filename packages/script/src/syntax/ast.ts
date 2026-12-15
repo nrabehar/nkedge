@@ -173,11 +173,26 @@ export interface ParamDeclaration extends NodeBase {
   properties: Property[];
 }
 
-export type OutputKind = 'show' | 'level' | 'fill' | 'shade' | 'mark' | 'alert';
+export type OutputKind =
+  | 'show'
+  | 'level'
+  | 'fill'
+  | 'shade'
+  | 'mark'
+  | 'alert'
+  | 'draw';
+
+export type DrawShape = 'line' | 'box' | 'note';
+
+export interface AnchorDeclaration extends NodeBase {
+  kind: 'anchor';
+  name: Identifier;
+}
 
 export interface OutputStatement extends NodeBase {
   kind: 'output';
   output: OutputKind;
+  shape?: DrawShape;
   subject?: Expression;
   target?: Expression;
   condition?: Expression;
@@ -267,6 +282,7 @@ export interface TypeDeclaration extends NodeBase {
 export type Statement =
   | VariableDeclaration
   | ParamDeclaration
+  | AnchorDeclaration
   | OutputStatement
   | Assignment
   | ExpressionStatement
