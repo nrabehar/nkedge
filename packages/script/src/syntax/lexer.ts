@@ -50,10 +50,12 @@ class Lexer {
   private readonly tokens: Token[] = [];
   private readonly brackets: string[] = [];
 
-  constructor(
-    private readonly text: string,
-    private readonly diagnostics: DiagnosticBag,
-  ) {}
+  private readonly text: string;
+  private readonly diagnostics: DiagnosticBag;
+  constructor(text: string, diagnostics: DiagnosticBag) {
+    this.text = text;
+    this.diagnostics = diagnostics;
+  }
 
   run(): Token[] {
     while (this.position < this.text.length) this.scanToken();

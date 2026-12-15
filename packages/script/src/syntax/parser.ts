@@ -96,10 +96,12 @@ class Parser {
   private index = 0;
   private nextId = 1;
 
-  constructor(
-    private readonly tokens: Token[],
-    private readonly diagnostics: DiagnosticBag,
-  ) {}
+  private readonly tokens: Token[];
+  private readonly diagnostics: DiagnosticBag;
+  constructor(tokens: Token[], diagnostics: DiagnosticBag) {
+    this.tokens = tokens;
+    this.diagnostics = diagnostics;
+  }
 
   parseProgram(): Program {
     this.skipNewlines();

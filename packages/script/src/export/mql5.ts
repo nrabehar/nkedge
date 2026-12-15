@@ -134,7 +134,10 @@ class Mql5Emitter {
   private sourceEnumUsed = false;
   private bufferCount = 0;
 
-  constructor(private readonly analysis: Analysis) {}
+  private readonly analysis: Analysis;
+  constructor(analysis: Analysis) {
+    this.analysis = analysis;
+  }
 
   run(): ExportResult {
     const { script, program } = this.analysis;
