@@ -38,7 +38,12 @@ describe.each(BUILTIN_SCRIPTS)('$name', (builtin) => {
 
 	it('exports to MQL5 without errors', () => {
 		const result = exportMql5(analysis)
-		expect(result.diagnostics.filter((item) => item.severity === 'error')).toEqual([])
+		const errors = result.diagnostics.filter((item) => item.severity === 'error')
+		if (builtin.category === 'timeframe') {
+			expect(errors.map((item) => item.code)).toContain('E101')
+			return
+		}
+		expect(errors).toEqual([])
 		expect(result.code).toContain('int OnCalculate')
 	})
 })

@@ -51,6 +51,7 @@ export const fr: WorkbenchLocale = {
 			momentum: 'Momentum',
 			volatility: 'Volatilité',
 			volume: 'Volume',
+			timeframe: 'Multi-timeframe',
 		},
 	},
 	legend: {

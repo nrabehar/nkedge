@@ -1,7 +1,7 @@
 export type BuiltinScript = {
 	id: string
 	name: string
-	category: 'trend' | 'momentum' | 'volatility' | 'volume'
+	category: 'trend' | 'momentum' | 'volatility' | 'volume' | 'timeframe'
 	source: string
 }
 
@@ -280,6 +280,78 @@ param length: int = 14 { min: 1, max: 200 }
 show mfi(typical, length, volume) as "MFI" { color: #7E57C2 }
 level 80 { color: gray, style: dashed }
 level 20 { color: gray, style: dashed }
+`,
+	),
+	script(
+		'mtf-ma',
+		'Multi-Timeframe Moving Average',
+		'timeframe',
+		`
+indicator "Multi-Timeframe Moving Average" { overlay: true, short: "MTF MA" }
+
+param tf = "1D" { options: ["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"], label: "Timeframe" }
+param length: int = 20 { min: 1, max: 500 }
+param mode = "Confirmed" { options: ["Confirmed", "Live"] }
+
+let closed = on tf { ema(close, length) }
+let developing = on tf live { ema(close, length) }
+let value = if mode == "Live" { developing } else { closed }
+
+show value as "MA" { color: #FF6D00, width: 2, style: step }
+`,
+	),
+	script(
+		'mtf-levels',
+		'Higher Timeframe High / Low',
+		'timeframe',
+		`
+indicator "Higher Timeframe High / Low" { overlay: true, short: "HTF H/L" }
+
+param tf = "1D" { options: ["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"], label: "Timeframe" }
+
+let (top, bottom) = on tf { (high, low) }
+
+show top as "High" { color: #26A69A, style: step }
+show bottom as "Low" { color: #EF5350, style: step }
+fill top to bottom { color: #787B861A }
+`,
+	),
+	script(
+		'mtf-rsi',
+		'Multi-Timeframe RSI',
+		'timeframe',
+		`
+indicator "Multi-Timeframe RSI" { overlay: false, short: "MTF RSI", precision: 2 }
+
+param tf = "1H" { options: ["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"], label: "Timeframe" }
+param length: int = 14 { min: 1, max: 200 }
+
+let value = on tf { rsi(close, length) }
+
+show value as "RSI" { color: #7E57C2, style: step }
+level 70 { color: gray, style: dashed }
+level 50 { color: gray, style: dotted }
+level 30 { color: gray, style: dashed }
+`,
+	),
+	script(
+		'mtf-trend',
+		'Higher Timeframe Trend',
+		'timeframe',
+		`
+indicator "Higher Timeframe Trend" { overlay: true, short: "HTF Trend" }
+
+param tf = "4H" { options: ["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"], label: "Timeframe" }
+param fastLength: int = 20 { min: 1, max: 200 }
+param slowLength: int = 50 { min: 2, max: 400 }
+
+let (fast, slow) = on tf { (ema(close, fastLength), ema(close, slowLength)) }
+let rising = fast > slow
+
+show fast as "Fast" { color: #2962FF, width: 2, style: step }
+show slow as "Slow" { color: #FF6D00, width: 2, style: step }
+shade when rising { color: green.alpha(0.06) }
+shade when !rising { color: red.alpha(0.06) }
 `,
 	),
 ]

@@ -49,6 +49,7 @@ export const en = {
 			momentum: 'Momentum',
 			volatility: 'Volatility',
 			volume: 'Volume',
+			timeframe: 'Multi-timeframe',
 		},
 	},
 	legend: {

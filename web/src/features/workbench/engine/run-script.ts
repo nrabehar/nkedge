@@ -3,6 +3,8 @@ import type { Analysis, Candle, Diagnostic, Value } from '@nkedge/script'
 
 import type { Bar } from './bar'
 import { priceDigits } from './format'
+import { NO_FRAMES } from './frames'
+import type { FrameSet } from './frames'
 import { buildRenderModels } from './render-model'
 import type { RenderModel } from './render-model'
 
@@ -48,11 +50,13 @@ export const executeScript = (
 	params: Readonly<Record<string, Value>>,
 	ticker: string,
 	anchors: Readonly<Record<string, readonly [number, number]>> = {},
+	frames: FrameSet = NO_FRAMES,
 ): ScriptRun => {
 	if (bars.length === 0) return { models: [], error: undefined, alerts: 0 }
 	const result = run(analysis, toCandles(bars), {
 		params,
 		anchors,
+		frames,
 		liveLastBar: true,
 		symbol: {
 			ticker,

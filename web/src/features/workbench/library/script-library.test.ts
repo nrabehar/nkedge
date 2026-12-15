@@ -31,7 +31,7 @@ describe('script library', () => {
 
 	it('filters built-ins by name and drops empty groups', () => {
 		const groups = groupBuiltins('rsi')
-		expect(groups.map((group) => group.category)).toEqual(['momentum'])
-		expect(groupBuiltins('').length).toBe(4)
+		expect(groups.map((group) => group.category)).toEqual(['momentum', 'timeframe'])
+		expect(groupBuiltins('').length).toBe(5)
 	})
 })
