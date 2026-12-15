@@ -14,8 +14,6 @@ export type { Diagnostic, Severity } from './syntax/diagnostics';
 export type * from './syntax/ast';
 export { listFunctions, listValues } from './stdlib/registry';
 export type { FunctionSpec, ValueSpec } from './stdlib/spec';
-export {
-  exportPine,
-  type ExportDiagnostic,
-  type ExportResult,
-} from './export/pine';
+export { exportPine } from './export/pine';
+export { exportMql5 } from './export/mql5';
+export type { ExportDiagnostic, ExportResult } from './export/emit';

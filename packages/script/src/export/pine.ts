@@ -15,6 +15,24 @@ import type {
 } from '../syntax/ast';
 import type { Span } from '../syntax/source';
 import {
+  ADDITIVE,
+  AND,
+  atom,
+  COMPARISON,
+  EQUALITY,
+  failedExport,
+  hex,
+  MULTIPLICATIVE,
+  OR,
+  quote,
+  TERNARY,
+  UNARY,
+  wrap,
+  type Emitted,
+  type ExportDiagnostic,
+  type ExportResult,
+} from './emit';
+import {
   PINE_FUNCTIONS,
   PINE_LINE_STYLES,
   PINE_PLACES,
@@ -26,37 +44,11 @@ import {
   type Operand,
 } from './pine-names';
 
-export interface ExportDiagnostic {
-  code: string;
-  message: string;
-  span: Span;
-}
-
-export interface ExportResult {
-  code: string;
-  diagnostics: ExportDiagnostic[];
-}
-
-interface Emitted {
-  text: string;
-  precedence: number;
-}
-
 interface Scope {
   lines: string[];
   pending: string[];
   indent: number;
 }
-
-const TERNARY = 1;
-const OR = 2;
-const AND = 3;
-const EQUALITY = 4;
-const COMPARISON = 5;
-const ADDITIVE = 6;
-const MULTIPLICATIVE = 7;
-const UNARY = 8;
-const ATOM = 10;
 
 const BINARY_TEXT: Readonly<Record<string, [string, number]>> = {
   '||': ['or', OR],
@@ -78,13 +70,6 @@ const COLOR_NAMES: ReadonlyMap<number, string> = new Map(
   Object.entries(PALETTE).map(([name, value]) => [value, name]),
 );
 
-const atom = (text: string): Emitted => ({ text, precedence: ATOM });
-
-const wrap = (item: Emitted, minimum: number): string =>
-  item.precedence < minimum ? `(${item.text})` : item.text;
-
-const hex = (value: number): string => value.toString(16).padStart(2, '0');
-
 const colorLiteral = (rgba: number): string => {
   const known = COLOR_NAMES.get(rgba);
   if (known) return `color.${known}`;
@@ -99,8 +84,6 @@ const numberLiteral = (value: number, isInt: boolean): string => {
   if (isInt || !Number.isInteger(value)) return String(value);
   return value.toFixed(1);
 };
-
-const quote = (value: string): string => JSON.stringify(value);
 
 const number = (value: number | undefined): string | undefined =>
   value === undefined ? undefined : String(value);
@@ -132,7 +115,7 @@ class PineEmitter {
   }
 
   private report(code: string, message: string, span: Span): void {
-    this.diagnostics.push({ code, message, span });
+    this.diagnostics.push({ code, severity: 'error', message, span });
   }
 
   private header(): string {
@@ -808,17 +791,6 @@ const tail = (options: readonly string[]): string =>
 
 export const exportPine = (analysis: Analysis): ExportResult => {
   const failed = analysis.diagnostics.some((item) => item.severity === 'error');
-  if (failed) {
-    return {
-      code: '',
-      diagnostics: [
-        {
-          code: 'E000',
-          message: 'Fix the errors of the script before exporting it',
-          span: analysis.program.span,
-        },
-      ],
-    };
-  }
+  if (failed) return failedExport(analysis.program.span);
   return new PineEmitter(analysis).run();
 };
