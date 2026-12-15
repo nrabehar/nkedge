@@ -188,7 +188,11 @@ export type OutputKind =
   | 'shade'
   | 'mark'
   | 'alert'
-  | 'draw';
+  | 'draw'
+  | 'enter'
+  | 'exit';
+
+export type OrderSide = 'long' | 'short';
 
 export type DrawShape = 'line' | 'box' | 'note';
 
@@ -201,6 +205,7 @@ export interface OutputStatement extends NodeBase {
   kind: 'output';
   output: OutputKind;
   shape?: DrawShape;
+  side?: OrderSide;
   subject?: Expression;
   target?: Expression;
   condition?: Expression;

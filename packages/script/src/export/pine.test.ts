@@ -99,7 +99,7 @@ describe('pine export', () => {
 
   it('declares strategies and rejects libraries', () => {
     expect(pine('strategy "S"\nshow close').code).toContain(
-      'strategy("S", overlay=true)',
+      'strategy("S", overlay=true, initial_capital=10000.0',
     );
     expect(pine('library "Pencil"\nshow close').diagnostics[0]?.code).toBe(
       'E001',

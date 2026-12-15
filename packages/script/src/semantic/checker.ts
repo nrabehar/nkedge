@@ -24,6 +24,12 @@ import type {
 import { DiagnosticBag } from '../syntax/diagnostics';
 import { isEffectFree } from '../syntax/purity';
 import type { SourceFile, Span } from '../syntax/source';
+import {
+  DEFAULT_STRATEGY,
+  FILLS,
+  SIZINGS,
+  type StrategySettings,
+} from './strategy-settings';
 import { bindArguments, type FormalParameter } from './binder';
 import { parseTimeframe } from '../runtime/timeframe';
 import { evaluateConst, type ConstEnvironment } from './const-eval';
@@ -136,6 +142,29 @@ const strongest = (
     start,
   );
 
+const strategySettings = (
+  props: Readonly<Record<string, Value>>,
+): StrategySettings => {
+  const pickNumber = (key: string, fallback: number, minimum: number) => {
+    const value = props[key];
+    return typeof value === 'number' && value >= minimum ? value : fallback;
+  };
+  const sizing = SIZINGS.find((item) => item === props['sizing']);
+  const fill = FILLS.find((item) => item === props['fill']);
+  return {
+    capital: pickNumber('capital', DEFAULT_STRATEGY.capital, 1),
+    commission: pickNumber('commission', DEFAULT_STRATEGY.commission, 0),
+    slippage: pickNumber('slippage', DEFAULT_STRATEGY.slippage, 0),
+    size: pickNumber('size', DEFAULT_STRATEGY.size, 0),
+    sizing: sizing ?? DEFAULT_STRATEGY.sizing,
+    pyramiding: Math.trunc(
+      pickNumber('pyramiding', DEFAULT_STRATEGY.pyramiding, 1),
+    ),
+    leverage: pickNumber('leverage', DEFAULT_STRATEGY.leverage, 0.01),
+    fill: fill ?? DEFAULT_STRATEGY.fill,
+  };
+};
+
 const dottedName = (node: Expression): string | undefined => {
   if (node.kind === 'identifier') return node.name;
   if (node.kind === 'member') {
@@ -173,6 +202,7 @@ class Checker {
     short: '',
     overlay: false,
     precision: undefined,
+    strategy: undefined,
   };
 
   private readonly source: SourceFile;
@@ -254,6 +284,7 @@ class Checker {
       short: typeof short === 'string' ? short : '',
       overlay: typeof overlay === 'boolean' ? overlay : kind !== 'indicator',
       precision: typeof precision === 'number' ? precision : undefined,
+      strategy: kind === 'strategy' ? strategySettings(props) : undefined,
     };
   }
 
@@ -1829,6 +1860,16 @@ class Checker {
       this.checkDraw(statement);
       return;
     }
+    if (
+      (statement.output === 'enter' || statement.output === 'exit') &&
+      this.script.kind !== 'strategy'
+    ) {
+      this.error(
+        'S070',
+        `'${statement.output}' places an order and is only valid in a strategy`,
+        statement.span,
+      );
+    }
     const subject = statement.subject
       ? this.check(statement.subject)
       : undefined;
@@ -1916,6 +1957,10 @@ class Checker {
         return 'Shade';
       case 'mark':
         return 'Mark';
+      case 'enter':
+        return statement.side === 'short' ? 'Short' : 'Long';
+      case 'exit':
+        return statement.side ? `Exit ${statement.side}` : 'Exit';
       case 'draw':
         return statement.shape === 'box'
           ? 'Box'
