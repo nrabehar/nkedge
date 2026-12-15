@@ -199,3 +199,14 @@ describe('parameter-driven styles', () => {
     ).toBe(true);
   });
 });
+
+describe('fmtPrice', () => {
+  it('uses the decimals of the symbol', () => {
+    const source = `${HEADER}show len(fmtPrice(1.23456789))`;
+    const digits = (mintick: number) =>
+      execute(source, [1, 2], { symbol: { mintick } }).outputs[0];
+    expect(digits(0.01)).toMatchObject({ values: [4, 4] });
+    expect(digits(0.00001)).toMatchObject({ values: [7, 7] });
+    expect(digits(1)).toMatchObject({ values: [1, 1] });
+  });
+});

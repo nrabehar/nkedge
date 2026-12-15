@@ -89,6 +89,11 @@ const formatted: PureLowering = (call) => {
   return `nk_fmt(${text(call, 0)}, ${String(patternDigits(pattern) ?? -1)})`;
 };
 
+const formattedPrice: PureLowering = (call) => {
+  call.context.use('nk_fmt');
+  return `nk_fmt(${text(call, 0)}, _Digits)`;
+};
+
 export const MQL5_PURE: Readonly<Record<string, PureLowering>> = {
   abs: direct('MathAbs'),
   ceil: direct('MathCeil'),
@@ -162,6 +167,7 @@ export const MQL5_PURE: Readonly<Record<string, PureLowering>> = {
   greenOf: helper('nk_channel', (call) => `nk_channel(${text(call, 0)}, 8)`),
   blueOf: helper('nk_channel', (call) => `nk_channel(${text(call, 0)}, 16)`),
   fmt: formatted,
+  fmtPrice: formattedPrice,
   parseNumber: helper('nk_parse', (call) => `nk_parse(${text(call, 0, '""')})`),
   len: (call) => `(double)StringLen(${text(call, 0, '""')})`,
   upper: helper('nk_upper', (call) => `nk_upper(${text(call, 0, '""')})`),

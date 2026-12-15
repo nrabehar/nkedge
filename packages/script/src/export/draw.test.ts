@@ -132,3 +132,17 @@ describe('param-driven drawing styles', () => {
     expect(result.code).toContain('(reach == "right" || reach == "both")');
   });
 });
+
+describe('fmtPrice export', () => {
+  const SOURCE =
+    'indicator "P" { overlay: true }\ndraw note (time, high) when close > open { text: fmtPrice(close) }';
+
+  it('follows the minimum tick in Pine and the digits in MQL5', () => {
+    expect(exportPine(analyze(SOURCE)).code).toContain(
+      'str.tostring(close, format.mintick)',
+    );
+    expect(exportMql5(analyze(SOURCE)).code).toContain(
+      'nk_fmt(close[bar], _Digits)',
+    );
+  });
+});

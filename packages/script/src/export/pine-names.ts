@@ -105,6 +105,7 @@ export const PINE_FUNCTIONS: Readonly<Record<string, Translation>> = {
   greenOf: same('color.g'),
   blueOf: same('color.b'),
   fmt: same('str.tostring'),
+  fmtPrice: (args) => `str.tostring(${args[0]?.text ?? ''}, format.mintick)`,
   parseNumber: same('str.tonumber'),
   len: same('str.length'),
   upper: same('str.upper'),
