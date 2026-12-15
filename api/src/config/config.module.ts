@@ -3,9 +3,9 @@ import { ConfigModule as NestConfigModule } from '@nestjs/config';
 
 import appConfig from './app.config';
 import { ConfigService } from './config.service';
-import { validate } from './config.validator';
 import dbConfig from './db.config';
 import loggerConfig from './logger.config';
+import redisConfig from './redis.config';
 import throttleConfig from './throttle.config';
 
 @Global()
@@ -13,8 +13,7 @@ import throttleConfig from './throttle.config';
   imports: [
     NestConfigModule.forRoot({
       cache: true,
-      load: [appConfig, dbConfig, loggerConfig, throttleConfig],
-      validate,
+      load: [appConfig, dbConfig, redisConfig, loggerConfig, throttleConfig],
     }),
   ],
   providers: [ConfigService],

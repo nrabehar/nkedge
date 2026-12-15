@@ -4,9 +4,11 @@ import { ConfigService as NestConfigService } from '@nestjs/config';
 import type { AppConfig } from './app.config';
 import type { DbConfig } from './db.config';
 import type { LoggerConfig } from './logger.config';
+import type { RedisConfig } from './redis.config';
 import type { ThrottleConfig } from './throttle.config';
 
-interface IConfigs extends AppConfig, DbConfig, LoggerConfig, ThrottleConfig {}
+interface IConfigs
+  extends AppConfig, DbConfig, RedisConfig, LoggerConfig, ThrottleConfig {}
 
 @Injectable()
 export class ConfigService {
@@ -20,6 +22,10 @@ export class ConfigService {
 
   get db() {
     return this.nestConfigService.get('db', { infer: true });
+  }
+
+  get redis() {
+    return this.nestConfigService.get('redis', { infer: true });
   }
 
   get logger() {

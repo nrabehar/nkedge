@@ -1,0 +1,16 @@
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"entry": [
+		"src/routes/**/*.tsx",
+		"src/shared/api/*.ts",
+		"src/shared/charts/index.ts",
+		"src/shared/ui/chart.tsx",
+		"src/shared/lib/format-*.ts"
+	],
+	"project": ["src/**/*.{ts,tsx,css}", "scripts/*.mjs"],
+	"ignoreExportsUsedInFile": true,
+	"ignoreIssues": {
+		"src/shared/ui/**": ["exports", "types"],
+		"src/shared/i18n/index.ts": ["exports", "types"]
+	}
+}

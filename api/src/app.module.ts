@@ -3,7 +3,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import type { Redis } from 'ioredis';
 
-import { PrismaExceptionFilter } from '@common/filters/prisma-exception.filter';
+import { AllExceptionsFilter } from '@common/filters/all-exceptions.filter';
 import { ConfigModule } from '$config/config.module';
 import { ConfigService } from '$config/config.service';
 import { DatabaseModule } from '@core/database/database.module';
@@ -35,7 +35,7 @@ import { RedisThrottlerStorage } from '@core/throttler/redis-throttler.storage';
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
-    { provide: APP_FILTER, useClass: PrismaExceptionFilter },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })
 export class AppModule {}

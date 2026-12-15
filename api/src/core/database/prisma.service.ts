@@ -8,11 +8,6 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { ConfigService } from '$config/config.service';
 import { PrismaClient } from '$prisma/client';
 
-export type TxLike = Omit<
-  PrismaClient,
-  '$connect' | '$disconnect' | '$on' | '$transaction' | '$extends'
->;
-
 @Injectable()
 export class PrismaService
   extends PrismaClient

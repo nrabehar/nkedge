@@ -4,7 +4,7 @@ const booleanString = z
   .enum(['true', 'false'])
   .transform((value) => value === 'true');
 
-export const envSchema = z.object({
+const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
@@ -33,14 +33,16 @@ export const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
-export const validate = (config: Record<string, unknown>): Env => {
-  const result = envSchema.safeParse(config);
+let cached: Env | undefined;
+
+export const loadEnv = (): Env => {
+  if (cached) return cached;
+  const result = envSchema.safeParse(process.env);
   if (!result.success) {
     throw new Error(
       `Invalid environment variables:\n${z.prettifyError(result.error)}`,
     );
   }
-  return result.data;
+  cached = result.data;
+  return cached;
 };
-
-export const parseEnv = (): Env => validate(process.env);

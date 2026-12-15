@@ -18,7 +18,7 @@ import { REDIS_CLIENT } from './redis.constants';
       inject: [ConfigService],
       useFactory: (config: ConfigService): Redis => {
         const logger = new Logger('Redis');
-        const client = new Redis(config.db.redisUrl, {
+        const client = new Redis(config.redis.url, {
           lazyConnect: false,
           maxRetriesPerRequest: 3,
           enableReadyCheck: true,

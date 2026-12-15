@@ -1,11 +1,11 @@
-import { parseEnv } from './config.validator';
+import { type Env, loadEnv } from './env';
 
 export interface LoggerConfig {
   logger: {
-    level: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
+    level: Env['LOG_LEVEL'];
   };
 }
 
 export default (): LoggerConfig => ({
-  logger: { level: parseEnv().LOG_LEVEL },
+  logger: { level: loadEnv().LOG_LEVEL },
 });

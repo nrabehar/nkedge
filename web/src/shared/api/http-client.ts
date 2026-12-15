@@ -43,7 +43,7 @@ export const buildUrl = (path: string, query?: RequestOptions<z.ZodType>['query'
 const parseBody = async (response: Response): Promise<unknown> => {
 	if (response.status === 204) return undefined
 	const contentType = response.headers.get('content-type') ?? ''
-	return contentType.includes('application/json') ? response.json() : response.text()
+	return /[/+]json\b/.test(contentType) ? response.json() : response.text()
 }
 
 export const request = async <TSchema extends z.ZodType>(

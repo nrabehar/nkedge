@@ -6,7 +6,6 @@ coverage
 .env
 .env.*
 !.env.example
-src/routeTree.gen.ts
 .tanstack
 *.log
 .DS_Store

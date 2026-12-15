@@ -1,20 +1,18 @@
-import { parseEnv } from './config.validator';
+import { loadEnv } from './env';
 
 export interface DbConfig {
   db: {
     url: string;
     poolMax: number;
-    redisUrl: string;
   };
 }
 
 export default (): DbConfig => {
-  const env = parseEnv();
+  const env = loadEnv();
   return {
     db: {
       url: env.DATABASE_URL,
       poolMax: env.DATABASE_POOL_MAX,
-      redisUrl: env.REDIS_URL,
     },
   };
 };

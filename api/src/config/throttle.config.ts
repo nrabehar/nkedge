@@ -1,4 +1,4 @@
-import { parseEnv } from './config.validator';
+import { loadEnv } from './env';
 
 export interface ThrottleConfig {
   throttle: {
@@ -8,7 +8,7 @@ export interface ThrottleConfig {
 }
 
 export default (): ThrottleConfig => {
-  const env = parseEnv();
+  const env = loadEnv();
   return {
     throttle: { ttlMs: env.THROTTLE_TTL_MS, limit: env.THROTTLE_LIMIT },
   };

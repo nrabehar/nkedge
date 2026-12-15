@@ -1,8 +1,8 @@
-import { parseEnv } from './config.validator';
+import { type Env, loadEnv } from './env';
 
 export interface AppConfig {
   app: {
-    env: 'development' | 'test' | 'production';
+    env: Env['NODE_ENV'];
     isProduction: boolean;
     host: string;
     port: number;
@@ -13,7 +13,7 @@ export interface AppConfig {
 }
 
 export default (): AppConfig => {
-  const env = parseEnv();
+  const env = loadEnv();
   return {
     app: {
       env: env.NODE_ENV,

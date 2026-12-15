@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "prisma": false,
+  "entry": ["src/main.ts", "prisma.config.ts"],
+  "project": ["src/**/*.ts", "!src/generated/**"],
+  "ignoreDependencies": ["pg", "@types/pg", "pino-pretty"],
+  "ignoreIssues": {
+    "src/common/errors/api.errors.ts": ["exports"]
+  }
+}

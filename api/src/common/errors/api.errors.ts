@@ -1,22 +1,28 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 
+export interface ErrorDetail {
+  path: string;
+  message: string;
+}
+
 export class ApiError extends HttpException {
   constructor(
     readonly code: string,
     status: number,
-    message?: string,
+    detail?: string,
+    readonly errors?: ErrorDetail[],
   ) {
-    super({ statusCode: status, code, message: message ?? code }, status);
+    super(detail ?? code, status);
   }
 }
 
-export const badRequest = (code = 'invalid_request', message?: string) =>
-  new ApiError(code, HttpStatus.BAD_REQUEST, message);
-export const unauthorized = (code = 'unauthorized', message?: string) =>
-  new ApiError(code, HttpStatus.UNAUTHORIZED, message);
-export const forbidden = (code = 'forbidden', message?: string) =>
-  new ApiError(code, HttpStatus.FORBIDDEN, message);
-export const notFound = (code = 'not_found', message?: string) =>
-  new ApiError(code, HttpStatus.NOT_FOUND, message);
-export const conflict = (code = 'conflict', message?: string) =>
-  new ApiError(code, HttpStatus.CONFLICT, message);
+export const badRequest = (code = 'bad_request', detail?: string) =>
+  new ApiError(code, HttpStatus.BAD_REQUEST, detail);
+export const unauthorized = (code = 'unauthorized', detail?: string) =>
+  new ApiError(code, HttpStatus.UNAUTHORIZED, detail);
+export const forbidden = (code = 'forbidden', detail?: string) =>
+  new ApiError(code, HttpStatus.FORBIDDEN, detail);
+export const notFound = (code = 'not_found', detail?: string) =>
+  new ApiError(code, HttpStatus.NOT_FOUND, detail);
+export const conflict = (code = 'conflict', detail?: string) =>
+  new ApiError(code, HttpStatus.CONFLICT, detail);
