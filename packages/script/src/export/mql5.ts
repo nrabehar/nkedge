@@ -1,0 +1,1305 @@
+import type {
+  Analysis,
+  CallInfo,
+  FunctionSymbol,
+  OutputPlan,
+  ParamDefinition,
+  VariableSymbol,
+} from '../semantic/symbols';
+import { isPrimitive, type Type } from '../semantic/types';
+import { PALETTE } from '../stdlib/color';
+import type {
+  CallExpression,
+  Expression,
+  IfExpression,
+  Statement,
+} from '../syntax/ast';
+import type { Span } from '../syntax/source';
+import {
+  ADDITIVE,
+  AND,
+  atom,
+  COMPARISON,
+  EQUALITY,
+  failedExport,
+  MULTIPLICATIVE,
+  OR,
+  quote,
+  TERNARY,
+  UNARY,
+  wrap,
+  type Emitted,
+  type ExportDiagnostic,
+  type ExportResult,
+} from './emit';
+import {
+  MQL5_LINE_STYLES,
+  MQL5_PURE,
+  MQL5_RAW_SERIES,
+  MQL5_RESERVED,
+  MQL5_SERIES_STYLES,
+  MQL5_SHAPES,
+  MQL5_SOURCES,
+  MQL5_STATEFUL,
+  MQL5_VALUES,
+  type Operand,
+  type StatefulCall,
+} from './mql5-names';
+import { orderedHelpers, SOURCE_ENUM } from './mql5-prelude';
+
+interface Scope {
+  lines: string[];
+  pending: string[];
+  indent: number;
+}
+
+interface Plot {
+  draw: string;
+  label: string;
+  buffers: string[];
+  colors: string[];
+  width?: string;
+  style?: string;
+  arrow?: number;
+  shift?: string;
+  arrowShift?: number;
+}
+
+interface Level {
+  value: string;
+  label: string;
+  color?: string;
+  style: string;
+  width?: string;
+}
+
+const BINARY_TEXT: Readonly<Record<string, [string, number]>> = {
+  '||': ['||', OR],
+  '&&': ['&&', AND],
+  '==': ['==', EQUALITY],
+  '!=': ['!=', EQUALITY],
+  '<': ['<', COMPARISON],
+  '<=': ['<=', COMPARISON],
+  '>': ['>', COMPARISON],
+  '>=': ['>=', COMPARISON],
+  '+': ['+', ADDITIVE],
+  '-': ['-', ADDITIVE],
+  '*': ['*', MULTIPLICATIVE],
+};
+
+const COLOR_NAMES: ReadonlySet<number> = new Set(Object.values(PALETTE));
+
+const colorLiteral = (rgba: number): string => {
+  const red = (rgba >>> 24) & 255;
+  const green = (rgba >>> 16) & 255;
+  const blue = (rgba >>> 8) & 255;
+  return `C'${String(red)},${String(green)},${String(blue)}'`;
+};
+
+const hasAlpha = (rgba: number): boolean => (rgba & 255) !== 255;
+
+const numberLiteral = (value: number): string =>
+  Number.isInteger(value) ? value.toFixed(1) : String(value);
+
+const TRIVIAL = /^(?:-?\d+(?:\.\d+)?|_?\w+|\w+\[bar\])$/;
+
+const DEFAULTS: Readonly<Record<string, string>> = {
+  double: 'NK_NA',
+  bool: 'false',
+  string: '""',
+  color: 'clrNONE',
+};
+
+class Mql5Emitter {
+  private readonly diagnostics: ExportDiagnostic[] = [];
+  private readonly warned = new Set<string>();
+  private readonly used = new Set<string>(['NK_NA']);
+  private readonly inputs: string[] = [];
+  private readonly arrays: { name: string; type: string }[] = [];
+  private readonly globals: string[] = [];
+  private readonly plots: Plot[] = [];
+  private readonly levels: Level[] = [];
+  private readonly paramDefinitions = new Map<number, ParamDefinition>();
+  private readonly paramArrays = new Map<number, string>();
+  private readonly globalSeries = new Map<number, string>();
+  private readonly localNames = new Map<number, string>();
+  private readonly localArrays = new Set<number>();
+  private readonly body: Scope = { lines: [], pending: [], indent: 2 };
+  private scope: Scope = this.body;
+  private counters = new Map<string, number>();
+  private prefix = '';
+  private loops = 0;
+  private lastGroup: string | undefined;
+  private trueRangeUsed = false;
+  private sourceEnumUsed = false;
+  private bufferCount = 0;
+
+  constructor(private readonly analysis: Analysis) {}
+
+  run(): ExportResult {
+    const { script, program } = this.analysis;
+    if (script.kind !== 'indicator') {
+      this.fail(
+        'E001',
+        `A ${script.kind} script has no MQL5 indicator equivalent`,
+        program.header?.span ?? program.span,
+      );
+      return { code: '', diagnostics: this.diagnostics };
+    }
+    for (const statement of program.body) this.emitTopLevel(statement);
+    this.flush();
+    return {
+      code: this.assemble(),
+      diagnostics: this.diagnostics,
+    };
+  }
+
+  private fail(code: string, message: string, span: Span): void {
+    this.diagnostics.push({ code, severity: 'error', message, span });
+  }
+
+  private warn(code: string, message: string, span: Span): void {
+    const key = `${code}:${message}`;
+    if (this.warned.has(key)) return;
+    this.warned.add(key);
+    this.diagnostics.push({ code, severity: 'warning', message, span });
+  }
+
+  private use(key: string): void {
+    this.used.add(key);
+  }
+
+  private count(kind: string): number {
+    const next = (this.counters.get(kind) ?? 0) + 1;
+    this.counters.set(kind, next);
+    return next;
+  }
+
+  private safe(raw: string): string {
+    return MQL5_RESERVED.has(raw) ||
+      raw.startsWith('_') ||
+      raw.startsWith('nk_')
+      ? `${raw}_`
+      : raw;
+  }
+
+  private typeOf(type: Type): string {
+    if (isPrimitive(type, 'bool')) return 'bool';
+    if (isPrimitive(type, 'text')) return 'string';
+    if (isPrimitive(type, 'color')) return 'color';
+    if (type.kind === 'list') {
+      this.fail(
+        'E100',
+        'Lists cannot be exported to MQL5',
+        this.analysis.program.span,
+      );
+    }
+    return 'double';
+  }
+
+  private declareSeries(type: string, prefix = '_s'): string {
+    const name = `${prefix}${String(this.count(prefix))}`;
+    this.arrays.push({ name, type });
+    return name;
+  }
+
+  private line(text: string): void {
+    this.flush();
+    this.scope.lines.push(`${'    '.repeat(this.scope.indent)}${text}`);
+  }
+
+  private flush(): void {
+    const pending = this.scope.pending;
+    this.scope.pending = [];
+    for (const item of pending) {
+      this.scope.lines.push(`${'    '.repeat(this.scope.indent)}${item}`);
+    }
+  }
+
+  private defer(text: string): void {
+    this.scope.pending.push(text);
+  }
+
+  private emitTopLevel(statement: Statement): void {
+    switch (statement.kind) {
+      case 'param':
+        this.emitParam(statement.id);
+        break;
+      case 'declaration':
+        this.emitGlobalDeclaration(statement);
+        break;
+      case 'output': {
+        const plan = this.analysis.outputs.find(
+          (item) => item.statement === statement,
+        );
+        if (plan) this.emitOutput(plan);
+        break;
+      }
+      default:
+        break;
+    }
+    this.flush();
+  }
+
+  private emitParam(id: number): void {
+    const symbol = this.analysis.declarations.get(id)?.[0];
+    const definition = this.analysis.params.find(
+      (item) => item.name === symbol?.name,
+    );
+    if (!symbol || !definition) return;
+    this.paramDefinitions.set(symbol.id, definition);
+    const name = this.safe(definition.name);
+    const group = definition.group;
+    if (group !== this.lastGroup) {
+      this.inputs.push(`input group ${quote(group ?? 'General')}`);
+      this.lastGroup = group;
+    }
+    const label = definition.label.replaceAll('\n', ' ');
+    const fallback = definition.defaultValue;
+    switch (definition.kind) {
+      case 'int':
+        this.inputs.push(
+          `input int ${name} = ${String(fallback)}; // ${label}`,
+        );
+        return;
+      case 'number':
+        this.inputs.push(
+          `input double ${name} = ${numberLiteral(Number(fallback))}; // ${label}`,
+        );
+        return;
+      case 'bool':
+        this.inputs.push(
+          `input bool ${name} = ${String(fallback)}; // ${label}`,
+        );
+        return;
+      case 'color':
+        this.inputs.push(
+          `input color ${name} = ${colorLiteral(Number(fallback))}; // ${label}`,
+        );
+        return;
+      case 'source': {
+        this.sourceEnumUsed = true;
+        this.use('nk_source');
+        this.inputs.push(
+          `input NkSource ${name} = ${MQL5_SOURCES[String(fallback)] ?? 'NK_SRC_CLOSE'}; // ${label}`,
+        );
+        const array = this.declareSeries('double', '_src');
+        this.paramArrays.set(symbol.id, array);
+        this.line(
+          `${array}[bar] = nk_source(${name}, bar, open, high, low, close, tick_volume);`,
+        );
+        return;
+      }
+      case 'choice': {
+        const options = (definition.options ?? []).join(' | ');
+        this.inputs.push(
+          `input string ${name} = ${quote(String(fallback))}; // ${label} (${options})`,
+        );
+        return;
+      }
+      default:
+        this.inputs.push(
+          `input string ${name} = ${quote(String(fallback))}; // ${label}`,
+        );
+    }
+  }
+
+  private emitGlobalDeclaration(
+    statement: Statement & { kind: 'declaration' },
+  ): void {
+    const symbols = this.analysis.declarations.get(statement.id) ?? [];
+    for (const symbol of symbols) {
+      const name = this.safe(symbol.name);
+      this.arrays.push({ name, type: this.typeOf(symbol.type) });
+      this.globalSeries.set(symbol.id, name);
+    }
+    if (statement.recurrence) {
+      const initial = this.expression(statement.initializer);
+      const next = this.expression(statement.recurrence);
+      const name = this.globalSeries.get(symbols[0]?.id ?? -1) ?? '_';
+      this.line(
+        `${name}[bar] = bar == 0 ? ${wrap(initial, TERNARY + 1)} : ${wrap(next, TERNARY + 1)};`,
+      );
+      return;
+    }
+    const value = this.expression(statement.initializer);
+    if (symbols.length === 1) {
+      const name = this.globalSeries.get(symbols[0]?.id ?? -1) ?? '_';
+      this.line(`${name}[bar] = ${value.text};`);
+      return;
+    }
+    symbols.forEach((symbol, index) => {
+      const name = this.globalSeries.get(symbol.id) ?? '_';
+      const part = value.parts?.[index];
+      if (!part) {
+        this.fail('E100', 'This tuple cannot be exported', statement.span);
+        return;
+      }
+      this.line(`${name}[bar] = ${part.text};`);
+    });
+  }
+
+  private emitStatements(statements: readonly Statement[]): void {
+    for (const statement of statements) this.emitStatement(statement);
+  }
+
+  private emitStatement(statement: Statement): void {
+    switch (statement.kind) {
+      case 'declaration':
+        this.emitLocalDeclaration(statement);
+        break;
+      case 'assignment':
+        this.emitAssignment(statement);
+        break;
+      case 'expressionStatement':
+        if (statement.expression.kind === 'if') {
+          this.emitIf(statement.expression, undefined);
+        } else {
+          this.expression(statement.expression);
+        }
+        break;
+      case 'for':
+        this.emitFor(statement);
+        break;
+      case 'forIn':
+        this.fail(
+          'E100',
+          'Lists cannot be exported to MQL5',
+          statement.iterable.span,
+        );
+        break;
+      case 'while':
+        this.emitWhile(statement);
+        break;
+      case 'break':
+        this.line('break;');
+        break;
+      case 'continue':
+        this.line('continue;');
+        break;
+      case 'return':
+        this.fail(
+          'E300',
+          'An early return cannot be exported; end the function with its result',
+          statement.span,
+        );
+        break;
+      default:
+        break;
+    }
+    this.flush();
+  }
+
+  private localName(symbol: VariableSymbol): string {
+    const name = `${this.prefix}${symbol.name}`;
+    this.localNames.set(symbol.id, name);
+    this.localArrays.delete(symbol.id);
+    return name;
+  }
+
+  private emitLocalDeclaration(
+    statement: Statement & { kind: 'declaration' },
+  ): void {
+    const symbols = this.analysis.declarations.get(statement.id) ?? [];
+    const value = this.expression(statement.initializer);
+    symbols.forEach((symbol, index) => {
+      const part = symbols.length === 1 ? value : value.parts?.[index];
+      if (!part) {
+        this.fail('E100', 'This tuple cannot be exported', statement.span);
+        return;
+      }
+      const name = this.localName(symbol);
+      this.line(`${this.typeOf(symbol.type)} ${name} = ${part.text};`);
+    });
+  }
+
+  private emitAssignment(statement: Statement & { kind: 'assignment' }): void {
+    const target = statement.target;
+    if (target.kind !== 'identifier') {
+      this.fail('E100', 'Lists cannot be exported to MQL5', statement.span);
+      return;
+    }
+    const name = this.reference(target).text;
+    const value = this.expression(statement.value);
+    switch (statement.operator) {
+      case '/=':
+        this.use('nk_div');
+        this.line(`${name} = nk_div(${name}, ${value.text});`);
+        return;
+      case '%=':
+        this.use('nk_mod');
+        this.line(`${name} = nk_mod(${name}, ${value.text});`);
+        return;
+      default:
+        this.line(`${name} ${statement.operator} ${value.text};`);
+    }
+  }
+
+  private block(
+    statements: readonly Statement[],
+    assignTo: string | undefined,
+  ): void {
+    this.line('{');
+    this.scope.indent += 1;
+    const last = statements[statements.length - 1];
+    const head = assignTo && last ? statements.slice(0, -1) : statements;
+    this.emitStatements(head);
+    if (assignTo && last) {
+      const value = this.lastValue(last);
+      this.line(`${assignTo} = ${value.text};`);
+    }
+    this.scope.indent -= 1;
+    this.line('}');
+  }
+
+  private lastValue(statement: Statement): Emitted {
+    if (statement.kind === 'expressionStatement') {
+      return this.expression(statement.expression);
+    }
+    if (statement.kind === 'return' && statement.value) {
+      return this.expression(statement.value);
+    }
+    this.emitStatement(statement);
+    return atom('NK_NA');
+  }
+
+  private emitIf(node: IfExpression, assignTo: string | undefined): void {
+    const condition = this.expression(node.condition);
+    this.line(`if(${condition.text})`);
+    this.block(node.consequent.statements, assignTo);
+    if (!node.otherwise) return;
+    this.line('else');
+    if (node.otherwise.kind === 'if') {
+      this.line('{');
+      this.scope.indent += 1;
+      this.emitIf(node.otherwise, assignTo);
+      this.scope.indent -= 1;
+      this.line('}');
+      return;
+    }
+    this.block(node.otherwise.statements, assignTo);
+  }
+
+  private emitFor(statement: Statement & { kind: 'for' }): void {
+    const variable = this.analysis.declarations.get(statement.id)?.[0];
+    if (!variable) return;
+    this.use('nk_in');
+    const id = String(this.count('_loop'));
+    const from = this.expression(statement.from);
+    const to = this.expression(statement.to);
+    const step = statement.step ? this.expression(statement.step) : undefined;
+    this.line(`const double _lo${id} = ${from.text};`);
+    this.line(`const double _hi${id} = ${to.text};`);
+    this.line(
+      `const double _by${id} = ${step ? step.text : `(_lo${id} <= _hi${id} ? 1.0 : -1.0)`};`,
+    );
+    const name = this.localName(variable);
+    this.line(
+      `for(double ${name} = _lo${id}; nk_in(${name}, _hi${id}, _by${id}); ${name} += _by${id})`,
+    );
+    this.loops += 1;
+    this.block(statement.body.statements, undefined);
+    this.loops -= 1;
+  }
+
+  private emitWhile(statement: Statement & { kind: 'while' }): void {
+    this.line('while(true)');
+    this.line('{');
+    this.scope.indent += 1;
+    const condition = this.expression(statement.condition);
+    this.line(`if(!(${condition.text})) break;`);
+    this.loops += 1;
+    this.emitStatements(statement.body.statements);
+    this.loops -= 1;
+    this.scope.indent -= 1;
+    this.line('}');
+  }
+
+  private emitOutput(plan: OutputPlan): void {
+    switch (plan.kind) {
+      case 'show':
+        this.emitShow(plan);
+        return;
+      case 'level':
+        this.emitLevel(plan);
+        return;
+      case 'fill':
+        this.emitFill(plan);
+        return;
+      case 'shade':
+        this.warn(
+          'W101',
+          'MQL5 has no background shading; the shade is skipped',
+          plan.statement.span,
+        );
+        return;
+      case 'mark':
+        this.emitMark(plan);
+        return;
+      default:
+        this.emitAlert(plan);
+    }
+  }
+
+  private buffer(): string {
+    const name = `_b${String(this.bufferCount)}`;
+    this.bufferCount += 1;
+    return name;
+  }
+
+  private initText(expression: Expression, span: Span): string | undefined {
+    const saved = this.scope;
+    this.scope = { lines: [], pending: [], indent: 0 };
+    const value = this.expression(expression);
+    const dirty =
+      this.scope.lines.length > 0 ||
+      this.scope.pending.length > 0 ||
+      /\bbar\b/.test(value.text);
+    this.scope = saved;
+    if (dirty) {
+      this.fail(
+        'E200',
+        'MQL5 reads this setting once when the indicator starts; it cannot change bar by bar',
+        span,
+      );
+      return undefined;
+    }
+    return value.text;
+  }
+
+  private colorOption(plan: OutputPlan, key = 'color'): string | undefined {
+    const dynamic = plan.dynamic[key];
+    if (dynamic) return this.initText(dynamic, dynamic.span);
+    const value = plan.props[key];
+    if (typeof value !== 'number') return undefined;
+    if (hasAlpha(value) && !COLOR_NAMES.has(value)) {
+      this.warn(
+        'W100',
+        'MQL5 colors have no transparency; the opacity is dropped',
+        plan.statement.span,
+      );
+    }
+    return colorLiteral(value);
+  }
+
+  private widthOption(plan: OutputPlan): string | undefined {
+    const value = plan.props['width'];
+    if (typeof value === 'number') return String(value);
+    const dynamic = plan.dynamic['width'];
+    const text = dynamic ? this.initText(dynamic, dynamic.span) : undefined;
+    return text === undefined ? undefined : `(int)(${text})`;
+  }
+
+  private shiftOption(plan: OutputPlan): string | undefined {
+    const value = plan.props['offset'];
+    if (typeof value === 'number') return String(value);
+    const dynamic = plan.dynamic['offset'];
+    const text = dynamic ? this.initText(dynamic, dynamic.span) : undefined;
+    return text === undefined ? undefined : `(int)(${text})`;
+  }
+
+  private emitShow(plan: OutputPlan): void {
+    const subject = plan.statement.subject;
+    if (!subject) return;
+    const styleName = plan.props['style'];
+    const style =
+      MQL5_SERIES_STYLES[typeof styleName === 'string' ? styleName : 'line'] ??
+      MQL5_SERIES_STYLES['line'];
+    if (!style) return;
+    if (style.warning) {
+      this.warn('W100', style.warning, plan.statement.span);
+    }
+    this.use('nk_out');
+    const value = this.expression(subject);
+    const first = this.buffer();
+    const buffers = [first];
+    this.line(`${first}[bar] = nk_out(${value.text});`);
+    const colors = this.colorOption(plan);
+    if (style.zero) {
+      const second = this.buffer();
+      buffers.push(second);
+      this.line(`${second}[bar] = 0.0;`);
+    }
+    const plot: Plot = {
+      draw: style.draw,
+      label: plan.title,
+      buffers,
+      colors:
+        colors === undefined ? [] : style.zero ? [colors, colors] : [colors],
+    };
+    const width = this.widthOption(plan);
+    if (width !== undefined) plot.width = width;
+    if (style.arrow !== undefined) plot.arrow = style.arrow;
+    const shift = this.shiftOption(plan);
+    if (shift !== undefined) plot.shift = shift;
+    this.plots.push(plot);
+  }
+
+  private emitLevel(plan: OutputPlan): void {
+    const subject = plan.statement.subject;
+    if (!subject) return;
+    const info = this.analysis.info.get(subject.id);
+    if (info && (info.qualifier === 'run' || info.qualifier === 'bar')) {
+      this.fail(
+        'E200',
+        'MQL5 draws a level at a price that is a constant or a param',
+        subject.span,
+      );
+      return;
+    }
+    const styleName = plan.props['style'];
+    const style =
+      MQL5_LINE_STYLES[typeof styleName === 'string' ? styleName : 'solid'] ??
+      'STYLE_SOLID';
+    const color = this.colorOption(plan);
+    const width = this.widthOption(plan);
+    if (this.analysis.script.overlay) {
+      this.use('nk_out');
+      const value = this.expression(subject);
+      const buffer = this.buffer();
+      this.line(`${buffer}[bar] = nk_out(${value.text});`);
+      const plot: Plot = {
+        draw: 'DRAW_LINE',
+        label: plan.title,
+        buffers: [buffer],
+        colors: color === undefined ? [] : [color],
+        style,
+      };
+      if (width !== undefined) plot.width = width;
+      this.plots.push(plot);
+      return;
+    }
+    const price = this.initText(subject, subject.span);
+    if (price === undefined) return;
+    const level: Level = { value: price, label: plan.title, style };
+    if (color !== undefined) level.color = color;
+    if (width !== undefined) level.width = width;
+    this.levels.push(level);
+  }
+
+  private emitFill(plan: OutputPlan): void {
+    const { subject, target } = plan.statement;
+    if (!subject || !target) return;
+    this.use('nk_out');
+    const upper = this.expression(subject);
+    const lower = this.expression(target);
+    const first = this.buffer();
+    const second = this.buffer();
+    this.line(`${first}[bar] = nk_out(${upper.text});`);
+    this.line(`${second}[bar] = nk_out(${lower.text});`);
+    const color = this.colorOption(plan);
+    this.plots.push({
+      draw: 'DRAW_FILLING',
+      label: plan.title,
+      buffers: [first, second],
+      colors: color === undefined ? [] : [color, color],
+    });
+  }
+
+  private emitMark(plan: OutputPlan): void {
+    const condition = plan.statement.condition;
+    if (!condition) return;
+    const place = plan.props['place'];
+    const shape = plan.props['shape'];
+    const above = place !== 'below' && place !== 'bottom';
+    if (place === 'top' || place === 'bottom') {
+      this.warn(
+        'W100',
+        'MQL5 arrows follow the price; top and bottom are drawn above and below the bar',
+        plan.statement.span,
+      );
+    }
+    const text = plan.props['text'];
+    if (typeof text === 'string' && text !== '') {
+      this.warn(
+        'W100',
+        'MQL5 arrows cannot carry a text; the text is dropped',
+        plan.statement.span,
+      );
+    }
+    const test = this.expression(condition);
+    const buffer = this.buffer();
+    this.line(
+      `${buffer}[bar] = ${wrap(test, TERNARY + 1)} ? ${above ? 'high' : 'low'}[bar] : EMPTY_VALUE;`,
+    );
+    const color = this.colorOption(plan);
+    this.plots.push({
+      draw: 'DRAW_ARROW',
+      label: plan.title,
+      buffers: [buffer],
+      colors: color === undefined ? [] : [color],
+      arrow: MQL5_SHAPES[typeof shape === 'string' ? shape : 'circle'] ?? 108,
+      arrowShift: above ? -12 : 12,
+    });
+  }
+
+  private emitAlert(plan: OutputPlan): void {
+    const condition = plan.statement.condition;
+    if (!condition) return;
+    const guard = `_alerted${String(this.count('_alert'))}`;
+    this.globals.push(`datetime ${guard} = 0;`);
+    const test = this.expression(condition);
+    this.line(
+      `if(${wrap(test, AND + 1)} && bar == rates_total - 1 && time[bar] != ${guard})`,
+    );
+    this.line('{');
+    this.scope.indent += 1;
+    this.line(`${guard} = time[bar];`);
+    this.line(`Alert(${quote(plan.title)});`);
+    this.scope.indent -= 1;
+    this.line('}');
+  }
+
+  private expression(node: Expression): Emitted {
+    switch (node.kind) {
+      case 'number': {
+        const result = atom(numberLiteral(node.value));
+        if (Number.isInteger(node.value)) result.whole = String(node.value);
+        return result;
+      }
+      case 'string':
+        return atom(quote(node.value));
+      case 'bool':
+        return atom(String(node.value));
+      case 'none':
+        return atom('NK_NA');
+      case 'color':
+        return atom(colorLiteral(node.rgba));
+      case 'identifier':
+      case 'member':
+        return this.reference(node);
+      case 'unary': {
+        const operand = this.expression(node.operand);
+        const text = wrap(operand, UNARY);
+        return {
+          text: `${node.operator === '!' ? '!' : node.operator}${text}`,
+          precedence: UNARY,
+        };
+      }
+      case 'binary':
+        return this.binary(node);
+      case 'call':
+        return this.call(node);
+      case 'history':
+        return this.history(node);
+      case 'if':
+        return this.conditionalValue(node);
+      case 'tuple': {
+        const parts = node.elements.map((item) => this.expression(item));
+        return { ...(parts[0] ?? atom('NK_NA')), parts };
+      }
+      default:
+        this.fail('E100', 'Lists cannot be exported to MQL5', node.span);
+        return atom('NK_NA');
+    }
+  }
+
+  private reference(node: Expression): Emitted {
+    const resolution = this.analysis.resolutions.get(node.id);
+    if (resolution?.kind === 'variable')
+      return this.variable(resolution.symbol);
+    if (resolution?.kind === 'value') {
+      const spec = resolution.spec;
+      if (spec.category === 'color') {
+        const rgba = PALETTE[spec.name];
+        return atom(rgba === undefined ? 'clrNONE' : colorLiteral(rgba));
+      }
+      if (MQL5_RAW_SERIES.has(spec.name)) {
+        return {
+          text: `${spec.name}[bar]`,
+          precedence: 10,
+          series: spec.name,
+        };
+      }
+      if (spec.name === 'trueRange') {
+        this.trueRangeUsed = true;
+        this.use('nk_tr');
+        return { text: '_tr[bar]', precedence: 10, series: '_tr' };
+      }
+      const mapped = MQL5_VALUES[spec.name];
+      if (mapped === undefined) {
+        this.fail('E100', `'${spec.name}' has no MQL5 equivalent`, node.span);
+        return atom('NK_NA');
+      }
+      if (spec.name === 'frame.label') this.use('nk_frame');
+      return atom(mapped);
+    }
+    return atom('NK_NA');
+  }
+
+  private variable(symbol: VariableSymbol): Emitted {
+    const local = this.localNames.get(symbol.id);
+    if (local !== undefined) {
+      return this.localArrays.has(symbol.id)
+        ? { text: `${local}[bar]`, precedence: 10, series: local }
+        : atom(local);
+    }
+    const definition = this.paramDefinitions.get(symbol.id);
+    if (definition) {
+      const array = this.paramArrays.get(symbol.id);
+      if (array)
+        return { text: `${array}[bar]`, precedence: 10, series: array };
+      const name = this.safe(definition.name);
+      if (definition.kind === 'int') {
+        return { text: `(double)${name}`, precedence: UNARY, whole: name };
+      }
+      return atom(name);
+    }
+    const series = this.globalSeries.get(symbol.id);
+    if (series) return { text: `${series}[bar]`, precedence: 10, series };
+    return atom(this.safe(symbol.name));
+  }
+
+  private isText(node: Expression): boolean {
+    const type = this.analysis.info.get(node.id)?.type;
+    return type !== undefined && isPrimitive(type, 'text');
+  }
+
+  private stringify(node: Expression, item: Emitted): string {
+    const type = this.analysis.info.get(node.id)?.type;
+    if (type && isPrimitive(type, 'text')) return item.text;
+    if (type && isPrimitive(type, 'bool')) {
+      return `(${item.text} ? "true" : "false")`;
+    }
+    if (type && isPrimitive(type, 'color')) {
+      return `ColorToString(${item.text}, true)`;
+    }
+    this.use('nk_fmt');
+    return `nk_fmt(${item.text}, -1)`;
+  }
+
+  private binary(node: Expression & { kind: 'binary' }): Emitted {
+    const left = this.expression(node.left);
+    const right = this.expression(node.right);
+    switch (node.operator) {
+      case '??':
+        return this.fallback(node, left, right);
+      case '/': {
+        const divisor = node.right;
+        if (divisor.kind === 'number' && divisor.value !== 0) {
+          return {
+            text: `${wrap(left, MULTIPLICATIVE)} / ${wrap(right, MULTIPLICATIVE + 1)}`,
+            precedence: MULTIPLICATIVE,
+          };
+        }
+        this.use('nk_div');
+        return atom(`nk_div(${left.text}, ${right.text})`);
+      }
+      case '%':
+        this.use('nk_mod');
+        return atom(`nk_mod(${left.text}, ${right.text})`);
+      default:
+        break;
+    }
+    const entry = BINARY_TEXT[node.operator];
+    if (!entry) return atom('NK_NA');
+    const [symbol, precedence] = entry;
+    const textual =
+      node.operator === '+' &&
+      this.isText(node.left) !== this.isText(node.right);
+    const render = (operand: Expression, item: Emitted, minimum: number) =>
+      textual && !this.isText(operand)
+        ? this.stringify(operand, item)
+        : wrap(item, minimum);
+    return {
+      text: `${render(node.left, left, precedence)} ${symbol} ${render(node.right, right, precedence + 1)}`,
+      precedence,
+    };
+  }
+
+  private fallback(node: Expression, left: Emitted, right: Emitted): Emitted {
+    const type = this.analysis.info.get(node.id)?.type;
+    if (type && !isPrimitive(type, 'number') && !isPrimitive(type, 'int')) {
+      this.fail('E100', 'The ?? default only exports for numbers', node.span);
+      return left;
+    }
+    this.use('nk_or');
+    return atom(`nk_or(${left.text}, ${right.text})`);
+  }
+
+  private operand(expression: Expression | undefined): Operand | undefined {
+    if (!expression) return undefined;
+    const value = this.expression(expression);
+    return {
+      text: value.text,
+      whole: value.whole ?? `(int)(${value.text})`,
+      node: expression,
+      type: this.analysis.info.get(expression.id)?.type,
+    };
+  }
+
+  private call(node: CallExpression): Emitted {
+    const info = this.analysis.calls.get(node.id);
+    if (!info) return atom('NK_NA');
+    if (info.callee.kind === 'function') {
+      return this.inline(info.callee.symbol, info, node);
+    }
+    if (info.callee.kind !== 'builtin') return atom('NK_NA');
+    const spec = info.callee.spec;
+    if (spec.stateful) return this.stateful(spec.name, info, node);
+    const translate = MQL5_PURE[spec.name];
+    if (!translate) {
+      this.fail('E100', `'${spec.name}' has no MQL5 equivalent`, node.span);
+      return atom('NK_NA');
+    }
+    const args = info.args.map((item) => this.operand(item));
+    const rest = info.rest.flatMap((item) => this.operand(item) ?? []);
+    const text = translate({
+      args,
+      rest,
+      context: {
+        use: (key) => {
+          this.use(key);
+        },
+        warn: (code, message) => {
+          this.warn(code, message, node.span);
+        },
+        fail: (code, message) => {
+          this.fail(code, message, node.span);
+        },
+      },
+    });
+    return atom(text);
+  }
+
+  private materialize(item: Emitted, type: string): string {
+    if (item.series) return item.series;
+    const array = this.declareSeries(type, '_a');
+    this.defer(`${array}[bar] = ${item.text};`);
+    return array;
+  }
+
+  private stateful(
+    name: string,
+    info: CallInfo,
+    node: CallExpression,
+  ): Emitted {
+    const lowering = MQL5_STATEFUL[name];
+    if (!lowering) {
+      this.fail('E100', `'${name}' has no MQL5 equivalent`, node.span);
+      return atom('NK_NA');
+    }
+    if (this.loops > 0) {
+      this.fail(
+        'E300',
+        `'${name}' keeps a memory of past bars and cannot be exported from inside a loop`,
+        node.span,
+      );
+      return atom('NK_NA');
+    }
+    const spec = info.callee.kind === 'builtin' ? info.callee.spec : undefined;
+    const resultType = this.analysis.info.get(node.id)?.type;
+    const elements =
+      resultType?.kind === 'tuple' ? resultType.elements : [resultType];
+    const out = elements.map((element) =>
+      this.declareSeries(element ? this.typeOf(element) : 'double'),
+    );
+    const tmp = Array.from({ length: lowering.scratch }, () =>
+      this.declareSeries('double', '_k'),
+    );
+    const operands = info.args.map((item) =>
+      item ? this.expression(item) : undefined,
+    );
+    const arrays = new Map<number, string>();
+    const call: StatefulCall = {
+      series: (index) => {
+        const known = arrays.get(index);
+        if (known) return known;
+        const item = operands[index];
+        if (!item) return 'NK_NA';
+        const type = spec?.params[index]?.type;
+        const array = this.materialize(
+          item,
+          type ? this.typeOf(type) : 'double',
+        );
+        arrays.set(index, array);
+        return array;
+      },
+      scalar: (index, fallback) => operands[index]?.text ?? fallback,
+      whole: (index, fallback) => {
+        const item = operands[index];
+        if (!item) return fallback;
+        return item.whole ?? `(int)(${item.text})`;
+      },
+      out,
+      tmp,
+      trueRange: () => {
+        this.trueRangeUsed = true;
+        this.use('nk_tr');
+        return '_tr';
+      },
+    };
+    const expression = lowering.build(call);
+    for (const key of lowering.helpers) this.use(key);
+    if (lowering.procedure) {
+      this.defer(`${expression};`);
+    } else {
+      this.defer(`${out[0] ?? ''}[bar] = ${expression};`);
+    }
+    const parts = out.map((array): Emitted => ({
+      text: `${array}[bar]`,
+      precedence: 10,
+      series: array,
+    }));
+    const head = parts[0] ?? atom('NK_NA');
+    return out.length > 1 ? { ...head, parts } : head;
+  }
+
+  private inline(
+    symbol: FunctionSymbol,
+    info: CallInfo,
+    node: CallExpression,
+  ): Emitted {
+    const outerPrefix = this.prefix;
+    const prefix = `_f${String(this.count('_fn'))}_`;
+    const bound = symbol.params.map((param, index) => {
+      const expression =
+        info.args[index] ?? symbol.declaration.params[index]?.defaultValue;
+      return {
+        param,
+        value: expression ? this.expression(expression) : atom('NK_NA'),
+      };
+    });
+    for (const { param, value } of bound) {
+      if (param.history) {
+        const array = this.declareSeries(this.typeOf(param.type), '_h');
+        this.line(`${array}[bar] = ${value.text};`);
+        this.localNames.set(param.id, array);
+        this.localArrays.add(param.id);
+      } else {
+        const name = `${prefix}${param.name}`;
+        this.line(`${this.typeOf(param.type)} ${name} = ${value.text};`);
+        this.localNames.set(param.id, name);
+        this.localArrays.delete(param.id);
+      }
+    }
+    this.prefix = prefix;
+    const statements = symbol.declaration.body.statements;
+    this.emitStatements(statements.slice(0, -1));
+    const last = statements[statements.length - 1];
+    const result = last ? this.lastValue(last) : atom('NK_NA');
+    this.prefix = outerPrefix;
+    return this.bind(result, symbol.returnType, node.span);
+  }
+
+  private bind(value: Emitted, type: Type, span: Span): Emitted {
+    if (value.parts && type.kind === 'tuple') {
+      const parts = value.parts.map((part, index) => {
+        const element = type.elements[index];
+        const name = `_r${String(this.count('_r'))}`;
+        this.line(
+          `${element ? this.typeOf(element) : 'double'} ${name} = ${part.text};`,
+        );
+        return atom(name);
+      });
+      return { ...(parts[0] ?? atom('NK_NA')), parts };
+    }
+    if (type.kind === 'tuple') {
+      this.fail('E100', 'This tuple cannot be exported', span);
+      return atom('NK_NA');
+    }
+    if (value.series || TRIVIAL.test(value.text)) return value;
+    const name = `_r${String(this.count('_r'))}`;
+    this.line(`${this.typeOf(type)} ${name} = ${value.text};`);
+    return atom(name);
+  }
+
+  private history(node: Expression & { kind: 'history' }): Emitted {
+    const subject = this.expression(node.object);
+    const type = this.analysis.info.get(node.object.id)?.type;
+    const element = type ? this.typeOf(type) : 'double';
+    const array = this.materialize(subject, element);
+    const offset = node.offset ? this.expression(node.offset) : undefined;
+    const back = offset ? (offset.whole ?? `(int)(${offset.text})`) : '1';
+    const key =
+      element === 'bool'
+        ? 'nk_at_bool'
+        : element === 'string'
+          ? 'nk_at_text'
+          : element === 'color'
+            ? 'nk_at_color'
+            : 'nk_at';
+    this.use(key);
+    return atom(`nk_at(${array}, bar, ${back})`);
+  }
+
+  private conditionalValue(node: IfExpression): Emitted {
+    const info = this.analysis.info.get(node.id);
+    const type = info?.type ?? { kind: 'any' as const };
+    if (type.kind === 'tuple') {
+      this.fail('E100', 'A conditional tuple cannot be exported', node.span);
+      return atom('NK_NA');
+    }
+    const chain = this.ternary(node);
+    if (chain) return chain;
+    const mql = this.typeOf(type);
+    const name = `_t${String(this.count('_t'))}`;
+    this.line(`${mql} ${name} = ${DEFAULTS[mql] ?? 'NK_NA'};`);
+    this.emitIf(node, name);
+    return atom(name);
+  }
+
+  private single(block: { statements: Statement[] }): Expression | undefined {
+    const only = block.statements[0];
+    return block.statements.length === 1 && only?.kind === 'expressionStatement'
+      ? only.expression
+      : undefined;
+  }
+
+  private ternary(node: IfExpression): Emitted | undefined {
+    const consequent = this.single(node.consequent);
+    if (!consequent) return undefined;
+    let alternative: Expression | IfExpression | undefined;
+    if (node.otherwise?.kind === 'block') {
+      alternative = this.single(node.otherwise);
+      if (!alternative) return undefined;
+    } else if (node.otherwise?.kind === 'if') {
+      alternative = node.otherwise;
+    }
+    if (alternative?.kind === 'if' && !this.chainable(alternative)) {
+      return undefined;
+    }
+    const condition = this.expression(node.condition);
+    const whenTrue = this.expression(consequent);
+    const whenFalse = alternative
+      ? this.expression(alternative)
+      : atom('NK_NA');
+    return {
+      text: `${wrap(condition, TERNARY + 1)} ? ${wrap(whenTrue, TERNARY + 1)} : ${wrap(whenFalse, TERNARY)}`,
+      precedence: TERNARY,
+    };
+  }
+
+  private chainable(node: IfExpression): boolean {
+    if (!this.single(node.consequent)) return false;
+    if (!node.otherwise) return true;
+    if (node.otherwise.kind === 'if') return this.chainable(node.otherwise);
+    return this.single(node.otherwise) !== undefined;
+  }
+
+  private assemble(): string {
+    const { script } = this.analysis;
+    const lines: string[] = [
+      `#property indicator_${script.overlay ? 'chart' : 'separate'}_window`,
+      `#property indicator_buffers ${String(this.bufferCount)}`,
+      `#property indicator_plots ${String(this.plots.length)}`,
+      `#property description ${quote(script.title)}`,
+      '',
+    ];
+    if (this.sourceEnumUsed) lines.push(SOURCE_ENUM, '');
+    const helpers = orderedHelpers(this.used);
+    if (helpers.length > 0) lines.push(helpers.join('\n\n'), '');
+    if (this.inputs.length > 0) lines.push(...this.inputs, '');
+    for (let index = 0; index < this.bufferCount; index += 1) {
+      lines.push(`double _b${String(index)}[];`);
+    }
+    const arrays = [...this.arrays];
+    if (this.trueRangeUsed) arrays.push({ name: '_tr', type: 'double' });
+    for (const array of arrays) lines.push(`${array.type} ${array.name}[];`);
+    lines.push(...this.globals, '');
+    lines.push(...this.initFunction(), '');
+    lines.push(...this.calculateFunction());
+    return `${lines
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trimEnd()}\n`;
+  }
+
+  private initFunction(): string[] {
+    const { script } = this.analysis;
+    const lines = ['int OnInit()', '{'];
+    const add = (text: string): void => {
+      lines.push(`    ${text}`);
+    };
+    let buffer = 0;
+    this.plots.forEach((plot, index) => {
+      const p = String(index);
+      plot.buffers.forEach((name) => {
+        add(`SetIndexBuffer(${String(buffer)}, ${name}, INDICATOR_DATA);`);
+        buffer += 1;
+      });
+      add(`PlotIndexSetInteger(${p}, PLOT_DRAW_TYPE, ${plot.draw});`);
+      add(`PlotIndexSetString(${p}, PLOT_LABEL, ${quote(plot.label)});`);
+      add(`PlotIndexSetDouble(${p}, PLOT_EMPTY_VALUE, EMPTY_VALUE);`);
+      plot.colors.forEach((color, slot) => {
+        add(
+          `PlotIndexSetInteger(${p}, PLOT_LINE_COLOR, ${String(slot)}, ${color});`,
+        );
+      });
+      if (plot.width) {
+        add(`PlotIndexSetInteger(${p}, PLOT_LINE_WIDTH, ${plot.width});`);
+      }
+      if (plot.style) {
+        add(`PlotIndexSetInteger(${p}, PLOT_LINE_STYLE, ${plot.style});`);
+      }
+      if (plot.arrow !== undefined) {
+        add(`PlotIndexSetInteger(${p}, PLOT_ARROW, ${String(plot.arrow)});`);
+      }
+      if (plot.arrowShift !== undefined) {
+        add(
+          `PlotIndexSetInteger(${p}, PLOT_ARROW_SHIFT, ${String(plot.arrowShift)});`,
+        );
+      }
+      if (plot.shift) {
+        add(`PlotIndexSetInteger(${p}, PLOT_SHIFT, ${plot.shift});`);
+      }
+    });
+    if (this.levels.length > 0) {
+      add(
+        `IndicatorSetInteger(INDICATOR_LEVELS, ${String(this.levels.length)});`,
+      );
+    }
+    this.levels.forEach((level, index) => {
+      const l = String(index);
+      add(`IndicatorSetDouble(INDICATOR_LEVELVALUE, ${l}, ${level.value});`);
+      add(
+        `IndicatorSetString(INDICATOR_LEVELTEXT, ${l}, ${quote(level.label)});`,
+      );
+      add(`IndicatorSetInteger(INDICATOR_LEVELSTYLE, ${l}, ${level.style});`);
+      if (level.color) {
+        add(`IndicatorSetInteger(INDICATOR_LEVELCOLOR, ${l}, ${level.color});`);
+      }
+      if (level.width) {
+        add(`IndicatorSetInteger(INDICATOR_LEVELWIDTH, ${l}, ${level.width});`);
+      }
+    });
+    add(
+      `IndicatorSetString(INDICATOR_SHORTNAME, ${quote(script.short === '' ? script.title : script.short)});`,
+    );
+    add(
+      `IndicatorSetInteger(INDICATOR_DIGITS, ${script.precision === undefined ? '_Digits' : String(script.precision)});`,
+    );
+    add('return INIT_SUCCEEDED;');
+    lines.push('}');
+    return lines;
+  }
+
+  private calculateFunction(): string[] {
+    const lines = [
+      'int OnCalculate(const int rates_total, const int prev_calculated, const datetime &time[], const double &open[], const double &high[], const double &low[], const double &close[], const long &tick_volume[], const long &volume[], const int &spread[])',
+      '{',
+      '    if(rates_total < 1) return 0;',
+    ];
+    const arrays = [...this.arrays];
+    if (this.trueRangeUsed) arrays.push({ name: '_tr', type: 'double' });
+    for (const array of arrays) {
+      lines.push(`    ArrayResize(${array.name}, rates_total);`);
+    }
+    lines.push(
+      '    const int first = prev_calculated > 0 ? prev_calculated - 1 : 0;',
+      '    for(int bar = first; bar < rates_total; bar++)',
+      '    {',
+    );
+    if (this.trueRangeUsed) {
+      lines.push('        _tr[bar] = nk_tr(high, low, close, bar);');
+    }
+    lines.push(...this.body.lines, '    }', '    return rates_total;', '}');
+    return lines;
+  }
+}
+
+export const exportMql5 = (analysis: Analysis): ExportResult => {
+  const failed = analysis.diagnostics.some((item) => item.severity === 'error');
+  if (failed) return failedExport(analysis.program.span);
+  return new Mql5Emitter(analysis).run();
+};
