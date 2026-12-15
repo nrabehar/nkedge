@@ -1,0 +1,59 @@
+import type { Span } from './source';
+
+export type TokenKind =
+  | 'int'
+  | 'float'
+  | 'string'
+  | 'color'
+  | 'identifier'
+  | 'keyword'
+  | 'operator'
+  | 'newline'
+  | 'eof';
+
+export interface Token {
+  kind: TokenKind;
+  text: string;
+  span: Span;
+}
+
+export const KEYWORDS: ReadonlySet<string> = new Set([
+  'let',
+  'mut',
+  'fn',
+  'type',
+  'if',
+  'else',
+  'for',
+  'in',
+  'to',
+  'by',
+  'while',
+  'break',
+  'continue',
+  'return',
+  'true',
+  'false',
+  'none',
+  'export',
+  'as',
+  'param',
+  'show',
+  'level',
+  'fill',
+  'shade',
+  'mark',
+  'alert',
+  'when',
+  'then',
+]);
+
+export const CONTINUING_KEYWORDS: ReadonlySet<string> = new Set([
+  'to',
+  'by',
+  'in',
+  'as',
+  'when',
+  'then',
+  'else',
+]);
