@@ -96,3 +96,39 @@ describe('MQL5 export of drawings', () => {
     );
   });
 });
+
+const STYLED = [
+  'tool "Styled"',
+  'param look = "dashed" { options: ["solid", "dashed", "dotted"] }',
+  'param reach = "right" { options: ["none", "left", "right", "both"] }',
+  'param thick: int = 3 { min: 1, max: 8 }',
+  'anchor a',
+  'anchor b',
+  'draw line a to b { style: look, extend: reach, width: thick }',
+].join('\n');
+
+describe('param-driven drawing styles', () => {
+  it('chooses the Pine constants from the params', () => {
+    const result = exportPine(analyze(STYLED));
+    expect(result.diagnostics).toEqual([]);
+    expect(result.code).toContain(
+      'extend=reach == "left" ? extend.left : reach == "right" ? extend.right : reach == "both" ? extend.both : extend.none',
+    );
+    expect(result.code).toContain(
+      'style=look == "dashed" ? line.style_dashed : look == "dotted" ? line.style_dotted : line.style_solid',
+    );
+    expect(result.code).toContain('width=thick');
+  });
+
+  it('chooses the MQL5 constants from the inputs', () => {
+    const result = exportMql5(analyze(STYLED));
+    expect(
+      result.diagnostics.filter((item) => item.severity === 'error'),
+    ).toEqual([]);
+    expect(result.code).toContain(
+      '(look == "dashed" ? STYLE_DASH : look == "dotted" ? STYLE_DOT : STYLE_SOLID)',
+    );
+    expect(result.code).toContain('(reach == "left" || reach == "both")');
+    expect(result.code).toContain('(reach == "right" || reach == "both")');
+  });
+});

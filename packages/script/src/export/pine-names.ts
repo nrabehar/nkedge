@@ -166,6 +166,21 @@ export const PINE_DRAW_STYLES: Readonly<Record<string, string>> = {
   dotted: 'line.style_dotted',
 };
 
+export const PINE_EXTENDS: Readonly<Record<string, string>> = {
+  none: 'extend.none',
+  left: 'extend.left',
+  right: 'extend.right',
+  both: 'extend.both',
+};
+
+export const PINE_SIZES: Readonly<Record<string, string>> = {
+  normal: 'size.normal',
+  tiny: 'size.tiny',
+  small: 'size.small',
+  large: 'size.large',
+  huge: 'size.huge',
+};
+
 export const PINE_NOTE_PLACES: Readonly<Record<string, string>> = {
   right: 'label.style_label_left',
   left: 'label.style_label_right',

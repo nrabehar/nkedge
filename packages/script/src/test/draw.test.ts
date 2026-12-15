@@ -144,3 +144,58 @@ describe('anchors', () => {
     expect(note?.items[0]).toMatchObject({ x1: 10, y1: 20 });
   });
 });
+
+describe('parameter-driven styles', () => {
+  const SOURCE = [
+    'tool "T"',
+    'param look = "dashed" { options: ["solid", "dashed", "dotted"] }',
+    'param reach = "right" { options: ["none", "left", "right", "both"] }',
+    'param thick: int = 4 { min: 1, max: 8 }',
+    'param tint: color = #00FF00',
+    'anchor a',
+    'anchor b',
+    'draw line a to b { style: look, extend: reach, width: thick, color: tint }',
+  ].join('\n');
+
+  const line = (params: Record<string, string | number | boolean>) =>
+    execute(SOURCE, CLOSES, {
+      anchors: { a: [1000, 5], b: [2000, 7] },
+      params,
+    }).outputs.find((output): output is DrawOutput => output.kind === 'draw');
+
+  it('reads the style, extension and width from params', () => {
+    expect(line({})).toMatchObject({
+      style: 'dashed',
+      extend: 'right',
+      width: 4,
+    });
+    expect(line({})?.items[0]?.color).toBe(0x00ff00ff);
+  });
+
+  it('follows the values the user picks', () => {
+    expect(line({ look: 'dotted', reach: 'both', thick: 2 })).toMatchObject({
+      style: 'dotted',
+      extend: 'both',
+      width: 2,
+    });
+  });
+
+  it('only accepts a text for a choice', () => {
+    expect(
+      failing(
+        `${HEADER}param n = 1\ndraw line (time, close) to (time, open) { style: n }`,
+      ),
+    ).toBe(true);
+    expect(
+      failing(
+        `${HEADER}draw line (time, close) to (time, open) { style: if close > open { solid } else { dashed } }`,
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps indicator outputs constant', () => {
+    expect(
+      failing(`${HEADER}param look = "dashed"\nlevel 1 { style: look }`),
+    ).toBe(true);
+  });
+});
