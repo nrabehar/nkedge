@@ -77,6 +77,7 @@ export const ChartView = ({
 	const container = useRef<HTMLDivElement>(null)
 	const layer = useLightweightChart(container, createLayer)
 	const [snapshot, setSnapshot] = useState<CrosshairSnapshot>()
+	const [tops, setTops] = useState<number[]>([])
 	const needOlder = useRef(onNeedOlder)
 
 	useEffect(() => {
@@ -86,6 +87,7 @@ export const ChartView = ({
 	useEffect(() => {
 		layer.current?.onNeedOlder(() => needOlder.current())
 		layer.current?.onCrosshair(setSnapshot)
+		layer.current?.onLayout(setTops)
 	}, [layer])
 
 	useEffect(() => {
@@ -178,6 +180,7 @@ export const ChartView = ({
 				previousClose={previousClose}
 				showVolume={volume}
 				reports={reports}
+				tops={tops}
 				loadingOlder={loadingOlder}
 				onToggle={onToggle}
 				onSettings={onSettings}
