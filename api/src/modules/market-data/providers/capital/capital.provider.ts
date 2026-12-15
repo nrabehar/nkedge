@@ -1,0 +1,214 @@
+import { z } from 'zod';
+
+import {
+  RESOLUTION_SECONDS,
+  type Candle,
+  type CandleRequest,
+  type InstrumentInfo,
+  type Resolution,
+} from '#/market-data/market-data.types';
+import { assertOk, parseBody, requestJson } from '../http';
+import type { MarketDataProvider } from '../market-data-provider';
+import { ProviderError } from '../provider-error';
+import { RateLimiter } from '../rate-limiter';
+import {
+  marketsResponseSchema,
+  pricesResponseSchema,
+  type CapitalConfig,
+} from './capital.schemas';
+
+const PROVIDER = 'capital';
+const HOSTS = {
+  demo: 'https://demo-api-capital.backend-capital.com',
+  live: 'https://api-capital.backend-capital.com',
+} as const;
+const SESSION_TTL_MS = 9 * 60_000;
+const PAGE_SIZE = 1000;
+const REQUEST_INTERVAL_MS = 120;
+const SESSION_INTERVAL_MS = 1100;
+const RESOLUTIONS: Record<Resolution, string> = {
+  M1: 'MINUTE',
+  M5: 'MINUTE_5',
+  M15: 'MINUTE_15',
+  M30: 'MINUTE_30',
+  H1: 'HOUR',
+  H4: 'HOUR_4',
+  D1: 'DAY',
+  W1: 'WEEK',
+};
+
+interface Session {
+  cst: string;
+  securityToken: string;
+  lastUsed: number;
+}
+
+const formatTime = (ms: number): string =>
+  new Date(ms).toISOString().slice(0, 19);
+
+export class CapitalProvider implements MarketDataProvider {
+  private readonly baseUrl: string;
+  private readonly limiter = new RateLimiter(REQUEST_INTERVAL_MS);
+  private readonly sessionLimiter = new RateLimiter(SESSION_INTERVAL_MS);
+  private session?: Session;
+  private pendingLogin?: Promise<Session>;
+
+  constructor(private readonly config: CapitalConfig) {
+    this.baseUrl = HOSTS[config.environment];
+  }
+
+  async testConnection(): Promise<void> {
+    this.session = undefined;
+    await this.ensureSession();
+  }
+
+  async listInstruments(search?: string): Promise<InstrumentInfo[]> {
+    const query = search ? `?searchTerm=${encodeURIComponent(search)}` : '';
+    const body = await this.get(
+      `/api/v1/markets${query}`,
+      marketsResponseSchema,
+    );
+    return body.markets.map((market) => ({
+      symbol: market.epic,
+      name: market.instrumentName,
+      type: market.instrumentType,
+      tradeable: market.marketStatus === 'TRADEABLE',
+    }));
+  }
+
+  async *candles(request: CandleRequest): AsyncGenerator<Candle[]> {
+    const stepMs = RESOLUTION_SECONDS[request.resolution] * 1000;
+    const windowMs = stepMs * (PAGE_SIZE - 1);
+    const until = Math.min(request.to.getTime(), Date.now());
+    const from = request.from.getTime();
+    const resolution = RESOLUTIONS[request.resolution];
+    let cursor = from;
+    let lastTime = -Infinity;
+    while (cursor < until) {
+      const end = Math.min(cursor + windowMs, until);
+      const query = new URLSearchParams({
+        resolution,
+        max: String(PAGE_SIZE),
+        from: formatTime(cursor),
+        to: formatTime(end),
+      });
+      const body = await this.get(
+        `/api/v1/prices/${encodeURIComponent(request.symbol)}?${query}`,
+        pricesResponseSchema,
+      );
+      const page = body.prices
+        .map((price): Candle => ({
+          time: price.snapshotTimeUTC,
+          bid: {
+            open: String(price.openPrice.bid),
+            high: String(price.highPrice.bid),
+            low: String(price.lowPrice.bid),
+            close: String(price.closePrice.bid),
+          },
+          ask: {
+            open: String(price.openPrice.ask),
+            high: String(price.highPrice.ask),
+            low: String(price.lowPrice.ask),
+            close: String(price.closePrice.ask),
+          },
+          volume: price.lastTradedVolume ?? 0,
+        }))
+        .filter((candle) => {
+          const time = candle.time.getTime();
+          return (
+            time > lastTime &&
+            time >= from &&
+            time < until &&
+            time + stepMs <= Date.now()
+          );
+        })
+        .toSorted((a, b) => a.time.getTime() - b.time.getTime());
+      const newest = page[page.length - 1];
+      if (newest) {
+        lastTime = newest.time.getTime();
+        yield page;
+      }
+      cursor = end;
+    }
+  }
+
+  async dispose(): Promise<void> {
+    const session = this.session;
+    this.session = undefined;
+    if (!session) return;
+    try {
+      await requestJson(PROVIDER, {
+        url: `${this.baseUrl}/api/v1/session`,
+        method: 'DELETE',
+        headers: this.authHeaders(session),
+      });
+    } catch {
+      return;
+    }
+  }
+
+  private authHeaders(session: Session): Record<string, string> {
+    return {
+      'X-CAP-API-KEY': this.config.apiKey,
+      CST: session.cst,
+      'X-SECURITY-TOKEN': session.securityToken,
+    };
+  }
+
+  private async ensureSession(): Promise<Session> {
+    const current = this.session;
+    if (current && Date.now() - current.lastUsed < SESSION_TTL_MS) {
+      return current;
+    }
+    this.pendingLogin ??= this.openSession().finally(() => {
+      this.pendingLogin = undefined;
+    });
+    return this.pendingLogin;
+  }
+
+  private async openSession(): Promise<Session> {
+    await this.sessionLimiter.acquire();
+    const response = await requestJson(PROVIDER, {
+      url: `${this.baseUrl}/api/v1/session`,
+      method: 'POST',
+      headers: { 'X-CAP-API-KEY': this.config.apiKey },
+      body: {
+        identifier: this.config.identifier,
+        password: this.config.password,
+        encryptedPassword: false,
+      },
+    });
+    assertOk(PROVIDER, response);
+    const cst = response.headers.get('cst');
+    const securityToken = response.headers.get('x-security-token');
+    if (!cst || !securityToken) {
+      throw new ProviderError(
+        PROVIDER,
+        'invalid_response',
+        'session tokens missing',
+      );
+    }
+    this.session = { cst, securityToken, lastUsed: Date.now() };
+    return this.session;
+  }
+
+  private async get<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    retried = false,
+  ): Promise<T> {
+    const session = await this.ensureSession();
+    await this.limiter.acquire();
+    const response = await requestJson(PROVIDER, {
+      url: `${this.baseUrl}${path}`,
+      headers: this.authHeaders(session),
+    });
+    if (response.status === 401 && !retried) {
+      this.session = undefined;
+      return this.get(path, schema, true);
+    }
+    assertOk(PROVIDER, response);
+    session.lastUsed = Date.now();
+    return parseBody(PROVIDER, schema, response.body);
+  }
+}
