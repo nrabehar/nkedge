@@ -42,7 +42,13 @@ import {
 } from '../state/alert-state'
 import { addCompare, removeCompare } from '../state/compare-state'
 import { applyTemplate, removeTemplate, saveTemplate } from '../state/template-state'
-import { toggleDrawingOption, togglePanel } from '../state/toggles'
+import {
+	invertScale,
+	resetScale,
+	toggleDrawingOption,
+	togglePanel,
+	toggleScaleMode,
+} from '../state/toggles'
 import type { PanelName } from '../state/toggles'
 import { useWorkbench, workbenchStore } from '../state/workbench-store'
 import {
@@ -386,6 +392,10 @@ export const WorkbenchPage = () => {
 		action()
 		return true
 	}
+	const pickTool = (id: string | undefined) => {
+		setTool(id)
+		setSelection(undefined)
+	}
 	const shortcuts: Record<ShortcutId, () => boolean> = {
 		undo: always(workbenchStore.undo),
 		redo: always(workbenchStore.redo),
@@ -403,7 +413,17 @@ export const WorkbenchPage = () => {
 		replayForward: replayOnly(() => replay.step(1)),
 		replayBack: replayOnly(() => replay.step(-1)),
 		replayPlay: replayOnly(() => replay.toggle()),
+		toolTrend: always(() => pickTool('builtin:tool:trend')),
+		toolHorizontal: always(() => pickTool('builtin:tool:horizontal')),
+		toolHorizontalRay: always(() => pickTool('builtin:tool:horizontal-ray')),
+		toolVertical: always(() => pickTool('builtin:tool:vertical')),
+		toolCross: always(() => pickTool('builtin:tool:cross')),
+		priceReset: always(() => update(resetScale)),
+		priceInvert: always(() => update(invertScale)),
+		pricePercent: always(() => update((current) => toggleScaleMode(current, 'percent'))),
+		priceLog: always(() => update((current) => toggleScaleMode(current, 'log'))),
 		help: always(() => setHelping(true)),
+		helpMod: always(() => setHelping(true)),
 	}
 	useShortcuts((id) => shortcuts[id]())
 
@@ -479,10 +499,7 @@ export const WorkbenchPage = () => {
 						magnet={state.drawingOptions.magnet}
 						hidden={hidden}
 						hasDrawings={stored.length > 0}
-						onTool={(id) => {
-							setTool(id)
-							setSelection(undefined)
-						}}
+						onTool={pickTool}
 						onMagnet={() => update((current) => toggleDrawingOption(current, 'magnet'))}
 						onHidden={() => update((current) => toggleDrawingOption(current, 'hidden'))}
 						onClear={() => {
