@@ -2,30 +2,35 @@ import { describe, expect, it } from 'vitest'
 
 import {
 	buildConfig,
+	commonResolutions,
 	missingFields,
-	parseSymbols,
 	secretNameOf,
 	secretReference,
 	sinceDate,
 } from './provider-fields'
+import type { ProviderField } from './provider-fields'
+
+const fields: ProviderField[] = [
+	{ key: 'accountId', label: 'Account', secret: false, required: true },
+	{ key: 'token', label: 'Token', secret: true, required: true },
+	{ key: 'note', label: 'Note', secret: false, required: false },
+]
 
 describe('provider fields', () => {
 	it('wraps secret fields as references and keeps plain ones', () => {
-		expect(buildConfig('oanda', { accountId: ' 101-1 ', token: 'oanda_token' })).toEqual({
+		expect(buildConfig(fields, { accountId: ' 101-1 ', token: 'oanda_token' })).toEqual({
 			accountId: '101-1',
 			token: '{{secret:oanda_token}}',
 		})
 	})
 
 	it('skips blank values', () => {
-		expect(buildConfig('capital', { apiKey: 'k', identifier: '', password: ' ' })).toEqual({
-			apiKey: '{{secret:k}}',
-		})
+		expect(buildConfig(fields, { accountId: 'a', token: ' ' })).toEqual({ accountId: 'a' })
 	})
 
-	it('lists missing fields', () => {
-		expect(missingFields('capital', { apiKey: 'k' })).toEqual(['identifier', 'password'])
-		expect(missingFields('oanda', { accountId: 'a', token: 't' })).toEqual([])
+	it('lists the missing required fields only', () => {
+		expect(missingFields(fields, { accountId: 'a' })).toEqual(['token'])
+		expect(missingFields(fields, { accountId: 'a', token: 't' })).toEqual([])
 	})
 
 	it('round-trips secret references', () => {
@@ -34,12 +39,18 @@ describe('provider fields', () => {
 		expect(secretNameOf(undefined)).toBeUndefined()
 	})
 
-	it('parses symbols and dates', () => {
-		expect(parseSymbols('eurusd, GBPUSD;eurusd\nXAUUSD')).toEqual([
-			'eurusd',
-			'GBPUSD',
-			'XAUUSD',
-		])
+	it('keeps the resolutions every list supports', () => {
+		expect(
+			commonResolutions([
+				['M1', 'H2', 'D1'],
+				['M1', 'D1'],
+				['D1', 'M1', 'W1'],
+			]),
+		).toEqual(['M1', 'D1'])
+		expect(commonResolutions([])).toEqual([])
+	})
+
+	it('parses dates', () => {
 		expect(sinceDate('2024-01-02')?.toISOString()).toBe('2024-01-02T00:00:00.000Z')
 		expect(sinceDate('nope')).toBeUndefined()
 	})

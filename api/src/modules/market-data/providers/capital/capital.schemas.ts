@@ -1,12 +1,10 @@
 import { z } from 'zod';
 
-import { environmentSchema } from '#/market-data/market-data.types';
-
 export const capitalConfigSchema = z.object({
   apiKey: z.string().min(1),
   identifier: z.string().min(1),
   password: z.string().min(1),
-  environment: environmentSchema,
+  environment: z.string().min(1),
 });
 export type CapitalConfig = z.infer<typeof capitalConfigSchema>;
 

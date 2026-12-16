@@ -6,8 +6,14 @@ import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
 import type { AdminTarget } from '../api/admin-api'
-import { TARGET_RESOLUTIONS, sinceDate } from '../engine/provider-fields'
-import { useAdminInstruments, useAdminMutation, useTargets } from '../hooks/use-admin'
+import { commonResolutions, sinceDate } from '../engine/provider-fields'
+import {
+	useAdminInstruments,
+	useAdminMutation,
+	useProviders,
+	useSources,
+	useTargets,
+} from '../hooks/use-admin'
 import { useAdminCopy } from '../locales'
 import { ConfirmButton } from './confirm-button'
 
@@ -38,6 +44,9 @@ const flip = (set: ReadonlySet<string>, value: string) => {
 const CreateTargets = () => {
 	const copy = useAdminCopy()
 	const instruments = useAdminInstruments()
+	const sources = useSources()
+	const providers = useProviders()
+	const [detected, setDetected] = useState<readonly string[]>()
 	const [ids, setIds] = useState<ReadonlySet<string>>(new Set())
 	const [resolutions, setResolutions] = useState<ReadonlySet<string>>(new Set(['M1']))
 	const [since, setSince] = useState(() =>
@@ -47,6 +56,24 @@ const CreateTargets = () => {
 	const create = useAdminMutation(adminApi.createTargets, {
 		success: (result) => `${result.created} ${copy.targets.created}`,
 	})
+
+	const picked = (instruments.data ?? []).filter((item) => ids.has(item.id))
+	const offered = commonResolutions(
+		picked.map((item) => {
+			const source = sources.data?.find((candidate) => candidate.name === item.source)
+			return (
+				providers.data?.find((provider) => provider.type === source?.provider)
+					?.resolutions ?? []
+			)
+		}),
+	)
+	const available = detected ?? offered
+	const first = picked[0]
+	const firstSource = sources.data?.find((candidate) => candidate.name === first?.source)
+
+	const detect = useAdminMutation((args: { id: string; symbol: string }) =>
+		adminApi.detectResolutions(args.id, args.symbol),
+	)
 
 	const submit = () => {
 		const date = sinceDate(since)
@@ -73,7 +100,10 @@ const CreateTargets = () => {
 							<input
 								type="checkbox"
 								checked={ids.has(item.id)}
-								onChange={() => setIds(flip(ids, item.id))}
+								onChange={() => {
+									setIds(flip(ids, item.id))
+									setDetected(undefined)
+								}}
 							/>
 							<span className="font-mono">{item.symbol}</span>
 							<span className="text-xs text-muted-foreground">{item.source}</span>
@@ -86,7 +116,7 @@ const CreateTargets = () => {
 					<legend className="mb-1 text-xs text-muted-foreground">
 						{copy.targets.resolutions}
 					</legend>
-					{TARGET_RESOLUTIONS.map((code) => (
+					{available.map((code) => (
 						<label
 							key={code}
 							className="flex cursor-pointer items-center gap-1 text-sm"
@@ -100,6 +130,28 @@ const CreateTargets = () => {
 						</label>
 					))}
 				</fieldset>
+				<Button
+					variant="outline"
+					disabled={!first || !firstSource || detect.isPending}
+					onClick={() => {
+						if (!first || !firstSource) return
+						detect.mutate(
+							{ id: firstSource.id, symbol: first.symbol },
+							{
+								onSuccess: (codes) => {
+									setDetected(codes)
+									setResolutions(
+										new Set(
+											[...resolutions].filter((code) => codes.includes(code)),
+										),
+									)
+								},
+							},
+						)
+					}}
+				>
+					{copy.targets.detect}
+				</Button>
 				<label className="flex flex-col gap-1 text-xs text-muted-foreground">
 					{copy.targets.since}
 					<Input

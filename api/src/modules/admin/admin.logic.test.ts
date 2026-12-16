@@ -1,35 +1,76 @@
 import { describe, expect, it } from 'vitest';
 
+import { resolutionSeconds } from '#/market-data/market-data.types';
+import type { ProviderDescriptor } from '#/market-data/providers/provider-descriptor';
+
 import {
   matchSymbols,
-  missingSecretFields,
+  missingFields,
   plainSecretFields,
   secretNames,
   targetRows,
   targetStatus,
+  unknownFields,
+  unsupportedResolutions,
   type StatusInput,
 } from './admin.logic';
+
+const field = (key: string, secret: boolean, required = true) => ({
+  key,
+  label: key,
+  secret,
+  required,
+});
+
+const multi: ProviderDescriptor = {
+  type: 'multi',
+  label: 'Multi',
+  environments: { demo: 'x' },
+  fields: [
+    field('apiKey', true),
+    field('identifier', true),
+    field('note', false, false),
+  ],
+  resolutions: [
+    { code: 'M1', native: 'a' },
+    { code: 'H2', native: 'b' },
+  ],
+};
+
+const single: ProviderDescriptor = {
+  ...multi,
+  fields: [field('token', true)],
+};
 
 describe('source credentials', () => {
   it('flags credentials written in clear instead of a vault reference', () => {
     expect(
-      plainSecretFields('capital', {
+      plainSecretFields(multi, {
         apiKey: '{{secret:capital.key}}',
         identifier: 'me@example.com',
-        password: '{{secret:capital.password}}',
+        note: 'free text',
       }),
     ).toEqual(['identifier']);
     expect(
-      plainSecretFields('oanda', { token: '{{secret:oanda}} extra' }),
+      plainSecretFields(single, { token: '{{secret:oanda}} extra' }),
     ).toEqual(['token']);
   });
 
-  it('lists the credentials a source still lacks', () => {
-    expect(missingSecretFields('capital', { apiKey: '{{secret:a}}' })).toEqual([
+  it('lists the required fields a source still lacks', () => {
+    expect(missingFields(multi, { apiKey: '{{secret:a}}' })).toEqual([
       'identifier',
-      'password',
     ]);
-    expect(missingSecretFields('oanda', { token: '{{secret:t}}' })).toEqual([]);
+    expect(missingFields(single, { token: '{{secret:t}}' })).toEqual([]);
+  });
+
+  it('flags fields the provider does not declare', () => {
+    expect(unknownFields(single, { token: 'x', extra: 'y' })).toEqual([
+      'extra',
+    ]);
+  });
+
+  it('flags resolutions the provider cannot serve', () => {
+    expect(unsupportedResolutions(multi, ['M1', 'H2', 'D1'])).toEqual(['D1']);
   });
 
   it('finds every secret a configuration refers to', () => {
@@ -135,5 +176,21 @@ describe('targetStatus', () => {
         lagSeconds: 540,
       },
     );
+  });
+});
+
+describe('resolution codes', () => {
+  it('derives the duration from any well-formed code', () => {
+    expect(resolutionSeconds('M1')).toBe(60);
+    expect(resolutionSeconds('H8')).toBe(28_800);
+    expect(resolutionSeconds('S5')).toBe(5);
+    expect(resolutionSeconds('W2')).toBe(1_209_600);
+  });
+
+  it('rejects malformed codes', () => {
+    expect(resolutionSeconds('X1')).toBeUndefined();
+    expect(resolutionSeconds('M0')).toBeUndefined();
+    expect(resolutionSeconds('1M')).toBeUndefined();
+    expect(resolutionSeconds('')).toBeUndefined();
   });
 });

@@ -33,7 +33,7 @@ export class ChartController {
   }
 
   @Get('resolutions')
-  resolutions(): { code: string; seconds: number }[] {
+  resolutions(): Promise<{ code: string; seconds: number }[]> {
     return this.chart.resolutions();
   }
 

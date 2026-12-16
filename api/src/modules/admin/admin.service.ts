@@ -5,20 +5,23 @@ import { PrismaService } from '@core/database/prisma.service';
 import { VaultService } from '@core/vault/vault.service';
 import { ConfigService } from '$config/config.service';
 import { Prisma } from '$prisma/client';
-import {
-  providerTypeSchema,
-  resolutionSchema,
-  type ProviderType,
-} from '#/market-data/market-data.types';
+import { resolutionSchema, stepMs } from '#/market-data/market-data.types';
+import type {
+  ProviderDescriptor,
+  ProviderDescriptorView,
+} from '#/market-data/providers/provider-descriptor';
+import { ProviderError } from '#/market-data/providers/provider-error';
 import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
 import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
 import {
   matchSymbols,
-  missingSecretFields,
+  missingFields,
   plainSecretFields,
   secretNames,
   targetRows,
   targetStatus,
+  unknownFields,
+  unsupportedResolutions,
   type CoverageSummary,
 } from './admin.logic';
 import type {
@@ -37,6 +40,7 @@ import type {
   TargetView,
 } from './admin.types';
 
+const PROBE_STEPS = 3;
 const UNIQUE_VIOLATION = 'P2002';
 const NOT_FOUND = 'P2025';
 
@@ -81,11 +85,9 @@ export class AdminService {
   }
 
   async createSource(input: CreateSource): Promise<SourceView> {
-    this.checkCredentials(input.provider, input.config);
-    const missing = missingSecretFields(input.provider, input.config);
-    if (missing.length > 0) {
-      throw badRequest('missing_credentials', missing.join(', '));
-    }
+    const descriptor = this.descriptorOf(input.provider);
+    this.checkEnvironment(descriptor, input.environment);
+    this.checkConfig(descriptor, input.config);
     await this.checkSecretsExist(input.config);
     try {
       const row = await this.prisma.dataSource.create({
@@ -109,13 +111,14 @@ export class AdminService {
   async updateSource(id: string, patch: UpdateSource): Promise<SourceView> {
     const current = await this.source(id);
     if (patch.config) {
-      const provider = providerTypeSchema.parse(current.provider);
-      this.checkCredentials(provider, patch.config);
-      const missing = missingSecretFields(provider, patch.config);
-      if (missing.length > 0) {
-        throw badRequest('missing_credentials', missing.join(', '));
-      }
+      this.checkConfig(this.descriptorOf(current.provider), patch.config);
       await this.checkSecretsExist(patch.config);
+    }
+    if (patch.environment !== undefined) {
+      this.checkEnvironment(
+        this.descriptorOf(current.provider),
+        patch.environment,
+      );
     }
     try {
       await this.prisma.dataSource.update({
@@ -157,6 +160,38 @@ export class AdminService {
         message: error instanceof Error ? error.message : String(error),
       };
     }
+  }
+
+  providers(): ProviderDescriptorView[] {
+    return this.registry.descriptors();
+  }
+
+  async detectResolutions(id: string, symbol: string): Promise<string[]> {
+    const row = await this.source(id);
+    const descriptor = this.descriptorOf(row.provider);
+    return this.withProvider(id, async (provider) => {
+      const accepted: string[] = [];
+      const now = Date.now();
+      for (const { code } of descriptor.resolutions) {
+        const span = stepMs(code) * PROBE_STEPS;
+        try {
+          const probe = provider.candles({
+            symbol,
+            resolution: code,
+            from: new Date(now - span),
+            to: new Date(now),
+          });
+          await probe.next();
+          await probe.return(undefined);
+          accepted.push(code);
+        } catch (error) {
+          if (!(error instanceof ProviderError) || error.kind !== 'rejected') {
+            throw error;
+          }
+        }
+      }
+      return accepted;
+    });
   }
 
   async remoteInstruments(
@@ -331,6 +366,22 @@ export class AdminService {
     if (found !== new Set(input.instrumentIds).size) {
       throw notFound('instrument_not_found');
     }
+    const instruments = await this.prisma.instrument.findMany({
+      where: { id: { in: input.instrumentIds } },
+      select: { symbol: true, source: { select: { provider: true } } },
+    });
+    for (const instrument of instruments) {
+      const unsupported = unsupportedResolutions(
+        this.descriptorOf(instrument.source.provider),
+        input.resolutions,
+      );
+      if (unsupported.length > 0) {
+        throw badRequest(
+          'resolution_not_supported',
+          `${instrument.symbol}: ${unsupported.join(', ')}`,
+        );
+      }
+    }
     const result = await this.prisma.collectionTarget.createMany({
       data: targetRows(input.instrumentIds, input.resolutions, input.since),
       skipDuplicates: true,
@@ -362,11 +413,34 @@ export class AdminService {
     }
   }
 
-  private checkCredentials(
-    provider: ProviderType,
+  private descriptorOf(type: string): ProviderDescriptor {
+    const descriptor = this.registry.descriptor(type);
+    if (!descriptor) throw badRequest('unknown_provider', type);
+    return descriptor;
+  }
+
+  private checkEnvironment(
+    descriptor: ProviderDescriptor,
+    environment: string,
+  ): void {
+    if (!(environment in descriptor.environments)) {
+      throw badRequest('unknown_environment', environment);
+    }
+  }
+
+  private checkConfig(
+    descriptor: ProviderDescriptor,
     config: Record<string, string>,
   ): void {
-    const plain = plainSecretFields(provider, config);
+    const unknown = unknownFields(descriptor, config);
+    if (unknown.length > 0) {
+      throw badRequest('unknown_fields', unknown.join(', '));
+    }
+    const missing = missingFields(descriptor, config);
+    if (missing.length > 0) {
+      throw badRequest('missing_credentials', missing.join(', '));
+    }
+    const plain = plainSecretFields(descriptor, config);
     if (plain.length > 0) {
       throw badRequest('credentials_must_use_vault', plain.join(', '));
     }
@@ -406,13 +480,10 @@ export class AdminService {
   ): Promise<T> {
     const row = await this.source(id);
     const resolved = asConfig(await this.vault.resolve(row.config));
-    const provider = this.registry.create(
-      providerTypeSchema.parse(row.provider),
-      {
-        ...resolved,
-        environment: row.environment,
-      },
-    );
+    const provider = this.registry.create(row.provider, {
+      ...resolved,
+      environment: row.environment,
+    });
     try {
       return await use(provider);
     } finally {

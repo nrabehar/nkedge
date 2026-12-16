@@ -1,42 +1,56 @@
 import {
-  RESOLUTION_SECONDS,
+  stepMs as resolutionStepMs,
   type InstrumentInfo,
-  type ProviderType,
   type Resolution,
 } from '#/market-data/market-data.types';
+import type { ProviderDescriptor } from '#/market-data/providers/provider-descriptor';
 
-const SECRET_REFERENCE = /^\{\{secret:[A-Za-z0-9_.-]{1,60}\}\}$/;
-
-const SECRET_FIELDS: Record<ProviderType, readonly string[]> = {
-  capital: ['apiKey', 'identifier', 'password'],
-  oanda: ['token'],
-};
+const SECRET_REFERENCE = /^\{\{secret:[A-Za-z0-9_.-]+\}\}$/;
 
 export const plainSecretFields = (
-  provider: ProviderType,
+  descriptor: ProviderDescriptor,
   config: Readonly<Record<string, unknown>>,
 ): string[] =>
-  SECRET_FIELDS[provider].filter((field) => {
-    const value = config[field];
-    return (
-      value !== undefined &&
-      (typeof value !== 'string' || !SECRET_REFERENCE.test(value))
-    );
-  });
+  descriptor.fields
+    .filter((field) => field.secret)
+    .map((field) => field.key)
+    .filter((key) => {
+      const value = config[key];
+      return (
+        value !== undefined &&
+        (typeof value !== 'string' || !SECRET_REFERENCE.test(value))
+      );
+    });
 
-export const missingSecretFields = (
-  provider: ProviderType,
+export const missingFields = (
+  descriptor: ProviderDescriptor,
   config: Readonly<Record<string, unknown>>,
 ): string[] =>
-  SECRET_FIELDS[provider].filter((field) => config[field] === undefined);
+  descriptor.fields
+    .filter((field) => field.required && config[field.key] === undefined)
+    .map((field) => field.key);
+
+export const unknownFields = (
+  descriptor: ProviderDescriptor,
+  config: Readonly<Record<string, unknown>>,
+): string[] => {
+  const known = new Set(descriptor.fields.map((field) => field.key));
+  return Object.keys(config).filter((key) => !known.has(key));
+};
+
+export const unsupportedResolutions = (
+  descriptor: ProviderDescriptor,
+  resolutions: readonly string[],
+): string[] => {
+  const supported = new Set(descriptor.resolutions.map((item) => item.code));
+  return resolutions.filter((code) => !supported.has(code));
+};
 
 export const secretNames = (value: unknown): string[] => {
   const names = new Set<string>();
   const visit = (item: unknown): void => {
     if (typeof item === 'string') {
-      for (const match of item.matchAll(
-        /\{\{secret:([A-Za-z0-9_.-]{1,60})\}\}/g,
-      )) {
+      for (const match of item.matchAll(/\{\{secret:([A-Za-z0-9_.-]+)\}\}/g)) {
         names.add(match[1] ?? '');
       }
     } else if (Array.isArray(item)) {
@@ -119,7 +133,7 @@ export const targetStatus = (
   cycleMs: number,
 ): TargetStatus => {
   const { coverage } = input;
-  const stepMs = RESOLUTION_SECONDS[input.resolution] * 1000;
+  const stepMs = resolutionStepMs(input.resolution);
   const lagMs = coverage
     ? Math.max(0, now - stepMs - coverage.lastTo.getTime())
     : undefined;

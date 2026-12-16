@@ -1,14 +1,18 @@
 import { z } from 'zod';
 
 import {
-  RESOLUTION_SECONDS,
+  stepMs as resolutionStepMs,
   type Candle,
   type CandleRequest,
   type InstrumentInfo,
-  type Resolution,
 } from '#/market-data/market-data.types';
 import { assertOk, parseBody, requestJson } from '../http';
 import type { MarketDataProvider } from '../market-data-provider';
+import {
+  hostFor,
+  nativeResolution,
+  type ProviderDescriptor,
+} from '../provider-descriptor';
 import { ProviderError } from '../provider-error';
 import { RateLimiter } from '../rate-limiter';
 import {
@@ -18,23 +22,32 @@ import {
 } from './capital.schemas';
 
 const PROVIDER = 'capital';
-const HOSTS = {
-  demo: 'https://demo-api-capital.backend-capital.com',
-  live: 'https://api-capital.backend-capital.com',
-} as const;
 const SESSION_TTL_MS = 9 * 60_000;
 const PAGE_SIZE = 1000;
 const REQUEST_INTERVAL_MS = 120;
 const SESSION_INTERVAL_MS = 1100;
-const RESOLUTIONS: Record<Resolution, string> = {
-  M1: 'MINUTE',
-  M5: 'MINUTE_5',
-  M15: 'MINUTE_15',
-  M30: 'MINUTE_30',
-  H1: 'HOUR',
-  H4: 'HOUR_4',
-  D1: 'DAY',
-  W1: 'WEEK',
+export const capitalDescriptor: ProviderDescriptor = {
+  type: PROVIDER,
+  label: 'Capital.com',
+  environments: {
+    demo: 'https://demo-api-capital.backend-capital.com',
+    live: 'https://api-capital.backend-capital.com',
+  },
+  fields: [
+    { key: 'apiKey', label: 'API key', secret: true, required: true },
+    { key: 'identifier', label: 'Identifier', secret: true, required: true },
+    { key: 'password', label: 'Password', secret: true, required: true },
+  ],
+  resolutions: [
+    { code: 'M1', native: 'MINUTE' },
+    { code: 'M5', native: 'MINUTE_5' },
+    { code: 'M15', native: 'MINUTE_15' },
+    { code: 'M30', native: 'MINUTE_30' },
+    { code: 'H1', native: 'HOUR' },
+    { code: 'H4', native: 'HOUR_4' },
+    { code: 'D1', native: 'DAY' },
+    { code: 'W1', native: 'WEEK' },
+  ],
 };
 
 interface Session {
@@ -54,7 +67,7 @@ export class CapitalProvider implements MarketDataProvider {
   private pendingLogin?: Promise<Session>;
 
   constructor(private readonly config: CapitalConfig) {
-    this.baseUrl = HOSTS[config.environment];
+    this.baseUrl = hostFor(capitalDescriptor, config.environment);
   }
 
   async testConnection(): Promise<void> {
@@ -77,11 +90,11 @@ export class CapitalProvider implements MarketDataProvider {
   }
 
   async *candles(request: CandleRequest): AsyncGenerator<Candle[]> {
-    const stepMs = RESOLUTION_SECONDS[request.resolution] * 1000;
+    const stepMs = resolutionStepMs(request.resolution);
     const windowMs = stepMs * (PAGE_SIZE - 1);
     const until = Math.min(request.to.getTime(), Date.now());
     const from = request.from.getTime();
-    const resolution = RESOLUTIONS[request.resolution];
+    const resolution = nativeResolution(capitalDescriptor, request.resolution);
     let cursor = from;
     let lastTime = -Infinity;
     while (cursor < until) {

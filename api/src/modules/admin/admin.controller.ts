@@ -17,6 +17,7 @@ import {
   createTargetsSchema,
   idParamSchema,
   registerInstrumentsSchema,
+  symbolQuerySchema,
   remoteQuerySchema,
   secretNameSchema,
   secretValueSchema,
@@ -25,11 +26,13 @@ import {
   type CreateSource,
   type CreateTargets,
   type RegisterInstruments,
+  type SymbolQuery,
   type RemoteQuery,
   type SecretValue,
   type UpdateSource,
   type UpdateTarget,
 } from './admin.schemas';
+import type { ProviderDescriptorView } from '#/market-data/providers/provider-descriptor';
 import { AdminService } from './admin.service';
 import type {
   ConnectionResult,
@@ -49,6 +52,11 @@ export class AdminController {
   @Get('sources')
   sources(): Promise<SourceView[]> {
     return this.admin.sources();
+  }
+
+  @Get('providers')
+  providers(): ProviderDescriptorView[] {
+    return this.admin.providers();
   }
 
   @Post('sources')
@@ -88,6 +96,14 @@ export class AdminController {
     @Query({ schema: remoteQuerySchema }) query: RemoteQuery,
   ): Promise<RemoteInstrument[]> {
     return this.admin.remoteInstruments(id, query.q);
+  }
+
+  @Get('sources/:id/resolutions')
+  detectResolutions(
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Query({ schema: symbolQuerySchema }) query: SymbolQuery,
+  ): Promise<string[]> {
+    return this.admin.detectResolutions(id, query.symbol);
   }
 
   @Post('sources/:id/instruments')

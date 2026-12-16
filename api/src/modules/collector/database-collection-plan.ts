@@ -3,10 +3,7 @@ import { z } from 'zod';
 
 import { PrismaService } from '@core/database/prisma.service';
 import { VaultService } from '@core/vault/vault.service';
-import {
-  providerTypeSchema,
-  resolutionSchema,
-} from '#/market-data/market-data.types';
+import { resolutionSchema } from '#/market-data/market-data.types';
 import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
 import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
 import { CollectionPlan, type CollectionTask } from './collector.ports';
@@ -97,13 +94,10 @@ export class DatabaseCollectionPlan
     const resolved = configSchema.parse(
       await this.vault.resolve(source.config),
     );
-    const provider = this.registry.create(
-      providerTypeSchema.parse(source.provider),
-      {
-        ...resolved,
-        environment: source.environment,
-      },
-    );
+    const provider = this.registry.create(source.provider, {
+      ...resolved,
+      environment: source.environment,
+    });
     this.providers.set(source.id, { version, provider });
     if (cached) await cached.provider.dispose();
     return provider;

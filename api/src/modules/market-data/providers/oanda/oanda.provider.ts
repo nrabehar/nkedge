@@ -4,10 +4,14 @@ import type {
   Candle,
   CandleRequest,
   InstrumentInfo,
-  Resolution,
 } from '#/market-data/market-data.types';
 import { assertOk, parseBody, requestJson } from '../http';
 import type { MarketDataProvider } from '../market-data-provider';
+import {
+  hostFor,
+  nativeResolution,
+  type ProviderDescriptor,
+} from '../provider-descriptor';
 import { RateLimiter } from '../rate-limiter';
 import {
   accountSummarySchema,
@@ -17,21 +21,45 @@ import {
 } from './oanda.schemas';
 
 const PROVIDER = 'oanda';
-const HOSTS = {
-  demo: 'https://api-fxpractice.oanda.com',
-  live: 'https://api-fxtrade.oanda.com',
-} as const;
 const PAGE_SIZE = 5000;
 const REQUEST_INTERVAL_MS = 50;
-const GRANULARITIES: Record<Resolution, string> = {
-  M1: 'M1',
-  M5: 'M5',
-  M15: 'M15',
-  M30: 'M30',
-  H1: 'H1',
-  H4: 'H4',
-  D1: 'D',
-  W1: 'W',
+const NATIVE_RESOLUTIONS = [
+  'S5',
+  'S10',
+  'S15',
+  'S30',
+  'M1',
+  'M2',
+  'M4',
+  'M5',
+  'M10',
+  'M15',
+  'M30',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H6',
+  'H8',
+  'H12',
+];
+
+export const oandaDescriptor: ProviderDescriptor = {
+  type: PROVIDER,
+  label: 'OANDA',
+  environments: {
+    demo: 'https://api-fxpractice.oanda.com',
+    live: 'https://api-fxtrade.oanda.com',
+  },
+  fields: [
+    { key: 'accountId', label: 'Account id', secret: false, required: true },
+    { key: 'token', label: 'API token', secret: true, required: true },
+  ],
+  resolutions: [
+    ...NATIVE_RESOLUTIONS.map((code) => ({ code, native: code })),
+    { code: 'D1', native: 'D' },
+    { code: 'W1', native: 'W' },
+  ],
 };
 
 export class OandaProvider implements MarketDataProvider {
@@ -39,7 +67,7 @@ export class OandaProvider implements MarketDataProvider {
   private readonly limiter = new RateLimiter(REQUEST_INTERVAL_MS);
 
   constructor(private readonly config: OandaConfig) {
-    this.baseUrl = HOSTS[config.environment];
+    this.baseUrl = hostFor(oandaDescriptor, config.environment);
   }
 
   async testConnection(): Promise<void> {
@@ -81,7 +109,7 @@ export class OandaProvider implements MarketDataProvider {
     while (cursor < until) {
       const query = new URLSearchParams({
         price: 'BA',
-        granularity: GRANULARITIES[request.resolution],
+        granularity: nativeResolution(oandaDescriptor, request.resolution),
         count: String(PAGE_SIZE),
         from: new Date(cursor).toISOString(),
       });
