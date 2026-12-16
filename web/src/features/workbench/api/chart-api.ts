@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { http } from '$api/http-client'
 
 import type { Bar } from '../engine/bar'
+import { aggregateBars } from '../engine/aggregate'
+import { infoOf } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
 
 export const PRICE_SIDES = ['bid', 'ask', 'mid'] as const
@@ -60,7 +62,9 @@ export const fetchInstruments = (query: string, limit = 200) =>
 export const fetchInstrument = (id: string) =>
 	http.get(`/v1/instruments/${id}`, { schema: instrumentSchema })
 
-export const fetchBars = async ({
+const MONTH_DAYS = 31
+
+const fetchSource = async ({
 	instrument,
 	resolution,
 	price,
@@ -73,4 +77,19 @@ export const fetchBars = async ({
 		query: { instrument, resolution, price, from: iso(from), to: iso(to), limit },
 	})
 	return series.candles.map(toBar)
+}
+
+const MONTHLY_BARS: Partial<Record<ResolutionCode, number>> = {
+	MN1: MONTH_DAYS,
+	MN3: MONTH_DAYS * 3,
+}
+
+export const fetchBars = async (request: CandleRequest): Promise<Bar[]> => {
+	const source = infoOf(request.resolution)?.source
+	if (!source) return fetchSource(request)
+	const perBucket = MONTHLY_BARS[request.resolution] ?? source.factor
+	const limit =
+		request.limit === undefined ? undefined : Math.min(request.limit * perBucket, 20_000)
+	const bars = await fetchSource({ ...request, resolution: source.code, limit })
+	return aggregateBars(bars, request.resolution)
 }
