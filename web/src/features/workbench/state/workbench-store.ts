@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { EMPTY_HISTORY, record, redo, undo } from './history'
+import type { History, Travel } from './history'
 import { DEFAULT_STATE, parseState } from './workbench-state'
 import type { WorkbenchState } from './workbench-state'
 
@@ -17,6 +19,22 @@ const readStored = (): WorkbenchState => {
 }
 
 let current = readStored()
+let history: History = EMPTY_HISTORY
+let flags = { canUndo: false, canRedo: false }
+
+const syncFlags = () => {
+	const canUndo = history.past.length > 0
+	const canRedo = history.future.length > 0
+	if (canUndo !== flags.canUndo || canRedo !== flags.canRedo) flags = { canUndo, canRedo }
+}
+
+const persist = () => {
+	try {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(current))
+	} catch {
+		return
+	}
+}
 
 const notify = () => {
 	for (const listener of listeners) listener()
@@ -25,21 +43,34 @@ const notify = () => {
 window.addEventListener('storage', (event) => {
 	if (event.key !== STORAGE_KEY && event.key !== null) return
 	current = readStored()
+	history = EMPTY_HISTORY
+	syncFlags()
 	notify()
 })
+
+const travel = (move: (history: History, state: WorkbenchState) => Travel | undefined) => {
+	const result = move(history, current)
+	if (!result) return
+	current = result.state
+	history = result.history
+	syncFlags()
+	persist()
+	notify()
+}
 
 export const workbenchStore = {
 	get: () => current,
 	update: (change: (state: WorkbenchState) => WorkbenchState) => {
+		const before = current
 		current = change(current)
-		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(current))
-		} catch {
-			return
-		} finally {
-			notify()
-		}
+		history = record(history, before, current, Date.now())
+		syncFlags()
+		persist()
+		notify()
 	},
+	undo: () => travel(undo),
+	redo: () => travel(redo),
+	flags: () => flags,
 	subscribe: (listener: () => void) => {
 		listeners.add(listener)
 		return () => {
@@ -49,3 +80,6 @@ export const workbenchStore = {
 }
 
 export const useWorkbench = () => useSyncExternalStore(workbenchStore.subscribe, workbenchStore.get)
+
+export const useHistoryFlags = () =>
+	useSyncExternalStore(workbenchStore.subscribe, workbenchStore.flags)

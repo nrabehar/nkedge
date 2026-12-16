@@ -20,6 +20,8 @@ export const fr: WorkbenchLocale = {
 		resolution: 'Unité de temps',
 		shortcuts: 'Raccourcis clavier',
 		compare: 'Comparer ou ajouter un symbole',
+		undo: 'Annuler',
+		redo: 'Rétablir',
 		removeCompare: (symbol: string) => `Retirer ${symbol} du graphique`,
 	},
 	shortcuts: {
@@ -27,6 +29,9 @@ export const fr: WorkbenchLocale = {
 		close: 'Fermer',
 		description: 'Disponibles quand le graphique a le focus.',
 		actions: {
+			undo: 'Annuler',
+			redo: 'Rétablir',
+			redoShift: 'Rétablir',
 			search: 'Rechercher un symbole',
 			indicators: 'Ajouter un indicateur',
 			alert: 'Créer une alerte',
