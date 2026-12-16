@@ -1,3 +1,4 @@
+import { ANALYSIS_SCRIPTS } from './scripts/analysis'
 import type { BuiltinScript } from './scripts/define'
 import { MOMENTUM_SCRIPTS } from './scripts/momentum'
 import { STRATEGY_SCRIPTS } from './scripts/strategy'
@@ -13,6 +14,7 @@ export const BUILTIN_SCRIPTS: readonly BuiltinScript[] = [
 	...MOMENTUM_SCRIPTS,
 	...VOLATILITY_SCRIPTS,
 	...VOLUME_SCRIPTS,
+	...ANALYSIS_SCRIPTS,
 	...TIMEFRAME_SCRIPTS,
 	...STRATEGY_SCRIPTS,
 ]
