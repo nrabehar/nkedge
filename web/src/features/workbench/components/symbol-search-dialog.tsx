@@ -7,6 +7,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialo
 import { Input } from '@ui/input'
 
 import type { Instrument } from '../api/chart-api'
+import {
+	type InstrumentCategory,
+	INSTRUMENT_CATEGORIES,
+	filterByCategory,
+} from '../engine/instrument-category'
 import { useDebounced } from '../hooks/use-debounced'
 import { useInstrumentSearch } from '../hooks/use-instruments'
 import { useWorkbenchCopy } from '../locales'
@@ -31,7 +36,8 @@ export const SymbolSearchDialog = ({
 	const { symbolSearch: copy } = useWorkbenchCopy()
 	const [query, setQuery] = useState('')
 	const search = useInstrumentSearch(useDebounced(query, 200))
-	const items = search.data ?? []
+	const [category, setCategory] = useState<InstrumentCategory>('all')
+	const items = filterByCategory(search.data ?? [], category)
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -44,6 +50,21 @@ export const SymbolSearchDialog = ({
 					placeholder={copy.placeholder}
 					aria-label={copy.title}
 				/>
+				<fieldset className="flex flex-wrap gap-1.5">
+					<legend className="sr-only">{copy.categoriesLabel}</legend>
+					{INSTRUMENT_CATEGORIES.map((id) => (
+						<Button
+							key={id}
+							variant={category === id ? 'secondary' : 'ghost'}
+							size="sm"
+							aria-pressed={category === id}
+							onClick={() => setCategory(id)}
+							className="rounded-full"
+						>
+							{copy.categories[id]}
+						</Button>
+					))}
+				</fieldset>
 				<ul className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
 					{items.map((item) => {
 						const isWatched = watched.has(item.id)
