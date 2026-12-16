@@ -9,7 +9,14 @@ import type { ControllerEvents, ToolSpec, Anchors } from '../chart/drawing-contr
 import type { ChartObject } from '../chart/drawing-primitive'
 import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
-import type { ChartType, CrosshairSnapshot, PriceMarker, ScaleMode } from '../chart/workbench-layer'
+import type {
+	ChartType,
+	CrosshairSnapshot,
+	CursorMode,
+	PriceMarker,
+	ScaleMode,
+} from '../chart/workbench-layer'
+import type { ZoomBox } from '../chart/drawing-controller'
 import type { ScaleOptions } from '../state/workbench-state'
 import type { Bar } from '../engine/bar'
 import type { CompareLine } from '../engine/compare'
@@ -30,6 +37,9 @@ export type DrawingLayerProps = {
 	tool: ToolSpec | undefined
 	toolName: string | undefined
 	magnet: boolean
+	stay: boolean
+	zoom: boolean
+	cursor: CursorMode
 	selected: string | undefined
 	events: ControllerEvents
 	overlay: React.ReactNode
@@ -56,6 +66,7 @@ type ChartViewProps = {
 	focus: { time: number; nonce: number } | undefined
 	follow: boolean
 	banner?: React.ReactNode
+	favorites?: React.ReactNode
 	onBarClick: (time: number) => void
 	inputs: IndicatorInput[]
 	reports: readonly InstanceReport[]
@@ -90,6 +101,7 @@ export const ChartView = ({
 	focus,
 	follow,
 	banner,
+	favorites,
 	onBarClick,
 	inputs,
 	reports,
@@ -105,6 +117,7 @@ export const ChartView = ({
 	const layer = useLightweightChart(container, createLayer)
 	const [snapshot, setSnapshot] = useState<CrosshairSnapshot>()
 	const [tops, setTops] = useState<number[]>([])
+	const [zoomBox, setZoomBox] = useState<ZoomBox>()
 	const needOlder = useRef(onNeedOlder)
 
 	useEffect(() => {
@@ -188,7 +201,7 @@ export const ChartView = ({
 		}
 	}, [layer, bars, chartType])
 
-	const { events, objects, tracked, tool, magnet, selected } = drawing
+	const { events, objects, tracked, tool, magnet, stay, zoom, cursor, selected } = drawing
 	const latestEvents = useRef(events)
 
 	useEffect(() => {
@@ -204,6 +217,7 @@ export const ChartView = ({
 			open: (id) => latestEvents.current.open(id),
 			remove: (id) => latestEvents.current.remove(id),
 			finish: () => latestEvents.current.finish(),
+			zoomed: () => latestEvents.current.zoomed(),
 		})
 	}, [layer])
 
@@ -218,6 +232,22 @@ export const ChartView = ({
 	useEffect(() => {
 		layer.current?.setMagnet(magnet)
 	}, [layer, magnet])
+
+	useEffect(() => {
+		layer.current?.setStay(stay)
+	}, [layer, stay])
+
+	useEffect(() => {
+		layer.current?.setZoom(zoom)
+	}, [layer, zoom])
+
+	useEffect(() => {
+		layer.current?.setCursor(cursor)
+	}, [layer, cursor])
+
+	useEffect(() => {
+		layer.current?.onZoomBox(setZoomBox)
+	}, [layer])
 
 	useEffect(() => {
 		layer.current?.setSelected(selected)
@@ -245,6 +275,14 @@ export const ChartView = ({
 			<div className="relative min-h-0 flex-1">
 				<div ref={container} className="absolute inset-0 overflow-hidden" />
 				{drawing.overlay}
+				{favorites}
+				{zoomBox && (
+					<div
+						aria-hidden
+						className="pointer-events-none absolute z-20 border border-primary bg-primary/10"
+						style={zoomBox}
+					/>
+				)}
 				{banner}
 				{drawing.toolName && (
 					<div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-md border bg-popover px-3 py-1 text-xs text-popover-foreground shadow-md">

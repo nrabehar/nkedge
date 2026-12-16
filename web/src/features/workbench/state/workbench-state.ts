@@ -12,6 +12,14 @@ import {
 import { paramValueSchema } from './param-schema'
 
 export const SCALE_MODES = ['normal', 'percent', 'indexed', 'log'] as const
+const DEFAULT_DRAWING_OPTIONS = {
+	magnet: false,
+	hidden: false,
+	stay: false,
+	locked: false,
+	favorites: true,
+}
+export const CURSORS = ['cross', 'dot', 'arrow', 'eraser'] as const
 
 export const CHART_TYPES = [
 	'candles',
@@ -95,8 +103,16 @@ export const workbenchStateSchema = z.object({
 	watchlist: z.array(watchItemSchema),
 	drawings: z.record(z.string(), z.array(drawingSchema)).default({}),
 	drawingOptions: z
-		.object({ magnet: z.boolean(), hidden: z.boolean() })
-		.default({ magnet: false, hidden: false }),
+		.object({
+			magnet: z.boolean(),
+			hidden: z.boolean(),
+			stay: z.boolean().default(false),
+			locked: z.boolean().default(false),
+			favorites: z.boolean().default(true),
+		})
+		.default(DEFAULT_DRAWING_OPTIONS),
+	cursor: z.enum(CURSORS).default('cross'),
+	favorites: z.array(z.string()).default([]),
 	compare: z.array(watchItemSchema).default([]),
 	templates: z.array(templateSchema).default([]),
 	alerts: z.array(alertRuleSchema).default([]),
@@ -118,6 +134,7 @@ export type UserScript = WorkbenchState['scripts'][number]
 export type WatchItem = WorkbenchState['watchlist'][number]
 export type Template = WorkbenchState['templates'][number]
 export type ScaleOptions = WorkbenchState['scaleOptions']
+export type CursorMode = WorkbenchState['cursor']
 export type Drawing = z.infer<typeof drawingSchema>
 export type Anchors = Drawing['anchors']
 
@@ -132,7 +149,9 @@ export const DEFAULT_STATE: WorkbenchState = {
 	scripts: [],
 	watchlist: [],
 	drawings: {},
-	drawingOptions: { magnet: false, hidden: false },
+	drawingOptions: DEFAULT_DRAWING_OPTIONS,
+	cursor: 'cross',
+	favorites: [],
 	compare: [],
 	templates: [],
 	alerts: [],

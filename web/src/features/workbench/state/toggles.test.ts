@@ -4,6 +4,7 @@ import {
 	invertScale,
 	resetScale,
 	toggleDrawingOption,
+	toggleFavorite,
 	togglePanel,
 	toggleScaleMode,
 } from './toggles'
@@ -18,7 +19,7 @@ describe('toggles', () => {
 	})
 	it('flips one drawing option', () => {
 		const next = toggleDrawingOption(DEFAULT_STATE, 'magnet')
-		expect(next.drawingOptions).toEqual({ magnet: true, hidden: false })
+		expect(next.drawingOptions).toMatchObject({ magnet: true, hidden: false })
 	})
 	it('toggles a scale mode back to normal', () => {
 		const percent = toggleScaleMode(DEFAULT_STATE, 'percent')
@@ -31,5 +32,10 @@ describe('toggles', () => {
 		expect(inverted.scaleOptions.invert).toBe(true)
 		const manual = { ...inverted, scaleOptions: { ...inverted.scaleOptions, auto: false } }
 		expect(resetScale(manual).scaleOptions).toEqual({ auto: true, invert: true })
+	})
+	it('adds and removes a favorite tool', () => {
+		const added = toggleFavorite(DEFAULT_STATE, 'builtin:tool:trend')
+		expect(added.favorites).toEqual(['builtin:tool:trend'])
+		expect(toggleFavorite(added, 'builtin:tool:trend').favorites).toEqual([])
 	})
 })

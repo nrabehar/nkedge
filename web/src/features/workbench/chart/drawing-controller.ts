@@ -20,7 +20,10 @@ export type ControllerEvents = {
 	open: (id: string) => void
 	remove: (id: string) => void
 	finish: () => void
+	zoomed: () => void
 }
+
+export type ZoomBox = { left: number; top: number; width: number; height: number }
 
 type Tracked = { anchors: Anchors; locked: boolean }
 
@@ -52,6 +55,7 @@ const NOOP: ControllerEvents = {
 	open: () => undefined,
 	remove: () => undefined,
 	finish: () => undefined,
+	zoomed: () => undefined,
 }
 
 const copy = (anchors: Anchors): Anchors =>
@@ -65,6 +69,11 @@ export class DrawingController {
 	private axis: TimeAxis = { times: [], step: 60 }
 	private bars: readonly Bar[] = []
 	private magnet = false
+	private stay = false
+	private eraser = false
+	private zoom = false
+	private zoomStart: { x: number; y: number } | undefined
+	private zoomListener: ((box: ZoomBox | undefined) => void) | undefined
 	private tool: ToolSpec | undefined
 	private placed: [number, number][] = []
 	private gesture: Gesture | undefined
@@ -103,6 +112,24 @@ export class DrawingController {
 
 	setMagnet(enabled: boolean): void {
 		this.magnet = enabled
+	}
+
+	setStay(enabled: boolean): void {
+		this.stay = enabled
+	}
+
+	setEraser(enabled: boolean): void {
+		this.eraser = enabled
+	}
+
+	setZoom(enabled: boolean): void {
+		this.zoom = enabled
+		this.zoomStart = undefined
+		this.zoomListener?.(undefined)
+	}
+
+	onZoomBox(listener: (box: ZoomBox | undefined) => void): void {
+		this.zoomListener = listener
 	}
 
 	setTracked(items: ReadonlyMap<string, Tracked>): void {
@@ -193,13 +220,20 @@ export class DrawingController {
 		this.placed = []
 		this.events.create(tool.scriptId, anchors)
 		this.events.draft(undefined)
-		this.events.finish()
+		if (!this.stay) this.events.finish()
 	}
 
 	private readonly onDown = (event: PointerEvent): void => {
 		if (event.button !== 0) return
 		const at = this.locate(event)
 		if (!at) return
+		if (this.zoom) {
+			event.preventDefault()
+			event.stopPropagation()
+			this.zoomStart = at
+			this.element.setPointerCapture(event.pointerId)
+			return
+		}
 		if (this.tool) {
 			const point = this.anchorAt(at.x, at.y)
 			if (!point) return
@@ -222,6 +256,10 @@ export class DrawingController {
 			this.lastPress = undefined
 			this.events.select(hit.id)
 			this.events.open(hit.id)
+			return
+		}
+		if (this.eraser) {
+			if (!this.tracked.get(hit.id)?.locked) this.events.remove(hit.id)
 			return
 		}
 		this.events.select(hit.id)
@@ -249,7 +287,52 @@ export class DrawingController {
 		}
 	}
 
+	private clamped(event: PointerEvent): { x: number; y: number } {
+		const rect = this.element.getBoundingClientRect()
+		const size = this.chart.paneSize(0)
+		return {
+			x: Math.min(Math.max(event.clientX - rect.left, 0), size.width),
+			y: Math.min(Math.max(event.clientY - rect.top, 0), size.height),
+		}
+	}
+
+	private zoomBoxTo(end: { x: number; y: number }): ZoomBox | undefined {
+		const start = this.zoomStart
+		if (!start) return undefined
+		return {
+			left: Math.min(start.x, end.x),
+			top: Math.min(start.y, end.y),
+			width: Math.abs(end.x - start.x),
+			height: Math.abs(end.y - start.y),
+		}
+	}
+
+	private finishZoom(event: PointerEvent): void {
+		const box = this.zoomBoxTo(this.clamped(event))
+		this.zoomStart = undefined
+		this.zoomListener?.(undefined)
+		if (this.element.hasPointerCapture(event.pointerId)) {
+			this.element.releasePointerCapture(event.pointerId)
+		}
+		if (box && box.width >= DRAW_THRESHOLD && box.height >= DRAW_THRESHOLD) {
+			const from = this.logicalAt(box.left)
+			const to = this.logicalAt(box.left + box.width)
+			const high = this.series?.coordinateToPrice(box.top)
+			const low = this.series?.coordinateToPrice(box.top + box.height)
+			if (from !== undefined && to !== undefined && high != null && low != null) {
+				this.chart.timeScale().setVisibleLogicalRange({ from, to })
+				this.chart.priceScale('right').setVisibleRange({ from: low, to: high })
+				this.events.zoomed()
+			}
+		}
+		this.events.finish()
+	}
+
 	private readonly onMove = (event: PointerEvent): void => {
+		if (this.zoomStart) {
+			this.zoomListener?.(this.zoomBoxTo(this.clamped(event)))
+			return
+		}
 		const at = this.locate(event)
 		if (this.drag) {
 			this.moveDrag(event)
@@ -292,6 +375,10 @@ export class DrawingController {
 	}
 
 	private readonly onUp = (event: PointerEvent): void => {
+		if (this.zoomStart) {
+			this.finishZoom(event)
+			return
+		}
 		const drag = this.drag
 		if (drag) {
 			this.drag = undefined
@@ -325,7 +412,11 @@ export class DrawingController {
 		const target = event.target
 		if (target instanceof Element && target.closest(EDITABLE)) return
 		if (event.key === 'Escape') {
-			if (this.tool) {
+			if (this.zoom) {
+				this.zoomStart = undefined
+				this.zoomListener?.(undefined)
+				this.events.finish()
+			} else if (this.tool) {
 				this.placed = []
 				this.events.draft(undefined)
 				this.events.finish()
