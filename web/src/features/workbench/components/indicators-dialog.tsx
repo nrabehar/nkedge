@@ -4,6 +4,7 @@ import { cn } from '$/cn'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 import { Input } from '@ui/input'
 
+import type { BuiltinScript } from '../library/builtin-scripts'
 import { groupBuiltins } from '../library/script-library'
 import { compileCached } from '../engine/compile-cache'
 import { useWorkbenchCopy } from '../locales'
@@ -16,7 +17,7 @@ type IndicatorsDialogProps = {
 	onAdd: (scriptId: string) => void
 }
 
-type Tab = 'builtin' | 'mine'
+type View = 'all' | 'mine' | BuiltinScript['category']
 
 const Row = ({ label, onClick }: { label: string; onClick: () => void }) => (
 	<li>
@@ -32,9 +33,15 @@ const Row = ({ label, onClick }: { label: string; onClick: () => void }) => (
 
 export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: IndicatorsDialogProps) => {
 	const { indicators: copy } = useWorkbenchCopy()
-	const [tab, setTab] = useState<Tab>('builtin')
+	const [view, setView] = useState<View>('all')
 	const [filter, setFilter] = useState('')
 	const groups = groupBuiltins(filter)
+	const shown = view === 'all' ? groups : groups.filter((group) => group.category === view)
+	const sections: { id: View; label: string }[] = [
+		{ id: 'all', label: copy.all },
+		...groups.map((group) => ({ id: group.category, label: copy.categories[group.category] })),
+		{ id: 'mine', label: copy.mine },
+	]
 	const needle = filter.trim().toLowerCase()
 	const mine = scripts.filter(
 		(script) =>
@@ -57,29 +64,31 @@ export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: Indicat
 					placeholder={copy.search}
 					aria-label={copy.search}
 				/>
-				<div role="tablist" className="flex gap-1 border-b">
-					{(['builtin', 'mine'] as const).map((id) => (
-						<button
-							key={id}
-							type="button"
-							role="tab"
-							aria-selected={tab === id}
-							onClick={() => setTab(id)}
-							className={cn(
-								'-mb-px cursor-pointer border-b-2 px-3 py-1.5 text-sm outline-none focus-visible:text-foreground',
-								tab === id
-									? 'border-ring text-foreground'
-									: 'border-transparent text-muted-foreground hover:text-foreground',
-							)}
-						>
-							{copy[id]}
-						</button>
-					))}
-				</div>
-				<div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
-					{tab === 'builtin' && (
-						<>
-							{groups.map((group) => (
+				<div className="flex min-h-0 flex-1 gap-3">
+					<nav
+						aria-label={copy.title}
+						className="flex w-36 shrink-0 flex-col gap-0.5 border-r pr-2"
+					>
+						{sections.map((section) => (
+							<button
+								key={section.id}
+								type="button"
+								aria-current={view === section.id}
+								onClick={() => setView(section.id)}
+								className={cn(
+									'cursor-pointer rounded-md px-2 py-1.5 text-left text-sm outline-none focus-visible:bg-muted',
+									view === section.id
+										? 'bg-muted text-foreground'
+										: 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+								)}
+							>
+								{section.label}
+							</button>
+						))}
+					</nav>
+					<div className="min-h-0 flex-1 overflow-y-auto">
+						{view !== 'mine' &&
+							shown.map((group) => (
 								<section key={group.category} className="mb-3">
 									<h3 className="px-2 py-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
 										{copy.categories[group.category]}
@@ -95,31 +104,30 @@ export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: Indicat
 									</ul>
 								</section>
 							))}
-							{groups.length === 0 && (
-								<p className="px-2 py-6 text-center text-sm text-muted-foreground">
-									{copy.empty}
-								</p>
-							)}
-						</>
-					)}
-					{tab === 'mine' && (
-						<>
-							<ul>
-								{mine.map((script) => (
-									<Row
-										key={script.id}
-										label={script.name}
-										onClick={() => add(script.id)}
-									/>
-								))}
-							</ul>
-							{mine.length === 0 && (
-								<p className="px-2 py-6 text-center text-sm text-muted-foreground">
-									{scripts.length === 0 ? copy.noScripts : copy.empty}
-								</p>
-							)}
-						</>
-					)}
+						{view !== 'mine' && shown.length === 0 && (
+							<p className="px-2 py-6 text-center text-sm text-muted-foreground">
+								{copy.empty}
+							</p>
+						)}
+						{view === 'mine' && (
+							<>
+								<ul>
+									{mine.map((script) => (
+										<Row
+											key={script.id}
+											label={script.name}
+											onClick={() => add(script.id)}
+										/>
+									))}
+								</ul>
+								{mine.length === 0 && (
+									<p className="px-2 py-6 text-center text-sm text-muted-foreground">
+										{scripts.length === 0 ? copy.noScripts : copy.empty}
+									</p>
+								)}
+							</>
+						)}
+					</div>
 				</div>
 			</DialogContent>
 		</Dialog>
