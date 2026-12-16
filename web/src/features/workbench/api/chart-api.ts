@@ -51,7 +51,7 @@ const toBar = (candle: z.infer<typeof candleSchema>): Bar => ({
 const iso = (seconds: number | undefined) =>
 	seconds === undefined ? undefined : new Date(seconds * 1000).toISOString()
 
-export const fetchInstruments = (query: string, limit = 50) =>
+export const fetchInstruments = (query: string, limit = 200) =>
 	http.get('/v1/instruments', {
 		schema: z.array(instrumentSchema),
 		query: { q: query.trim() || undefined, limit },
