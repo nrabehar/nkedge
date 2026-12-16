@@ -31,7 +31,7 @@ describe('frameCodes', () => {
 
 	it('leaves out timeframes the chart already has or the API does not serve', () => {
 		expect(frameCodes(analysis, { tf: '1H' }, 3600)).toEqual(['D1'])
-		expect(frameCodes(analysis, { tf: '2H' }, 60)).toEqual(['D1'])
+		expect(frameCodes(analysis, { tf: '2H' }, 60)).toEqual(['H2', 'D1'])
 		expect(frameCodes(analysis, { tf: '1M' }, 60)).toEqual(['D1'])
 	})
 })

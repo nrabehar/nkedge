@@ -1,6 +1,7 @@
 export const en = {
 	title: 'Chart',
 	toolbar: {
+		moreIntervals: 'More intervals',
 		search: 'Search symbol',
 		chartType: 'Chart type',
 		indicators: 'Indicators',

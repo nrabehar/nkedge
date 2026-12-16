@@ -3,6 +3,7 @@ import type { WorkbenchLocale } from './en'
 export const fr: WorkbenchLocale = {
 	title: 'Graphique',
 	toolbar: {
+		moreIntervals: 'Autres unités de temps',
 		search: 'Rechercher un symbole',
 		chartType: 'Type de graphique',
 		indicators: 'Indicateurs',
