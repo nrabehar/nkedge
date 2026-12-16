@@ -95,6 +95,18 @@ export const fr: WorkbenchLocale = {
 		close: 'Fermer',
 		remove: (name: string) => `Supprimer le modèle ${name}`,
 	},
+	layout: {
+		title: 'Disposition des graphiques',
+		single: 'Un seul graphique',
+		cols2: 'Deux graphiques côte à côte',
+		rows2: 'Deux graphiques empilés',
+		grid4: 'Quatre graphiques',
+		syncSymbol: 'Synchroniser le symbole',
+		syncInterval: 'Synchroniser l’unité de temps',
+		paneSymbol: (n: number) => `Changer le symbole du graphique ${n}`,
+		paneInterval: (n: number) => `Changer l’unité de temps du graphique ${n}`,
+		paneType: (n: number) => `Changer le type du graphique ${n}`,
+	},
 	rangeBar: {
 		title: 'Plage visible',
 		gotoTitle: 'Aller à la date',

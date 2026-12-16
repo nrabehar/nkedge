@@ -71,6 +71,7 @@ type TopToolbarProps = {
 	onReplay: () => void
 	onShortcuts: () => void
 	templates: React.ReactNode
+	layout: React.ReactNode
 }
 
 const CHART_ICONS: Record<ChartKind, TablerIcon> = {
@@ -123,6 +124,7 @@ export const TopToolbar = ({
 	onReplay,
 	onShortcuts,
 	templates,
+	layout,
 }: TopToolbarProps) => {
 	const { toolbar, chartTypes, priceSides } = useWorkbenchCopy()
 	const ChartIcon = CHART_ICONS[chartType]
@@ -221,6 +223,7 @@ export const TopToolbar = ({
 				<IconChartInfographic /> {toolbar.indicators}
 			</Button>
 			{templates}
+			{layout}
 			<Separator />
 			<Button variant="ghost" onClick={onAlert} className="gap-2">
 				<IconBellPlus /> {toolbar.alert}
