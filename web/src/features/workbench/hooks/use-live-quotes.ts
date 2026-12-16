@@ -5,7 +5,7 @@ import { buildUrl } from '$api/http-client'
 
 import type { LiveTick } from '../engine/live-tick'
 
-const FLUSH_MS = 250
+const FLUSH_MS = 1000
 
 const quoteSchema = z.object({
 	instrument: z.string(),

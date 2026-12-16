@@ -114,8 +114,26 @@ describe('GapFiller.fill', () => {
     const { filler, provider, coverage, task } = setup(NOW - 100 * MINUTE);
     coverage.intervals = [{ from: NOW - 100 * MINUTE, to: NOW - MINUTE }];
     const report = await filler.fill(task, new AbortController().signal, NOW);
-    expect(report).toEqual({ gaps: 0, chunks: 0, candles: 0 });
+    expect(report).toEqual({
+      gaps: 0,
+      chunks: 0,
+      candles: 0,
+      unfinished: false,
+    });
     expect(provider.requests).toHaveLength(0);
+  });
+
+  it('stops after the chunk budget and reports unfinished work', async () => {
+    const { filler, provider, task } = setup(NOW - 12_000 * MINUTE);
+    const report = await filler.fill(
+      task,
+      new AbortController().signal,
+      NOW,
+      1,
+    );
+    expect(report.chunks).toBe(1);
+    expect(report.unfinished).toBe(true);
+    expect(provider.requests).toHaveLength(1);
   });
 
   it('keeps the chunks collected before a provider failure and resumes after it', async () => {
