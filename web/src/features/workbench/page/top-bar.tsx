@@ -2,6 +2,8 @@ import { findScript } from '../library/script-library'
 import { applyTemplate, removeTemplate, saveTemplate } from '../state/template-state'
 import { workbenchStore } from '../state/workbench-store'
 import type { WorkbenchState } from '../state/workbench-state'
+import { LayoutMenu } from '../components/layout-menu'
+import { setLayout, setSync } from '../state/layout-state'
 import { TemplatesMenu } from '../components/templates-menu'
 import { TopToolbar } from '../components/top-toolbar'
 
@@ -40,6 +42,14 @@ export const TopBar = ({ state, data, dialogs, alerts }: Props) => {
 			onReplay={() => (replay.state.active ? replay.stop() : replay.start())}
 			onAlert={() => alerts.setAlertForm({ editing: undefined })}
 			onShortcuts={() => dialogs.setHelping(true)}
+			layout={
+				<LayoutMenu
+					layout={state.layout}
+					sync={state.sync}
+					onLayout={(layout) => update((current) => setLayout(current, layout))}
+					onSync={(key, value) => update((current) => setSync(current, key, value))}
+				/>
+			}
 			templates={
 				<TemplatesMenu
 					templates={state.templates}

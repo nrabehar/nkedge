@@ -1,9 +1,12 @@
+import { cn } from '$/cn'
 import { TooltipProvider } from '@ui/tooltip'
 
+import type { LayoutId } from '../state/workbench-state'
 import { useWorkbench } from '../state/workbench-store'
 import { BottomPanels } from '../page/bottom-panels'
 import { ChartPane } from '../page/chart-pane'
 import { PageDialogs } from '../page/dialogs'
+import { ExtraPane } from '../page/extra-pane'
 import { LeftBar } from '../page/left-bar'
 import { SidePanels } from '../page/side-panels'
 import { TopBar } from '../page/top-bar'
@@ -14,6 +17,13 @@ import { useDrawingSession } from '../page/use-drawing-session'
 import { useIndicatorSettings } from '../page/use-indicator-settings'
 import { usePageShortcuts } from '../page/use-page-shortcuts'
 import { useScriptActions } from '../page/use-script-actions'
+
+const GRID: Record<LayoutId, string> = {
+	single: 'grid-cols-1',
+	cols2: 'grid-cols-2',
+	rows2: 'grid-cols-1 grid-rows-2',
+	grid4: 'grid-cols-2 grid-rows-2',
+}
 
 export const WorkbenchPage = () => {
 	const state = useWorkbench()
@@ -32,13 +42,20 @@ export const WorkbenchPage = () => {
 				<div className="flex min-h-0 flex-1">
 					<LeftBar state={state} session={session} />
 					<div className="flex min-w-0 flex-1 flex-col">
-						<ChartPane
-							state={state}
-							data={data}
-							session={session}
-							alerts={alerts}
-							indicatorSettings={indicatorSettings}
-						/>
+						<div className={cn('grid min-h-0 flex-1', GRID[state.layout])}>
+							<div className="flex min-h-0 min-w-0 flex-col">
+								<ChartPane
+									state={state}
+									data={data}
+									session={session}
+									alerts={alerts}
+									indicatorSettings={indicatorSettings}
+								/>
+							</div>
+							{state.panes.map((_, index) => (
+								<ExtraPane key={index} state={state} index={index} />
+							))}
+						</div>
 						<BottomPanels
 							state={state}
 							data={data}

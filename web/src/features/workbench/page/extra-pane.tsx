@@ -1,0 +1,203 @@
+import { useMemo, useState } from 'react'
+
+import { Button } from '@ui/button'
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuTrigger,
+} from '@ui/dropdown-menu'
+
+import { ChartView } from '../components/chart-view'
+import { SymbolSearchDialog } from '../components/symbol-search-dialog'
+import { priceDigits } from '../engine/format'
+import { RESOLUTIONS, secondsOf } from '../engine/resolutions'
+import { reshape } from '../engine/synthetic-bars'
+import { useBars } from '../hooks/use-bars'
+import { useInstrument } from '../hooks/use-instruments'
+import { useWorkbenchCopy } from '../locales'
+import {
+	effectivePane,
+	setPaneChartType,
+	setPaneResolution,
+	setPaneSymbol,
+} from '../state/layout-state'
+import { CHART_TYPES, toggleWatch } from '../state/workbench-state'
+import type { WorkbenchState } from '../state/workbench-state'
+import { toWatchItem } from './helpers'
+import { workbenchStore } from '../state/workbench-store'
+
+import type { DrawingLayerProps } from '../components/chart-view'
+
+const update = workbenchStore.update
+
+const NO_EVENTS: DrawingLayerProps['events'] = {
+	draft: () => undefined,
+	create: () => undefined,
+	change: () => undefined,
+	select: () => undefined,
+	open: () => undefined,
+	remove: () => undefined,
+	finish: () => undefined,
+	zoomed: () => undefined,
+}
+
+const NO_OBJECTS: DrawingLayerProps['objects'] = []
+const NO_TRACKED: DrawingLayerProps['tracked'] = new Map()
+const NO_ARRAY: never[] = []
+const noop = () => undefined
+
+type Props = {
+	state: WorkbenchState
+	index: number
+}
+
+export const ExtraPane = ({ state, index }: Props) => {
+	const { layout: copy, chartTypes } = useWorkbenchCopy()
+	const pane = effectivePane(state, index)
+	const [searching, setSearching] = useState(false)
+	const watched = useMemo(
+		() => new Set(state.watchlist.map((item) => item.id)),
+		[state.watchlist],
+	)
+	const instrument = useInstrument(pane.instrumentId)
+	const {
+		bars: raw,
+		status,
+		loadingOlder,
+		loadOlder,
+		reload,
+	} = useBars({
+		instrument: pane.instrumentId,
+		resolution: pane.resolution,
+		price: state.price,
+	})
+	const step = secondsOf(pane.resolution)
+	const bars = useMemo(() => reshape(raw, pane.chartType, step), [raw, pane.chartType, step])
+	const drawing = useMemo<DrawingLayerProps>(
+		() => ({
+			objects: NO_OBJECTS,
+			tracked: NO_TRACKED,
+			tool: undefined,
+			toolName: undefined,
+			magnet: false,
+			stay: false,
+			zoom: false,
+			cursor: state.cursor,
+			selected: undefined,
+			events: NO_EVENTS,
+			overlay: null,
+		}),
+		[state.cursor],
+	)
+	const number = index + 2
+	const resolutionLabel = RESOLUTIONS.find((item) => item.code === pane.resolution)?.label
+
+	return (
+		<div className="flex min-h-0 min-w-0 flex-col border-l border-t first:border-l-0">
+			<div className="flex h-8 shrink-0 items-center gap-1 border-b px-2 text-xs">
+				<Button
+					variant="ghost"
+					size="xs"
+					aria-label={copy.paneSymbol(number)}
+					onClick={() => setSearching(true)}
+				>
+					{instrument.data?.symbol ?? '—'}
+				</Button>
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<Button variant="ghost" size="xs" aria-label={copy.paneInterval(number)}>
+							{resolutionLabel}
+						</Button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent>
+						<DropdownMenuRadioGroup
+							value={pane.resolution}
+							onValueChange={(code) => {
+								const next = RESOLUTIONS.find((item) => item.code === code)
+								if (next)
+									update((current) =>
+										setPaneResolution(current, index, next.code),
+									)
+							}}
+						>
+							{RESOLUTIONS.map((item) => (
+								<DropdownMenuRadioItem key={item.code} value={item.code}>
+									{item.label}
+								</DropdownMenuRadioItem>
+							))}
+						</DropdownMenuRadioGroup>
+					</DropdownMenuContent>
+				</DropdownMenu>
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<Button variant="ghost" size="xs" aria-label={copy.paneType(number)}>
+							{chartTypes[pane.chartType]}
+						</Button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent>
+						<DropdownMenuRadioGroup
+							value={pane.chartType}
+							onValueChange={(type) => {
+								const next = CHART_TYPES.find((item) => item === type)
+								if (next)
+									update((current) => setPaneChartType(current, index, next))
+							}}
+						>
+							{CHART_TYPES.map((type) => (
+								<DropdownMenuRadioItem key={type} value={type}>
+									{chartTypes[type]}
+								</DropdownMenuRadioItem>
+							))}
+						</DropdownMenuRadioGroup>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			</div>
+			<ChartView
+				bars={bars}
+				compare={NO_ARRAY}
+				onRemoveCompare={noop}
+				step={step}
+				drawing={drawing}
+				status={status}
+				hasInstrument={pane.instrumentId !== undefined}
+				symbol={instrument.data?.symbol}
+				description={instrument.data?.name}
+				source={instrument.data?.source}
+				resolution={pane.resolution}
+				digits={priceDigits(bars.at(-1)?.close)}
+				chartType={pane.chartType}
+				volume={state.volume}
+				markers={NO_ARRAY}
+				scale={state.scale}
+				scaleOptions={state.scaleOptions}
+				onScale={noop}
+				onScaleOptions={noop}
+				focus={undefined}
+				follow={false}
+				onBarClick={noop}
+				inputs={NO_ARRAY}
+				reports={NO_ARRAY}
+				loadingOlder={loadingOlder}
+				onNeedOlder={loadOlder}
+				onRetry={reload}
+				onToggle={noop}
+				onSettings={noop}
+				onRemove={noop}
+			/>
+			<SymbolSearchDialog
+				open={searching}
+				onOpenChange={setSearching}
+				watched={watched}
+				onSelect={(item) => {
+					update((current) => setPaneSymbol(current, index, item.id))
+					setSearching(false)
+				}}
+				onToggleWatch={(item) =>
+					update((current) => toggleWatch(current, toWatchItem(item)))
+				}
+			/>
+		</div>
+	)
+}

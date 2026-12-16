@@ -92,6 +92,18 @@ export const en = {
 		close: 'Close',
 		remove: (name: string) => `Delete template ${name}`,
 	},
+	layout: {
+		title: 'Chart layout',
+		single: 'Single chart',
+		cols2: 'Two charts side by side',
+		rows2: 'Two charts stacked',
+		grid4: 'Four charts',
+		syncSymbol: 'Sync symbol',
+		syncInterval: 'Sync interval',
+		paneSymbol: (n: number) => `Change symbol of chart ${n}`,
+		paneInterval: (n: number) => `Change interval of chart ${n}`,
+		paneType: (n: number) => `Change chart type of chart ${n}`,
+	},
 	rangeBar: {
 		title: 'Visible range',
 		gotoTitle: 'Go to date',

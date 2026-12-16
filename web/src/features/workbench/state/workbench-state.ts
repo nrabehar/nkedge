@@ -68,6 +68,14 @@ const templateSchema = z.object({
 	indicators: z.array(indicatorSchema.omit({ id: true })),
 })
 
+export const LAYOUTS = ['single', 'cols2', 'rows2', 'grid4'] as const
+
+const paneSchema = z.object({
+	instrumentId: z.string().optional(),
+	resolution: z.enum(RESOLUTION_CODES),
+	chartType: z.enum(CHART_TYPES),
+})
+
 const anchorSchema = z.tuple([z.number(), z.number()])
 
 const drawingSchema = z.object({
@@ -131,6 +139,11 @@ export const workbenchStateSchema = z.object({
 		data: z.boolean().default(false),
 	}),
 	editing: z.string().optional(),
+	layout: z.enum(LAYOUTS).default('single'),
+	panes: z.array(paneSchema).default([]),
+	sync: z
+		.object({ symbol: z.boolean(), interval: z.boolean() })
+		.default({ symbol: false, interval: true }),
 })
 
 export type WorkbenchState = z.infer<typeof workbenchStateSchema>
@@ -141,6 +154,8 @@ export type WatchItem = WorkbenchState['watchlist'][number]
 export type Template = WorkbenchState['templates'][number]
 export type ScaleOptions = WorkbenchState['scaleOptions']
 export type CursorMode = WorkbenchState['cursor']
+export type LayoutId = WorkbenchState['layout']
+export type PaneState = WorkbenchState['panes'][number]
 export type Drawing = z.infer<typeof drawingSchema>
 export type Anchors = Drawing['anchors']
 
@@ -171,6 +186,9 @@ export const DEFAULT_STATE: WorkbenchState = {
 		objects: false,
 		data: false,
 	},
+	layout: 'single',
+	panes: [],
+	sync: { symbol: false, interval: true },
 }
 
 export const parseState = (raw: unknown): WorkbenchState => {
