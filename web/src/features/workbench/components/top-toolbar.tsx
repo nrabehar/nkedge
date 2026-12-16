@@ -1,8 +1,14 @@
 import {
+	IconArrowsVertical,
 	IconBell,
+	IconChartArea,
+	IconChartAreaLine,
 	IconChartBar,
 	IconChartCandle,
+	IconChartDots,
+	IconChartHistogram,
 	IconChartLine,
+	IconStairs,
 	IconPlayerTrackNext,
 	IconArrowBackUp,
 	IconArrowForwardUp,
@@ -15,6 +21,7 @@ import {
 	IconStack2,
 } from '@tabler/icons-react'
 import type { TablerIcon } from '@tabler/icons-react'
+import { Fragment } from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { ThemeMenu } from '@/app/layouts/theme-menu'
@@ -26,6 +33,7 @@ import {
 	DropdownMenuContent,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from '@ui/dropdown-menu'
 import { Logo } from '@ui/logo'
@@ -38,6 +46,7 @@ import type { ResolutionCode } from '../engine/resolutions'
 import { useWorkbenchCopy } from '../locales'
 import type { ScaleMode } from '../chart/workbench-layer'
 import { useHistoryFlags } from '../state/workbench-store'
+import { CHART_GROUPS } from '../engine/chart-groups'
 import { CHART_TYPES, SCALE_MODES } from '../state/workbench-state'
 import type { ChartKind } from '../state/workbench-state'
 
@@ -80,9 +89,12 @@ const CHART_ICONS: Record<ChartKind, TablerIcon> = {
 	renko: IconChartBar,
 	linebreak: IconChartCandle,
 	line: IconChartLine,
-	stepline: IconChartLine,
-	area: IconChartLine,
-	baseline: IconChartLine,
+	markers: IconChartDots,
+	stepline: IconStairs,
+	area: IconChartArea,
+	baseline: IconChartAreaLine,
+	columns: IconChartHistogram,
+	highlow: IconArrowsVertical,
 }
 
 const isChartKind = (value: string): value is ChartKind =>
@@ -241,10 +253,18 @@ export const TopToolbar = ({
 						value={chartType}
 						onValueChange={(value) => isChartKind(value) && onChartType(value)}
 					>
-						{CHART_TYPES.map((type) => (
-							<DropdownMenuRadioItem key={type} value={type}>
-								{chartTypes[type]}
-							</DropdownMenuRadioItem>
+						{CHART_GROUPS.map((group, index) => (
+							<Fragment key={group.join()}>
+								{index > 0 && <DropdownMenuSeparator />}
+								{group.map((type) => {
+									const Icon = CHART_ICONS[type]
+									return (
+										<DropdownMenuRadioItem key={type} value={type}>
+											<Icon className="size-4" /> {chartTypes[type]}
+										</DropdownMenuRadioItem>
+									)
+								})}
+							</Fragment>
 						))}
 					</DropdownMenuRadioGroup>
 				</DropdownMenuContent>

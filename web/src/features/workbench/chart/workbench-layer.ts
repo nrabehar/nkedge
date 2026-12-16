@@ -41,9 +41,12 @@ export type ChartType =
 	| 'renko'
 	| 'linebreak'
 	| 'line'
+	| 'markers'
 	| 'stepline'
 	| 'area'
 	| 'baseline'
+	| 'columns'
+	| 'highlow'
 
 export type CrosshairSnapshot = {
 	time: number | undefined
@@ -342,8 +345,28 @@ export class WorkbenchLayer {
 
 	private mainSeriesData() {
 		const source = this.type === 'heikin' ? heikinAshi(this.bars) : this.bars
+		if (this.type === 'columns') {
+			const colors = this.colors
+			return source.map((bar) => ({
+				time: asTime(bar.time),
+				value: bar.close,
+				color: bar.close >= bar.open ? colors?.bodyUp : colors?.bodyDown,
+			}))
+		}
+		if (this.type === 'highlow') {
+			const colors = this.colors
+			return source.map((bar) => ({
+				time: asTime(bar.time),
+				open: bar.low,
+				high: bar.high,
+				low: bar.low,
+				close: bar.high,
+				color: bar.close >= bar.open ? colors?.bodyUp : colors?.bodyDown,
+			}))
+		}
 		if (
 			this.type === 'line' ||
+			this.type === 'markers' ||
 			this.type === 'stepline' ||
 			this.type === 'area' ||
 			this.type === 'baseline'
@@ -365,6 +388,15 @@ export class WorkbenchLayer {
 				return this.chart.addSeries(BarSeries)
 			case 'line':
 				return this.chart.addSeries(LineSeries, { lineWidth: 2 })
+			case 'markers':
+				return this.chart.addSeries(LineSeries, { lineWidth: 2, pointMarkersVisible: true })
+			case 'columns':
+				return this.chart.addSeries(HistogramSeries)
+			case 'highlow':
+				return this.chart.addSeries(CandlestickSeries, {
+					wickVisible: false,
+					borderVisible: false,
+				})
 			case 'stepline':
 				return this.chart.addSeries(LineSeries, {
 					lineWidth: 2,
@@ -435,8 +467,13 @@ export class WorkbenchLayer {
 				main.applyOptions({ upColor: colors.bodyUp, downColor: colors.bodyDown })
 				return
 			case 'line':
+			case 'markers':
 			case 'stepline':
 				main.applyOptions({ color: colors.bodyUp })
+				return
+			case 'columns':
+			case 'highlow':
+				main.setData(this.mainSeriesData())
 				return
 			case 'area':
 				main.applyOptions({

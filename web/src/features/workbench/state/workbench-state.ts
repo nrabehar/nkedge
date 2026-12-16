@@ -21,9 +21,12 @@ export const CHART_TYPES = [
 	'renko',
 	'linebreak',
 	'line',
+	'markers',
 	'stepline',
 	'area',
 	'baseline',
+	'columns',
+	'highlow',
 ] as const
 
 const strategyPropertiesSchema = z.object({
