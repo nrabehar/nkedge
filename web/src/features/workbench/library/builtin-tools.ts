@@ -2,18 +2,20 @@ import { EXTRA_TOOLS } from './extra-tools'
 import { STROKE, tool } from './tool-factory'
 import type { BuiltinTool, ToolGroup, ToolIcon } from './tool-factory'
 
-export type { BuiltinTool, ToolGroup, ToolIcon }
+export type { BuiltinTool, ToolGroup }
 
-export const TOOL_GROUPS: readonly ToolGroup[] = [
-	'lines',
-	'channels',
-	'fib',
-	'patterns',
-	'waves',
-	'cycles',
-	'shapes',
-	'positions',
-	'notes',
+export type ToolbarButton = {
+	id: 'lines' | 'fib' | 'patterns' | 'forecast' | 'shapes' | 'text'
+	sections: readonly ToolGroup[]
+}
+
+export const TOOLBAR_BUTTONS: readonly ToolbarButton[] = [
+	{ id: 'lines', sections: ['lines', 'channels', 'pitchforks'] },
+	{ id: 'fib', sections: ['fib'] },
+	{ id: 'patterns', sections: ['patterns', 'waves', 'cycles'] },
+	{ id: 'forecast', sections: ['positions', 'measures'] },
+	{ id: 'shapes', sections: ['shapes'] },
+	{ id: 'text', sections: ['notes'] },
 ]
 
 const segment = (id: string, name: string, icon: ToolIcon, extend: string): BuiltinTool =>
@@ -201,7 +203,7 @@ draw line (ta, pa + shift / 2) to (tb, pb + shift / 2) as "Middle" { color: stro
 	tool(
 		'pitchfork',
 		'Pitchfork',
-		'channels',
+		'pitchforks',
 		'pitchfork',
 		`
 tool "Pitchfork" { overlay: true }
@@ -285,7 +287,7 @@ draw line c to a as "Third side" { color: stroke, width: thickness, style: look 
 	tool(
 		'price-range',
 		'Price range',
-		'notes',
+		'measures',
 		'priceRange',
 		`
 tool "Price range" { overlay: true }
@@ -311,7 +313,7 @@ draw note (tb, pb) { text: fmtPrice(move) + " (" + fmt(move / pa * 100 ?? 0, "0.
 	tool(
 		'date-range',
 		'Date range',
-		'notes',
+		'measures',
 		'dateRange',
 		`
 tool "Date range" { overlay: true }
@@ -355,7 +357,7 @@ draw note a { text: label, color: ink, fill: backdrop, size: scale, place: right
 	tool(
 		'measure',
 		'Measure',
-		'notes',
+		'measures',
 		'measure',
 		`
 tool "Measure" { overlay: true }

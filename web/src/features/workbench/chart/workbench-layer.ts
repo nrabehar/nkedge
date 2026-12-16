@@ -3,6 +3,7 @@ import {
 	BarSeries,
 	BaselineSeries,
 	CandlestickSeries,
+	CrosshairMode,
 	HistogramSeries,
 	LineSeries,
 	LineStyle,
@@ -24,7 +25,7 @@ import { heikinAshi } from '../engine/heikin-ashi'
 import type { TimeAxis } from '../drawings/time-axis'
 
 import { DrawingController } from './drawing-controller'
-import type { Anchors, ControllerEvents, ToolSpec } from './drawing-controller'
+import type { Anchors, ControllerEvents, ToolSpec, ZoomBox } from './drawing-controller'
 import { DrawingsPrimitive } from './drawing-primitive'
 import type { ChartObject } from './drawing-primitive'
 import { IndicatorGroup, signatureOf } from './indicator-group'
@@ -34,6 +35,15 @@ import { asTime } from './time'
 export type ScaleMode = 'normal' | 'log' | 'percent' | 'indexed'
 
 export type ScaleOptions = { auto: boolean; invert: boolean }
+
+export type CursorMode = 'cross' | 'dot' | 'arrow' | 'eraser'
+
+const CURSOR_STYLES: Readonly<Record<CursorMode, string>> = {
+	cross: 'crosshair',
+	dot: 'crosshair',
+	arrow: 'default',
+	eraser: 'cell',
+}
 
 export type ChartType =
 	| 'candles'
@@ -267,6 +277,32 @@ export class WorkbenchLayer {
 
 	setMagnet(enabled: boolean): void {
 		this.controller.setMagnet(enabled)
+	}
+
+	setStay(enabled: boolean): void {
+		this.controller.setStay(enabled)
+	}
+
+	setZoom(enabled: boolean): void {
+		this.controller.setZoom(enabled)
+	}
+
+	onZoomBox(listener: (box: ZoomBox | undefined) => void): void {
+		this.controller.onZoomBox(listener)
+	}
+
+	setCursor(mode: CursorMode): void {
+		this.controller.setEraser(mode === 'eraser')
+		const lines = mode === 'cross'
+		const hidden = mode === 'arrow' || mode === 'eraser'
+		this.chart.applyOptions({
+			crosshair: {
+				mode: hidden ? CrosshairMode.Hidden : CrosshairMode.Normal,
+				vertLine: { visible: lines },
+				horzLine: { visible: lines },
+			},
+		})
+		this.chart.chartElement().style.cursor = CURSOR_STYLES[mode]
 	}
 
 	setSelected(id: string | undefined): void {

@@ -11,6 +11,7 @@ import { compileCached } from '../engine/compile-cache'
 import { priceDigits } from '../engine/format'
 import { secondsOf } from '../engine/resolutions'
 import { reshape } from '../engine/synthetic-bars'
+import { SHORTCUT_TOOLS } from '../engine/shortcuts'
 import type { ShortcutId } from '../engine/shortcuts'
 import { useBars } from '../hooks/use-bars'
 import { useDrawings } from '../hooks/use-drawings'
@@ -43,6 +44,7 @@ import {
 import { addCompare, removeCompare } from '../state/compare-state'
 import { applyTemplate, removeTemplate, saveTemplate } from '../state/template-state'
 import {
+	toggleFavorite,
 	invertScale,
 	resetScale,
 	toggleDrawingOption,
@@ -79,7 +81,8 @@ import { AlertsPanel } from './alerts-panel'
 import { ChartView } from './chart-view'
 import { ReplayBar } from './replay-bar'
 import { DrawingSelectionBar } from './drawing-selection-bar'
-import { DrawingToolbar } from './drawing-toolbar'
+import { DrawingToolbar, ZOOM_TOOL } from './drawing-toolbar'
+import { FavoritesBar } from './favorites-bar'
 import type { UserTool } from './drawing-toolbar'
 import { IndicatorSettingsDialog } from './indicator-settings-dialog'
 import { IndicatorsDialog } from './indicators-dialog'
@@ -213,6 +216,7 @@ export const WorkbenchPage = () => {
 	const shown = useMemo(() => mergeDraft(stored, draft), [stored, draft])
 	const drawingReports = useDrawings(shown, state.scripts, bars, step, symbol ?? 'SYMBOL')
 	const hidden = state.drawingOptions.hidden
+	const lockAll = state.drawingOptions.locked
 
 	const toolSpec = useMemo((): (ToolSpec & { name: string }) | undefined => {
 		if (tool === undefined) return undefined
@@ -253,11 +257,14 @@ export const WorkbenchPage = () => {
 				.filter((item) => item.drawing.id !== NEW_DRAWING)
 				.map((item) => [
 					item.drawing.id,
-					{ anchors: item.drawing.anchors, locked: item.drawing.locked },
+					{
+						anchors: item.drawing.anchors,
+						locked: item.drawing.locked || lockAll,
+					},
 				]),
 		)
 		return { objects: drawn, tracked: known }
-	}, [drawingReports, hidden, selection])
+	}, [drawingReports, hidden, lockAll, selection])
 
 	const events = useMemo(
 		(): ControllerEvents => ({
@@ -293,6 +300,11 @@ export const WorkbenchPage = () => {
 				setSelection(undefined)
 			},
 			finish: () => setTool(undefined),
+			zoomed: () =>
+				update((current) => ({
+					...current,
+					scaleOptions: { ...current.scaleOptions, auto: false },
+				})),
 		}),
 		[],
 	)
@@ -413,11 +425,11 @@ export const WorkbenchPage = () => {
 		replayForward: replayOnly(() => replay.step(1)),
 		replayBack: replayOnly(() => replay.step(-1)),
 		replayPlay: replayOnly(() => replay.toggle()),
-		toolTrend: always(() => pickTool('builtin:tool:trend')),
-		toolHorizontal: always(() => pickTool('builtin:tool:horizontal')),
-		toolHorizontalRay: always(() => pickTool('builtin:tool:horizontal-ray')),
-		toolVertical: always(() => pickTool('builtin:tool:vertical')),
-		toolCross: always(() => pickTool('builtin:tool:cross')),
+		toolTrend: always(() => pickTool(SHORTCUT_TOOLS.toolTrend)),
+		toolHorizontal: always(() => pickTool(SHORTCUT_TOOLS.toolHorizontal)),
+		toolHorizontalRay: always(() => pickTool(SHORTCUT_TOOLS.toolHorizontalRay)),
+		toolVertical: always(() => pickTool(SHORTCUT_TOOLS.toolVertical)),
+		toolCross: always(() => pickTool(SHORTCUT_TOOLS.toolCross)),
 		priceReset: always(() => update(resetScale)),
 		priceInvert: always(() => update(invertScale)),
 		pricePercent: always(() => update((current) => toggleScaleMode(current, 'percent'))),
@@ -496,12 +508,24 @@ export const WorkbenchPage = () => {
 					<DrawingToolbar
 						activeTool={tool}
 						userTools={userTools}
+						cursor={state.cursor}
 						magnet={state.drawingOptions.magnet}
 						hidden={hidden}
+						stay={state.drawingOptions.stay}
+						locked={state.drawingOptions.locked}
+						favoritesShown={state.drawingOptions.favorites}
+						favorites={state.favorites}
 						hasDrawings={stored.length > 0}
 						onTool={pickTool}
+						onCursor={(cursor) => update((current) => ({ ...current, cursor }))}
 						onMagnet={() => update((current) => toggleDrawingOption(current, 'magnet'))}
 						onHidden={() => update((current) => toggleDrawingOption(current, 'hidden'))}
+						onStay={() => update((current) => toggleDrawingOption(current, 'stay'))}
+						onLocked={() => update((current) => toggleDrawingOption(current, 'locked'))}
+						onFavoritesBar={() =>
+							update((current) => toggleDrawingOption(current, 'favorites'))
+						}
+						onFavorite={(id) => update((current) => toggleFavorite(current, id))}
 						onClear={() => {
 							const instrumentId = state.instrumentId
 							if (
@@ -527,6 +551,9 @@ export const WorkbenchPage = () => {
 								tool: toolSpec,
 								toolName: toolSpec?.name,
 								magnet: state.drawingOptions.magnet,
+								stay: state.drawingOptions.stay,
+								zoom: tool === ZOOM_TOOL,
+								cursor: state.cursor,
 								selected: selection,
 								events,
 								overlay:
@@ -580,6 +607,20 @@ export const WorkbenchPage = () => {
 										/>
 									) : undefined,
 							}}
+							favorites={
+								state.drawingOptions.favorites ? (
+									<FavoritesBar
+										favorites={state.favorites}
+										activeTool={tool}
+										onTool={pickTool}
+										onClose={() =>
+											update((current) =>
+												toggleDrawingOption(current, 'favorites'),
+											)
+										}
+									/>
+								) : undefined
+							}
 							status={status}
 							hasInstrument={state.instrumentId !== undefined}
 							symbol={symbol}

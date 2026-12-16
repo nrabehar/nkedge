@@ -59,7 +59,7 @@ const pitchfork = (id: string, name: string, startTime: string, startPrice: stri
 	tool(
 		id,
 		name,
-		'channels',
+		'pitchforks',
 		'schiff',
 		`
 tool "${name}" { overlay: true }
@@ -85,6 +85,8 @@ draw line (tc, pc) to (tc + tm - ts, pc + pm - ps) as "Lower" { color: stroke, w
 draw line b to c as "Handle" { color: stroke, width: 1, style: dashed }
 `,
 	)
+
+const EMOJIS = ['😀', '😍', '🚀', '🔥', '💰', '📈', '📉', '⚠️', '✅', '❌', '⭐', '👍', '👎']
 
 const FIB_ZONES = [0, 1, 2, 3, 5, 8, 13, 21, 34, 55]
 const CYCLE_COUNT = 12
@@ -283,6 +285,22 @@ anchor a
 anchor b
 
 draw ellipse a to b as "Ellipse" { color: stroke, fill: tint, width: thickness, style: look }
+`,
+	),
+	tool(
+		'emoji',
+		'Emoji',
+		'notes',
+		'emoji',
+		`
+tool "Emoji" { overlay: true }
+
+param glyph = "😀" { label: "Emoji", options: [${EMOJIS.map((item) => `"${item}"`).join(', ')}] }
+param scale = "huge" { label: "Size", options: ["small", "normal", "large", "huge"] }
+
+anchor a
+
+draw note a { text: glyph, size: scale, place: center }
 `,
 	),
 	tool(

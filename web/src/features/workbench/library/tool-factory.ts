@@ -1,12 +1,14 @@
 export type ToolGroup =
 	| 'lines'
 	| 'channels'
+	| 'pitchforks'
 	| 'fib'
 	| 'patterns'
 	| 'waves'
 	| 'cycles'
 	| 'shapes'
 	| 'positions'
+	| 'measures'
 	| 'notes'
 
 export type ToolIcon =
@@ -43,6 +45,7 @@ export type ToolIcon =
 	| 'cycle'
 	| 'timeZones'
 	| 'label'
+	| 'emoji'
 
 export type BuiltinTool = {
 	id: string

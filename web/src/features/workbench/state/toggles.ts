@@ -31,3 +31,10 @@ export const resetScale = (state: WorkbenchState): WorkbenchState => ({
 	...state,
 	scaleOptions: { ...state.scaleOptions, auto: true },
 })
+
+export const toggleFavorite = (state: WorkbenchState, toolId: string): WorkbenchState => ({
+	...state,
+	favorites: state.favorites.includes(toolId)
+		? state.favorites.filter((id) => id !== toolId)
+		: [...state.favorites, toolId],
+})

@@ -79,3 +79,17 @@ export const shortcutKeys = (shortcut: (typeof SHORTCUTS)[number]): string[] => 
 	...prefixes[shortcut.modifier],
 	shortcut.label,
 ]
+
+export const SHORTCUT_TOOLS = {
+	toolTrend: 'builtin:tool:trend',
+	toolHorizontal: 'builtin:tool:horizontal',
+	toolHorizontalRay: 'builtin:tool:horizontal-ray',
+	toolVertical: 'builtin:tool:vertical',
+	toolCross: 'builtin:tool:cross',
+} as const satisfies Partial<Record<ShortcutId, string>>
+
+export const toolShortcutKeys = (toolId: string): string[] | undefined => {
+	const entry = Object.entries(SHORTCUT_TOOLS).find(([, id]) => id === toolId)
+	const shortcut = SHORTCUTS.find((item) => item.id === entry?.[0])
+	return shortcut ? shortcutKeys(shortcut) : undefined
+}
