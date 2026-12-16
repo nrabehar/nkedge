@@ -10,6 +10,7 @@ import { scriptChoices } from '../engine/alert-choices'
 import { compileCached } from '../engine/compile-cache'
 import { priceDigits } from '../engine/format'
 import { secondsOf } from '../engine/resolutions'
+import { reshape } from '../engine/synthetic-bars'
 import { useBars } from '../hooks/use-bars'
 import { useDrawings } from '../hooks/use-drawings'
 import { useFrames } from '../hooks/use-frames'
@@ -161,10 +162,13 @@ export const WorkbenchPage = () => {
 		price: state.price,
 	})
 	const replay = useReplay(loadedBars)
-	const bars = replay.view
+	const step = secondsOf(state.resolution)
+	const bars = useMemo(
+		() => reshape(replay.view, state.chartType, step),
+		[replay.view, state.chartType, step],
+	)
 	const [focus, setFocus] = useState<{ time: number; nonce: number }>()
 	const symbol = instrument.data?.symbol
-	const step = secondsOf(state.resolution)
 	const frameCodes = useRequiredFrames(state.indicators, state.scripts, step)
 	const frames = useFrames(state.instrumentId, state.price, frameCodes)
 	const { inputs, reports } = useIndicatorInputs(
