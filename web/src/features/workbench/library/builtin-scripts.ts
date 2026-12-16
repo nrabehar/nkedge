@@ -310,6 +310,330 @@ level 20, color=gray, style=dashed
 `,
 	),
 	script(
+		'williams-r',
+		'Williams %R',
+		'momentum',
+		`
+indicator("Williams %R", overlay=False, short="%R", precision=2)
+
+length: int = input(14, min=1, max=200)
+
+top = highest(high, length)
+bottom = lowest(low, length)
+value = (close - top) / (top - bottom) * 100
+
+show value as "%R", color=#7E57C2
+level -20, color=gray, style=dashed
+level -50, color=gray, style=dotted
+level -80, color=gray, style=dashed
+`,
+	),
+	script(
+		'roc',
+		'Rate of Change',
+		'momentum',
+		`
+indicator("Rate of Change", overlay=False, short="ROC", precision=2)
+
+length: int = input(9, min=1, max=200)
+src: source = input(close)
+
+show rate(src, length) as "ROC", color=#2962FF
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'momentum',
+		'Momentum',
+		'momentum',
+		`
+indicator("Momentum", overlay=False, short="MOM", precision=4)
+
+length: int = input(10, min=1, max=200)
+src: source = input(close)
+
+show change(src, length) as "Momentum", color=#FF6D00
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'awesome',
+		'Awesome Oscillator',
+		'momentum',
+		`
+indicator("Awesome Oscillator", overlay=False, short="AO", precision=4)
+
+fast: int = input(5, min=1, max=100)
+slow: int = input(34, min=2, max=300)
+
+value = sma(mid, fast) - sma(mid, slow)
+
+show value as "AO", style=columns, color=#26A69A if value >= value.prev else #EF5350
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'adx',
+		'Average Directional Index',
+		'momentum',
+		`
+indicator("Average Directional Index", overlay=False, short="ADX", precision=2)
+
+length: int = input(14, min=1, max=200)
+
+rise = change(high)
+fall = -change(low)
+plusMove = rise if (rise > fall and rise > 0) else 0
+minusMove = fall if (fall > rise and fall > 0) else 0
+trueRange = atr(length)
+plusDI = 100 * wilder(plusMove, length) / trueRange
+minusDI = 100 * wilder(minusMove, length) / trueRange
+dx = 100 * abs(plusDI - minusDI) / (plusDI + minusDI)
+adx = wilder(dx, length)
+
+show adx as "ADX", color=#F23645, width=2
+show plusDI as "+DI", color=#26A69A
+show minusDI as "-DI", color=#EF5350
+level 25, color=gray, style=dashed
+`,
+	),
+	script(
+		'dema',
+		'Double Exponential MA',
+		'trend',
+		`
+indicator("Double Exponential Moving Average", overlay=True, short="DEMA")
+
+length: int = input(20, min=1, max=500)
+src: source = input(close)
+
+first = ema(src, length)
+second = ema(first, length)
+
+show 2 * first - second as "DEMA", color=#00BCD4, width=2
+`,
+	),
+	script(
+		'tema',
+		'Triple Exponential MA',
+		'trend',
+		`
+indicator("Triple Exponential Moving Average", overlay=True, short="TEMA")
+
+length: int = input(20, min=1, max=500)
+src: source = input(close)
+
+first = ema(src, length)
+second = ema(first, length)
+third = ema(second, length)
+
+show 3 * first - 3 * second + third as "TEMA", color=#8BC34A, width=2
+`,
+	),
+	script(
+		'trix',
+		'TRIX',
+		'momentum',
+		`
+indicator("TRIX", overlay=False, short="TRIX", precision=4)
+
+length: int = input(15, min=1, max=200)
+src: source = input(close)
+
+first = ema(src, length)
+second = ema(first, length)
+third = ema(second, length)
+
+show rate(third, 1) as "TRIX", color=#AB47BC
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'ppo',
+		'Percentage Price Oscillator',
+		'momentum',
+		`
+indicator("Percentage Price Oscillator", overlay=False, short="PPO", precision=3)
+
+fast: int = input(12, min=1, max=200)
+slow: int = input(26, min=2, max=400)
+smooth: int = input(9, min=1, max=100)
+src: source = input(close)
+
+slowAverage = ema(src, slow)
+line = (ema(src, fast) - slowAverage) / slowAverage * 100
+signal = ema(line, smooth)
+
+show line as "PPO", color=#2962FF
+show signal as "Signal", color=#FF6D00
+show line - signal as "Histogram", style=columns, color=#26A69A66
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'stoch-rsi',
+		'Stochastic RSI',
+		'momentum',
+		`
+indicator("Stochastic RSI", overlay=False, short="StochRSI", precision=2)
+
+rsiLength: int = input(14, min=1, max=200)
+length: int = input(14, min=1, max=200)
+smooth: int = input(3, min=1, max=50)
+src: source = input(close)
+
+strength = rsi(src, rsiLength)
+k = sma(stoch(strength, strength, strength, length), smooth)
+d = sma(k, smooth)
+
+show k as "%K", color=#2962FF
+show d as "%D", color=#FF6D00
+level 80, color=gray, style=dashed
+level 20, color=gray, style=dashed
+`,
+	),
+	script(
+		'cmf',
+		'Chaikin Money Flow',
+		'volume',
+		`
+indicator("Chaikin Money Flow", overlay=False, short="CMF", precision=3)
+
+length: int = input(20, min=1, max=200)
+
+flow = ((close - low) - (high - close)) / (high - low) * volume
+
+show sma(flow, length) / sma(volume, length) as "CMF", style=columns, color=#26A69A99
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'accdist',
+		'Accumulation / Distribution',
+		'volume',
+		`
+indicator("Accumulation / Distribution", overlay=False, short="A/D", precision=0)
+
+flow = ((close - low) - (high - close)) / (high - low) * volume
+
+show running(flow) as "A/D", color=#26A69A
+`,
+	),
+	script(
+		'bb-percent',
+		'Bollinger %B',
+		'volatility',
+		`
+indicator("Bollinger %B", overlay=False, short="%B", precision=3)
+
+length: int = input(20, min=1, max=500)
+mult = input(2.0, min=0.1, max=10, step=0.1)
+src: source = input(close)
+
+basis, upper, lower = bollinger(src, length, mult)
+percent = (src - lower) / (upper - lower)
+
+show percent as "%B", color=#2962FF
+level 1, color=gray, style=dashed
+level 0.5, color=gray, style=dotted
+level 0, color=gray, style=dashed
+`,
+	),
+	script(
+		'bb-width',
+		'Bollinger Bandwidth',
+		'volatility',
+		`
+indicator("Bollinger Bandwidth", overlay=False, short="BBW", precision=3)
+
+length: int = input(20, min=1, max=500)
+mult = input(2.0, min=0.1, max=10, step=0.1)
+src: source = input(close)
+
+basis, upper, lower = bollinger(src, length, mult)
+
+show (upper - lower) / basis * 100 as "Bandwidth", color=#FF6D00
+`,
+	),
+	script(
+		'linreg-channel',
+		'Linear Regression Channel',
+		'trend',
+		`
+indicator("Linear Regression Channel", overlay=True, short="LRC")
+
+length: int = input(100, min=2, max=1000)
+mult = input(2.0, min=0.1, max=10, step=0.1)
+src: source = input(close)
+
+middle = linreg(src, length)
+spread = stdev(src, length) * mult
+
+show middle as "Regression", color=#FF6D00
+show middle + spread as "Upper", color=#2962FF
+show middle - spread as "Lower", color=#2962FF
+fill middle + spread to middle - spread, color=#2962FF14
+`,
+	),
+	script(
+		'choppiness',
+		'Choppiness Index',
+		'volatility',
+		`
+indicator("Choppiness Index", overlay=False, short="CHOP", precision=2)
+
+length: int = input(14, min=2, max=200)
+
+travel = sma(atr(1), length) * length
+span = highest(high, length) - lowest(low, length)
+
+show 100 * log10(travel / span) / log10(length) as "CHOP", color=#2962FF
+level 61.8, color=gray, style=dashed
+level 38.2, color=gray, style=dashed
+`,
+	),
+	script(
+		'volume-oscillator',
+		'Volume Oscillator',
+		'volume',
+		`
+indicator("Volume Oscillator", overlay=False, short="VO", precision=2)
+
+fast: int = input(5, min=1, max=100)
+slow: int = input(10, min=2, max=200)
+
+slowAverage = ema(volume, slow)
+
+show (ema(volume, fast) - slowAverage) / slowAverage * 100 as "Oscillator", style=columns, color=#2962FF99
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'pivots',
+		'Pivot Points (Higher Timeframe)',
+		'timeframe',
+		`
+indicator("Pivot Points", overlay=True, short="Pivots")
+
+tf = input(
+    "1D",
+    options=["15m", "30m", "1H", "4H", "1D", "1W", "1M"],
+    label="Timeframe",
+)
+
+top, bottom, last = on tf: (high.prev, low.prev, close.prev)
+
+pivot = (top + bottom + last) / 3
+reach = top - bottom
+
+show pivot as "Pivot", color=#FF6D00, style=step
+show 2 * pivot - bottom as "R1", color=#26A69A, style=step
+show 2 * pivot - top as "S1", color=#EF5350, style=step
+show pivot + reach as "R2", color=#26A69A, style=step
+show pivot - reach as "S2", color=#EF5350, style=step
+`,
+	),
+	script(
 		'mtf-ma',
 		'Multi-Timeframe Moving Average',
 		'timeframe',
