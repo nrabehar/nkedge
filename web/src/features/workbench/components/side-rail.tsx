@@ -2,6 +2,7 @@ import {
 	IconAlarm,
 	IconCode,
 	IconHelpCircle,
+	IconInfoCircle,
 	IconLayersSubtract,
 	IconListDetails,
 	IconReportAnalytics,
@@ -23,7 +24,7 @@ type SideRailProps = {
 }
 
 export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProps) => {
-	const { toolbar, objectTree, dataWindow } = useWorkbenchCopy()
+	const { toolbar, objectTree, dataWindow, symbolInfo } = useWorkbenchCopy()
 	return (
 		<nav
 			aria-label={toolbar.panels}
@@ -61,6 +62,14 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 				onClick={() => onPanel('data')}
 			>
 				<IconTableOptions />
+			</RailButton>
+			<RailButton
+				label={symbolInfo.title}
+				side="left"
+				active={panels.info}
+				onClick={() => onPanel('info')}
+			>
+				<IconInfoCircle />
 			</RailButton>
 			<span className="mt-auto" />
 			<RailButton

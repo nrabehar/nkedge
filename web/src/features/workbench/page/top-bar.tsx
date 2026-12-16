@@ -1,3 +1,5 @@
+import { downloadBlob } from '../engine/download'
+import { barsToCsv } from '../engine/export-csv'
 import { findScript } from '../library/script-library'
 import { applyTemplate, removeTemplate, saveTemplate } from '../state/template-state'
 import { workbenchStore } from '../state/workbench-store'
@@ -47,6 +49,12 @@ export const TopBar = ({ state, data, dialogs, alerts }: Props) => {
 			onIndicators={() => dialogs.setAdding(true)}
 			onReplay={() => (replay.state.active ? replay.stop() : replay.start())}
 			onAlert={() => alerts.setAlertForm({ editing: undefined })}
+			onExport={() =>
+				downloadBlob(
+					`${data.symbol ?? 'chart'}-${state.resolution}.csv`,
+					new Blob([barsToCsv(data.bars)], { type: 'text/csv' }),
+				)
+			}
 			onShortcuts={() => dialogs.setHelping(true)}
 			layout={
 				<LayoutMenu

@@ -13,6 +13,7 @@ import {
 	IconChartInfographic,
 	IconChartLine,
 	IconCirclePlus,
+	IconDownload,
 	IconKeyboard,
 	IconPlayerTrackPrev,
 	IconSearch,
@@ -69,6 +70,7 @@ type TopToolbarProps = {
 	onIndicators: () => void
 	onAlert: () => void
 	onReplay: () => void
+	onExport: () => void
 	onShortcuts: () => void
 	templates: React.ReactNode
 	layout: React.ReactNode
@@ -122,6 +124,7 @@ export const TopToolbar = ({
 	onIndicators,
 	onAlert,
 	onReplay,
+	onExport,
 	onShortcuts,
 	templates,
 	layout,
@@ -317,6 +320,9 @@ export const TopToolbar = ({
 							{toolbar.volume}
 						</DropdownMenuCheckboxItem>
 						<DropdownMenuSeparator />
+						<DropdownMenuItem onSelect={onExport}>
+							<IconDownload /> {toolbar.exportData}
+						</DropdownMenuItem>
 						<DropdownMenuItem onSelect={onShortcuts}>
 							<IconKeyboard /> {toolbar.shortcuts}
 						</DropdownMenuItem>
