@@ -3,6 +3,7 @@ import {
 	IconChartBar,
 	IconChartCandle,
 	IconChartLine,
+	IconPlayerTrackNext,
 	IconCode,
 	IconLayoutSidebarRight,
 	IconReportAnalytics,
@@ -31,7 +32,8 @@ import type { PriceSide } from '../api/chart-api'
 import { RESOLUTIONS } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
 import { useWorkbenchCopy } from '../locales'
-import { CHART_TYPES } from '../state/workbench-state'
+import type { ScaleMode } from '../chart/workbench-layer'
+import { CHART_TYPES, SCALE_MODES } from '../state/workbench-state'
 import type { ChartKind } from '../state/workbench-state'
 
 type TopToolbarProps = {
@@ -43,6 +45,8 @@ type TopToolbarProps = {
 	editorOpen: boolean
 	testerOpen: boolean
 	alertsOpen: boolean
+	replayActive: boolean
+	scale: ScaleMode
 	watchlistOpen: boolean
 	onSearch: () => void
 	onResolution: (code: ResolutionCode) => void
@@ -53,6 +57,8 @@ type TopToolbarProps = {
 	onEditor: () => void
 	onTester: () => void
 	onAlerts: () => void
+	onReplay: () => void
+	onScale: (scale: ScaleMode) => void
 	onWatchlist: () => void
 }
 
@@ -69,6 +75,7 @@ const CHART_ICONS: Record<ChartKind, TablerIcon> = {
 const isChartKind = (value: string): value is ChartKind =>
 	CHART_TYPES.some((type) => type === value)
 const isPrice = (value: string): value is PriceSide => PRICE_SIDES.some((side) => side === value)
+const isScale = (value: string): value is ScaleMode => SCALE_MODES.some((mode) => mode === value)
 
 const Separator = () => <span aria-hidden className="mx-1 h-5 w-px bg-border" />
 
@@ -109,6 +116,8 @@ export const TopToolbar = ({
 	editorOpen,
 	testerOpen,
 	alertsOpen,
+	replayActive,
+	scale,
 	watchlistOpen,
 	onSearch,
 	onResolution,
@@ -119,9 +128,11 @@ export const TopToolbar = ({
 	onEditor,
 	onTester,
 	onAlerts,
+	onReplay,
+	onScale,
 	onWatchlist,
 }: TopToolbarProps) => {
-	const { toolbar, chartTypes, priceSides } = useWorkbenchCopy()
+	const { toolbar, chartTypes, priceSides, scales, scalesShort } = useWorkbenchCopy()
 	const ChartIcon = CHART_ICONS[chartType]
 
 	return (
@@ -214,6 +225,29 @@ export const TopToolbar = ({
 					</DropdownMenuRadioGroup>
 				</DropdownMenuContent>
 			</DropdownMenu>
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild>
+					<Button
+						variant="ghost"
+						aria-label={toolbar.scale}
+						className="font-mono text-xs"
+					>
+						{scalesShort[scale]}
+					</Button>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent className="w-auto">
+					<DropdownMenuRadioGroup
+						value={scale}
+						onValueChange={(value) => isScale(value) && onScale(value)}
+					>
+						{SCALE_MODES.map((mode) => (
+							<DropdownMenuRadioItem key={mode} value={mode}>
+								{scales[mode]}
+							</DropdownMenuRadioItem>
+						))}
+					</DropdownMenuRadioGroup>
+				</DropdownMenuContent>
+			</DropdownMenu>
 			<Button
 				variant="ghost"
 				aria-pressed={volume}
@@ -223,6 +257,9 @@ export const TopToolbar = ({
 				{toolbar.volume}
 			</Button>
 			<div className="ml-auto flex items-center gap-1">
+				<ToggleButton label={toolbar.replay} active={replayActive} onClick={onReplay}>
+					<IconPlayerTrackNext />
+				</ToggleButton>
 				<ToggleButton label={toolbar.editor} active={editorOpen} onClick={onEditor}>
 					<IconCode />
 				</ToggleButton>

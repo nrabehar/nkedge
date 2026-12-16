@@ -36,6 +36,7 @@ type StrategyTesterProps = {
 	ticker: string
 	frames: FrameSet
 	onApply: (instanceId: string, params: Record<string, Value>) => void
+	onFocus: (time: number) => void
 	onProperties: (instanceId: string) => void
 	onClose: () => void
 }
@@ -54,6 +55,7 @@ export const StrategyTester = ({
 	ticker,
 	frames,
 	onApply,
+	onFocus,
 	onProperties,
 	onClose,
 }: StrategyTesterProps) => {
@@ -196,6 +198,7 @@ export const StrategyTester = ({
 							trades={result.trades}
 							openTrades={result.openTrades}
 							digits={priceDigits(bars.at(-1)?.close)}
+							onFocus={onFocus}
 						/>
 					)}
 				</div>

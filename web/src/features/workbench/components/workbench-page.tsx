@@ -13,6 +13,7 @@ import { secondsOf } from '../engine/resolutions'
 import { useBars } from '../hooks/use-bars'
 import { useDrawings } from '../hooks/use-drawings'
 import { useFrames } from '../hooks/use-frames'
+import { useReplay } from '../hooks/use-replay'
 import { useIndicatorInputs, useRequiredFrames } from '../hooks/use-indicator-inputs'
 import { useInstrument, useInstrumentSearch } from '../hooks/use-instruments'
 import { BUILTIN_SCRIPTS } from '../library/builtin-scripts'
@@ -62,6 +63,7 @@ import { AlertDialog } from './alert-dialog'
 import { AlertMonitor } from './alert-monitor'
 import { AlertsPanel } from './alerts-panel'
 import { ChartView } from './chart-view'
+import { ReplayBar } from './replay-bar'
 import { DrawingSelectionBar } from './drawing-selection-bar'
 import { DrawingToolbar } from './drawing-toolbar'
 import type { UserTool } from './drawing-toolbar'
@@ -147,11 +149,20 @@ export const WorkbenchPage = () => {
 
 	const instrument = useInstrument(state.instrumentId)
 	const fallback = useInstrumentSearch('')
-	const { bars, status, loadingOlder, loadOlder, reload } = useBars({
+	const {
+		bars: loadedBars,
+		status,
+		loadingOlder,
+		loadOlder,
+		reload,
+	} = useBars({
 		instrument: state.instrumentId,
 		resolution: state.resolution,
 		price: state.price,
 	})
+	const replay = useReplay(loadedBars)
+	const bars = replay.view
+	const [focus, setFocus] = useState<{ time: number; nonce: number }>()
 	const symbol = instrument.data?.symbol
 	const step = secondsOf(state.resolution)
 	const frameCodes = useRequiredFrames(state.indicators, state.scripts, step)
@@ -368,6 +379,8 @@ export const WorkbenchPage = () => {
 					editorOpen={state.panels.editor}
 					testerOpen={state.panels.tester}
 					alertsOpen={state.panels.alerts}
+					replayActive={replay.state.active}
+					scale={state.scale}
 					watchlistOpen={state.panels.watchlist}
 					onSearch={() => setSearching(true)}
 					onResolution={(resolution) => update((current) => ({ ...current, resolution }))}
@@ -387,6 +400,8 @@ export const WorkbenchPage = () => {
 							panels: { ...current.panels, tester: !current.panels.tester },
 						}))
 					}
+					onReplay={() => (replay.state.active ? replay.stop() : replay.start())}
+					onScale={(scale) => update((current) => ({ ...current, scale }))}
 					onAlerts={() =>
 						update((current) => ({
 							...current,
@@ -511,6 +526,25 @@ export const WorkbenchPage = () => {
 							chartType={state.chartType}
 							volume={state.volume}
 							markers={markers}
+							scale={state.scale}
+							focus={focus}
+							follow={replay.state.active && !replay.selecting}
+							onBarClick={(time) => {
+								if (replay.selecting) replay.select(time)
+							}}
+							banner={
+								replay.state.active ? (
+									<ReplayBar
+										state={replay.state}
+										selecting={replay.selecting}
+										onBack={() => replay.step(-1)}
+										onForward={() => replay.step(1)}
+										onToggle={replay.toggle}
+										onSpeed={replay.speed}
+										onExit={replay.stop}
+									/>
+								) : undefined
+							}
 							inputs={inputs}
 							reports={reports}
 							loadingOlder={loadingOlder}
@@ -548,6 +582,12 @@ export const WorkbenchPage = () => {
 												})
 											: current
 									})
+								}
+								onFocus={(time) =>
+									setFocus((current) => ({
+										time,
+										nonce: (current?.nonce ?? 0) + 1,
+									}))
 								}
 								onProperties={setSettingsFor}
 								onClose={() =>

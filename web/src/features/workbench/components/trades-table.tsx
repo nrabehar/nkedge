@@ -18,6 +18,7 @@ type TradesTableProps = {
 	trades: readonly Trade[]
 	openTrades: readonly OpenTrade[]
 	digits: number
+	onFocus: (time: number) => void
 }
 
 const Head = ({ children, right = false }: { children: string; right?: boolean }) => (
@@ -32,7 +33,7 @@ const Head = ({ children, right = false }: { children: string; right?: boolean }
 	</th>
 )
 
-export const TradesTable = ({ trades, openTrades, digits }: TradesTableProps) => {
+export const TradesTable = ({ trades, openTrades, digits, onFocus }: TradesTableProps) => {
 	const { tester: copy } = useWorkbenchCopy()
 	const [newestFirst, setNewestFirst] = useState(true)
 	const closed = newestFirst ? trades.toReversed() : trades
@@ -97,7 +98,16 @@ export const TradesTable = ({ trades, openTrades, digits }: TradesTableProps) =>
 					))}
 					{closed.map((trade) => (
 						<tr key={trade.id} className="border-b border-border/50">
-							<td className="px-3 py-1">{trade.id}</td>
+							<td className="px-3 py-1">
+								<button
+									type="button"
+									aria-label={copy.focus(trade.id)}
+									onClick={() => onFocus(trade.entryTime / 1000)}
+									className="cursor-pointer underline-offset-2 hover:underline focus-visible:underline"
+								>
+									{trade.id}
+								</button>
+							</td>
 							<td className="px-3 py-1">{copy.side[trade.side]}</td>
 							<td className="px-3 py-1">{trade.label}</td>
 							<td className="px-3 py-1 whitespace-nowrap">

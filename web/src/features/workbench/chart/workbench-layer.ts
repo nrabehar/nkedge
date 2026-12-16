@@ -6,6 +6,7 @@ import {
 	HistogramSeries,
 	LineSeries,
 	LineStyle,
+	PriceScaleMode,
 } from 'lightweight-charts'
 import type {
 	IChartApi,
@@ -28,6 +29,8 @@ import type { ChartObject } from './drawing-primitive'
 import { IndicatorGroup, signatureOf } from './indicator-group'
 import type { IndicatorInput, LegendEntry } from './indicator-group'
 import { asTime } from './time'
+
+export type ScaleMode = 'normal' | 'log' | 'percent'
 
 export type ChartType = 'candles' | 'hollow' | 'bars' | 'heikin' | 'line' | 'area' | 'baseline'
 
@@ -67,12 +70,17 @@ export class WorkbenchLayer {
 	private tops: number[] = []
 	private markers: PriceMarker[] = []
 	private markerLines: IPriceLine[] = []
+	private clickListener: ((time: number | undefined) => void) | undefined
 
 	constructor(chart: IChartApi) {
 		this.chart = chart
 		this.controller = new DrawingController(chart)
 		this.observer = new ResizeObserver(() => this.measure())
 		chart.subscribeCrosshairMove((parameter) => this.handleCrosshair(parameter))
+		chart.subscribeClick((parameter) => {
+			const time = parameter.time
+			this.clickListener?.(typeof time === 'number' ? time : undefined)
+		})
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
 			if (!range || !first || range.from > 40 || this.lastRequestedFor === first.time) return
@@ -214,6 +222,31 @@ export class WorkbenchLayer {
 		this.inputs = inputs
 		this.syncIndicators()
 		this.emit()
+	}
+
+	onClick(listener: (time: number | undefined) => void): void {
+		this.clickListener = listener
+	}
+
+	setScaleMode(mode: ScaleMode): void {
+		const modes = {
+			normal: PriceScaleMode.Normal,
+			log: PriceScaleMode.Logarithmic,
+			percent: PriceScaleMode.Percentage,
+		}
+		this.chart.priceScale('right').applyOptions({ mode: modes[mode] })
+	}
+
+	scrollToTime(time: number): void {
+		const index = this.bars.findIndex((bar) => bar.time >= time)
+		if (index < 0) return
+		const range = this.chart.timeScale().getVisibleLogicalRange()
+		const half = range ? (range.to - range.from) / 2 : 60
+		this.chart.timeScale().setVisibleLogicalRange({ from: index - half, to: index + half })
+	}
+
+	screenshot(): HTMLCanvasElement {
+		return this.chart.takeScreenshot()
 	}
 
 	fitContent(): void {
