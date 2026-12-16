@@ -18,15 +18,24 @@ import {
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import { useWorkbenchCopy } from '../locales'
 
+import type { Value } from '@nkedge/script'
+
+import type { FrameSet } from '../engine/frames'
+
 import { EquityChart } from './equity-chart'
+import { OptimizerPanel } from './optimizer-panel'
 import { PerformanceTable } from './performance-table'
 import { TradesTable } from './trades-table'
 
-type Tab = 'overview' | 'performance' | 'trades'
+type Tab = 'overview' | 'performance' | 'trades' | 'optimize'
 
 type StrategyTesterProps = {
 	strategies: readonly InstanceReport[]
 	bars: readonly Bar[]
+	step: number
+	ticker: string
+	frames: FrameSet
+	onApply: (instanceId: string, params: Record<string, Value>) => void
 	onProperties: (instanceId: string) => void
 	onClose: () => void
 }
@@ -41,6 +50,10 @@ const Kpi = ({ label, value, tone }: { label: string; value: string; tone?: stri
 export const StrategyTester = ({
 	strategies,
 	bars,
+	step,
+	ticker,
+	frames,
+	onApply,
 	onProperties,
 	onClose,
 }: StrategyTesterProps) => {
@@ -76,7 +89,7 @@ export const StrategyTester = ({
 					<span className="text-sm text-muted-foreground">{report?.name}</span>
 				)}
 				<div role="tablist" className="ml-2 flex gap-1">
-					{(['overview', 'performance', 'trades'] as const).map((id) => (
+					{(['overview', 'performance', 'trades', 'optimize'] as const).map((id) => (
 						<button
 							key={id}
 							type="button"
@@ -167,6 +180,17 @@ export const StrategyTester = ({
 						</>
 					)}
 					{tab === 'performance' && <PerformanceTable metrics={metrics} />}
+					{tab === 'optimize' && (
+						<OptimizerPanel
+							key={report.instanceId}
+							report={report}
+							bars={bars}
+							step={step}
+							ticker={ticker}
+							frames={frames}
+							onApply={onApply}
+						/>
+					)}
 					{tab === 'trades' && (
 						<TradesTable
 							trades={result.trades}

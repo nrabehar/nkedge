@@ -5,6 +5,7 @@ import {
 	formatPercent,
 	formatQuantity,
 	formatRatio,
+	formatScore,
 	formatSigned,
 	formatSignedPercent,
 	formatStamp,
@@ -44,5 +45,14 @@ describe('format-stats', () => {
 		expect(trend(1)).toBe('text-up')
 		expect(trend(-1)).toBe('text-down')
 		expect(trend(0)).toBe('text-foreground')
+	})
+
+	it('formats an optimization score by its metric', () => {
+		expect(formatScore('netProfit', 12.5)).toBe('+12.50')
+		expect(formatScore('totalReturn', 0.1)).toBe('+10.00%')
+		expect(formatScore('percentProfitable', 0.55)).toBe('55.0%')
+		expect(formatScore('trades', 12.4)).toBe('12')
+		expect(formatScore('sharpe', 1.234)).toBe('1.23')
+		expect(formatScore('sharpe', null)).toBe('\u2014')
 	})
 })

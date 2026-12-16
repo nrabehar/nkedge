@@ -26,6 +26,7 @@ export type InstanceReport = {
 	values: Record<string, Value>
 	precision: number | undefined
 	strategy: boolean
+	source: string | undefined
 	result: BacktestResult | undefined
 	properties: StrategySettings | undefined
 }
@@ -48,6 +49,7 @@ const baseReport = (instance: IndicatorInstance): InstanceReport => ({
 	values: {},
 	precision: undefined,
 	strategy: false,
+	source: undefined,
 	result: undefined,
 	properties: undefined,
 })
@@ -71,6 +73,7 @@ export const useIndicatorInputs = (
 				continue
 			}
 			report.name = entry.name
+			report.source = entry.source
 			const compiled = compileCached(entry.source)
 			report.analysis = compiled.analysis
 			report.precision = compiled.analysis.script.precision

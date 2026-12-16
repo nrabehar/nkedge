@@ -41,3 +41,21 @@ export const formatStamp = (milliseconds: number): string =>
 
 export const trend = (value: number): 'text-up' | 'text-down' | 'text-foreground' =>
 	value > 0 ? 'text-up' : value < 0 ? 'text-down' : 'text-foreground'
+
+export const formatScore = (metric: string, value: number | null | undefined): string => {
+	if (value === null || value === undefined) return '—'
+	switch (metric) {
+		case 'netProfit':
+		case 'averageTrade':
+			return formatSigned(value)
+		case 'totalReturn':
+			return formatSignedPercent(value)
+		case 'percentProfitable':
+		case 'maxDrawdownPercent':
+			return formatPercent(value, 1)
+		case 'trades':
+			return String(Math.round(value))
+		default:
+			return formatRatio(value)
+	}
+}
