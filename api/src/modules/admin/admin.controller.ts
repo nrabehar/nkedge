@@ -1,0 +1,160 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+
+import { AdminGuard } from './admin.guard';
+import {
+  createSourceSchema,
+  createTargetsSchema,
+  idParamSchema,
+  registerInstrumentsSchema,
+  remoteQuerySchema,
+  secretNameSchema,
+  secretValueSchema,
+  updateSourceSchema,
+  updateTargetSchema,
+  type CreateSource,
+  type CreateTargets,
+  type RegisterInstruments,
+  type RemoteQuery,
+  type SecretValue,
+  type UpdateSource,
+  type UpdateTarget,
+} from './admin.schemas';
+import { AdminService } from './admin.service';
+import type {
+  ConnectionResult,
+  InstrumentView,
+  RegisterResult,
+  RemoteInstrument,
+  SecretView,
+  SourceView,
+  TargetView,
+} from './admin.types';
+
+@ApiTags('admin')
+@ApiBearerAuth()
+@UseGuards(AdminGuard)
+@Controller('admin')
+export class AdminController {
+  constructor(private readonly admin: AdminService) {}
+
+  @Get('sources')
+  sources(): Promise<SourceView[]> {
+    return this.admin.sources();
+  }
+
+  @Post('sources')
+  createSource(
+    @Body({ schema: createSourceSchema }) body: CreateSource,
+  ): Promise<SourceView> {
+    return this.admin.createSource(body);
+  }
+
+  @Patch('sources/:id')
+  updateSource(
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: updateSourceSchema }) body: UpdateSource,
+  ): Promise<SourceView> {
+    return this.admin.updateSource(id, body);
+  }
+
+  @Delete('sources/:id')
+  @HttpCode(204)
+  deleteSource(
+    @Param('id', { schema: idParamSchema }) id: string,
+  ): Promise<void> {
+    return this.admin.deleteSource(id);
+  }
+
+  @Post('sources/:id/test')
+  @HttpCode(200)
+  testSource(
+    @Param('id', { schema: idParamSchema }) id: string,
+  ): Promise<ConnectionResult> {
+    return this.admin.testSource(id);
+  }
+
+  @Get('sources/:id/remote-instruments')
+  remoteInstruments(
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Query({ schema: remoteQuerySchema }) query: RemoteQuery,
+  ): Promise<RemoteInstrument[]> {
+    return this.admin.remoteInstruments(id, query.q);
+  }
+
+  @Post('sources/:id/instruments')
+  @HttpCode(200)
+  registerInstruments(
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: registerInstrumentsSchema }) body: RegisterInstruments,
+  ): Promise<RegisterResult> {
+    return this.admin.registerInstruments(id, body.symbols);
+  }
+
+  @Get('instruments')
+  instruments(): Promise<InstrumentView[]> {
+    return this.admin.instruments(undefined);
+  }
+
+  @Get('secrets')
+  secrets(): Promise<SecretView[]> {
+    return this.admin.secrets();
+  }
+
+  @Put('secrets/:name')
+  saveSecret(
+    @Param('name', { schema: secretNameSchema }) name: string,
+    @Body({ schema: secretValueSchema }) body: SecretValue,
+  ): Promise<SecretView> {
+    return this.admin.saveSecret(name, body.value);
+  }
+
+  @Delete('secrets/:name')
+  @HttpCode(204)
+  deleteSecret(
+    @Param('name', { schema: secretNameSchema }) name: string,
+  ): Promise<void> {
+    return this.admin.deleteSecret(name);
+  }
+
+  @Get('targets')
+  targets(): Promise<TargetView[]> {
+    return this.admin.targets();
+  }
+
+  @Post('targets')
+  createTargets(
+    @Body({ schema: createTargetsSchema }) body: CreateTargets,
+  ): Promise<{ created: number }> {
+    return this.admin.createTargets(body);
+  }
+
+  @Patch('targets/:id')
+  @HttpCode(204)
+  updateTarget(
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: updateTargetSchema }) body: UpdateTarget,
+  ): Promise<void> {
+    return this.admin.updateTarget(id, body);
+  }
+
+  @Delete('targets/:id')
+  @HttpCode(204)
+  deleteTarget(
+    @Param('id', { schema: idParamSchema }) id: string,
+  ): Promise<void> {
+    return this.admin.deleteTarget(id);
+  }
+}

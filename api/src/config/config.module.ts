@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule as NestConfigModule } from '@nestjs/config';
 
+import adminConfig from './admin.config';
 import appConfig from './app.config';
 import collectorConfig from './collector.config';
 import { ConfigService } from './config.service';
@@ -23,6 +24,7 @@ import vaultConfig from './vault.config';
         throttleConfig,
         collectorConfig,
         vaultConfig,
+        adminConfig,
       ],
     }),
   ],

@@ -20,6 +20,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "knip": "knip",
+    "test": "vitest run",
     "vault:keygen": "node scripts/gen-vault-key.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
@@ -61,7 +62,8 @@
     "oxlint-tsgolint": "^7.0.2006",
     "pino-pretty": "^13.2.0",
     "prisma": "7.10.1",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=26"

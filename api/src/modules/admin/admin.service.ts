@@ -1,0 +1,422 @@
+import { Injectable } from '@nestjs/common';
+
+import { badRequest, conflict, notFound } from '@common/errors/api.errors';
+import { PrismaService } from '@core/database/prisma.service';
+import { VaultService } from '@core/vault/vault.service';
+import { ConfigService } from '$config/config.service';
+import { Prisma } from '$prisma/client';
+import {
+  providerTypeSchema,
+  resolutionSchema,
+  type ProviderType,
+} from '#/market-data/market-data.types';
+import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
+import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
+import {
+  matchSymbols,
+  missingSecretFields,
+  plainSecretFields,
+  secretNames,
+  targetRows,
+  targetStatus,
+  type CoverageSummary,
+} from './admin.logic';
+import type {
+  CreateSource,
+  CreateTargets,
+  UpdateSource,
+  UpdateTarget,
+} from './admin.schemas';
+import type {
+  ConnectionResult,
+  InstrumentView,
+  RegisterResult,
+  RemoteInstrument,
+  SecretView,
+  SourceView,
+  TargetView,
+} from './admin.types';
+
+const UNIQUE_VIOLATION = 'P2002';
+const NOT_FOUND = 'P2025';
+
+const isPrismaError = (error: unknown, code: string): boolean =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
+
+const asConfig = (value: unknown): Record<string, string> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [key, String(item)]),
+      )
+    : {};
+
+@Injectable()
+export class AdminService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly vault: VaultService,
+    private readonly registry: ProviderRegistry,
+    private readonly config: ConfigService,
+  ) {}
+
+  async sources(): Promise<SourceView[]> {
+    const [rows, instruments] = await Promise.all([
+      this.prisma.dataSource.findMany({ orderBy: { name: 'asc' } }),
+      this.prisma.instrument.findMany({ select: { sourceId: true } }),
+    ]);
+    const counts = new Map<string, number>();
+    for (const item of instruments) {
+      counts.set(item.sourceId, (counts.get(item.sourceId) ?? 0) + 1);
+    }
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      provider: row.provider,
+      environment: row.environment,
+      config: asConfig(row.config),
+      enabled: row.enabled,
+      instruments: counts.get(row.id) ?? 0,
+      updatedAt: row.updatedAt,
+    }));
+  }
+
+  async createSource(input: CreateSource): Promise<SourceView> {
+    this.checkCredentials(input.provider, input.config);
+    const missing = missingSecretFields(input.provider, input.config);
+    if (missing.length > 0) {
+      throw badRequest('missing_credentials', missing.join(', '));
+    }
+    await this.checkSecretsExist(input.config);
+    try {
+      const row = await this.prisma.dataSource.create({
+        data: {
+          name: input.name,
+          provider: input.provider,
+          environment: input.environment,
+          config: input.config,
+          enabled: input.enabled,
+        },
+      });
+      return this.sourceView(row.id);
+    } catch (error) {
+      if (isPrismaError(error, UNIQUE_VIOLATION)) {
+        throw conflict('source_name_taken');
+      }
+      throw error;
+    }
+  }
+
+  async updateSource(id: string, patch: UpdateSource): Promise<SourceView> {
+    const current = await this.source(id);
+    if (patch.config) {
+      const provider = providerTypeSchema.parse(current.provider);
+      this.checkCredentials(provider, patch.config);
+      const missing = missingSecretFields(provider, patch.config);
+      if (missing.length > 0) {
+        throw badRequest('missing_credentials', missing.join(', '));
+      }
+      await this.checkSecretsExist(patch.config);
+    }
+    try {
+      await this.prisma.dataSource.update({
+        where: { id },
+        data: {
+          ...(patch.name === undefined ? {} : { name: patch.name }),
+          ...(patch.environment === undefined
+            ? {}
+            : { environment: patch.environment }),
+          ...(patch.config === undefined ? {} : { config: patch.config }),
+          ...(patch.enabled === undefined ? {} : { enabled: patch.enabled }),
+        },
+      });
+    } catch (error) {
+      if (isPrismaError(error, UNIQUE_VIOLATION)) {
+        throw conflict('source_name_taken');
+      }
+      throw error;
+    }
+    return this.sourceView(id);
+  }
+
+  async deleteSource(id: string): Promise<void> {
+    await this.source(id);
+    const instruments = await this.prisma.instrument.count({
+      where: { sourceId: id },
+    });
+    if (instruments > 0) throw conflict('source_has_instruments');
+    await this.prisma.dataSource.delete({ where: { id } });
+  }
+
+  async testSource(id: string): Promise<ConnectionResult> {
+    try {
+      await this.withProvider(id, (provider) => provider.testConnection());
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        message: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
+  async remoteInstruments(
+    id: string,
+    query: string | undefined,
+  ): Promise<RemoteInstrument[]> {
+    const remote = await this.withProvider(id, (provider) =>
+      provider.listInstruments(query),
+    );
+    const known = await this.prisma.instrument.findMany({
+      where: { sourceId: id },
+      select: { symbol: true },
+    });
+    const registered = new Set(known.map((row) => row.symbol));
+    return remote.map((item) => ({
+      ...item,
+      registered: registered.has(item.symbol),
+    }));
+  }
+
+  async registerInstruments(
+    id: string,
+    symbols: readonly string[],
+  ): Promise<RegisterResult> {
+    const found: {
+      symbol: string;
+      name: string;
+      type: string;
+      tradeable: boolean;
+    }[] = [];
+    const missing: string[] = [];
+    await this.withProvider(id, async (provider) => {
+      for (const symbol of symbols) {
+        const result = matchSymbols(
+          [symbol],
+          await provider.listInstruments(symbol),
+        );
+        found.push(...result.found);
+        missing.push(...result.missing);
+      }
+    });
+    for (const item of found) {
+      await this.prisma.instrument.upsert({
+        where: { sourceId_symbol: { sourceId: id, symbol: item.symbol } },
+        create: { sourceId: id, ...item },
+        update: { name: item.name, type: item.type, tradeable: item.tradeable },
+      });
+    }
+    return { registered: found.map((item) => item.symbol), missing };
+  }
+
+  async instruments(sourceId: string | undefined): Promise<InstrumentView[]> {
+    const rows = await this.prisma.instrument.findMany({
+      where: sourceId ? { sourceId } : {},
+      include: { source: { select: { name: true } } },
+      orderBy: [{ symbol: 'asc' }],
+      take: 500,
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      symbol: row.symbol,
+      name: row.name,
+      type: row.type,
+      source: row.source.name,
+      tradeable: row.tradeable,
+    }));
+  }
+
+  async secrets(): Promise<SecretView[]> {
+    const rows = await this.prisma.secret.findMany({
+      orderBy: { name: 'asc' },
+      select: { name: true, hint: true, updatedAt: true },
+    });
+    return rows;
+  }
+
+  async saveSecret(name: string, value: string): Promise<SecretView> {
+    await this.vault.save(name, value);
+    const row = await this.prisma.secret.findUnique({
+      where: { name },
+      select: { name: true, hint: true, updatedAt: true },
+    });
+    if (!row) throw notFound('secret_not_found', name);
+    return row;
+  }
+
+  async deleteSecret(name: string): Promise<void> {
+    const sources = await this.prisma.dataSource.findMany({
+      select: { name: true, config: true },
+    });
+    const users = sources.filter((item) =>
+      secretNames(item.config).includes(name),
+    );
+    if (users.length > 0) {
+      throw conflict(
+        'secret_in_use',
+        users.map((item) => item.name).join(', '),
+      );
+    }
+    try {
+      await this.prisma.secret.delete({ where: { name } });
+    } catch (error) {
+      if (isPrismaError(error, NOT_FOUND))
+        throw notFound('secret_not_found', name);
+      throw error;
+    }
+  }
+
+  async targets(): Promise<TargetView[]> {
+    const [rows, intervals] = await Promise.all([
+      this.prisma.collectionTarget.findMany({
+        include: { instrument: { include: { source: true } } },
+        orderBy: [{ createdAt: 'asc' }],
+      }),
+      this.prisma.coverage.findMany({
+        select: {
+          instrumentId: true,
+          resolution: true,
+          fromAt: true,
+          toAt: true,
+        },
+      }),
+    ]);
+    const coverage = new Map<string, CoverageSummary>();
+    for (const item of intervals) {
+      const key = `${item.instrumentId}:${item.resolution}`;
+      const known = coverage.get(key);
+      coverage.set(key, {
+        intervals: (known?.intervals ?? 0) + 1,
+        firstFrom:
+          known && known.firstFrom < item.fromAt
+            ? known.firstFrom
+            : item.fromAt,
+        lastTo: known && known.lastTo > item.toAt ? known.lastTo : item.toAt,
+      });
+    }
+    const now = Date.now();
+    const cycleMs = this.config.collector.intervalMs;
+    return rows.flatMap((row) => {
+      const resolution = resolutionSchema.safeParse(row.resolution);
+      if (!resolution.success) return [];
+      const status = targetStatus(
+        {
+          enabled: row.enabled,
+          sourceEnabled: row.instrument.source.enabled,
+          resolution: resolution.data,
+          since: row.since,
+          coverage: coverage.get(`${row.instrumentId}:${row.resolution}`),
+        },
+        now,
+        cycleMs,
+      );
+      return [
+        {
+          id: row.id,
+          instrumentId: row.instrumentId,
+          symbol: row.instrument.symbol,
+          source: row.instrument.source.name,
+          resolution: resolution.data,
+          since: row.since,
+          enabled: row.enabled,
+          ...status,
+        },
+      ];
+    });
+  }
+
+  async createTargets(input: CreateTargets): Promise<{ created: number }> {
+    const found = await this.prisma.instrument.count({
+      where: { id: { in: input.instrumentIds } },
+    });
+    if (found !== new Set(input.instrumentIds).size) {
+      throw notFound('instrument_not_found');
+    }
+    const result = await this.prisma.collectionTarget.createMany({
+      data: targetRows(input.instrumentIds, input.resolutions, input.since),
+      skipDuplicates: true,
+    });
+    return { created: result.count };
+  }
+
+  async updateTarget(id: string, patch: UpdateTarget): Promise<void> {
+    try {
+      await this.prisma.collectionTarget.update({
+        where: { id },
+        data: {
+          ...(patch.enabled === undefined ? {} : { enabled: patch.enabled }),
+          ...(patch.since === undefined ? {} : { since: patch.since }),
+        },
+      });
+    } catch (error) {
+      if (isPrismaError(error, NOT_FOUND)) throw notFound('target_not_found');
+      throw error;
+    }
+  }
+
+  async deleteTarget(id: string): Promise<void> {
+    try {
+      await this.prisma.collectionTarget.delete({ where: { id } });
+    } catch (error) {
+      if (isPrismaError(error, NOT_FOUND)) throw notFound('target_not_found');
+      throw error;
+    }
+  }
+
+  private checkCredentials(
+    provider: ProviderType,
+    config: Record<string, string>,
+  ): void {
+    const plain = plainSecretFields(provider, config);
+    if (plain.length > 0) {
+      throw badRequest('credentials_must_use_vault', plain.join(', '));
+    }
+  }
+
+  private async checkSecretsExist(
+    config: Record<string, string>,
+  ): Promise<void> {
+    const names = secretNames(config);
+    if (names.length === 0) return;
+    const rows = await this.prisma.secret.findMany({
+      where: { name: { in: names } },
+      select: { name: true },
+    });
+    const known = new Set(rows.map((row) => row.name));
+    const unknown = names.filter((item) => !known.has(item));
+    if (unknown.length > 0) {
+      throw badRequest('unknown_secret', unknown.join(', '));
+    }
+  }
+
+  private async source(id: string) {
+    const row = await this.prisma.dataSource.findUnique({ where: { id } });
+    if (!row) throw notFound('source_not_found');
+    return row;
+  }
+
+  private async sourceView(id: string): Promise<SourceView> {
+    const view = (await this.sources()).find((item) => item.id === id);
+    if (!view) throw notFound('source_not_found');
+    return view;
+  }
+
+  private async withProvider<T>(
+    id: string,
+    use: (provider: MarketDataProvider) => Promise<T>,
+  ): Promise<T> {
+    const row = await this.source(id);
+    const resolved = asConfig(await this.vault.resolve(row.config));
+    const provider = this.registry.create(
+      providerTypeSchema.parse(row.provider),
+      {
+        ...resolved,
+        environment: row.environment,
+      },
+    );
+    try {
+      return await use(provider);
+    } finally {
+      await provider.dispose();
+    }
+  }
+}
