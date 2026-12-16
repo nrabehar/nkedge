@@ -74,6 +74,7 @@ export class DatabaseCollectionPlan
         symbol: instrument.symbol,
         resolution: resolution.data,
         since: target.since,
+        allHistory: target.since.getTime() <= 0,
       });
     }
     await this.release(

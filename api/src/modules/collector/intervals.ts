@@ -45,3 +45,12 @@ export const splitInterval = (
   }
   return parts;
 };
+
+export function* splitIntervalBackwards(
+  interval: Interval,
+  sizeMs: number,
+): Generator<Interval> {
+  for (let to = interval.to; to > interval.from; to -= sizeMs) {
+    yield { from: Math.max(to - sizeMs, interval.from), to };
+  }
+}

@@ -51,7 +51,7 @@ export type SecretValue = z.infer<typeof secretValueSchema>;
 export const createTargetsSchema = z.object({
   instrumentIds: z.array(z.uuid()).min(1),
   resolutions: z.array(resolutionSchema).min(1),
-  since: z.coerce.date(),
+  since: z.coerce.date().default(() => new Date(0)),
 });
 export type CreateTargets = z.infer<typeof createTargetsSchema>;
 

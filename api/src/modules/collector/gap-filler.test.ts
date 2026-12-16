@@ -43,6 +43,7 @@ const candle = (time: number): Candle => {
 class FakeProvider implements MarketDataProvider {
   requests: CandleRequest[] = [];
   failAt: number | undefined;
+  historyStart: number | undefined;
 
   testConnection(): Promise<void> {
     return Promise.resolve();
@@ -58,6 +59,12 @@ class FakeProvider implements MarketDataProvider {
     if (this.failAt !== undefined && request.from.getTime() >= this.failAt) {
       throw new Error('provider down');
     }
+    if (
+      this.historyStart !== undefined &&
+      request.to.getTime() <= this.historyStart
+    ) {
+      return;
+    }
     yield [candle(request.from.getTime())];
   }
 
@@ -66,7 +73,7 @@ class FakeProvider implements MarketDataProvider {
   }
 }
 
-const setup = (since = 0) => {
+const setup = (since = 0, allHistory = false) => {
   const provider = new FakeProvider();
   const coverage = new MemoryCoverage();
   const sink = new MemorySink();
@@ -78,6 +85,7 @@ const setup = (since = 0) => {
     symbol: 'EURUSD',
     resolution: 'M1',
     since: new Date(since),
+    allHistory,
   };
   return { provider, coverage, sink, filler, task };
 };
@@ -163,5 +171,29 @@ describe('GapFiller.consolidate', () => {
       NOW,
     );
     expect(provider.requests[0]?.from.getTime()).toBe(NOW - 10 * MINUTE);
+  });
+});
+
+describe('GapFiller with all history', () => {
+  it('walks back from the newest chunk and stops once the provider has nothing older', async () => {
+    const { filler, provider, coverage, task } = setup(0, true);
+    provider.historyStart = NOW - 20_000 * MINUTE;
+    const report = await filler.fill(task, new AbortController().signal, NOW);
+    expect(provider.requests[0]?.to.getTime()).toBe(NOW - MINUTE);
+    expect(provider.requests.length).toBeLessThan(40);
+    expect(report.candles).toBeGreaterThan(0);
+    expect(coverage.intervals).toEqual([{ from: 0, to: NOW - MINUTE }]);
+  });
+
+  it('does not conclude anything when the provider never returns data', async () => {
+    const { filler, provider, coverage, task } = setup(0, true);
+    provider.historyStart = NOW * 4 + MINUTE;
+    const report = await filler.fill(
+      task,
+      new AbortController().signal,
+      NOW * 4,
+    );
+    expect(report.candles).toBe(0);
+    expect(coverage.intervals[0]?.from).not.toBe(0);
   });
 });

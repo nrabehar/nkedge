@@ -36,8 +36,3 @@ export const commonResolutions = (lists: readonly (readonly string[])[]): string
 	if (!first) return []
 	return first.filter((code) => rest.every((list) => list.includes(code)))
 }
-
-export const sinceDate = (value: string): Date | undefined => {
-	const date = new Date(`${value}T00:00:00Z`)
-	return Number.isNaN(date.getTime()) ? undefined : date
-}

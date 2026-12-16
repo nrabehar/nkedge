@@ -1,12 +1,11 @@
 import { useState } from 'react'
 
 import { Button } from '@ui/button'
-import { Input } from '@ui/input'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
 import type { AdminTarget } from '../api/admin-api'
-import { commonResolutions, sinceDate } from '../engine/provider-fields'
+import { commonResolutions } from '../engine/provider-fields'
 import {
 	useAdminInstruments,
 	useAdminMutation,
@@ -49,9 +48,6 @@ const CreateTargets = () => {
 	const [detected, setDetected] = useState<readonly string[]>()
 	const [ids, setIds] = useState<ReadonlySet<string>>(new Set())
 	const [resolutions, setResolutions] = useState<ReadonlySet<string>>(new Set(['M1']))
-	const [since, setSince] = useState(() =>
-		new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10),
-	)
 
 	const create = useAdminMutation(adminApi.createTargets, {
 		success: (result) => `${result.created} ${copy.targets.created}`,
@@ -67,7 +63,6 @@ const CreateTargets = () => {
 			)
 		}),
 	)
-	const available = detected ?? offered
 	const first = picked[0]
 	const firstSource = sources.data?.find((candidate) => candidate.name === first?.source)
 
@@ -76,13 +71,12 @@ const CreateTargets = () => {
 	)
 
 	const submit = () => {
-		const date = sinceDate(since)
-		if (ids.size === 0 || resolutions.size === 0 || !date) {
+		if (ids.size === 0 || resolutions.size === 0) {
 			toast.error(copy.targets.pickInstrument)
 			return
 		}
 		create.mutate(
-			{ instrumentIds: [...ids], resolutions: [...resolutions], since: date },
+			{ instrumentIds: [...ids], resolutions: [...resolutions] },
 			{ onSuccess: () => setIds(new Set()) },
 		)
 	}
@@ -116,19 +110,23 @@ const CreateTargets = () => {
 					<legend className="mb-1 text-xs text-muted-foreground">
 						{copy.targets.resolutions}
 					</legend>
-					{available.map((code) => (
-						<label
-							key={code}
-							className="flex cursor-pointer items-center gap-1 text-sm"
-						>
-							<input
-								type="checkbox"
-								checked={resolutions.has(code)}
-								onChange={() => setResolutions(flip(resolutions, code))}
-							/>
-							{code}
-						</label>
-					))}
+					{offered.map((code) => {
+						const unsupported = detected !== undefined && !detected.includes(code)
+						return (
+							<label
+								key={code}
+								className={`flex items-center gap-1 text-sm ${unsupported ? 'text-muted-foreground line-through opacity-60' : 'cursor-pointer'}`}
+							>
+								<input
+									type="checkbox"
+									disabled={unsupported}
+									checked={resolutions.has(code) && !unsupported}
+									onChange={() => setResolutions(flip(resolutions, code))}
+								/>
+								{code}
+							</label>
+						)
+					})}
 				</fieldset>
 				<Button
 					variant="outline"
@@ -140,6 +138,9 @@ const CreateTargets = () => {
 							{
 								onSuccess: (codes) => {
 									setDetected(codes)
+									toast.success(
+										`${codes.filter((code) => offered.includes(code)).length}/${offered.length} ${copy.targets.detectedFor} ${first.symbol}`,
+									)
 									setResolutions(
 										new Set(
 											[...resolutions].filter((code) => codes.includes(code)),
@@ -152,14 +153,6 @@ const CreateTargets = () => {
 				>
 					{copy.targets.detect}
 				</Button>
-				<label className="flex flex-col gap-1 text-xs text-muted-foreground">
-					{copy.targets.since}
-					<Input
-						type="date"
-						value={since}
-						onChange={(event) => setSince(event.target.value)}
-					/>
-				</label>
 				<Button disabled={create.isPending} onClick={submit}>
 					{copy.targets.create}
 				</Button>
@@ -219,7 +212,10 @@ export const TargetsTab = () => {
 									{copy.targets.states[target.state]}
 								</td>
 								<td className="text-muted-foreground">
-									{day(target.coveredFrom)} → {day(target.coveredTo)}
+									{target.since.getTime() <= 0
+										? copy.targets.allHistory
+										: day(target.coveredFrom)}{' '}
+									→ {day(target.coveredTo)}
 								</td>
 								<td className="text-muted-foreground">
 									{formatLag(target.lagSeconds)}
