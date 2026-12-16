@@ -26,6 +26,9 @@ export const AppHeader = () => {
 					<Button asChild variant="ghost">
 						<Link to="/chart">{header.chart}</Link>
 					</Button>
+					<Button asChild variant="ghost">
+						<Link to="/admin">{header.admin}</Link>
+					</Button>
 					<LanguageSwitcher />
 					<ThemeMenu />
 				</div>
