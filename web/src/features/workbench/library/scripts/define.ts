@@ -1,7 +1,17 @@
 export type BuiltinScript = {
 	id: string
 	name: string
-	category: 'trend' | 'momentum' | 'volatility' | 'volume' | 'timeframe' | 'strategy'
+	category:
+		| 'trend'
+		| 'momentum'
+		| 'volatility'
+		| 'volume'
+		| 'levels'
+		| 'statistics'
+		| 'structure'
+		| 'cycles'
+		| 'timeframe'
+		| 'strategy'
 	source: string
 }
 
