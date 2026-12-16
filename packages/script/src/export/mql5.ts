@@ -45,6 +45,15 @@ import {
   type Operand,
   type StatefulCall,
 } from './mql5-names';
+import {
+  EXPERT_INCLUDE,
+  expertHelpers,
+  expertInit,
+  expertInputs,
+  expertState,
+  expertTick,
+  magicNumber,
+} from './mql5-expert';
 import { orderedHelpers, SOURCE_ENUM } from './mql5-prelude';
 
 interface Scope {
@@ -151,6 +160,7 @@ class Mql5Emitter {
   private sourceEnumUsed = false;
   private bufferCount = 0;
   private drawsUsed = false;
+  private readonly orders: string[] = [];
 
   private readonly analysis: Analysis;
   constructor(analysis: Analysis) {
@@ -159,13 +169,24 @@ class Mql5Emitter {
 
   run(): ExportResult {
     const { script, program } = this.analysis;
-    if (script.kind !== 'indicator' && script.kind !== 'tool') {
+    if (
+      script.kind !== 'indicator' &&
+      script.kind !== 'tool' &&
+      script.kind !== 'strategy'
+    ) {
       this.fail(
         'E001',
         `A ${script.kind} script has no MQL5 indicator equivalent`,
         program.header?.span ?? program.span,
       );
       return { code: '', diagnostics: this.diagnostics };
+    }
+    if (this.expert && this.analysis.script.strategy?.fill === 'close') {
+      this.warn(
+        'W103',
+        'An Expert Advisor sends its orders when the next bar opens, not at the close of the signal bar',
+        program.header?.span ?? program.span,
+      );
     }
     for (const statement of program.body) this.emitTopLevel(statement);
     this.flush();
@@ -555,7 +576,15 @@ class Mql5Emitter {
     this.line('}');
   }
 
+  private get expert(): boolean {
+    return this.analysis.script.kind === 'strategy';
+  }
+
   private emitOutput(plan: OutputPlan): void {
+    if (this.expert) {
+      this.emitExpertOutput(plan);
+      return;
+    }
     switch (plan.kind) {
       case 'show':
         this.emitShow(plan);
@@ -582,6 +611,95 @@ class Mql5Emitter {
       default:
         this.emitAlert(plan);
     }
+  }
+
+  private emitExpertOutput(plan: OutputPlan): void {
+    if (
+      plan.kind === 'enter' ||
+      plan.kind === 'exit' ||
+      plan.kind === 'cancel'
+    ) {
+      this.emitOrder(plan);
+      return;
+    }
+    this.warn(
+      'W102',
+      'An Expert Advisor draws nothing; plots, marks, shapes and alerts are skipped',
+      plan.statement.span,
+    );
+  }
+
+  private orderValue(plan: OutputPlan, key: string): string {
+    const node = plan.dynamic[key];
+    if (node) {
+      const value = this.expression(node);
+      const name = this.declareSeries('double', '_o');
+      this.line(`${name}[bar] = ${value.text};`);
+      return `${name}[signal]`;
+    }
+    const value = plan.props[key];
+    return typeof value === 'number' && Number.isFinite(value)
+      ? numberLiteral(value)
+      : 'NK_NA';
+  }
+
+  private emitOrder(plan: OutputPlan): void {
+    const statement = plan.statement;
+    const condition = statement.condition;
+    if (!condition) return;
+    const span = statement.span;
+    const trail = plan.props.trail;
+    if (
+      plan.dynamic.trail ||
+      (typeof trail === 'number' && Number.isFinite(trail))
+    ) {
+      this.fail(
+        'E120',
+        'A trailing stop cannot be exported to MQL5 yet. Use a stop level instead',
+        span,
+      );
+    }
+    const test = this.expression(condition);
+    const flag = this.declareSeries('double', '_o');
+    this.line(`${flag}[bar] = ${wrap(test, TERNARY + 1)} ? 1.0 : 0.0;`);
+    const comment = quote(plan.title.slice(0, 31));
+    const side = statement.side === 'short' ? -1 : statement.side ? 1 : 0;
+    if (plan.kind === 'cancel') {
+      this.orders.push(
+        `if(${flag}[signal] > 0.5) nk_cancel(${String(side)}, "");`,
+      );
+      return;
+    }
+    if (plan.kind === 'exit') {
+      if (this.orderValue(plan, 'size') !== 'NK_NA') {
+        this.fail(
+          'E121',
+          'Closing part of a position cannot be exported to MQL5 yet',
+          span,
+        );
+      }
+      const kind =
+        side > 0 ? 'POSITION_TYPE_BUY' : side < 0 ? 'POSITION_TYPE_SELL' : '-1';
+      this.orders.push(
+        `if(${flag}[signal] > 0.5) nk_close_positions(${kind});`,
+      );
+      return;
+    }
+    const settings = this.analysis.script.strategy;
+    const size = this.orderValue(plan, 'size');
+    const units = `nk_units(${size === 'NK_NA' ? numberLiteral(settings?.size ?? 100) : size})`;
+    const expire = Math.max(1, Math.trunc(Number(plan.props.expire)) || 1);
+    const args = [
+      side < 0 ? 'false' : 'true',
+      comment,
+      units,
+      this.orderValue(plan, 'limit'),
+      this.orderValue(plan, 'trigger'),
+      this.orderValue(plan, 'stop'),
+      this.orderValue(plan, 'target'),
+      String(expire),
+    ];
+    this.orders.push(`if(${flag}[signal] > 0.5) nk_enter(${args.join(', ')});`);
   }
 
   private buffer(): string {
@@ -1482,7 +1600,36 @@ class Mql5Emitter {
     return this.single(node.otherwise) !== undefined;
   }
 
+  private assembleExpert(): string {
+    const { script } = this.analysis;
+    const settings = this.analysis.script.strategy;
+    const lines: string[] = [
+      `#property description ${quote(script.title)}`,
+      EXPERT_INCLUDE,
+      '',
+    ];
+    if (this.sourceEnumUsed) lines.push(SOURCE_ENUM, '');
+    const helpers = orderedHelpers(this.used);
+    if (helpers.length > 0) lines.push(helpers.join('\n\n'), '');
+    lines.push(...this.inputs, ...expertInputs(magicNumber(script.title)), '');
+    const arrays = [...this.arrays];
+    if (this.trueRangeUsed) arrays.push({ name: '_tr', type: 'double' });
+    for (const array of arrays) lines.push(`${array.type} ${array.name}[];`);
+    lines.push(...this.globals, ...expertState(), '');
+    if (settings) lines.push(expertHelpers(settings), '');
+    lines.push(...expertInit(), '');
+    lines.push(...this.calculateFunction('nk_calculate'), '');
+    lines.push('void nk_orders(const int signal)', '{');
+    for (const order of this.orders) lines.push(`    ${order}`);
+    lines.push('}', '', ...expertTick());
+    return `${lines
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trimEnd()}\n`;
+  }
+
   private assemble(): string {
+    if (this.expert) return this.assembleExpert();
     const { script } = this.analysis;
     const lines: string[] = [
       `#property indicator_${script.overlay ? 'chart' : 'separate'}_window`,
@@ -1597,9 +1744,9 @@ class Mql5Emitter {
     return lines;
   }
 
-  private calculateFunction(): string[] {
+  private calculateFunction(name = 'OnCalculate'): string[] {
     const lines = [
-      'int OnCalculate(const int rates_total, const int prev_calculated, const datetime &time[], const double &open[], const double &high[], const double &low[], const double &close[], const long &tick_volume[], const long &volume[], const int &spread[])',
+      `int ${name}(const int rates_total, const int prev_calculated, const datetime &time[], const double &open[], const double &high[], const double &low[], const double &close[], const long &tick_volume[], const long &volume[], const int &spread[])`,
       '{',
       '    if(rates_total < 1) return 0;',
     ];

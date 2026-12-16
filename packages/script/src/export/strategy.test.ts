@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { analyze } from '../compile';
-import { exportMql5 } from './mql5';
 import { exportPine } from './pine';
 
 const HEADER =
@@ -87,12 +86,5 @@ describe('strategy export', () => {
       'enter long when close > open\nexit long when close < open { size: 50 }',
     );
     expect(partial.diagnostics.map((item) => item.code)).toEqual(['E121']);
-  });
-
-  it('is reported as unavailable in MQL5', () => {
-    const result = exportMql5(analyze(`${HEADER}enter long when close > open`));
-    expect(result.diagnostics.some((item) => item.severity === 'error')).toBe(
-      true,
-    );
   });
 });

@@ -225,9 +225,8 @@ describe('script cli', () => {
     const pine = send({ command: 'export', source: STRATEGY, target: 'pine' });
     expect(String(pick(pine, 'code'))).toContain('strategy("S"');
     const mql = send({ command: 'export', source: STRATEGY, target: 'mql5' });
-    expect(pick(mql, 'diagnostics')).toEqual([
-      expect.objectContaining({ code: 'E001', severity: 'error' }),
-    ]);
+    expect(pick(mql, 'diagnostics')).toEqual([]);
+    expect(String(pick(mql, 'code'))).toContain('void OnTick()');
   });
 
   it('answers bad requests with an error, not a crash', () => {
