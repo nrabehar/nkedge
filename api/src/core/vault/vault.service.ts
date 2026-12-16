@@ -1,12 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 
-import { badRequest, notFound } from '@common/errors/api.errors';
+import { ApiError, badRequest, notFound } from '@common/errors/api.errors';
 import { PrismaService } from '@core/database/prisma.service';
 import { ConfigService } from '$config/config.service';
 import { openSecret, sealSecret, type SealedSecret } from './vault.crypto';
 
-const PLACEHOLDER = /\{\{secret:([A-Za-z0-9_.-]{1,60})\}\}/g;
-const NAME = /^[A-Za-z0-9_.-]{1,60}$/;
+const PLACEHOLDER = /\{\{secret:([A-Za-z0-9_.-]+)\}\}/g;
+const NAME = /^[A-Za-z0-9_.-]+$/;
 const HINT_LENGTH = 4;
 const MIN_HINT_SOURCE_LENGTH = 12;
 
@@ -35,7 +35,12 @@ export class VaultService {
   async save(name: string, value: string): Promise<void> {
     if (!NAME.test(name)) throw badRequest('invalid_secret_name');
     const [active] = this.config.vault.masterKeys;
-    if (!active) throw new Error('no vault master key configured');
+    if (!active)
+      throw new ApiError(
+        'vault_not_configured',
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'set VAULT_MASTER_KEYS to store secrets',
+      );
     const sealed = sealSecret(value, name, active);
     const data = {
       keyVersion: sealed.keyVersion,

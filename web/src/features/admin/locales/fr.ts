@@ -22,6 +22,8 @@ export const fr: AdminLocale = {
 		deleted: 'Supprimé',
 	},
 	errors: {
+		vault_not_configured:
+			'Le serveur n’a pas de clé de coffre : définissez VAULT_MASTER_KEYS pour stocker des secrets.',
 		generic: 'Une erreur est survenue.',
 		conflict: 'Cet élément existe déjà.',
 		not_found: 'Introuvable.',
