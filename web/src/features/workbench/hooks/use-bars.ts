@@ -3,8 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchBars } from '../api/chart-api'
 import type { PriceSide } from '../api/chart-api'
 import type { Bar } from '../engine/bar'
+import { applyTick, type LiveTick } from '../engine/live-tick'
 import { mergeBars } from '../engine/merge-bars'
+import { secondsOf } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
+import { useLiveQuotes } from './use-live-quotes'
 
 const INITIAL_LIMIT = 1500
 const OLDER_LIMIT = 1500
@@ -89,6 +92,18 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 			window.clearInterval(timer)
 		}
 	}, [instrument, resolution, price, patch, attempt])
+
+	const step = secondsOf(resolution)
+	const onTick = useCallback(
+		(_instrument: string, tick: LiveTick) =>
+			setSlot((current) =>
+				current.key === key && current.status === 'ready'
+					? { ...current, bars: [...applyTick(current.bars, tick, price, step)] }
+					: current,
+			),
+		[key, price, step],
+	)
+	useLiveQuotes(instrument ? [instrument] : [], onTick)
 
 	const loadOlder = useCallback(() => {
 		const current = latest.current

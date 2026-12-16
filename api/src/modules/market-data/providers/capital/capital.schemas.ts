@@ -37,3 +37,17 @@ export const marketsResponseSchema = z.object({
     }),
   ),
 });
+
+export const sessionBodySchema = z.object({
+  streamingHost: z.string().min(1).optional(),
+});
+
+export const quoteMessageSchema = z.object({
+  destination: z.literal('quote'),
+  payload: z.object({
+    epic: z.string(),
+    bid: z.number(),
+    ofr: z.number(),
+    timestamp: z.number(),
+  }),
+});

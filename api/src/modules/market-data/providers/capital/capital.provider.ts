@@ -5,6 +5,7 @@ import {
   type Candle,
   type CandleRequest,
   type InstrumentInfo,
+  type Quote,
 } from '#/market-data/market-data.types';
 import { assertOk, parseBody, requestJson } from '../http';
 import type { MarketDataProvider } from '../market-data-provider';
@@ -15,13 +16,17 @@ import {
 } from '../provider-descriptor';
 import { ProviderError } from '../provider-error';
 import { RateLimiter } from '../rate-limiter';
+import { parseJson, socketMessages, streamingUrl } from '../streaming';
 import {
   marketsResponseSchema,
   pricesResponseSchema,
+  quoteMessageSchema,
+  sessionBodySchema,
   type CapitalConfig,
 } from './capital.schemas';
 
 const PROVIDER = 'capital';
+const STREAM_PING_MS = 300_000;
 const SESSION_TTL_MS = 9 * 60_000;
 const PAGE_SIZE = 1000;
 const REQUEST_INTERVAL_MS = 120;
@@ -61,6 +66,7 @@ export const capitalDescriptor: ProviderDescriptor = {
 interface Session {
   cst: string;
   securityToken: string;
+  streamingHost: string | undefined;
   lastUsed: number;
 }
 
@@ -153,6 +159,52 @@ export class CapitalProvider implements MarketDataProvider {
     }
   }
 
+  async *quotes(
+    symbols: readonly string[],
+    signal: AbortSignal,
+  ): AsyncGenerator<Quote> {
+    const session = await this.ensureSession();
+    const host =
+      session.streamingHost?.replace(/\/+$/, '') ??
+      streamingUrl(this.baseUrl, /(^|-)api-/, '$1api-streaming-', 'wss:');
+    const credentials = {
+      cst: session.cst,
+      securityToken: session.securityToken,
+    };
+    const messages = socketMessages(`${host}/connect`, {
+      signal,
+      onOpen: (send) =>
+        send(
+          JSON.stringify({
+            destination: 'marketData.subscribe',
+            correlationId: '1',
+            ...credentials,
+            payload: { epics: symbols },
+          }),
+        ),
+      keepAlive: {
+        everyMs: STREAM_PING_MS,
+        message: () =>
+          JSON.stringify({
+            destination: 'ping',
+            correlationId: '2',
+            ...credentials,
+          }),
+      },
+    });
+    for await (const text of messages) {
+      const parsed = quoteMessageSchema.safeParse(parseJson(text));
+      if (!parsed.success) continue;
+      const { payload } = parsed.data;
+      yield {
+        symbol: payload.epic,
+        time: new Date(payload.timestamp),
+        bid: payload.bid,
+        ask: payload.ofr,
+      };
+    }
+  }
+
   async dispose(): Promise<void> {
     const session = this.session;
     this.session = undefined;
@@ -209,7 +261,15 @@ export class CapitalProvider implements MarketDataProvider {
         'session tokens missing',
       );
     }
-    this.session = { cst, securityToken, lastUsed: Date.now() };
+    const streaming = sessionBodySchema.safeParse(response.body);
+    this.session = {
+      cst,
+      securityToken,
+      streamingHost: streaming.success
+        ? streaming.data.streamingHost
+        : undefined,
+      lastUsed: Date.now(),
+    };
     return this.session;
   }
 
