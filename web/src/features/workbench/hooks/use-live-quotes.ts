@@ -28,15 +28,20 @@ export const useLiveQuotes = (
 		if (key === '') return undefined
 		const source = new EventSource(buildUrl('/v1/stream/quotes', { instruments: key }))
 		const pending = new Map<string, LiveTick>()
+		const counts = new Map<string, number>()
 		const timer = window.setInterval(() => {
-			for (const [instrument, tick] of pending) handler.current(instrument, tick)
+			for (const [instrument, tick] of pending) {
+				handler.current(instrument, { ...tick, count: counts.get(instrument) ?? 0 })
+			}
 			pending.clear()
+			counts.clear()
 		}, FLUSH_MS)
 		source.addEventListener('quote', (event) => {
 			const parsed = quoteSchema.safeParse(JSON.parse(String(event.data)))
 			if (!parsed.success) return
 			const { instrument, ...tick } = parsed.data
 			pending.set(instrument, tick)
+			counts.set(instrument, (counts.get(instrument) ?? 0) + 1)
 		})
 		return () => {
 			window.clearInterval(timer)

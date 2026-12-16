@@ -22,4 +22,8 @@ export interface InstrumentSummary {
   name: string;
   type: string;
   source: string;
+  provider: string;
+  logo?: string;
 }
+
+export type { InstrumentDetails } from '#/market-data/market-data.types';

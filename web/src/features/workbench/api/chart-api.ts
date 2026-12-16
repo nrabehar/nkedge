@@ -16,9 +16,23 @@ export const instrumentSchema = z.object({
 	name: z.string(),
 	type: z.string(),
 	source: z.string(),
+	provider: z.string().optional(),
+	logo: z.string().optional(),
 })
 
 export type Instrument = z.infer<typeof instrumentSchema>
+
+const detailsSchema = z.object({
+	currency: z.string().optional(),
+	status: z.enum(['open', 'closed', 'unknown']),
+	timezone: z.string().optional(),
+	sessions: z.array(z.object({ day: z.string(), ranges: z.array(z.string()) })),
+})
+
+export type InstrumentDetails = z.infer<typeof detailsSchema>
+
+export const fetchInstrumentDetails = (id: string) =>
+	http.get(`/v1/instruments/${id}/details`, { schema: detailsSchema })
 
 const candleSchema = z.object({
 	time: z.number(),

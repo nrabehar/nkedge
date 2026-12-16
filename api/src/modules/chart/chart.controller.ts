@@ -9,7 +9,11 @@ import {
   type InstrumentQuery,
 } from './chart.schemas';
 import { ChartService } from './chart.service';
-import type { CandleSeries, InstrumentSummary } from './chart.types';
+import type {
+  CandleSeries,
+  InstrumentDetails,
+  InstrumentSummary,
+} from './chart.types';
 
 const idSchema = z.uuid();
 
@@ -30,6 +34,13 @@ export class ChartController {
     @Param('id', { schema: idSchema }) id: string,
   ): Promise<InstrumentSummary> {
     return this.chart.instrument(id);
+  }
+
+  @Get('instruments/:id/details')
+  details(
+    @Param('id', { schema: idSchema }) id: string,
+  ): Promise<InstrumentDetails> {
+    return this.chart.instrumentDetails(id);
   }
 
   @Get('resolutions')

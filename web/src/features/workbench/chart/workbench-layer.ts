@@ -38,7 +38,7 @@ const CURSOR_STYLES: Readonly<Record<CursorMode, string>> = {
 	eraser: 'cell',
 }
 
-const RIGHT_MARGIN = 3
+const RIGHT_MARGIN = 10
 const MARKER_COLOR = '#f59e0b'
 
 export class WorkbenchLayer {
@@ -75,6 +75,7 @@ export class WorkbenchLayer {
 		this.chart = chart
 		this.controller = new DrawingController(chart)
 		this.observer = new ResizeObserver(() => this.measure())
+		chart.applyOptions({ timeScale: { rightOffset: RIGHT_MARGIN } })
 		chart.subscribeCrosshairMove((parameter) => this.handleCrosshair(parameter))
 		chart.subscribeClick((parameter) => {
 			const time = parameter.time
@@ -205,6 +206,7 @@ export class WorkbenchLayer {
 		if (first && previous[0] && first.time !== previous[0].time) {
 			this.lastRequestedFor = undefined
 		}
+		const rewound = (bars.at(-1)?.time ?? 0) < (previous.at(-1)?.time ?? 0)
 		const range = this.chart.timeScale().getVisibleLogicalRange()
 		const prepended =
 			previous[0] && first ? bars.findIndex((bar) => bar.time === previous[0]?.time) : 0
@@ -216,8 +218,8 @@ export class WorkbenchLayer {
 			this.chart
 				.timeScale()
 				.setVisibleLogicalRange({ from: range.from + prepended, to: range.to + prepended })
-		} else if (previous.length === 0) {
-			this.chart.timeScale().fitContent()
+		} else if (previous.length === 0 || rewound) {
+			this.chart.timeScale().scrollToPosition(RIGHT_MARGIN, false)
 		}
 		this.emit()
 	}
@@ -382,11 +384,14 @@ export class WorkbenchLayer {
 	}
 
 	fitContent(): void {
-		this.chart.timeScale().fitContent()
+		this.chart.timeScale().setVisibleLogicalRange({
+			from: -0.5,
+			to: Math.max(this.bars.length - 1, 0) + RIGHT_MARGIN,
+		})
 	}
 
 	scrollToLatest(): void {
-		this.chart.timeScale().scrollToRealTime()
+		this.chart.timeScale().scrollToPosition(RIGHT_MARGIN, true)
 	}
 
 	private rebuildMain(): void {

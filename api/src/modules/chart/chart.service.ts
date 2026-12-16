@@ -2,14 +2,63 @@ import { Injectable } from '@nestjs/common';
 
 import { notFound } from '@common/errors/api.errors';
 import { PrismaService } from '@core/database/prisma.service';
+import { VaultService } from '@core/vault/vault.service';
+import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
 import { resolutionSeconds } from '#/market-data/market-data.types';
 import type { CandleQuery, InstrumentQuery } from './chart.schemas';
-import type { CandleSeries, InstrumentSummary } from './chart.types';
+import type {
+  CandleSeries,
+  InstrumentDetails,
+  InstrumentSummary,
+} from './chart.types';
 import { toChartCandle } from './price-side';
+
+const DETAILS_TTL_MS = 60_000;
+
+const toConfig = (value: unknown): Record<string, string> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [key, String(item)]),
+      )
+    : {};
 
 @Injectable()
 export class ChartService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly details = new Map<
+    string,
+    { at: number; value: InstrumentDetails }
+  >();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly vault: VaultService,
+    private readonly registry: ProviderRegistry,
+  ) {}
+
+  async instrumentDetails(id: string): Promise<InstrumentDetails> {
+    const cached = this.details.get(id);
+    if (cached && Date.now() - cached.at < DETAILS_TTL_MS) return cached.value;
+    const row = await this.prisma.instrument.findUnique({
+      where: { id },
+      include: { source: true },
+    });
+    if (!row) throw notFound('instrument_not_found');
+    const config = await this.vault.resolve(row.source.config);
+    const provider = this.registry.create(
+      row.source.provider,
+      toConfig(config),
+    );
+    try {
+      const value = (await provider.details?.(row.symbol)) ?? {
+        status: 'unknown' as const,
+        sessions: [],
+      };
+      this.details.set(id, { at: Date.now(), value });
+      return value;
+    } finally {
+      await provider.dispose();
+    }
+  }
 
   async instruments(query: InstrumentQuery): Promise<InstrumentSummary[]> {
     const rows = await this.prisma.instrument.findMany({
@@ -27,7 +76,7 @@ export class ChartService {
             }
           : {}),
       },
-      include: { source: { select: { name: true } } },
+      include: { source: { select: { name: true, provider: true } } },
       orderBy: [{ symbol: 'asc' }],
       take: query.limit,
     });
@@ -37,13 +86,15 @@ export class ChartService {
       name: row.name,
       type: row.type,
       source: row.source.name,
+      provider: row.source.provider,
+      logo: this.registry.descriptor(row.source.provider)?.logo,
     }));
   }
 
   async instrument(id: string): Promise<InstrumentSummary> {
     const row = await this.prisma.instrument.findUnique({
       where: { id },
-      include: { source: { select: { name: true } } },
+      include: { source: { select: { name: true, provider: true } } },
     });
     if (!row) throw notFound('instrument_not_found');
     return {
@@ -52,6 +103,8 @@ export class ChartService {
       name: row.name,
       type: row.type,
       source: row.source.name,
+      provider: row.source.provider,
+      logo: this.registry.descriptor(row.source.provider)?.logo,
     };
   }
 

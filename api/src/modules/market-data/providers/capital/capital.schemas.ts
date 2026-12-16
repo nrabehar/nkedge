@@ -41,6 +41,31 @@ export const marketsResponseSchema = z.object({
   ),
 });
 
+const hoursSchema = z.array(z.string()).nullish();
+
+export const marketDetailsSchema = z.object({
+  instrument: z
+    .object({
+      currencies: z
+        .array(z.object({ code: z.string(), isDefault: z.boolean().nullish() }))
+        .nullish(),
+      openingHours: z
+        .object({
+          mon: hoursSchema,
+          tue: hoursSchema,
+          wed: hoursSchema,
+          thu: hoursSchema,
+          fri: hoursSchema,
+          sat: hoursSchema,
+          sun: hoursSchema,
+          zone: z.string().nullish(),
+        })
+        .nullish(),
+    })
+    .optional(),
+  snapshot: z.object({ marketStatus: z.string().optional() }).optional(),
+});
+
 export const sessionBodySchema = z.object({
   streamingHost: z.string().min(1).optional(),
 });
