@@ -24,6 +24,9 @@ describe('script library', () => {
 	it('reads and changes the title in the header', () => {
 		expect(titleOf(NEW_SCRIPT_SOURCE)).toBe('My indicator')
 		expect(titleOf('let x = 1')).toBeUndefined()
+		expect(titleOf('indicator "Classic" { overlay: true }')).toBe('Classic')
+		expect(retitle('strategy("S", overlay=True)', ' 2')).toBe('strategy("S 2", overlay=True)')
+		expect(retitle('indicator "S"', ' 2')).toBe('indicator "S 2"')
 		const copy = retitle(NEW_SCRIPT_SOURCE, ' (copy)')
 		expect(titleOf(copy)).toBe('My indicator (copy)')
 		expect(copy.endsWith(NEW_SCRIPT_SOURCE.slice(NEW_SCRIPT_SOURCE.indexOf('\n')))).toBe(true)

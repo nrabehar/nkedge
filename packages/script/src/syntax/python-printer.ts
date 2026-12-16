@@ -87,6 +87,28 @@ const isTernary = (expression: IfExpression): boolean => {
   return isTernary(otherwise);
 };
 
+const ORDERS: readonly string[] = ['enter', 'exit', 'cancel'];
+
+const groupOf = (statement: Statement): string => {
+  switch (statement.kind) {
+    case 'param':
+    case 'anchor':
+      return 'input';
+    case 'output':
+      return ORDERS.includes(statement.output) ? 'order' : 'output';
+    case 'function':
+    case 'typeDeclaration':
+      return 'definition';
+    default:
+      return 'code';
+  }
+};
+
+const separated = (before: Statement, after: Statement): boolean => {
+  const group = groupOf(before);
+  return group !== groupOf(after) || group === 'definition';
+};
+
 interface Scope {
   barrier: boolean;
   names: Set<string>;
@@ -102,7 +124,10 @@ class Printer {
     if (header) {
       const props = header.properties.map((item) => this.keyword(item));
       this.emit(
-        `${header.scriptKind}(${[this.expression(header.title), ...props].join(', ')})`,
+        this.wrapCall(header.scriptKind, [
+          this.expression(header.title),
+          ...props,
+        ]),
       );
     }
     this.blank();
@@ -162,14 +187,7 @@ class Printer {
   private statements(statements: readonly Statement[]): void {
     let previous: Statement | undefined;
     for (const statement of statements) {
-      if (
-        this.depth === 0 &&
-        previous &&
-        (statement.kind === 'function' ||
-          statement.kind === 'typeDeclaration' ||
-          previous.kind === 'function' ||
-          previous.kind === 'typeDeclaration')
-      ) {
+      if (this.depth === 0 && previous && separated(previous, statement)) {
         this.blank();
       }
       this.statement(statement);

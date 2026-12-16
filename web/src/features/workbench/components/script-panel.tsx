@@ -1,6 +1,7 @@
-import { exportMql5, exportPine } from '@nkedge/script'
+import { detectStyle, exportMql5, exportPine, toPythonStyle } from '@nkedge/script'
 import type { ExportResult } from '@nkedge/script'
 import {
+	IconBrandPython,
 	IconChartLine,
 	IconCopy,
 	IconDownload,
@@ -102,6 +103,15 @@ export const ScriptPanel = ({
 	const errors = compiled.diagnostics.filter((item) => item.severity === 'error')
 	const warnings = compiled.diagnostics.filter((item) => item.severity === 'warning')
 
+	const convert = () => {
+		try {
+			setDraft(toPythonStyle(draft))
+			toast.success(copy.converted)
+		} catch (error) {
+			toast.error(copy.convertFailed, error instanceof Error ? error.message : undefined)
+		}
+	}
+
 	const exportTo = (target: ExportTarget) => {
 		if (errors.length > 0) {
 			toast.error(copy.exportFailed, copy.errors(errors.length))
@@ -164,6 +174,11 @@ export const ScriptPanel = ({
 					<Button variant="ghost" size="sm" onClick={onCreateTool}>
 						<IconPencil /> {copy.newTool}
 					</Button>
+					{!entry.builtin && detectStyle(draft) === 'classic' && (
+						<Button variant="ghost" size="sm" onClick={convert}>
+							<IconBrandPython /> {copy.toPython}
+						</Button>
+					)}
 					<Button
 						variant="ghost"
 						size="sm"

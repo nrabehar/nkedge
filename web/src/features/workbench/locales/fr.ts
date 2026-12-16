@@ -95,6 +95,9 @@ export const fr: WorkbenchLocale = {
 		exportPine: 'Pine Script v6',
 		exportMql5: 'Indicateur MQL5',
 		exported: 'Exporté',
+		toPython: 'Convertir en style Python',
+		converted: 'Converti en style Python',
+		convertFailed: 'Échec de la conversion',
 		exportFailed: 'Échec de l’export',
 		exportWarnings: (count: number) =>
 			count === 1
