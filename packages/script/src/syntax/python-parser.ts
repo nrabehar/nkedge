@@ -15,7 +15,8 @@ import type {
   TypeNode,
   VariableDeclaration,
 } from './ast';
-import { findIn, joinSpans, ParseAbort, Parser, SCRIPT_KINDS } from './parser';
+import { findIn, joinSpans, ParseAbort, SCRIPT_KINDS } from './parser-support';
+import { Parser } from './parser';
 import type { Span } from './source';
 import type { Token } from './tokens';
 
