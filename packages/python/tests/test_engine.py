@@ -120,8 +120,11 @@ def test_convert_and_export(engine: Engine) -> None:
     assert pine.ok
     assert 'strategy("S"' in pine.code
     mql = engine.export(STRATEGY, "mql5")
-    assert not mql.ok
-    assert mql.diagnostics[0].code == "E001"
+    assert mql.ok
+    assert "void OnTick()" in mql.code
+    trailing = engine.export('strategy "T"\nenter long when close > open { trail: 2 }', "mql5")
+    assert not trailing.ok
+    assert trailing.diagnostics[0].code == "E120"
 
 
 def test_candles_can_be_plain_rows_or_a_frame(engine: Engine) -> None:
