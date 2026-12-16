@@ -98,6 +98,7 @@ export const workbenchStateSchema = z.object({
 	volume: z.boolean(),
 	price: z.enum(PRICE_SIDES),
 	scale: z.enum(SCALE_MODES).default('normal'),
+	currency: z.string().optional(),
 	scaleOptions: z
 		.object({ auto: z.boolean(), invert: z.boolean() })
 		.default({ auto: true, invert: false }),

@@ -71,6 +71,7 @@ type ChartViewProps = {
 	focus: { time: number; nonce: number } | undefined
 	follow: boolean
 	banner?: React.ReactNode
+	unit?: React.ReactNode
 	favorites?: React.ReactNode
 	onBarClick: (time: number) => void
 	inputs: IndicatorInput[]
@@ -109,6 +110,7 @@ export const ChartView = ({
 	focus,
 	follow,
 	banner,
+	unit,
 	favorites,
 	onBarClick,
 	inputs,
@@ -295,6 +297,7 @@ export const ChartView = ({
 					/>
 				)}
 				{banner}
+				{unit && <div className="absolute top-1 right-1 z-20">{unit}</div>}
 				{drawing.toolName && (
 					<div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-md border bg-popover px-3 py-1 text-xs text-popover-foreground shadow-md">
 						{drawingCopy.placing(drawing.toolName)}

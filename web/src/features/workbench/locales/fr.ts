@@ -199,6 +199,7 @@ export const fr: WorkbenchLocale = {
 			strategy: 'Stratégies',
 		},
 	},
+	unit: { title: 'Devises', search: 'Rechercher', empty: 'Aucune devise trouvée' },
 	legend: {
 		volume: 'Vol',
 		sell: 'Vente',

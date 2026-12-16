@@ -196,6 +196,7 @@ export const en = {
 			strategy: 'Strategies',
 		},
 	},
+	unit: { title: 'Currencies', search: 'Search', empty: 'No currency found' },
 	legend: {
 		volume: 'Vol',
 		sell: 'Sell',

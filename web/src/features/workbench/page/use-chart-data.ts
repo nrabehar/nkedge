@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 
+import { convertBars, quoteCurrency } from '../engine/currencies'
 import { secondsOf } from '../engine/resolutions'
 import { reshape } from '../engine/synthetic-bars'
 import { useBars } from '../hooks/use-bars'
 import { useCompare } from '../hooks/use-compare'
+import { useCurrencyRate } from '../hooks/use-currency-rate'
 import { useFrames } from '../hooks/use-frames'
 import { useIndicatorInputs, useRequiredFrames } from '../hooks/use-indicator-inputs'
 import { useInstrument, useInstrumentSearch } from '../hooks/use-instruments'
@@ -16,7 +18,7 @@ export const useChartData = (state: WorkbenchState) => {
 	const instrument = useInstrument(state.instrumentId)
 	const fallback = useInstrumentSearch('')
 	const {
-		bars: loadedBars,
+		bars: rawBars,
 		status,
 		loadingOlder,
 		loadOlder,
@@ -26,6 +28,10 @@ export const useChartData = (state: WorkbenchState) => {
 		resolution: state.resolution,
 		price: state.price,
 	})
+	const symbol = instrument.data?.symbol
+	const native = quoteCurrency(symbol)
+	const rate = useCurrencyRate(native, state.currency)
+	const loadedBars = useMemo(() => convertBars(rawBars, rate), [rawBars, rate])
 	const replay = useReplay(loadedBars)
 	const step = secondsOf(state.resolution)
 	const bars = useMemo(
@@ -34,7 +40,6 @@ export const useChartData = (state: WorkbenchState) => {
 	)
 	const compareLines = useCompare(state.compare, bars, state.resolution, state.price)
 	const [focus, setFocus] = useState<{ time: number; nonce: number }>()
-	const symbol = instrument.data?.symbol
 	const spread = useSpread(state.instrumentId, state.resolution)
 	const frameCodes = useRequiredFrames(state.indicators, state.scripts, step)
 	const frames = useFrames(state.instrumentId, state.price, frameCodes)
@@ -63,6 +68,8 @@ export const useChartData = (state: WorkbenchState) => {
 	return {
 		instrument,
 		symbol,
+		native,
+		rate,
 		spread,
 		bars,
 		step,
