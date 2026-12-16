@@ -74,6 +74,29 @@ jobs:
       - run: npm run format:check
       - run: npm run knip
       - run: npm test
+      - run: npm run build:cli
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: packages/script/package-lock.json
+      - run: npm ci && npm run build:cli
+        working-directory: packages/script
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: packages/python/pyproject.toml
+      - run: pip install -e ".[dev]"
+        working-directory: packages/python
+      - run: pytest
+        working-directory: packages/python
 
   docker:
     runs-on: ubuntu-latest
