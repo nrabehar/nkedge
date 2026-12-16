@@ -290,3 +290,32 @@ describe('market values', () => {
     expect(values(seriesOf(result.outputs))).toEqual([906]);
   });
 });
+
+describe('parabolic sar', () => {
+  const closes = [
+    10, 11, 12.5, 13, 14.2, 15, 14.1, 13.2, 12.6, 11.4, 10.8, 11.9, 13.1, 14.6,
+    15.8,
+  ];
+
+  it('stays empty on the first bar and starts below a rising market', () => {
+    const result = line('show psar()', closes);
+    expect(result[0]).toBeNull();
+    expect(result[1]).not.toBeNull();
+    expect(result[1]).toBeLessThan(closes[1] ?? 0);
+  });
+
+  it('flips above the price when the trend turns down', () => {
+    const result = line('show psar(0.02, 0.02, 0.2)', closes);
+    const index = closes.length - 5;
+    expect(result[index]).toBeGreaterThan(closes[index] ?? 0);
+    expect(result[closes.length - 1]).toBeLessThan(
+      closes[closes.length - 1] ?? 0,
+    );
+  });
+
+  it('uses the standard factors by default', () => {
+    expect(line('show psar()', closes)).toEqual(
+      line('show psar(0.02, 0.02, 0.2)', closes),
+    );
+  });
+});

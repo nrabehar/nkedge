@@ -541,6 +541,76 @@ void nk_supertrend(const double &h[], const double &l[], const double &c[], cons
    lower_band[bar] = lower;
 }`,
   ),
+  nk_psar: helper(
+    ['NK_NA'],
+    `
+double nk_psar(const double &h[], const double &l[], const double &c[], double &extreme[], double &accel[], double &below[], double &out[], const int bar, const double start, const double increment, const double maximum)
+{
+   if(bar == 0)
+   {
+      out[bar] = NK_NA;
+      return NK_NA;
+   }
+   if(bar == 1)
+   {
+      const bool rising = c[1] > c[0];
+      below[bar] = rising ? 1.0 : 0.0;
+      extreme[bar] = rising ? h[1] : l[1];
+      out[bar] = rising ? l[0] : h[0];
+      accel[bar] = start;
+      return out[bar];
+   }
+   double level = out[bar - 1] + accel[bar - 1] * (extreme[bar - 1] - out[bar - 1]);
+   double peak = extreme[bar - 1];
+   double factor = accel[bar - 1];
+   bool under = below[bar - 1] > 0.5;
+   bool flipped = false;
+   if(under && level > l[bar])
+   {
+      flipped = true;
+      under = false;
+      level = MathMax(h[bar], peak);
+      peak = l[bar];
+      factor = start;
+   }
+   else if(!under && level < h[bar])
+   {
+      flipped = true;
+      under = true;
+      level = MathMin(l[bar], peak);
+      peak = h[bar];
+      factor = start;
+   }
+   if(!flipped)
+   {
+      if(under && h[bar] > peak)
+      {
+         peak = h[bar];
+         factor = MathMin(factor + increment, maximum);
+      }
+      else if(!under && l[bar] < peak)
+      {
+         peak = l[bar];
+         factor = MathMin(factor + increment, maximum);
+      }
+   }
+   if(under)
+   {
+      level = MathMin(level, l[bar - 1]);
+      if(bar > 1) level = MathMin(level, l[bar - 2]);
+   }
+   else
+   {
+      level = MathMax(level, h[bar - 1]);
+      if(bar > 1) level = MathMax(level, h[bar - 2]);
+   }
+   extreme[bar] = peak;
+   accel[bar] = factor;
+   below[bar] = under ? 1.0 : 0.0;
+   out[bar] = level;
+   return level;
+}`,
+  ),
   nk_running: helper(
     ['nk_na'],
     `

@@ -137,6 +137,8 @@ describe('indicators match the runtime', () => {
     'let (a, b, c) = macd(close, 12, 26, 9)\nshow a\nshow b\nshow c',
     'let (m, u, l) = bollinger(close, 20, 2)\nshow m\nshow u\nshow l',
     'let (v, d) = supertrend(3, 10)\nshow v\nshow d',
+    'show psar(0.02, 0.02, 0.2)',
+    'show psar()',
     'show running(volume)',
     'show obv()',
     'show vwap(typical)',
