@@ -1,0 +1,60 @@
+import type { Resolution } from '#/market-data/market-data.types';
+import type { CollectionState } from './admin.logic';
+
+export interface SourceView {
+  id: string;
+  name: string;
+  provider: string;
+  environment: string;
+  config: Record<string, string>;
+  enabled: boolean;
+  instruments: number;
+  updatedAt: Date;
+}
+
+export interface SecretView {
+  name: string;
+  hint: string;
+  updatedAt: Date;
+}
+
+export interface ConnectionResult {
+  ok: boolean;
+  message?: string;
+}
+
+export interface RemoteInstrument {
+  symbol: string;
+  name: string;
+  type: string;
+  tradeable: boolean;
+  registered: boolean;
+}
+
+export interface RegisterResult {
+  registered: string[];
+  missing: string[];
+}
+
+export interface TargetView {
+  id: string;
+  instrumentId: string;
+  symbol: string;
+  source: string;
+  resolution: Resolution;
+  since: Date;
+  enabled: boolean;
+  state: CollectionState;
+  coveredFrom: Date | undefined;
+  coveredTo: Date | undefined;
+  lagSeconds: number | undefined;
+}
+
+export interface InstrumentView {
+  id: string;
+  symbol: string;
+  name: string;
+  type: string;
+  source: string;
+  tradeable: boolean;
+}
