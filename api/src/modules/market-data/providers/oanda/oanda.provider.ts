@@ -47,6 +47,7 @@ const NATIVE_RESOLUTIONS = [
 export const oandaDescriptor: ProviderDescriptor = {
   type: PROVIDER,
   label: 'OANDA',
+  logo: 'https://www.oanda.com/favicon.ico',
   fields: [
     {
       key: 'baseUrl',
@@ -54,6 +55,10 @@ export const oandaDescriptor: ProviderDescriptor = {
       secret: false,
       required: false,
       default: 'https://api-fxtrade.oanda.com',
+      suggestions: [
+        'https://api-fxtrade.oanda.com',
+        'https://api-fxpractice.oanda.com',
+      ],
     },
     { key: 'accountId', label: 'Account id', secret: false, required: true },
     { key: 'token', label: 'API token', secret: true, required: true },

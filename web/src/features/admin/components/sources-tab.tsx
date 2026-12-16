@@ -4,15 +4,17 @@ import { Button } from '@ui/button'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
-import { useAdminMutation, useSources } from '../hooks/use-admin'
+import { useAdminMutation, useProviders, useSources } from '../hooks/use-admin'
 import { useAdminCopy } from '../locales'
 import { ConfirmButton } from './confirm-button'
+import { ProviderLogo } from './provider-logo'
 import { InstrumentBrowser } from './instrument-browser'
 import { SourceForm } from './source-form'
 
 export const SourcesTab = () => {
 	const copy = useAdminCopy()
 	const sources = useSources()
+	const providers = useProviders()
 	const [browsing, setBrowsing] = useState<string>()
 
 	const toggle = useAdminMutation(
@@ -43,6 +45,12 @@ export const SourcesTab = () => {
 			{(sources.data ?? []).map((source) => (
 				<div key={source.id} className="flex flex-col gap-2 rounded-lg border p-3">
 					<div className="flex flex-wrap items-center gap-2">
+						<ProviderLogo
+							label={source.provider}
+							logo={
+								providers.data?.find((item) => item.type === source.provider)?.logo
+							}
+						/>
 						<span className="font-medium">{source.name}</span>
 						<span className="rounded bg-muted px-1.5 py-0.5 text-xs">
 							{source.provider}

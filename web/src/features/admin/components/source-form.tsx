@@ -7,12 +7,14 @@ import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
 import { buildConfig, missingFields } from '../engine/provider-fields'
-import { useAdminMutation, useProviders } from '../hooks/use-admin'
+import { useAdminMutation, useProviders, useSecrets } from '../hooks/use-admin'
 import { useAdminCopy } from '../locales'
+import { ProviderLogo } from './provider-logo'
 
 export const SourceForm = () => {
 	const copy = useAdminCopy()
 	const providers = useProviders()
+	const secrets = useSecrets()
 	const [name, setName] = useState('')
 	const [type, setType] = useState('')
 	const [values, setValues] = useState<Record<string, string>>({})
@@ -73,28 +75,45 @@ export const SourceForm = () => {
 					>
 						{list.map((item) => (
 							<option key={item.type} value={item.type}>
-								{item.label}
+								<span className="flex items-center gap-2">
+									<ProviderLogo label={item.label} logo={item.logo} />
+									{item.label}
+								</span>
 							</option>
 						))}
 					</Select>
 				</label>
-				{provider.fields.map((field) => (
-					<label
-						key={field.key}
-						className="flex flex-col gap-1 text-xs text-muted-foreground"
-					>
-						{field.secret ? `${field.label} ${copy.sources.secretSuffix}` : field.label}
-						<Input
-							className="w-48"
-							autoComplete="off"
-							placeholder={field.default}
-							value={values[field.key] ?? ''}
-							onChange={(event) =>
-								setValues({ ...values, [field.key]: event.target.value })
-							}
-						/>
-					</label>
-				))}
+				{provider.fields.map((field) => {
+					const listId = `${provider.type}-${field.key}-options`
+					const options = field.secret
+						? (secrets.data ?? []).map((secret) => secret.name)
+						: (field.suggestions ?? [])
+					return (
+						<label
+							key={field.key}
+							className="flex flex-col gap-1 text-xs text-muted-foreground"
+						>
+							{field.secret
+								? `${field.label} ${copy.sources.secretSuffix}`
+								: field.label}
+							<Input
+								className="w-48"
+								autoComplete="off"
+								list={options.length > 0 ? listId : undefined}
+								placeholder={field.default}
+								value={values[field.key] ?? ''}
+								onChange={(event) =>
+									setValues({ ...values, [field.key]: event.target.value })
+								}
+							/>
+							<datalist id={listId}>
+								{options.map((option) => (
+									<option key={option} value={option} aria-label={option} />
+								))}
+							</datalist>
+						</label>
+					)
+				})}
 			</div>
 			<p className="text-xs text-muted-foreground">{copy.sources.secretHint}</p>
 			<div>
