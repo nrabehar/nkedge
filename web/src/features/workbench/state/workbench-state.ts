@@ -123,6 +123,7 @@ const watchItemSchema = z.object({
 	id: z.string(),
 	symbol: z.string(),
 	name: z.string(),
+	type: z.string().optional(),
 })
 
 export const workbenchStateSchema = z.object({

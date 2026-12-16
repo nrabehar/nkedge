@@ -28,6 +28,7 @@ export const toWatchItem = (instrument: Instrument): WatchItem => ({
 	id: instrument.id,
 	symbol: instrument.symbol,
 	name: instrument.name,
+	type: instrument.type,
 })
 
 export const mergeDraft = (

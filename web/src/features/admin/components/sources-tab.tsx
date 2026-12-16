@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { Button } from '@ui/button'
+import { InstrumentIcon } from '@ui/instrument-icon'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
@@ -112,6 +113,7 @@ export const SourcesTab = () => {
 									key={item.id}
 									className="flex items-center gap-2 py-1.5 text-sm"
 								>
+									<InstrumentIcon instrument={item} />
 									<span className="font-mono">{item.symbol}</span>
 									<span className="truncate text-muted-foreground">
 										{item.name}
