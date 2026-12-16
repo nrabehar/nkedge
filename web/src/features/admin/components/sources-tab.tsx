@@ -45,7 +45,7 @@ export const SourcesTab = () => {
 					<div className="flex flex-wrap items-center gap-2">
 						<span className="font-medium">{source.name}</span>
 						<span className="rounded bg-muted px-1.5 py-0.5 text-xs">
-							{source.provider} · {source.environment}
+							{source.provider}
 						</span>
 						<span className="text-xs text-muted-foreground">
 							{source.instruments} {copy.sources.instruments}

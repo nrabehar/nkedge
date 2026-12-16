@@ -6,7 +6,6 @@ const sourceSchema = z.object({
 	id: z.uuid(),
 	name: z.string(),
 	provider: z.string(),
-	environment: z.string(),
 	config: z.record(z.string(), z.string()),
 	enabled: z.boolean(),
 	instruments: z.number(),
@@ -64,13 +63,13 @@ const instrumentSchema = z.object({
 const providerSchema = z.object({
 	type: z.string(),
 	label: z.string(),
-	environments: z.array(z.string()),
 	fields: z.array(
 		z.object({
 			key: z.string(),
 			label: z.string(),
 			secret: z.boolean(),
 			required: z.boolean(),
+			default: z.string().optional(),
 		}),
 	),
 	resolutions: z.array(z.string()),
@@ -85,7 +84,6 @@ const options = <T extends z.ZodType>(schema: T) => ({
 export interface NewSource {
 	name: string
 	provider: string
-	environment: string
 	config: Record<string, string>
 }
 

@@ -29,7 +29,6 @@ export const en = {
 		add: 'Add a source',
 		name: 'Name',
 		provider: 'Provider',
-		environment: 'Environment',
 		secretSuffix: '(secret name)',
 		secretHint:
 			'Credentials are stored as references to secrets; create them in the Secrets tab first.',

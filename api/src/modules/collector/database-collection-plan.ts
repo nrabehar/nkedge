@@ -19,7 +19,6 @@ interface SourceRow {
   id: string;
   name: string;
   provider: string;
-  environment: string;
   config: unknown;
   updatedAt: Date;
 }
@@ -94,10 +93,7 @@ export class DatabaseCollectionPlan
     const resolved = configSchema.parse(
       await this.vault.resolve(source.config),
     );
-    const provider = this.registry.create(source.provider, {
-      ...resolved,
-      environment: source.environment,
-    });
+    const provider = this.registry.create(source.provider, resolved);
     this.providers.set(source.id, { version, provider });
     if (cached) await cached.provider.dispose();
     return provider;

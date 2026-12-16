@@ -25,7 +25,6 @@ const field = (key: string, secret: boolean, required = true) => ({
 const multi: ProviderDescriptor = {
   type: 'multi',
   label: 'Multi',
-  environments: { demo: 'x' },
   fields: [
     field('apiKey', true),
     field('identifier', true),

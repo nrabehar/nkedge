@@ -4,7 +4,7 @@ export const capitalConfigSchema = z.object({
   apiKey: z.string().min(1),
   identifier: z.string().min(1),
   password: z.string().min(1),
-  environment: z.string().min(1),
+  baseUrl: z.string().min(1).optional(),
 });
 export type CapitalConfig = z.infer<typeof capitalConfigSchema>;
 
