@@ -90,6 +90,7 @@ const AlertForm = ({ editing, context, lastClose, choices, onSave, onClose }: Fo
 	const [trigger, setTrigger] = useState<AlertTrigger>(editing?.trigger ?? 'perBarClose')
 	const timeframe = RESOLUTIONS.find((item) => item.code === context.resolution)?.label ?? ''
 	const [name, setName] = useState(editing?.name ?? '')
+	const [message, setMessage] = useState(editing?.message ?? '')
 
 	const numeric = Number(level)
 	const valid =
@@ -126,6 +127,7 @@ const AlertForm = ({ editing, context, lastClose, choices, onSave, onClose }: Fo
 			price: context.price,
 			condition,
 			trigger,
+			message: message.trim(),
 		})
 	}
 
@@ -239,6 +241,18 @@ const AlertForm = ({ editing, context, lastClose, choices, onSave, onClose }: Fo
 					onChange={(event) => setName(event.target.value)}
 				/>
 			</Field>
+			<Field label={dialog.message} htmlFor="alert-message">
+				<Input
+					id="alert-message"
+					value={message}
+					placeholder={dialog.messagePlaceholder}
+					onChange={(event) => setMessage(event.target.value)}
+					aria-describedby="alert-message-hint"
+				/>
+			</Field>
+			<p id="alert-message-hint" className="text-xs text-muted-foreground">
+				{dialog.messageHint}
+			</p>
 			<div className="mt-1 flex justify-end gap-2">
 				<Button type="button" variant="ghost" size="sm" onClick={onClose}>
 					{dialog.cancel}

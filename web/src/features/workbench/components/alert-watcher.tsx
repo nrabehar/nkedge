@@ -8,11 +8,12 @@ import { fetchBars } from '../api/chart-api'
 import { evaluateEvents, evaluatePrice, initialCursor } from '../engine/alert-eval'
 import type { Evaluation } from '../engine/alert-eval'
 import { scriptEvents } from '../engine/alert-events'
-import { formatLevel } from '../engine/format'
+import { formatBarTime, formatLevel } from '../engine/format'
+import { formatMessage } from '../engine/alert-message'
 import { playBeep, showNotification } from '../engine/alert-notify'
 import { compileCached } from '../engine/compile-cache'
 import { frameCodes } from '../engine/frames'
-import { secondsOf } from '../engine/resolutions'
+import { RESOLUTIONS, secondsOf } from '../engine/resolutions'
 import { useFrames } from '../hooks/use-frames'
 import { findScript } from '../library/script-library'
 import { useWorkbenchCopy } from '../locales'
@@ -98,10 +99,19 @@ export const AlertWatcher = ({ rule, scripts, options }: AlertWatcherProps) => {
 			)
 		}
 		if (unchanged(live, evaluation)) return
+		const level = condition.kind === 'price' ? formatLevel(condition.level) : ''
 		const describe = (fire: Evaluation['fires'][number]): string => {
-			if (fire.text !== undefined) return fire.text
-			const level = formatLevel(condition.kind === 'price' ? condition.level : 0)
-			return fire.direction === 'down' ? copy.fired.down(level) : copy.fired.up(level)
+			const base =
+				fire.text ??
+				(fire.direction === 'down' ? copy.fired.down(level) : copy.fired.up(level))
+			if (rule.message === '') return base
+			return formatMessage(rule.message, {
+				symbol: rule.symbol,
+				interval: RESOLUTIONS.find((item) => item.code === rule.resolution)?.label ?? '',
+				time: formatBarTime(fire.barTime),
+				level,
+				text: base,
+			})
 		}
 		workbenchStore.update((state) =>
 			applyEvaluation(state, rule.id, evaluation, {

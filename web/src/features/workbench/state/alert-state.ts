@@ -7,7 +7,14 @@ export const LOG_LIMIT = 200
 
 export type AlertDraft = Pick<
 	AlertRule,
-	'name' | 'instrumentId' | 'symbol' | 'resolution' | 'price' | 'condition' | 'trigger'
+	| 'name'
+	| 'instrumentId'
+	| 'symbol'
+	| 'resolution'
+	| 'price'
+	| 'condition'
+	| 'trigger'
+	| 'message'
 >
 
 const FRESH_CURSOR = { seen: undefined, reference: undefined, firedBar: undefined }

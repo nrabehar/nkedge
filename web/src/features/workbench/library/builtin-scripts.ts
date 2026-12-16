@@ -212,8 +212,8 @@ level 50 as "Middle", color=gray, style=dotted
 level lower as "Oversold", color=gray, style=dashed
 fill value to 50, color=#7E57C21A
 
-alert when crossover(value, upper) as "RSI entered overbought"
-alert when crossunder(value, lower) as "RSI entered oversold"
+alert when crossover(value, upper) as "RSI entered overbought", message="RSI " + fmt(value, "0.0") + " moved above " + fmt(upper, "0")
+alert when crossunder(value, lower) as "RSI entered oversold", message="RSI " + fmt(value, "0.0") + " moved below " + fmt(lower, "0")
 `,
 	),
 	script(

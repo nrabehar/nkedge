@@ -540,6 +540,16 @@ describe('outputs', () => {
     expect(result.alerts).toEqual(['end', 'always']);
   });
 
+  it('sends the written message of an alert', () => {
+    const analysis = analyze(
+      `${HEADER}alert when isLast as "end" { message: "Done: " + fmt(close, "0.0") }\nalert when isLast as "plain" { message: "fixed" }\nshow close`,
+    );
+    const result = simulate(exportMql5(analysis).code, toSim(BARS));
+    expect(result.alerts).toHaveLength(2);
+    expect(result.alerts[0]).toMatch(/^Done: \d+\.\d$/);
+    expect(result.alerts[1]).toBe('fixed');
+  });
+
   it('draws levels as native levels in a separate window', () => {
     const code = exported(
       'indicator "T" { overlay: false }\nparam top = 70.0\nlevel top as "Top" { style: dashed, color: red, width: 1 }\nshow rsi(close, 14)',

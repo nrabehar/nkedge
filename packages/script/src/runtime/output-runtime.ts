@@ -185,9 +185,14 @@ const build = (
       return orderHandle(plan, orders);
     default:
       return {
-        step: ({ bar, condition }) => {
-          if (condition === true)
-            alerts.push({ bar, title: plan.title, message: plan.title });
+        step: ({ bar, condition, extra }) => {
+          if (condition !== true) return;
+          const written = extra['message'] ?? plan.props['message'];
+          const message =
+            typeof written === 'string' && written !== ''
+              ? written
+              : plan.title;
+          alerts.push({ bar, title: plan.title, message });
         },
       };
   }

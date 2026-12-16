@@ -30,3 +30,6 @@ export const formatChange = (close: number, previous: number | undefined, digits
 		direction: delta > 0 ? ('up' as const) : delta < 0 ? ('down' as const) : ('flat' as const),
 	}
 }
+
+export const formatBarTime = (seconds: number): string =>
+	new Date(seconds * 1000).toISOString().slice(0, 16).replace('T', ' ')

@@ -445,6 +445,10 @@ export const en = {
 			save: 'Save',
 			cancel: 'Cancel',
 			defaultName: (symbol: string) => `Alert on ${symbol}`,
+			message: 'Message',
+			messagePlaceholder: 'Optional custom message',
+			messageHint:
+				'Placeholders: {{symbol}}, {{interval}}, {{time}}, {{level}} and {{text}} (the default message).',
 		},
 	},
 	status: {

@@ -454,6 +454,10 @@ export const fr: WorkbenchLocale = {
 			save: 'Enregistrer',
 			cancel: 'Annuler',
 			defaultName: (symbol: string) => `Alerte sur ${symbol}`,
+			message: 'Message',
+			messagePlaceholder: 'Message personnalisé facultatif',
+			messageHint:
+				'Variables : {{symbol}}, {{interval}}, {{time}}, {{level}} et {{text}} (le message par défaut).',
 		},
 	},
 	status: {
