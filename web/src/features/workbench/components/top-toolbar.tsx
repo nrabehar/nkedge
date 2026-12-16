@@ -5,6 +5,7 @@ import {
 	IconChartLine,
 	IconPlayerTrackNext,
 	IconCode,
+	IconKeyboard,
 	IconLayoutSidebarRight,
 	IconReportAnalytics,
 	IconSearch,
@@ -60,6 +61,7 @@ type TopToolbarProps = {
 	onReplay: () => void
 	onScale: (scale: ScaleMode) => void
 	onWatchlist: () => void
+	onShortcuts: () => void
 }
 
 const CHART_ICONS: Record<ChartKind, TablerIcon> = {
@@ -134,6 +136,7 @@ export const TopToolbar = ({
 	onReplay,
 	onScale,
 	onWatchlist,
+	onShortcuts,
 }: TopToolbarProps) => {
 	const { toolbar, chartTypes, priceSides, scales, scalesShort } = useWorkbenchCopy()
 	const ChartIcon = CHART_ICONS[chartType]
@@ -278,6 +281,9 @@ export const TopToolbar = ({
 					onClick={onWatchlist}
 				>
 					<IconLayoutSidebarRight />
+				</ToggleButton>
+				<ToggleButton label={toolbar.shortcuts} active={false} onClick={onShortcuts}>
+					<IconKeyboard />
 				</ToggleButton>
 				<Separator />
 				<LanguageSwitcher />

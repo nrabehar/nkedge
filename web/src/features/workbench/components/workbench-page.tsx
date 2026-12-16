@@ -11,10 +11,12 @@ import { compileCached } from '../engine/compile-cache'
 import { priceDigits } from '../engine/format'
 import { secondsOf } from '../engine/resolutions'
 import { reshape } from '../engine/synthetic-bars'
+import type { ShortcutId } from '../engine/shortcuts'
 import { useBars } from '../hooks/use-bars'
 import { useDrawings } from '../hooks/use-drawings'
 import { useFrames } from '../hooks/use-frames'
 import { useReplay } from '../hooks/use-replay'
+import { useShortcuts } from '../hooks/use-shortcuts'
 import { useIndicatorInputs, useRequiredFrames } from '../hooks/use-indicator-inputs'
 import { useInstrument, useInstrumentSearch } from '../hooks/use-instruments'
 import { BUILTIN_SCRIPTS } from '../library/builtin-scripts'
@@ -37,6 +39,8 @@ import {
 	setAlertOptions,
 	updateAlert,
 } from '../state/alert-state'
+import { toggleDrawingOption, togglePanel } from '../state/toggles'
+import type { PanelName } from '../state/toggles'
 import { useWorkbench, workbenchStore } from '../state/workbench-store'
 import {
 	addDrawing,
@@ -71,6 +75,7 @@ import type { UserTool } from './drawing-toolbar'
 import { IndicatorSettingsDialog } from './indicator-settings-dialog'
 import { IndicatorsDialog } from './indicators-dialog'
 import { StrategyTester } from './strategy-tester'
+import { ShortcutsDialog } from './shortcuts-dialog'
 import { SymbolSearchDialog } from './symbol-search-dialog'
 import { TopToolbar } from './top-toolbar'
 import { WatchlistPanel } from './watchlist-panel'
@@ -80,6 +85,13 @@ const ScriptPanel = lazy(() =>
 )
 
 const update = workbenchStore.update
+
+const always = (action: () => void) => () => {
+	action()
+	return true
+}
+
+const togglePanelOf = (name: PanelName) => update((current) => togglePanel(current, name))
 
 const addScript = (current: WorkbenchState, scriptId: string): WorkbenchState => {
 	const next = addIndicator(current, scriptId, crypto.randomUUID())
@@ -144,6 +156,7 @@ export const WorkbenchPage = () => {
 		setDrawingSettings(undefined)
 	}
 	const [searching, setSearching] = useState(false)
+	const [helping, setHelping] = useState(false)
 	const [adding, setAdding] = useState(false)
 	const [settingsFor, setSettingsFor] = useState<string>()
 	const [alertForm, setAlertForm] = useState<{ editing: AlertRule | undefined }>()
@@ -358,6 +371,29 @@ export const WorkbenchPage = () => {
 		)
 	}, [alertForm, state.indicators, state.scripts])
 
+	const replayOnly = (action: () => void) => () => {
+		if (!replay.state.active) return false
+		action()
+		return true
+	}
+	const shortcuts: Record<ShortcutId, () => boolean> = {
+		search: always(() => setSearching(true)),
+		indicators: always(() => setAdding(true)),
+		alert: always(() => setAlertForm({ editing: undefined })),
+		replay: always(() => (replay.state.active ? replay.stop() : replay.start())),
+		editor: always(() => togglePanelOf('editor')),
+		tester: always(() => togglePanelOf('tester')),
+		watchlist: always(() => togglePanelOf('watchlist')),
+		volume: always(() => update((current) => ({ ...current, volume: !current.volume }))),
+		magnet: always(() => update((current) => toggleDrawingOption(current, 'magnet'))),
+		drawings: always(() => update((current) => toggleDrawingOption(current, 'hidden'))),
+		replayForward: replayOnly(() => replay.step(1)),
+		replayBack: replayOnly(() => replay.step(-1)),
+		replayPlay: replayOnly(() => replay.toggle()),
+		help: always(() => setHelping(true)),
+	}
+	useShortcuts((id) => shortcuts[id]())
+
 	const changeParam = (name: string, value: Value) => {
 		if (!settingsFor || typeof value === 'object' || value === null || value === undefined)
 			return
@@ -392,32 +428,13 @@ export const WorkbenchPage = () => {
 					onPrice={(price) => update((current) => ({ ...current, price }))}
 					onVolume={() => update((current) => ({ ...current, volume: !current.volume }))}
 					onIndicators={() => setAdding(true)}
-					onEditor={() =>
-						update((current) => ({
-							...current,
-							panels: { ...current.panels, editor: !current.panels.editor },
-						}))
-					}
-					onTester={() =>
-						update((current) => ({
-							...current,
-							panels: { ...current.panels, tester: !current.panels.tester },
-						}))
-					}
+					onEditor={() => togglePanelOf('editor')}
+					onTester={() => togglePanelOf('tester')}
 					onReplay={() => (replay.state.active ? replay.stop() : replay.start())}
 					onScale={(scale) => update((current) => ({ ...current, scale }))}
-					onAlerts={() =>
-						update((current) => ({
-							...current,
-							panels: { ...current.panels, alerts: !current.panels.alerts },
-						}))
-					}
-					onWatchlist={() =>
-						update((current) => ({
-							...current,
-							panels: { ...current.panels, watchlist: !current.panels.watchlist },
-						}))
-					}
+					onAlerts={() => togglePanelOf('alerts')}
+					onWatchlist={() => togglePanelOf('watchlist')}
+					onShortcuts={() => setHelping(true)}
 				/>
 				<div className="flex min-h-0 flex-1">
 					<DrawingToolbar
@@ -430,24 +447,8 @@ export const WorkbenchPage = () => {
 							setTool(id)
 							setSelection(undefined)
 						}}
-						onMagnet={() =>
-							update((current) => ({
-								...current,
-								drawingOptions: {
-									...current.drawingOptions,
-									magnet: !current.drawingOptions.magnet,
-								},
-							}))
-						}
-						onHidden={() =>
-							update((current) => ({
-								...current,
-								drawingOptions: {
-									...current.drawingOptions,
-									hidden: !current.drawingOptions.hidden,
-								},
-							}))
-						}
+						onMagnet={() => update((current) => toggleDrawingOption(current, 'magnet'))}
+						onHidden={() => update((current) => toggleDrawingOption(current, 'hidden'))}
 						onClear={() => {
 							const instrumentId = state.instrumentId
 							if (
@@ -693,6 +694,7 @@ export const WorkbenchPage = () => {
 					}}
 					onClose={() => setAlertForm(undefined)}
 				/>
+				<ShortcutsDialog open={helping} onClose={() => setHelping(false)} />
 				<AlertMonitor
 					rules={state.alerts}
 					scripts={state.scripts}
