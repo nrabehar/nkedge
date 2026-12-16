@@ -25,7 +25,7 @@ import { DiagnosticBag } from './diagnostics';
 import type { Span } from './source';
 import type { Token } from './tokens';
 
-const SCRIPT_KINDS: readonly ScriptKind[] = [
+export const SCRIPT_KINDS: readonly ScriptKind[] = [
   'indicator',
   'strategy',
   'library',
@@ -71,7 +71,7 @@ const BINARY_PRECEDENCE: Readonly<Record<BinaryOperator, number>> = {
   '%': 8,
 };
 
-const findIn = <T extends string>(
+export const findIn = <T extends string>(
   values: readonly T[],
   text: string,
 ): T | undefined => values.find((value) => value === text);
@@ -80,9 +80,9 @@ const isBinaryOperator = (text: string): text is BinaryOperator =>
   text in BINARY_PRECEDENCE;
 const UNARY_PRECEDENCE = 9;
 
-class ParseAbort extends Error {}
+export class ParseAbort extends Error {}
 
-const joinSpans = (first: Span, last: Span): Span => ({
+export const joinSpans = (first: Span, last: Span): Span => ({
   start: first.start,
   end: last.end,
 });
@@ -99,12 +99,12 @@ const parseColor = (digits: string): number => {
   return Number.parseInt(withAlpha, 16) >>> 0;
 };
 
-class Parser {
-  private index = 0;
-  private nextId = 1;
+export class Parser {
+  protected index = 0;
+  protected nextId = 1;
 
-  private readonly tokens: Token[];
-  private readonly diagnostics: DiagnosticBag;
+  protected readonly tokens: Token[];
+  protected readonly diagnostics: DiagnosticBag;
   constructor(tokens: Token[], diagnostics: DiagnosticBag) {
     this.tokens = tokens;
     this.diagnostics = diagnostics;
@@ -119,51 +119,51 @@ class Parser {
     return { id: this.id(), span: joinSpans(start, end), header, body };
   }
 
-  private id(): number {
+  protected id(): number {
     return this.nextId++;
   }
 
-  private get current(): Token {
+  protected get current(): Token {
     return this.tokens[this.index] ?? this.tokens[this.tokens.length - 1]!;
   }
 
-  private peekToken(offset: number): Token {
+  protected peekToken(offset: number): Token {
     return (
       this.tokens[this.index + offset] ?? this.tokens[this.tokens.length - 1]!
     );
   }
 
-  private previousSpan(fallback: Span): Span {
+  protected previousSpan(fallback: Span): Span {
     return this.tokens[this.index - 1]?.span ?? fallback;
   }
 
-  private atEnd(): boolean {
+  protected atEnd(): boolean {
     return this.current.kind === 'eof';
   }
 
-  private isOperator(text: string, token: Token = this.current): boolean {
+  protected isOperator(text: string, token: Token = this.current): boolean {
     return token.kind === 'operator' && token.text === text;
   }
 
-  private isKeyword(text: string, token: Token = this.current): boolean {
+  protected isKeyword(text: string, token: Token = this.current): boolean {
     return token.kind === 'keyword' && token.text === text;
   }
 
-  private advance(): Token {
+  protected advance(): Token {
     const token = this.current;
     if (token.kind !== 'eof') this.index++;
     return token;
   }
 
-  private matchOperator(text: string): Token | undefined {
+  protected matchOperator(text: string): Token | undefined {
     return this.isOperator(text) ? this.advance() : undefined;
   }
 
-  private matchKeyword(text: string): Token | undefined {
+  protected matchKeyword(text: string): Token | undefined {
     return this.isKeyword(text) ? this.advance() : undefined;
   }
 
-  private fail(
+  protected fail(
     code: string,
     message: string,
     span: Span = this.current.span,
@@ -172,19 +172,19 @@ class Parser {
     throw new ParseAbort();
   }
 
-  private expectOperator(text: string): Token {
+  protected expectOperator(text: string): Token {
     const token = this.matchOperator(text);
     if (!token) this.fail('P001', `Expected '${text}'`);
     return token;
   }
 
-  private expectKeyword(text: string): Token {
+  protected expectKeyword(text: string): Token {
     const token = this.matchKeyword(text);
     if (!token) this.fail('P001', `Expected '${text}'`);
     return token;
   }
 
-  private expectIdentifier(what = 'identifier'): Identifier {
+  protected expectIdentifier(what = 'identifier'): Identifier {
     const token = this.current;
     if (token.kind !== 'identifier') this.fail('P002', `Expected ${what}`);
     this.advance();
@@ -196,11 +196,11 @@ class Parser {
     };
   }
 
-  private skipNewlines(): void {
+  protected skipNewlines(): void {
     while (this.current.kind === 'newline') this.advance();
   }
 
-  private parseHeader(): ScriptHeader | undefined {
+  protected parseHeader(): ScriptHeader | undefined {
     const token = this.current;
     const scriptKind =
       token.kind === 'identifier'
@@ -233,7 +233,7 @@ class Parser {
     }
   }
 
-  private parseProperties(): Property[] {
+  protected parseProperties(): Property[] {
     this.expectOperator('{');
     const properties: Property[] = [];
     this.skipNewlines();
@@ -260,7 +260,7 @@ class Parser {
     return properties;
   }
 
-  private parseStatementList(isDone: () => boolean): Statement[] {
+  protected parseStatementList(isDone: () => boolean): Statement[] {
     const statements: Statement[] = [];
     this.skipNewlines();
     while (!isDone() && !this.atEnd()) {
@@ -278,7 +278,7 @@ class Parser {
     return statements;
   }
 
-  private expectStatementEnd(): void {
+  protected expectStatementEnd(): void {
     if (this.current.kind === 'newline') {
       this.skipNewlines();
       return;
@@ -287,7 +287,7 @@ class Parser {
     this.fail('P003', 'Expected end of statement');
   }
 
-  private recover(): void {
+  protected recover(): void {
     let depth = 0;
     while (!this.atEnd()) {
       if (this.isOperator('{')) depth++;
@@ -300,7 +300,7 @@ class Parser {
     }
   }
 
-  private parseBlock(): Block {
+  protected parseBlock(): Block {
     const open = this.expectOperator('{');
     const statements = this.parseStatementList(() => this.isOperator('}'));
     const close = this.expectOperator('}');
@@ -312,13 +312,14 @@ class Parser {
     };
   }
 
-  private parseStatement(): Statement {
+  protected parseStatement(): Statement {
     const token = this.current;
     if (token.kind === 'keyword') {
       switch (token.text) {
         case 'let':
           return this.parseDeclaration();
         case 'param':
+        case 'input':
           return this.parseParam();
         case 'show':
         case 'level':
@@ -358,14 +359,14 @@ class Parser {
     return this.parseExpressionOrAssignment();
   }
 
-  private parseExported(): Statement {
+  protected parseExported(): Statement {
     this.expectKeyword('export');
     if (this.isKeyword('fn')) return this.parseFunction(true);
     if (this.isKeyword('type')) return this.parseTypeDeclaration(true);
     return this.fail('P004', "Expected 'fn' or 'type' after 'export'");
   }
 
-  private parseDeclaration(): Statement {
+  protected parseDeclaration(): Statement {
     const keyword = this.expectKeyword('let');
     const mutable = this.matchKeyword('mut') !== undefined;
     const pattern = this.parsePattern();
@@ -390,8 +391,8 @@ class Parser {
     return declaration;
   }
 
-  private parseParam(): Statement {
-    const keyword = this.expectKeyword('param');
+  protected parseParam(): Statement {
+    const keyword = this.advance();
     const name = this.expectIdentifier('parameter name');
     const typeAnnotation = this.matchOperator(':')
       ? this.parseType()
@@ -411,7 +412,7 @@ class Parser {
     return declaration;
   }
 
-  private parseOutput(): Statement {
+  protected parseOutput(): Statement {
     const keyword = this.advance();
     const output = findIn(OUTPUT_KINDS, keyword.text);
     if (!output)
@@ -476,12 +477,16 @@ class Parser {
       statement.condition = this.parseExpression();
     }
     if (this.matchKeyword('as')) statement.title = this.parseExpression();
-    if (this.isOperator('{')) statement.properties = this.parseProperties();
+    statement.properties = this.parseOutputProperties();
     statement.span = joinSpans(keyword.span, this.previousSpan(keyword.span));
     return statement;
   }
 
-  private parseAnchor(): Statement {
+  protected parseOutputProperties(): Property[] {
+    return this.isOperator('{') ? this.parseProperties() : [];
+  }
+
+  protected parseAnchor(): Statement {
     const keyword = this.expectKeyword('anchor');
     const name = this.expectIdentifier('anchor name');
     return {
@@ -492,7 +497,7 @@ class Parser {
     };
   }
 
-  private parsePattern(): Pattern {
+  protected parsePattern(): Pattern {
     if (!this.isOperator('(')) return this.expectIdentifier('variable name');
     const open = this.advance();
     const elements: Identifier[] = [];
@@ -508,7 +513,7 @@ class Parser {
     };
   }
 
-  private parseType(): TypeNode {
+  protected parseType(): TypeNode {
     const start = this.current;
     const name = this.expectIdentifier('type name');
     const typeArgs: TypeNode[] = [];
@@ -533,7 +538,7 @@ class Parser {
     };
   }
 
-  private parseFunction(exported: boolean): FunctionDeclaration {
+  protected parseFunction(exported: boolean): FunctionDeclaration {
     const keyword = this.expectKeyword('fn');
     let name = this.expectIdentifier('function name').name;
     let receiver: string | undefined;
@@ -565,7 +570,7 @@ class Parser {
     return declaration;
   }
 
-  private parseFunctionBody(): Block {
+  protected parseFunctionBody(): Block {
     if (this.isOperator('{')) return this.parseBlock();
     const arrow = this.expectOperator('=');
     const expression = this.parseExpression();
@@ -583,7 +588,7 @@ class Parser {
     };
   }
 
-  private parseParameter(): Parameter {
+  protected parseParameter(): Parameter {
     const name = this.expectIdentifier('parameter name');
     const parameter: Parameter = {
       id: this.id(),
@@ -597,7 +602,7 @@ class Parser {
     return parameter;
   }
 
-  private parseTypeDeclaration(exported: boolean): TypeDeclaration {
+  protected parseTypeDeclaration(exported: boolean): TypeDeclaration {
     const keyword = this.expectKeyword('type');
     const name = this.expectIdentifier('type name');
     this.expectOperator('{');
@@ -620,7 +625,7 @@ class Parser {
     };
   }
 
-  private parseField(): FieldDeclaration {
+  protected parseField(): FieldDeclaration {
     const name = this.expectIdentifier('field name');
     this.expectOperator(':');
     const typeAnnotation = this.parseType();
@@ -634,7 +639,7 @@ class Parser {
     return field;
   }
 
-  private parseFor(): Statement {
+  protected parseFor(): Statement {
     const keyword = this.expectKeyword('for');
     const variable = this.expectIdentifier('loop variable');
     if (this.matchKeyword('in')) {
@@ -683,7 +688,7 @@ class Parser {
     return statement;
   }
 
-  private parseWhile(): Statement {
+  protected parseWhile(): Statement {
     const keyword = this.expectKeyword('while');
     const condition = this.parseExpression();
     const body = this.parseBlock();
@@ -696,7 +701,7 @@ class Parser {
     };
   }
 
-  private parseReturn(): Statement {
+  protected parseReturn(): Statement {
     const keyword = this.expectKeyword('return');
     const hasValue =
       this.current.kind !== 'newline' && !this.atEnd() && !this.isOperator('}');
@@ -710,7 +715,7 @@ class Parser {
     };
   }
 
-  private parseExpressionOrAssignment(): Statement {
+  protected parseExpressionOrAssignment(): Statement {
     const expression = this.parseExpression();
     const operator = this.current;
     const assignmentOperator =
@@ -737,17 +742,27 @@ class Parser {
     };
   }
 
+  protected binaryOperator(token: Token): BinaryOperator | undefined {
+    return token.kind === 'operator' && isBinaryOperator(token.text)
+      ? token.text
+      : undefined;
+  }
+
   parseExpression(minPrecedence = 0): Expression {
     let left = this.parseUnary();
     for (;;) {
       const token = this.current;
-      if (token.kind !== 'operator') break;
-      if (token.text === '|>' && PIPE_PRECEDENCE >= minPrecedence) {
+      if (
+        token.kind === 'operator' &&
+        token.text === '|>' &&
+        PIPE_PRECEDENCE >= minPrecedence
+      ) {
         left = this.parsePipe(left);
         continue;
       }
-      if (!isBinaryOperator(token.text)) break;
-      const precedence = BINARY_PRECEDENCE[token.text];
+      const operator = this.binaryOperator(token);
+      if (!operator) break;
+      const precedence = BINARY_PRECEDENCE[operator];
       if (precedence < minPrecedence) break;
       this.advance();
       const right = this.parseExpression(precedence + 1);
@@ -755,7 +770,7 @@ class Parser {
         id: this.id(),
         span: joinSpans(left.span, right.span),
         kind: 'binary',
-        operator: token.text,
+        operator,
         left,
         right,
       };
@@ -763,7 +778,7 @@ class Parser {
     return left;
   }
 
-  private parsePipe(input: Expression): Expression {
+  protected parsePipe(input: Expression): Expression {
     this.expectOperator('|>');
     const target = this.parseExpression(PIPE_PRECEDENCE + 1);
     const piped: Argument = { id: this.id(), span: input.span, value: input };
@@ -787,7 +802,7 @@ class Parser {
     );
   }
 
-  private parseUnary(): Expression {
+  protected parseUnary(): Expression {
     const token = this.current;
     if (
       token.kind === 'operator' &&
@@ -806,7 +821,7 @@ class Parser {
     return this.parsePostfix();
   }
 
-  private parsePostfix(): Expression {
+  protected parsePostfix(): Expression {
     let expression = this.parsePrimary();
     for (;;) {
       if (this.isOperator('(')) {
@@ -854,7 +869,7 @@ class Parser {
     }
   }
 
-  private parseHistory(object: Expression, nameSpan: Span): Expression {
+  protected parseHistory(object: Expression, nameSpan: Span): Expression {
     const history: Expression = {
       id: this.id(),
       span: joinSpans(object.span, nameSpan),
@@ -869,7 +884,7 @@ class Parser {
     return history;
   }
 
-  private parseArguments(): Argument[] {
+  protected parseArguments(): Argument[] {
     this.expectOperator('(');
     const args: Argument[] = [];
     if (!this.isOperator(')')) {
@@ -882,7 +897,7 @@ class Parser {
     return args;
   }
 
-  private parseArgument(): Argument {
+  protected parseArgument(): Argument {
     const token = this.current;
     const isNamed =
       (token.kind === 'identifier' || token.kind === 'keyword') &&
@@ -902,7 +917,7 @@ class Parser {
     return { id: this.id(), span: value.span, value };
   }
 
-  private parsePrimary(): Expression {
+  protected parsePrimary(): Expression {
     const token = this.current;
     switch (token.kind) {
       case 'int':
@@ -948,7 +963,7 @@ class Parser {
     }
   }
 
-  private parseKeywordPrimary(token: Token): Expression {
+  protected parseKeywordPrimary(token: Token): Expression {
     switch (token.text) {
       case 'true':
       case 'false':
@@ -971,13 +986,13 @@ class Parser {
     }
   }
 
-  private parseOperatorPrimary(token: Token): Expression {
+  protected parseOperatorPrimary(token: Token): Expression {
     if (token.text === '(') return this.parseParenthesized();
     if (token.text === '[') return this.parseArrayLiteral();
     return this.fail('P005', 'Expected expression');
   }
 
-  private parseParenthesized(): Expression {
+  protected parseParenthesized(): Expression {
     const open = this.expectOperator('(');
     const first = this.parseExpression();
     if (!this.isOperator(',')) {
@@ -998,7 +1013,7 @@ class Parser {
     };
   }
 
-  private parseArrayLiteral(): Expression {
+  protected parseArrayLiteral(): Expression {
     const open = this.expectOperator('[');
     const elements: Expression[] = [];
     if (!this.isOperator(']')) {
@@ -1016,7 +1031,7 @@ class Parser {
     };
   }
 
-  private parseOn(): OnExpression {
+  protected parseOn(): OnExpression {
     const keyword = this.expectKeyword('on');
     const timeframe = this.parseExpression();
     const live =
@@ -1033,7 +1048,7 @@ class Parser {
     };
   }
 
-  private parseIf(): IfExpression {
+  protected parseIf(): IfExpression {
     const keyword = this.expectKeyword('if');
     const condition = this.parseExpression();
     const consequent = this.parseBlock();
@@ -1052,8 +1067,3 @@ class Parser {
     return expression;
   }
 }
-
-export const parseTokens = (
-  tokens: Token[],
-  diagnostics: DiagnosticBag,
-): Program => new Parser(tokens, diagnostics).parseProgram();

@@ -38,6 +38,7 @@ export const KEYWORDS: ReadonlySet<string> = new Set([
   'export',
   'as',
   'param',
+  'input',
   'show',
   'level',
   'fill',
@@ -53,6 +54,20 @@ export const KEYWORDS: ReadonlySet<string> = new Set([
   'when',
   'then',
 ]);
+
+export const PYTHON_KEYWORDS: ReadonlySet<string> = new Set([
+  'def',
+  'class',
+  'elif',
+  'and',
+  'or',
+  'not',
+  'True',
+  'False',
+  'None',
+]);
+
+export type SourceStyle = 'classic' | 'python';
 
 export const CONTINUING_KEYWORDS: ReadonlySet<string> = new Set([
   'to',
