@@ -9,7 +9,7 @@ import { adminApi } from '../api/admin-api'
 import { buildConfig, missingFields } from '../engine/provider-fields'
 import { useAdminMutation, useProviders, useSecrets } from '../hooks/use-admin'
 import { useAdminCopy } from '../locales'
-import { ProviderLogo } from './provider-logo'
+import { ProviderLogo } from '@ui/provider-logo'
 
 const CUSTOM = '__custom__'
 

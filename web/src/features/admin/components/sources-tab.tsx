@@ -8,7 +8,7 @@ import { adminApi } from '../api/admin-api'
 import { useAdminInstruments, useAdminMutation, useProviders, useSources } from '../hooks/use-admin'
 import { useAdminCopy } from '../locales'
 import { ConfirmButton } from './confirm-button'
-import { ProviderLogo } from './provider-logo'
+import { ProviderLogo } from '@ui/provider-logo'
 import { InstrumentBrowser } from './instrument-browser'
 import { SourceForm } from './source-form'
 

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { fetchInstrument, fetchInstruments } from '../api/chart-api'
+import { fetchInstrument, fetchInstrumentDetails, fetchInstruments } from '../api/chart-api'
 
 export const useInstrumentSearch = (query: string) =>
 	useQuery({
@@ -16,4 +16,13 @@ export const useInstrument = (id: string | undefined) =>
 		queryFn: () => fetchInstrument(id ?? ''),
 		enabled: id !== undefined,
 		staleTime: 5 * 60_000,
+	})
+
+export const useInstrumentDetails = (id: string | undefined) =>
+	useQuery({
+		queryKey: ['instrument-details', id],
+		queryFn: () => fetchInstrumentDetails(id ?? ''),
+		enabled: id !== undefined,
+		staleTime: 60_000,
+		retry: false,
 	})

@@ -19,6 +19,13 @@ describe('applyTick', () => {
 		expect(result[0]).toMatchObject({ high: 13, low: 9, close: 13, open: 10, volume: 5 })
 	})
 
+	it('counts the received ticks into the volume and skips unchanged ones', () => {
+		const counted = applyTick([bar(0)], { time: 30_000, bid: 10, ask: 10, count: 3 }, 'bid', 60)
+		expect(counted[0]?.volume).toBe(8)
+		const bars = [bar(0)]
+		expect(applyTick(bars, { time: 30_000, bid: 10, ask: 10 }, 'bid', 60)).toBe(bars)
+	})
+
 	it('opens a new bar once the step has elapsed', () => {
 		const result = applyTick([bar(0)], { time: 135_000, bid: 11, ask: 11 }, 'bid', 60)
 		expect(result.map((item) => item.time)).toEqual([0, 120])

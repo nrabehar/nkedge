@@ -4,6 +4,7 @@ import {
   stepMs as resolutionStepMs,
   type Candle,
   type CandleRequest,
+  type InstrumentDetails,
   type InstrumentInfo,
   type Quote,
 } from '#/market-data/market-data.types';
@@ -18,6 +19,7 @@ import { ProviderError } from '../provider-error';
 import { RateLimiter } from '../rate-limiter';
 import { parseJson, socketMessages, streamingUrl } from '../streaming';
 import {
+  marketDetailsSchema,
   marketsResponseSchema,
   pricesResponseSchema,
   quoteMessageSchema,
@@ -31,6 +33,7 @@ const SESSION_TTL_MS = 9 * 60_000;
 const PAGE_SIZE = 1000;
 const REQUEST_INTERVAL_MS = 120;
 const SESSION_INTERVAL_MS = 1100;
+const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 export const capitalDescriptor: ProviderDescriptor = {
   type: PROVIDER,
   label: 'Capital.com',
@@ -106,6 +109,31 @@ export class CapitalProvider implements MarketDataProvider {
       type: market.instrumentType,
       tradeable: market.marketStatus === 'TRADEABLE',
     }));
+  }
+
+  async details(symbol: string): Promise<InstrumentDetails> {
+    const body = await this.get(
+      `/api/v1/markets/${encodeURIComponent(symbol)}`,
+      marketDetailsSchema,
+    );
+    const currencies = body.instrument?.currencies ?? [];
+    const hours = body.instrument?.openingHours;
+    const status = body.snapshot?.marketStatus;
+    return {
+      currency: (currencies.find((item) => item.isDefault) ?? currencies[0])
+        ?.code,
+      status:
+        status === undefined
+          ? 'unknown'
+          : status === 'TRADEABLE'
+            ? 'open'
+            : 'closed',
+      timezone: hours?.zone ?? undefined,
+      sessions: DAYS.flatMap((day) => {
+        const ranges = hours?.[day];
+        return ranges && ranges.length > 0 ? [{ day, ranges }] : [];
+      }),
+    };
   }
 
   async *candles(request: CandleRequest): AsyncGenerator<Candle[]> {

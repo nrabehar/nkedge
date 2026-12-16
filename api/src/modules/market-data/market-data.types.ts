@@ -53,6 +53,20 @@ export interface InstrumentInfo {
   tradeable: boolean;
 }
 
+type MarketStatus = 'open' | 'closed' | 'unknown';
+
+interface TradingSession {
+  day: string;
+  ranges: string[];
+}
+
+export interface InstrumentDetails {
+  currency?: string;
+  status: MarketStatus;
+  timezone?: string;
+  sessions: TradingSession[];
+}
+
 export interface Quote {
   symbol: string;
   time: Date;
