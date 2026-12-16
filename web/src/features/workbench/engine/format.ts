@@ -7,6 +7,8 @@ export const priceDigits = (reference: number | undefined): number => {
 	return 5
 }
 
+export const formatLevel = (level: number): string => level.toFixed(priceDigits(level))
+
 export const formatPrice = (value: number | undefined, digits: number): string =>
 	value === undefined || !Number.isFinite(value) ? '—' : value.toFixed(digits)
 

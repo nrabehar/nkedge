@@ -5,8 +5,15 @@ import {
 	CandlestickSeries,
 	HistogramSeries,
 	LineSeries,
+	LineStyle,
 } from 'lightweight-charts'
-import type { IChartApi, ISeriesApi, MouseEventParams, SeriesType } from 'lightweight-charts'
+import type {
+	IChartApi,
+	IPriceLine,
+	ISeriesApi,
+	MouseEventParams,
+	SeriesType,
+} from 'lightweight-charts'
 
 import type { ChartColors } from '@/shared/charts'
 import type { Bar } from '../engine/bar'
@@ -32,7 +39,10 @@ export type CrosshairSnapshot = {
 
 type MainSeries = ISeriesApi<SeriesType>
 
+export type PriceMarker = { price: number; title: string }
+
 const ALPHA = '66'
+const MARKER_COLOR = '#f59e0b'
 
 export class WorkbenchLayer {
 	private readonly chart: IChartApi
@@ -55,6 +65,8 @@ export class WorkbenchLayer {
 	private readonly observer: ResizeObserver
 	private layoutListener: ((tops: number[]) => void) | undefined
 	private tops: number[] = []
+	private markers: PriceMarker[] = []
+	private markerLines: IPriceLine[] = []
 
 	constructor(chart: IChartApi) {
 		this.chart = chart
@@ -97,6 +109,11 @@ export class WorkbenchLayer {
 		if (type === this.type && this.main) return
 		this.type = type
 		this.rebuildMain()
+	}
+
+	setPriceMarkers(markers: readonly PriceMarker[]): void {
+		this.markers = [...markers]
+		this.applyMarkers()
 	}
 
 	setPrecision(digits: number): void {
@@ -248,6 +265,24 @@ export class WorkbenchLayer {
 		this.ensureVolume()
 		this.pushData()
 		this.syncIndicators()
+		this.markerLines = []
+		this.applyMarkers()
+	}
+
+	private applyMarkers(): void {
+		const main = this.main
+		if (!main) return
+		for (const line of this.markerLines) main.removePriceLine(line)
+		this.markerLines = this.markers.map((marker) =>
+			main.createPriceLine({
+				price: marker.price,
+				title: marker.title,
+				color: MARKER_COLOR,
+				lineWidth: 1,
+				lineStyle: LineStyle.Dashed,
+				axisLabelVisible: true,
+			}),
+		)
 	}
 
 	private pushData(): void {
