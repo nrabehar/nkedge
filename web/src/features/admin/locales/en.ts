@@ -30,13 +30,7 @@ export const en = {
 		name: 'Name',
 		provider: 'Provider',
 		environment: 'Environment',
-		fields: {
-			apiKey: 'API key (secret name)',
-			identifier: 'Identifier (secret name)',
-			password: 'Password (secret name)',
-			accountId: 'Account id',
-			token: 'Token (secret name)',
-		},
+		secretSuffix: '(secret name)',
 		secretHint:
 			'Credentials are stored as references to secrets; create them in the Secrets tab first.',
 		missing: 'Fill in all the fields.',
@@ -69,6 +63,7 @@ export const en = {
 		add: 'Collect new data',
 		source: 'Source',
 		instruments: 'Instruments',
+		detect: 'Detect from provider',
 		resolutions: 'Resolutions',
 		since: 'Collect since',
 		create: 'Add targets',

@@ -61,6 +61,21 @@ const instrumentSchema = z.object({
 	tradeable: z.boolean(),
 })
 
+const providerSchema = z.object({
+	type: z.string(),
+	label: z.string(),
+	environments: z.array(z.string()),
+	fields: z.array(
+		z.object({
+			key: z.string(),
+			label: z.string(),
+			secret: z.boolean(),
+			required: z.boolean(),
+		}),
+	),
+	resolutions: z.array(z.string()),
+})
+
 const empty = z.undefined()
 
 const options = <T extends z.ZodType>(schema: T) => ({
@@ -81,6 +96,12 @@ export interface NewTargets {
 }
 
 export const adminApi = {
+	providers: () => http.get('/v1/admin/providers', options(z.array(providerSchema))),
+	detectResolutions: (id: string, symbol: string) =>
+		http.get(`/v1/admin/sources/${id}/resolutions`, {
+			...options(z.array(z.string())),
+			query: { symbol },
+		}),
 	sources: () => http.get('/v1/admin/sources', options(z.array(sourceSchema))),
 	createSource: (body: NewSource) =>
 		http.post('/v1/admin/sources', { ...options(sourceSchema), body }),

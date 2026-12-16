@@ -1,11 +1,9 @@
 import { z } from 'zod';
 
-import { environmentSchema } from '#/market-data/market-data.types';
-
 export const oandaConfigSchema = z.object({
   token: z.string().min(1),
   accountId: z.string().min(1),
-  environment: environmentSchema,
+  environment: z.string().min(1),
 });
 export type OandaConfig = z.infer<typeof oandaConfigSchema>;
 

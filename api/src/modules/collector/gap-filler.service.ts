@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { RESOLUTION_SECONDS } from '#/market-data/market-data.types';
+import { stepMs as resolutionStepMs } from '#/market-data/market-data.types';
 import {
   CandleSink,
   CoverageStore,
@@ -17,7 +17,7 @@ export interface FillReport {
 }
 
 const stepMs = (task: CollectionTask): number =>
-  RESOLUTION_SECONDS[task.resolution] * 1000;
+  resolutionStepMs(task.resolution);
 
 @Injectable()
 export class GapFiller {

@@ -1,27 +1,20 @@
 import { z } from 'zod';
 
-import {
-  environmentSchema,
-  providerTypeSchema,
-  resolutionSchema,
-} from '#/market-data/market-data.types';
+import { resolutionSchema } from '#/market-data/market-data.types';
 
-const name = z.string().trim().min(1).max(60);
-const configSchema = z.record(z.string().min(1).max(60), z.string().max(500));
+const name = z.string().trim().min(1);
+const configSchema = z.record(z.string().min(1), z.string());
 
 export const idParamSchema = z.uuid();
 
 export const secretNameSchema = z
   .string()
-  .regex(
-    /^[A-Za-z0-9_.-]{1,60}$/,
-    'letters, digits, dot, dash and underscore only',
-  );
+  .regex(/^[A-Za-z0-9_.-]+$/, 'letters, digits, dot, dash and underscore only');
 
 export const createSourceSchema = z.object({
   name,
-  provider: providerTypeSchema,
-  environment: environmentSchema,
+  provider: z.string().trim().min(1),
+  environment: z.string().trim().min(1),
   config: configSchema,
   enabled: z.boolean().default(true),
 });
@@ -30,7 +23,7 @@ export type CreateSource = z.infer<typeof createSourceSchema>;
 export const updateSourceSchema = z
   .object({
     name: name.optional(),
-    environment: environmentSchema.optional(),
+    environment: z.string().trim().min(1).optional(),
     config: configSchema.optional(),
     enabled: z.boolean().optional(),
   })
@@ -40,23 +33,26 @@ export const updateSourceSchema = z
 export type UpdateSource = z.infer<typeof updateSourceSchema>;
 
 export const remoteQuerySchema = z.object({
-  q: z.string().trim().max(64).optional(),
+  q: z.string().trim().optional(),
 });
 export type RemoteQuery = z.infer<typeof remoteQuerySchema>;
 
+export const symbolQuerySchema = z.object({ symbol: z.string().trim().min(1) });
+export type SymbolQuery = z.infer<typeof symbolQuerySchema>;
+
 export const registerInstrumentsSchema = z.object({
-  symbols: z.array(z.string().trim().min(1).max(64)).min(1).max(100),
+  symbols: z.array(z.string().trim().min(1)).min(1),
 });
 export type RegisterInstruments = z.infer<typeof registerInstrumentsSchema>;
 
 export const secretValueSchema = z.object({
-  value: z.string().min(1).max(2000),
+  value: z.string().min(1),
 });
 export type SecretValue = z.infer<typeof secretValueSchema>;
 
 export const createTargetsSchema = z.object({
-  instrumentIds: z.array(z.uuid()).min(1).max(100),
-  resolutions: z.array(resolutionSchema).min(1).max(8),
+  instrumentIds: z.array(z.uuid()).min(1),
+  resolutions: z.array(resolutionSchema).min(1),
   since: z.coerce.date(),
 });
 export type CreateTargets = z.infer<typeof createTargetsSchema>;

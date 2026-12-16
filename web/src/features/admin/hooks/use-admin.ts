@@ -28,6 +28,7 @@ const useAdminQuery = <T>(key: string, fn: () => Promise<T>, enabled = true) => 
 	return query
 }
 
+export const useProviders = () => useAdminQuery('providers', adminApi.providers)
 export const useSources = () => useAdminQuery('sources', adminApi.sources)
 export const useSecrets = () => useAdminQuery('secrets', adminApi.secrets)
 export const useTargets = () => useAdminQuery('targets', adminApi.targets)

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { notFound } from '@common/errors/api.errors';
 import { PrismaService } from '@core/database/prisma.service';
-import { RESOLUTION_SECONDS } from '#/market-data/market-data.types';
+import { resolutionSeconds } from '#/market-data/market-data.types';
 import type { CandleQuery, InstrumentQuery } from './chart.schemas';
 import type { CandleSeries, InstrumentSummary } from './chart.types';
 import { toChartCandle } from './price-side';
@@ -78,10 +78,16 @@ export class ChartService {
     };
   }
 
-  resolutions(): { code: string; seconds: number }[] {
-    return Object.entries(RESOLUTION_SECONDS).map(([code, seconds]) => ({
-      code,
-      seconds,
-    }));
+  async resolutions(): Promise<{ code: string; seconds: number }[]> {
+    const rows = await this.prisma.collectionTarget.findMany({
+      distinct: ['resolution'],
+      select: { resolution: true },
+    });
+    return rows
+      .flatMap((row) => {
+        const seconds = resolutionSeconds(row.resolution);
+        return seconds === undefined ? [] : [{ code: row.resolution, seconds }];
+      })
+      .toSorted((a, b) => a.seconds - b.seconds);
   }
 }

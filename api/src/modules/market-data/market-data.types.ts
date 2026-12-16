@@ -1,32 +1,36 @@
 import { z } from 'zod';
 
-export const providerTypeSchema = z.enum(['capital', 'oanda']);
-export type ProviderType = z.infer<typeof providerTypeSchema>;
+export type ProviderType = string;
 
-export const resolutionSchema = z.enum([
-  'M1',
-  'M5',
-  'M15',
-  'M30',
-  'H1',
-  'H4',
-  'D1',
-  'W1',
-]);
-export type Resolution = z.infer<typeof resolutionSchema>;
-
-export const RESOLUTION_SECONDS: Record<Resolution, number> = {
-  M1: 60,
-  M5: 300,
-  M15: 900,
-  M30: 1800,
-  H1: 3600,
-  H4: 14_400,
-  D1: 86_400,
-  W1: 604_800,
+const RESOLUTION_UNITS: Readonly<Record<string, number>> = {
+  S: 1,
+  M: 60,
+  H: 3600,
+  D: 86_400,
+  W: 604_800,
 };
 
-export const environmentSchema = z.enum(['demo', 'live']);
+export const resolutionSeconds = (code: string): number | undefined => {
+  const match = /^([A-Z])([1-9]\d{0,5})$/.exec(code);
+  const unit = match?.[1];
+  const count = match?.[2];
+  if (unit === undefined || count === undefined) return undefined;
+  const base = RESOLUTION_UNITS[unit];
+  return base === undefined ? undefined : base * Number(count);
+};
+
+export const resolutionSchema = z
+  .string()
+  .refine((code) => resolutionSeconds(code) !== undefined, {
+    message: 'unknown resolution',
+  });
+export type Resolution = string;
+
+export const stepMs = (code: string): number => {
+  const seconds = resolutionSeconds(code);
+  if (seconds === undefined) throw new Error(`unknown resolution ${code}`);
+  return seconds * 1000;
+};
 
 interface Ohlc {
   open: string;

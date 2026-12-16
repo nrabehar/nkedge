@@ -33,13 +33,7 @@ export const fr: AdminLocale = {
 		name: 'Nom',
 		provider: 'Fournisseur',
 		environment: 'Environnement',
-		fields: {
-			apiKey: 'Clé API (nom du secret)',
-			identifier: 'Identifiant (nom du secret)',
-			password: 'Mot de passe (nom du secret)',
-			accountId: 'Identifiant du compte',
-			token: 'Jeton (nom du secret)',
-		},
+		secretSuffix: '(nom du secret)',
 		secretHint:
 			'Les identifiants sont stockés comme références à des secrets ; créez-les d’abord dans l’onglet Secrets.',
 		missing: 'Remplissez tous les champs.',
@@ -72,6 +66,7 @@ export const fr: AdminLocale = {
 		add: 'Collecter de nouvelles données',
 		source: 'Source',
 		instruments: 'Instruments',
+		detect: 'Détecter auprès du fournisseur',
 		resolutions: 'Résolutions',
 		since: 'Collecter depuis',
 		create: 'Ajouter les cibles',

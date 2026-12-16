@@ -1,40 +1,45 @@
 import { useState } from 'react'
 
 import { Button } from '@ui/button'
-import { Input, NativeSelect } from '@ui/input'
+import { Input } from '@ui/input'
+import { Select } from '@ui/select'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
-import {
-	ENVIRONMENTS,
-	PROVIDERS,
-	PROVIDER_FIELDS,
-	buildConfig,
-	missingFields,
-} from '../engine/provider-fields'
-import type { Provider } from '../engine/provider-fields'
-import { useAdminMutation } from '../hooks/use-admin'
+import { buildConfig, missingFields } from '../engine/provider-fields'
+import { useAdminMutation, useProviders } from '../hooks/use-admin'
 import { useAdminCopy } from '../locales'
-
-const toProvider = (value: string): Provider =>
-	PROVIDERS.find((item) => item === value) ?? 'capital'
 
 export const SourceForm = () => {
 	const copy = useAdminCopy()
+	const providers = useProviders()
 	const [name, setName] = useState('')
-	const [provider, setProvider] = useState<Provider>('capital')
-	const [environment, setEnvironment] = useState<string>('demo')
+	const [type, setType] = useState('')
+	const [environment, setEnvironment] = useState('')
 	const [values, setValues] = useState<Record<string, string>>({})
 
 	const create = useAdminMutation(adminApi.createSource, { success: () => copy.sources.created })
 
+	const list = providers.data ?? []
+	const provider = list.find((item) => item.type === type) ?? list[0]
+	const chosenEnvironment = provider?.environments.includes(environment)
+		? environment
+		: provider?.environments[0]
+
+	if (!provider || chosenEnvironment === undefined) return null
+
 	const submit = () => {
-		if (name.trim() === '' || missingFields(provider, values).length > 0) {
+		if (name.trim() === '' || missingFields(provider.fields, values).length > 0) {
 			toast.error(copy.sources.missing)
 			return
 		}
 		create.mutate(
-			{ name: name.trim(), provider, environment, config: buildConfig(provider, values) },
+			{
+				name: name.trim(),
+				provider: provider.type,
+				environment: chosenEnvironment,
+				config: buildConfig(provider.fields, values),
+			},
 			{
 				onSuccess: () => {
 					setName('')
@@ -64,39 +69,36 @@ export const SourceForm = () => {
 				</label>
 				<label className="flex flex-col gap-1 text-xs text-muted-foreground">
 					{copy.sources.provider}
-					<NativeSelect
-						value={provider}
-						onChange={(event) => {
-							setProvider(toProvider(event.target.value))
+					<Select
+						value={provider.type}
+						onValueChange={(next) => {
+							setType(next)
 							setValues({})
 						}}
 					>
-						{PROVIDERS.map((item) => (
-							<option key={item} value={item}>
-								{item}
+						{list.map((item) => (
+							<option key={item.type} value={item.type}>
+								{item.label}
 							</option>
 						))}
-					</NativeSelect>
+					</Select>
 				</label>
 				<label className="flex flex-col gap-1 text-xs text-muted-foreground">
 					{copy.sources.environment}
-					<NativeSelect
-						value={environment}
-						onChange={(event) => setEnvironment(event.target.value)}
-					>
-						{ENVIRONMENTS.map((item) => (
+					<Select value={chosenEnvironment} onValueChange={setEnvironment}>
+						{provider.environments.map((item) => (
 							<option key={item} value={item}>
 								{item}
 							</option>
 						))}
-					</NativeSelect>
+					</Select>
 				</label>
-				{PROVIDER_FIELDS[provider].map((field) => (
+				{provider.fields.map((field) => (
 					<label
 						key={field.key}
 						className="flex flex-col gap-1 text-xs text-muted-foreground"
 					>
-						{copy.sources.fields[field.key]}
+						{field.secret ? `${field.label} ${copy.sources.secretSuffix}` : field.label}
 						<Input
 							className="w-48"
 							autoComplete="off"
