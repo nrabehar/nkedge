@@ -16,7 +16,8 @@ const press = (overrides: Partial<KeyInput>): KeyInput => ({
 describe('matchShortcut', () => {
 	it('matches Alt letter combos by physical key', () => {
 		expect(matchShortcut(press({ altKey: true, code: 'KeyA', key: 'å' }))).toBe('alert')
-		expect(matchShortcut(press({ altKey: true, code: 'KeyR', key: 'r' }))).toBe('replay')
+		expect(matchShortcut(press({ altKey: true, code: 'KeyR', key: 'r' }))).toBe('priceReset')
+		expect(matchShortcut(press({ altKey: true, code: 'KeyT', key: 't' }))).toBe('toolTrend')
 	})
 	it('accepts Ctrl or Cmd for the mod combo', () => {
 		expect(matchShortcut(press({ ctrlKey: true, key: 'k', code: 'KeyK' }))).toBe('search')
@@ -24,11 +25,12 @@ describe('matchShortcut', () => {
 	})
 	it('matches plain keys only without modifiers', () => {
 		expect(matchShortcut(press({ key: '/' }))).toBe('indicators')
-		expect(matchShortcut(press({ key: '/', ctrlKey: true }))).toBeUndefined()
+		expect(matchShortcut(press({ key: '/', ctrlKey: true }))).toBe('helpMod')
+		expect(matchShortcut(press({ key: '/', altKey: true }))).toBeUndefined()
 		expect(matchShortcut(press({ key: 'ArrowRight' }))).toBe('replayForward')
 	})
 	it('distinguishes Alt+H from Alt+Shift+H', () => {
-		expect(matchShortcut(press({ altKey: true, code: 'KeyH' }))).toBeUndefined()
+		expect(matchShortcut(press({ altKey: true, code: 'KeyH' }))).toBe('toolHorizontal')
 		expect(matchShortcut(press({ altKey: true, shiftKey: true, code: 'KeyH' }))).toBe(
 			'drawings',
 		)
