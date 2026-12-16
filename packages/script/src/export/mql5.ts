@@ -1156,7 +1156,14 @@ class Mql5Emitter {
     this.line('{');
     this.scope.indent += 1;
     this.line(`${guard} = time[bar];`);
-    this.line(`Alert(${quote(plan.title)});`);
+    const dynamic = plan.dynamic['message'];
+    const written = plan.props['message'];
+    const message = dynamic
+      ? this.expression(dynamic).text
+      : quote(
+          typeof written === 'string' && written !== '' ? written : plan.title,
+        );
+    this.line(`Alert(${message});`);
     this.scope.indent -= 1;
     this.line('}');
   }

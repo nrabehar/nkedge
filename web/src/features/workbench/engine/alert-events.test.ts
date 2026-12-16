@@ -77,4 +77,21 @@ describe('script events', () => {
 			),
 		).toEqual([])
 	})
+
+	it('delivers the written message of an alert', () => {
+		const source = [
+			'indicator("M", overlay=True)',
+			'',
+			'alert when close > open as "Up bar", message="Up at " + fmt(close, "0.0")',
+			'',
+		].join('\n')
+		const events = scriptEvents(
+			compileCached(source).analysis,
+			{ kind: 'script', scriptId: 's', source: 'alerts', title: undefined, params: {} },
+			bars,
+			60,
+			'T',
+		)
+		expect(events.map((item) => item.text)).toEqual(['Up at 11.0', 'Up at 12.0'])
+	})
 })

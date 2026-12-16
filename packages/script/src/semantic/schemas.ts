@@ -109,7 +109,7 @@ export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
     textColor: color(0x787b86ff, 'param'),
     size: enumeration(MARK_SIZES, 'small'),
   },
-  alert: {},
+  alert: { message: { type: 'text', needs: 'bar', fallback: '' } },
   draw: {},
   enter: {
     size: number(NaN),

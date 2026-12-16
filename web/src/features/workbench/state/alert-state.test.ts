@@ -23,6 +23,7 @@ const rule = (change: Partial<AlertRule> = {}): AlertRule => ({
 	price: 'bid',
 	condition: { kind: 'price', level: 1.1, direction: 'crossing' },
 	trigger: 'perBar',
+	message: '',
 	enabled: true,
 	createdAt: 1,
 	seen: 5,
@@ -55,10 +56,12 @@ describe('alert state', () => {
 			price: 'bid',
 			condition: { kind: 'price', level: 2, direction: 'up' },
 			trigger: 'once',
+			message: 'Hit {{level}}',
 		} as const
 		const created = saveAlert(DEFAULT_STATE, draft, undefined, 'new')
 		expect(created.alerts[0]).toMatchObject({
 			id: 'new',
+			message: 'Hit {{level}}',
 			enabled: true,
 			fired: 0,
 			seen: undefined,
@@ -195,5 +198,13 @@ describe('alert state', () => {
 	it('round-trips alerts through storage', () => {
 		const state = addAlert(DEFAULT_STATE, rule())
 		expect(parseState(JSON.parse(JSON.stringify(state)))).toEqual(state)
+	})
+})
+
+describe('alert messages', () => {
+	it('parses stored alerts written before messages existed', () => {
+		const { message: _unused, ...legacy } = rule()
+		const parsed = parseState({ ...DEFAULT_STATE, alerts: [legacy] })
+		expect(parsed.alerts[0]?.message).toBe('')
 	})
 })

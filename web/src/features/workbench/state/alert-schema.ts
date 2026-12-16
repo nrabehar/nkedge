@@ -37,6 +37,7 @@ export const alertRuleSchema = z.object({
 	price: z.enum(PRICE_SIDES),
 	condition: alertConditionSchema,
 	trigger: z.enum(ALERT_TRIGGERS),
+	message: z.string().default(''),
 	enabled: z.boolean(),
 	createdAt: z.number(),
 	seen: z.number().optional(),

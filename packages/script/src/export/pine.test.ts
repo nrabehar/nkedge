@@ -23,6 +23,28 @@ const balanced = (code: string): boolean => {
   return depth === 0;
 };
 
+describe('alert messages', () => {
+  it('writes a fixed message into the alert condition', () => {
+    const lines = body(
+      'alert when close > open as "Up" { message: "Bar closed up" }',
+    );
+    expect(lines).toContain(
+      'alertcondition(close > open, title="Up", message="Bar closed up")',
+    );
+  });
+
+  it('turns a live message into an alert call', () => {
+    const lines = body(
+      'alert when close > open as "Up" { message: "Close " + fmt(close, "0.00") }',
+    );
+    const index = lines.findIndex((line) => line.startsWith('if close > open'));
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(lines[index + 1]).toMatch(
+      /^ {4}alert\(.*str\.tostring\(close.*alert\.freq_once_per_bar_close\)$/,
+    );
+  });
+});
+
 const FULL = `indicator "Bands + RSI" { overlay: true, short: "BR" }
 
 param length: int = 20 { min: 1, max: 200, group: "Core" }

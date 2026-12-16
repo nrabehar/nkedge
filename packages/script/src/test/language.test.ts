@@ -223,6 +223,25 @@ describe('outputs', () => {
     expect(seriesOf(result.outputs).colors).toEqual([0xf23645ff, 0x089981ff]);
   });
 
+  it('uses the title as the alert message unless one is written', () => {
+    const source = `
+      alert when close > 2 as "Plain"
+      alert when close > 2 as "Fixed" { message: "Breakout" }
+      alert when close > 2 as "Live" { message: "Close is " + fmt(close, "0.0") }
+    `;
+    const result = execute(HEADER + source, [1, 2, 3, 4]);
+    expect(
+      result.alerts.map((alert) => [alert.title, alert.bar, alert.message]),
+    ).toEqual([
+      ['Plain', 2, 'Plain'],
+      ['Fixed', 2, 'Breakout'],
+      ['Live', 2, 'Close is 3.0'],
+      ['Plain', 3, 'Plain'],
+      ['Fixed', 3, 'Breakout'],
+      ['Live', 3, 'Close is 4.0'],
+    ]);
+  });
+
   it('records levels, bands, shades, marks and alerts', () => {
     const source = `
       level 70 as "Overbought" { style: dotted }

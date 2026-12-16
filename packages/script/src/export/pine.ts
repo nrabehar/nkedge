@@ -818,8 +818,23 @@ class PineEmitter {
         return;
       }
       default: {
+        const dynamic = plan.dynamic['message'];
+        if (dynamic) {
+          this.line(`if ${wrapArg(condition)}`);
+          this.scope.indent += 1;
+          this.line(
+            `alert(${this.expression(dynamic).text}, alert.freq_once_per_bar_close)`,
+          );
+          this.scope.indent -= 1;
+          return;
+        }
+        const written = plan.props['message'];
+        const message =
+          typeof written === 'string' && written !== ''
+            ? quote(written)
+            : title;
         this.line(
-          `alertcondition(${wrapArg(condition)}, title=${title}, message=${title})`,
+          `alertcondition(${wrapArg(condition)}, title=${title}, message=${message})`,
         );
       }
     }
