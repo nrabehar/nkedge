@@ -1,28 +1,9 @@
+import { kagi, pointFigure, rangeBars } from './synthetic-reversals'
 import type { Bar } from './bar'
+import { brickSize } from './brick-size'
 
-const ATR_LENGTH = 14
 const LINE_BREAK_DEPTH = 3
 const MAX_BRICKS_PER_BAR = 500
-
-export const brickSize = (bars: readonly Bar[]): number => {
-	const recent = bars.slice(-ATR_LENGTH - 1)
-	let total = 0
-	let count = 0
-	for (const [index, bar] of recent.entries()) {
-		const previous = recent[index - 1]
-		if (!previous) continue
-		total += Math.max(
-			bar.high - bar.low,
-			Math.abs(bar.high - previous.close),
-			Math.abs(bar.low - previous.close),
-		)
-		count += 1
-	}
-	const atr = count > 0 ? Number((total / count).toPrecision(2)) : 0
-	if (atr > 0) return atr
-	const last = bars.at(-1)
-	return last ? Math.max(Math.abs(last.close) * 0.001, Number.EPSILON) : 1
-}
 
 const stamp = (time: number, step: number, index: number, count: number): number => {
 	if (count <= 1) return time
@@ -135,5 +116,8 @@ export const lineBreak = (bars: readonly Bar[], depth = LINE_BREAK_DEPTH): Bar[]
 export const reshape = (bars: readonly Bar[], type: string, step: number): readonly Bar[] => {
 	if (type === 'renko') return renko(bars, step)
 	if (type === 'linebreak') return lineBreak(bars)
+	if (type === 'range') return rangeBars(bars)
+	if (type === 'kagi') return kagi(bars)
+	if (type === 'pointfigure') return pointFigure(bars)
 	return bars
 }
