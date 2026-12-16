@@ -82,6 +82,7 @@ export const workbenchStateSchema = z.object({
 	drawingOptions: z
 		.object({ magnet: z.boolean(), hidden: z.boolean() })
 		.default({ magnet: false, hidden: false }),
+	compare: z.array(watchItemSchema).default([]),
 	alerts: z.array(alertRuleSchema).default([]),
 	alertLog: z.array(alertLogSchema).default([]),
 	alertOptions: alertOptionsSchema.default(DEFAULT_ALERT_OPTIONS),
@@ -113,6 +114,7 @@ export const DEFAULT_STATE: WorkbenchState = {
 	watchlist: [],
 	drawings: {},
 	drawingOptions: { magnet: false, hidden: false },
+	compare: [],
 	alerts: [],
 	alertLog: [],
 	alertOptions: DEFAULT_ALERT_OPTIONS,

@@ -5,6 +5,7 @@ import {
 	IconChartLine,
 	IconPlayerTrackNext,
 	IconCode,
+	IconGitCompare,
 	IconKeyboard,
 	IconLayoutSidebarRight,
 	IconReportAnalytics,
@@ -50,6 +51,7 @@ type TopToolbarProps = {
 	scale: ScaleMode
 	watchlistOpen: boolean
 	onSearch: () => void
+	onCompare: () => void
 	onResolution: (code: ResolutionCode) => void
 	onChartType: (type: ChartKind) => void
 	onPrice: (price: PriceSide) => void
@@ -125,6 +127,7 @@ export const TopToolbar = ({
 	scale,
 	watchlistOpen,
 	onSearch,
+	onCompare,
 	onResolution,
 	onChartType,
 	onPrice,
@@ -159,6 +162,19 @@ export const TopToolbar = ({
 				<IconSearch />
 				<span className="font-mono">{symbol ?? toolbar.search}</span>
 			</Button>
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<Button
+						variant="ghost"
+						size="icon"
+						aria-label={toolbar.compare}
+						onClick={onCompare}
+					>
+						<IconGitCompare />
+					</Button>
+				</TooltipTrigger>
+				<TooltipContent>{toolbar.compare}</TooltipContent>
+			</Tooltip>
 			<Separator />
 			<fieldset className="m-0 flex items-center overflow-x-auto border-0 p-0">
 				<legend className="sr-only">{toolbar.resolution}</legend>

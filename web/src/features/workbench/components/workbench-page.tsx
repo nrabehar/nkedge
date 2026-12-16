@@ -15,6 +15,7 @@ import type { ShortcutId } from '../engine/shortcuts'
 import { useBars } from '../hooks/use-bars'
 import { useDrawings } from '../hooks/use-drawings'
 import { useFrames } from '../hooks/use-frames'
+import { useCompare } from '../hooks/use-compare'
 import { useReplay } from '../hooks/use-replay'
 import { useShortcuts } from '../hooks/use-shortcuts'
 import { useIndicatorInputs, useRequiredFrames } from '../hooks/use-indicator-inputs'
@@ -39,6 +40,7 @@ import {
 	setAlertOptions,
 	updateAlert,
 } from '../state/alert-state'
+import { addCompare, removeCompare } from '../state/compare-state'
 import { toggleDrawingOption, togglePanel } from '../state/toggles'
 import type { PanelName } from '../state/toggles'
 import { useWorkbench, workbenchStore } from '../state/workbench-store'
@@ -142,7 +144,11 @@ const toAnchorList = (anchors: Anchors) =>
 
 export const WorkbenchPage = () => {
 	const state = useWorkbench()
-	const { editor: editorCopy, drawings: drawingCopy } = useWorkbenchCopy()
+	const {
+		editor: editorCopy,
+		drawings: drawingCopy,
+		symbolSearch: symbolSearchCopy,
+	} = useWorkbenchCopy()
 	const [tool, setTool] = useState<string>()
 	const [selection, setSelection] = useState<string>()
 	const [draft, setDraft] = useState<Draft>()
@@ -157,6 +163,7 @@ export const WorkbenchPage = () => {
 	}
 	const [searching, setSearching] = useState(false)
 	const [helping, setHelping] = useState(false)
+	const [comparing, setComparing] = useState(false)
 	const [adding, setAdding] = useState(false)
 	const [settingsFor, setSettingsFor] = useState<string>()
 	const [alertForm, setAlertForm] = useState<{ editing: AlertRule | undefined }>()
@@ -180,6 +187,7 @@ export const WorkbenchPage = () => {
 		() => reshape(replay.view, state.chartType, step),
 		[replay.view, state.chartType, step],
 	)
+	const compareLines = useCompare(state.compare, bars, state.resolution, state.price)
 	const [focus, setFocus] = useState<{ time: number; nonce: number }>()
 	const symbol = instrument.data?.symbol
 	const frameCodes = useRequiredFrames(state.indicators, state.scripts, step)
@@ -423,6 +431,7 @@ export const WorkbenchPage = () => {
 					scale={state.scale}
 					watchlistOpen={state.panels.watchlist}
 					onSearch={() => setSearching(true)}
+					onCompare={() => setComparing(true)}
 					onResolution={(resolution) => update((current) => ({ ...current, resolution }))}
 					onChartType={(chartType) => update((current) => ({ ...current, chartType }))}
 					onPrice={(price) => update((current) => ({ ...current, price }))}
@@ -463,6 +472,10 @@ export const WorkbenchPage = () => {
 					<div className="flex min-w-0 flex-1 flex-col">
 						<ChartView
 							bars={bars}
+							compare={compareLines}
+							onRemoveCompare={(id) =>
+								update((current) => removeCompare(current, id))
+							}
 							step={step}
 							drawing={{
 								objects,
@@ -705,6 +718,16 @@ export const WorkbenchPage = () => {
 					onOpenChange={setSearching}
 					watched={watched}
 					onSelect={selectInstrument}
+					onToggleWatch={(item) =>
+						update((current) => toggleWatch(current, toWatchItem(item)))
+					}
+				/>
+				<SymbolSearchDialog
+					open={comparing}
+					onOpenChange={setComparing}
+					title={symbolSearchCopy.compareTitle}
+					watched={watched}
+					onSelect={(item) => update((current) => addCompare(current, toWatchItem(item)))}
 					onToggleWatch={(item) =>
 						update((current) => toggleWatch(current, toWatchItem(item)))
 					}

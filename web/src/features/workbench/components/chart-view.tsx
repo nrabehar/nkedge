@@ -1,4 +1,4 @@
-import { IconArrowBarToRight, IconArrowsMaximize, IconCamera } from '@tabler/icons-react'
+import { IconArrowBarToRight, IconArrowsMaximize, IconCamera, IconX } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 import type { IChartApi } from 'lightweight-charts'
 
@@ -11,6 +11,7 @@ import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
 import type { ChartType, CrosshairSnapshot, PriceMarker, ScaleMode } from '../chart/workbench-layer'
 import type { Bar } from '../engine/bar'
+import type { CompareLine } from '../engine/compare'
 import type { TimeAxis } from '../drawings/time-axis'
 import { useLightweightChart } from '@/shared/charts'
 import type { BarsStatus } from '../hooks/use-bars'
@@ -43,6 +44,8 @@ type ChartViewProps = {
 	chartType: ChartType
 	volume: boolean
 	markers: readonly PriceMarker[]
+	compare: readonly CompareLine[]
+	onRemoveCompare: (id: string) => void
 	scale: ScaleMode
 	focus: { time: number; nonce: number } | undefined
 	follow: boolean
@@ -72,6 +75,8 @@ export const ChartView = ({
 	chartType,
 	volume,
 	markers,
+	compare,
+	onRemoveCompare,
 	scale,
 	focus,
 	follow,
@@ -142,6 +147,10 @@ export const ChartView = ({
 			if (blob) downloadBlob(`${symbol ?? 'chart'}-${resolution}.png`, blob)
 		})
 	}
+
+	useEffect(() => {
+		layer.current?.setCompare(compare)
+	}, [layer, compare])
 
 	useEffect(() => {
 		layer.current?.setPriceMarkers(markers)
@@ -282,6 +291,27 @@ export const ChartView = ({
 					</TooltipTrigger>
 					<TooltipContent>{toolbar.latest}</TooltipContent>
 				</Tooltip>
+				{compare.map((line) => (
+					<span
+						key={line.id}
+						className="flex h-7 items-center gap-1 rounded-md border bg-popover pr-0.5 pl-2 text-xs"
+					>
+						<span
+							aria-hidden
+							className="size-2 rounded-full"
+							style={{ backgroundColor: line.color }}
+						/>
+						{line.symbol}
+						<Button
+							variant="ghost"
+							size="icon-xs"
+							aria-label={toolbar.removeCompare(line.symbol)}
+							onClick={() => onRemoveCompare(line.id)}
+						>
+							<IconX />
+						</Button>
+					</span>
+				))}
 			</div>
 			{message && (
 				<div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background/70 text-sm text-muted-foreground">

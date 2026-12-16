@@ -55,6 +55,13 @@ type MainSeries = ISeriesApi<SeriesType>
 
 export type PriceMarker = { price: number; title: string }
 
+export type CompareInput = {
+	id: string
+	symbol: string
+	color: string
+	points: { time: number; value: number }[]
+}
+
 const ALPHA = '66'
 const MARKER_COLOR = '#f59e0b'
 
@@ -63,6 +70,8 @@ export class WorkbenchLayer {
 	private main: MainSeries | undefined
 	private volume: ISeriesApi<'Histogram'> | undefined
 	private bars: Bar[] = []
+	private compareInputs: CompareInput[] = []
+	private compareSeries = new Map<string, ISeriesApi<'Line'>>()
 	private type: ChartType = 'candles'
 	private showVolume = true
 	private colors: ChartColors | undefined
@@ -128,6 +137,36 @@ export class WorkbenchLayer {
 		if (type === this.type && this.main) return
 		this.type = type
 		this.rebuildMain()
+	}
+
+	setCompare(lines: readonly CompareInput[]): void {
+		this.compareInputs = [...lines]
+		this.syncCompare()
+	}
+
+	private syncCompare(): void {
+		if (!this.main) return
+		const wanted = new Set(this.compareInputs.map((line) => line.id))
+		for (const [id, series] of this.compareSeries) {
+			if (wanted.has(id)) continue
+			this.chart.removeSeries(series)
+			this.compareSeries.delete(id)
+		}
+		for (const line of this.compareInputs) {
+			const existing = this.compareSeries.get(line.id)
+			const series =
+				existing ??
+				this.chart.addSeries(LineSeries, {
+					lineWidth: 2,
+					priceLineVisible: false,
+					crosshairMarkerVisible: false,
+				})
+			series.applyOptions({ color: line.color, title: line.symbol })
+			series.setData(
+				line.points.map((point) => ({ time: asTime(point.time), value: point.value })),
+			)
+			this.compareSeries.set(line.id, series)
+		}
 	}
 
 	setPriceMarkers(markers: readonly PriceMarker[]): void {
@@ -321,6 +360,7 @@ export class WorkbenchLayer {
 		this.syncIndicators()
 		this.markerLines = []
 		this.applyMarkers()
+		this.syncCompare()
 	}
 
 	private applyMarkers(): void {

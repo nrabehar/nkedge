@@ -19,6 +19,8 @@ export const fr: WorkbenchLocale = {
 		latest: 'Aller à la dernière bougie',
 		resolution: 'Unité de temps',
 		shortcuts: 'Raccourcis clavier',
+		compare: 'Comparer ou ajouter un symbole',
+		removeCompare: (symbol: string) => `Retirer ${symbol} du graphique`,
 	},
 	shortcuts: {
 		title: 'Raccourcis clavier',
@@ -72,6 +74,7 @@ export const fr: WorkbenchLocale = {
 	},
 	symbolSearch: {
 		title: 'Recherche de symbole',
+		compareTitle: 'Comparer un symbole',
 		description: 'Recherchez un instrument par symbole ou par nom.',
 		placeholder: 'Symbole ou nom…',
 		empty: 'Aucun instrument ne correspond.',
