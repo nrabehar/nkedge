@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 
+import { PaperPanel } from '../components/paper-panel'
 import { StrategyTester } from '../components/strategy-tester'
 import { compileCached } from '../engine/compile-cache'
 import { findScript, NEW_SCRIPT_SOURCE, NEW_TOOL_SOURCE, retitle } from '../library/script-library'
@@ -8,6 +9,7 @@ import { updateIndicator } from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
 
 import { addScript, scalarParams } from './helpers'
+import type { PaperActions } from './use-paper-actions'
 import type { ChartData } from './use-chart-data'
 import type { DrawingSession } from './use-drawing-session'
 import type { IndicatorSettings } from './use-indicator-settings'
@@ -25,12 +27,42 @@ type Props = {
 	session: DrawingSession
 	scripts: ScriptActions
 	indicatorSettings: IndicatorSettings
+	paper: PaperActions
+	prices: ReadonlyMap<string, number>
 }
 
-export const BottomPanels = ({ state, data, session, scripts, indicatorSettings }: Props) => {
+export const BottomPanels = ({
+	state,
+	data,
+	session,
+	scripts,
+	indicatorSettings,
+	paper,
+	prices,
+}: Props) => {
 	const { editing } = scripts
 	return (
 		<>
+			{state.panels.paper && (
+				<PaperPanel
+					account={state.paper}
+					prices={prices}
+					symbol={data.symbol}
+					last={prices.get(state.instrumentId ?? '') ?? data.bars.at(-1)?.close}
+					rejection={paper.rejection}
+					onSubmit={paper.submit}
+					onClosePosition={paper.closePosition}
+					onCancelOrder={paper.cancelOrder}
+					onConfigure={paper.configure}
+					onReset={paper.reset}
+					onClose={() =>
+						update((current) => ({
+							...current,
+							panels: { ...current.panels, paper: false },
+						}))
+					}
+				/>
+			)}
 			{state.panels.tester && (
 				<StrategyTester
 					strategies={data.strategies}
