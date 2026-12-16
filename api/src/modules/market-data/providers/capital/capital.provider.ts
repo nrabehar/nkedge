@@ -70,6 +70,11 @@ interface Session {
   lastUsed: number;
 }
 
+const isNoPrices = (error: unknown): boolean =>
+  error instanceof ProviderError &&
+  error.kind === 'not_found' &&
+  error.message.includes('prices.not-found');
+
 const formatTime = (ms: number): string =>
   new Date(ms).toISOString().slice(0, 19);
 
@@ -122,7 +127,10 @@ export class CapitalProvider implements MarketDataProvider {
       const body = await this.get(
         `/api/v1/prices/${encodeURIComponent(request.symbol)}?${query}`,
         pricesResponseSchema,
-      );
+      ).catch((error: unknown) => {
+        if (isNoPrices(error)) return { prices: [] };
+        throw error;
+      });
       const page = body.prices
         .map((price): Candle => ({
           time: price.snapshotTimeUTC,
@@ -133,10 +141,10 @@ export class CapitalProvider implements MarketDataProvider {
             close: String(price.closePrice.bid),
           },
           ask: {
-            open: String(price.openPrice.ask),
-            high: String(price.highPrice.ask),
-            low: String(price.lowPrice.ask),
-            close: String(price.closePrice.ask),
+            open: String(price.openPrice.ask ?? price.openPrice.bid),
+            high: String(price.highPrice.ask ?? price.highPrice.bid),
+            low: String(price.lowPrice.ask ?? price.lowPrice.bid),
+            close: String(price.closePrice.ask ?? price.closePrice.bid),
           },
           volume: price.lastTradedVolume ?? 0,
         }))

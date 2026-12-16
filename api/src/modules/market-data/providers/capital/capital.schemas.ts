@@ -8,7 +8,10 @@ export const capitalConfigSchema = z.object({
 });
 export type CapitalConfig = z.infer<typeof capitalConfigSchema>;
 
-const sidedPrice = z.object({ bid: z.number(), ask: z.number() });
+const sidedPrice = z.object({
+  bid: z.number(),
+  ask: z.number().nullish(),
+});
 
 const utcTime = z.iso
   .datetime({ local: true })
