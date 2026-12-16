@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nkedge"
+version = "0.1.0"
+description = "Client for the nkedge market data API and the NkScript engine"
+requires-python = ">=3.11"
+license = { text = "UNLICENSED" }
+dependencies = []
+
+[project.optional-dependencies]
+frames = ["pandas>=2.2"]
+dev = ["pytest>=8", "pandas>=2.2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
