@@ -19,6 +19,8 @@ export const en = {
 		deleted: 'Deleted',
 	},
 	errors: {
+		vault_not_configured:
+			'The server has no vault key: set VAULT_MASTER_KEYS to store secrets.',
 		generic: 'Something went wrong.',
 		conflict: 'This already exists.',
 		not_found: 'Not found.',
