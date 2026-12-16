@@ -634,6 +634,162 @@ show pivot - reach as "S2", color=#EF5350, style=step
 `,
 	),
 	script(
+		'aroon',
+		'Aroon',
+		'momentum',
+		`
+indicator("Aroon", overlay=False, short="Aroon", precision=2)
+
+length: int = input(25, min=2, max=200)
+
+sinceHigh = barsSince(high == highest(high, length + 1))
+sinceLow = barsSince(low == lowest(low, length + 1))
+
+show 100 * (length - sinceHigh) / length as "Up", color=#26A69A
+show 100 * (length - sinceLow) / length as "Down", color=#EF5350
+level 70, color=gray, style=dashed
+level 30, color=gray, style=dashed
+`,
+	),
+	script(
+		'force-index',
+		'Force Index',
+		'volume',
+		`
+indicator("Force Index", overlay=False, short="FI", precision=0)
+
+length: int = input(13, min=1, max=200)
+
+show ema(change(close) * volume, length) as "Force", style=columns, color=#42A5F5
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'elder-ray',
+		'Elder Ray',
+		'momentum',
+		`
+indicator("Elder Ray", overlay=False, short="Elder", precision=4)
+
+length: int = input(13, min=1, max=200)
+
+trend = ema(close, length)
+
+show high - trend as "Bull power", style=columns, color=#26A69A99
+show low - trend as "Bear power", style=columns, color=#EF535099
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'coppock',
+		'Coppock Curve',
+		'momentum',
+		`
+indicator("Coppock Curve", overlay=False, short="Coppock", precision=3)
+
+longRoc: int = input(14, min=1, max=100)
+shortRoc: int = input(11, min=1, max=100)
+length: int = input(10, min=1, max=100)
+src: source = input(close)
+
+show wma(rate(src, longRoc) + rate(src, shortRoc), length) as "Coppock", color=#26A69A
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'vortex',
+		'Vortex Indicator',
+		'momentum',
+		`
+indicator("Vortex Indicator", overlay=False, short="VI", precision=3)
+
+length: int = input(14, min=2, max=200)
+
+up = abs(high - low.prev)
+down = abs(low - high.prev)
+travel = sma(atr(1), length)
+
+show sma(up, length) / travel as "VI+", color=#26A69A
+show sma(down, length) / travel as "VI-", color=#EF5350
+level 1, color=gray, style=dotted
+`,
+	),
+	script(
+		'kst',
+		'Know Sure Thing',
+		'momentum',
+		`
+indicator("Know Sure Thing", overlay=False, short="KST", precision=3)
+
+smooth: int = input(9, min=1, max=100)
+src: source = input(close)
+
+first = sma(rate(src, 10), 10)
+second = sma(rate(src, 15), 10)
+third = sma(rate(src, 20), 10)
+fourth = sma(rate(src, 30), 15)
+line = first + 2 * second + 3 * third + 4 * fourth
+
+show line as "KST", color=#26A69A
+show sma(line, smooth) as "Signal", color=#FF6D00
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'tsi',
+		'True Strength Index',
+		'momentum',
+		`
+indicator("True Strength Index", overlay=False, short="TSI", precision=2)
+
+longLength: int = input(25, min=2, max=200)
+shortLength: int = input(13, min=1, max=100)
+signalLength: int = input(13, min=1, max=100)
+src: source = input(close)
+
+move = change(src)
+value = 100 * ema(ema(move, longLength), shortLength) / ema(ema(abs(move), longLength), shortLength)
+
+show value as "TSI", color=#2962FF
+show ema(value, signalLength) as "Signal", color=#FF6D00
+level 0, color=gray, style=dotted
+`,
+	),
+	script(
+		'envelope',
+		'Moving Average Envelope',
+		'trend',
+		`
+indicator("Moving Average Envelope", overlay=True, short="Env")
+
+length: int = input(20, min=1, max=500)
+percent = input(2.5, min=0.1, max=50, step=0.1)
+src: source = input(close)
+
+basis = sma(src, length)
+band = basis * percent / 100
+
+show basis as "Basis", color=#FF6D00
+show basis + band as "Upper", color=#2962FF
+show basis - band as "Lower", color=#2962FF
+fill basis + band to basis - band, color=#2962FF14
+`,
+	),
+	script(
+		'swings',
+		'Swing Highs and Lows',
+		'trend',
+		`
+indicator("Swing Highs and Lows", overlay=True, short="Swings")
+
+left: int = input(5, min=1, max=50)
+right: int = input(5, min=1, max=50)
+
+show pivotHigh(high, left, right) as "Swing high", style=dots, color=#EF5350, width=4, offset=-right
+show pivotLow(low, left, right) as "Swing low", style=dots, color=#26A69A, width=4, offset=-right
+`,
+	),
+	script(
 		'mtf-ma',
 		'Multi-Timeframe Moving Average',
 		'timeframe',
