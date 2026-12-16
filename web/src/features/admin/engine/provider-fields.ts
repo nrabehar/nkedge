@@ -30,9 +30,3 @@ export const missingFields = (
 	fields
 		.filter((field) => field.required && (values[field.key] ?? '').trim() === '')
 		.map((field) => field.key)
-
-export const commonResolutions = (lists: readonly (readonly string[])[]): string[] => {
-	const [first, ...rest] = lists
-	if (!first) return []
-	return first.filter((code) => rest.every((list) => list.includes(code)))
-}

@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-	buildConfig,
-	commonResolutions,
-	missingFields,
-	secretNameOf,
-	secretReference,
-} from './provider-fields'
+import { buildConfig, missingFields, secretNameOf, secretReference } from './provider-fields'
 import type { ProviderField } from './provider-fields'
 
 const fields: ProviderField[] = [
@@ -36,16 +30,5 @@ describe('provider fields', () => {
 		expect(secretNameOf(secretReference('a.b-c'))).toBe('a.b-c')
 		expect(secretNameOf('plain')).toBeUndefined()
 		expect(secretNameOf(undefined)).toBeUndefined()
-	})
-
-	it('keeps the resolutions every list supports', () => {
-		expect(
-			commonResolutions([
-				['M1', 'H2', 'D1'],
-				['M1', 'D1'],
-				['D1', 'M1', 'W1'],
-			]),
-		).toEqual(['M1', 'D1'])
-		expect(commonResolutions([])).toEqual([])
 	})
 })
