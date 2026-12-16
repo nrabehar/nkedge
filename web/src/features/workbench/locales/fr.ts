@@ -93,7 +93,7 @@ export const fr: WorkbenchLocale = {
 		confirmDelete: (name: string) => `Supprimer « ${name} » et le retirer du graphique ?`,
 		export: 'Exporter',
 		exportPine: 'Pine Script v6',
-		exportMql5: 'Indicateur MQL5',
+		exportMql5: 'MQL5 (indicateur ou Expert Advisor)',
 		exported: 'Exporté',
 		toPython: 'Convertir en style Python',
 		converted: 'Converti en style Python',

@@ -173,9 +173,24 @@ const overrideInput = (
     : String(replacement);
 };
 
+const EXPERT_ONLY = new Set([
+  'OnInit',
+  'OnTick',
+  'OnTradeTransaction',
+  'nk_orders',
+  'nk_units',
+  'nk_volume',
+  'nk_price',
+  'nk_count',
+  'nk_close_positions',
+  'nk_cancel',
+  'nk_enter',
+]);
+
 const transpile = (
   code: string,
   overrides: Readonly<Record<string, string | number | boolean>> = {},
+  expert = false,
 ): string => {
   const lines = code.replaceAll('\r\n', '\n').split('\n');
   const output: string[] = [];
@@ -188,9 +203,18 @@ const transpile = (
       if (line === '}') skipping = false;
       continue;
     }
-    if (line.startsWith('#property') || line.startsWith('input group')) {
+    if (
+      line.startsWith('#property') ||
+      line.startsWith('#include') ||
+      line.startsWith('input group')
+    ) {
       continue;
     }
+    if (
+      expert &&
+      /^(CTrade\b|datetime nk_last_bar\b|\w+ nk_bars_\w+\[\];)/.test(line)
+    )
+      continue;
     if (line.startsWith('#define NK_NA')) {
       output.push('const NK_NA = NaN;');
       continue;
@@ -228,7 +252,7 @@ const transpile = (
     const header = functionHeader.exec(line);
     if (header) {
       const name = header[1] ?? '';
-      if (name === 'nk_at') {
+      if (name === 'nk_at' || (expert && EXPERT_ONLY.has(name))) {
         skipping = true;
         continue;
       }
@@ -268,4 +292,24 @@ export const simulate = (
     tick_volume: typed(bars.volume),
   });
   return result;
+};
+
+export const simulateSignals = (
+  code: string,
+  bars: SimBars,
+  names: readonly string[],
+  overrides: Readonly<Record<string, string | number | boolean>> = {},
+): Record<string, number[]> => {
+  const total = bars.close.length;
+  const source = transpile(code, overrides, true);
+  const program = `${SHIMS}\n${source}\nnk_calculate(rates_total, 0, time, open, high, low, close, tick_volume, tick_volume, tick_volume);\n({ ${names.join(', ')} });`;
+  return runInNewContext(program, {
+    rates_total: total,
+    time: bars.time,
+    open: typed(bars.open),
+    high: typed(bars.high),
+    low: typed(bars.low),
+    close: typed(bars.close),
+    tick_volume: typed(bars.volume),
+  });
 };

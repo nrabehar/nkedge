@@ -91,7 +91,7 @@ export const en = {
 		confirmDelete: (name: string) => `Delete “${name}” and remove it from the chart?`,
 		export: 'Export',
 		exportPine: 'Pine Script v6',
-		exportMql5: 'MQL5 indicator',
+		exportMql5: 'MQL5 (indicator or Expert Advisor)',
 		exported: 'Exported',
 		toPython: 'Convert to Python style',
 		converted: 'Converted to Python style',

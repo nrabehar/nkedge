@@ -60,14 +60,14 @@ describe.each(BUILTIN_SCRIPTS)('$name', (builtin) => {
 	it('exports to MQL5 without errors', () => {
 		const result = exportMql5(analysis)
 		const errors = result.diagnostics.filter((item) => item.severity === 'error')
-		if (builtin.category === 'timeframe' || builtin.category === 'strategy') {
-			expect(errors.map((item) => item.code)).toContain(
-				builtin.category === 'strategy' ? 'E001' : 'E101',
-			)
+		if (builtin.category === 'timeframe' || /\bon\s+[\w"']+\s*[:{]/.test(builtin.source)) {
+			expect(errors.map((item) => item.code)).toContain('E101')
 			return
 		}
 		expect(errors).toEqual([])
-		expect(result.code).toContain('int OnCalculate')
+		expect(result.code).toContain(
+			builtin.category === 'strategy' ? 'void OnTick()' : 'int OnCalculate',
+		)
 	})
 })
 
