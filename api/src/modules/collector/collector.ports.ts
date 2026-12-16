@@ -9,6 +9,7 @@ export interface CollectionTask {
   symbol: string;
   resolution: Resolution;
   since: Date;
+  allHistory: boolean;
 }
 
 export abstract class CollectionPlan {

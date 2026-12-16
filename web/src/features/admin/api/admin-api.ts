@@ -92,7 +92,7 @@ export interface NewSource {
 export interface NewTargets {
 	instrumentIds: string[]
 	resolutions: string[]
-	since: Date
+	since?: Date
 }
 
 export const adminApi = {

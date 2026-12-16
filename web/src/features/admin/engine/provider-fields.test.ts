@@ -6,7 +6,6 @@ import {
 	missingFields,
 	secretNameOf,
 	secretReference,
-	sinceDate,
 } from './provider-fields'
 import type { ProviderField } from './provider-fields'
 
@@ -48,10 +47,5 @@ describe('provider fields', () => {
 			]),
 		).toEqual(['M1', 'D1'])
 		expect(commonResolutions([])).toEqual([])
-	})
-
-	it('parses dates', () => {
-		expect(sinceDate('2024-01-02')?.toISOString()).toBe('2024-01-02T00:00:00.000Z')
-		expect(sinceDate('nope')).toBeUndefined()
 	})
 })

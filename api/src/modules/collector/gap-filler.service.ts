@@ -6,9 +6,16 @@ import {
   CoverageStore,
   type CollectionTask,
 } from './collector.ports';
-import { splitInterval, subtractIntervals, type Interval } from './intervals';
+import {
+  splitInterval,
+  splitIntervalBackwards,
+  subtractIntervals,
+  type Interval,
+} from './intervals';
 
 const CHUNK_CANDLES = 5000;
+const HISTORY_END_EMPTY_MS = 30 * 86_400_000;
+const NO_DATA_GIVE_UP_MS = 365 * 86_400_000;
 
 export interface FillReport {
   gaps: number;
@@ -56,6 +63,13 @@ export class GapFiller {
     const chunkMs = stepMs(task) * CHUNK_CANDLES;
     const report: FillReport = { gaps: gaps.length, chunks: 0, candles: 0 };
     for (const gap of gaps) {
+      if (task.allHistory) {
+        const outcome = await this.collectBackwards(task, gap, chunkMs, signal);
+        report.chunks += outcome.chunks;
+        report.candles += outcome.candles;
+        if (outcome.aborted) return report;
+        continue;
+      }
       for (const chunk of splitInterval(gap, chunkMs)) {
         const written = await this.fetchInto(task, chunk, signal);
         if (written === undefined) return report;
@@ -65,6 +79,37 @@ export class GapFiller {
       }
     }
     return report;
+  }
+
+  private async collectBackwards(
+    task: CollectionTask,
+    gap: Interval,
+    chunkMs: number,
+    signal: AbortSignal,
+  ): Promise<{ chunks: number; candles: number; aborted: boolean }> {
+    const outcome = { chunks: 0, candles: 0, aborted: false };
+    let emptyMs = 0;
+    for (const chunk of splitIntervalBackwards(gap, chunkMs)) {
+      const written = await this.fetchInto(task, chunk, signal);
+      if (written === undefined) return { ...outcome, aborted: true };
+      await this.coverage.markCovered(task, chunk);
+      outcome.chunks += 1;
+      outcome.candles += written;
+      emptyMs = written === 0 ? emptyMs + (chunk.to - chunk.from) : 0;
+      if (outcome.candles === 0 && emptyMs >= NO_DATA_GIVE_UP_MS) break;
+      if (
+        outcome.candles > 0 &&
+        emptyMs >= HISTORY_END_EMPTY_MS &&
+        chunk.from > gap.from
+      ) {
+        await this.coverage.markCovered(task, {
+          from: gap.from,
+          to: chunk.from,
+        });
+        break;
+      }
+    }
+    return outcome;
   }
 
   private async fetchInto(
