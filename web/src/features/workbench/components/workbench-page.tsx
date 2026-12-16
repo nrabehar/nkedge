@@ -41,6 +41,7 @@ import {
 	updateAlert,
 } from '../state/alert-state'
 import { addCompare, removeCompare } from '../state/compare-state'
+import { applyTemplate, removeTemplate, saveTemplate } from '../state/template-state'
 import { toggleDrawingOption, togglePanel } from '../state/toggles'
 import type { PanelName } from '../state/toggles'
 import { useWorkbench, workbenchStore } from '../state/workbench-store'
@@ -78,6 +79,7 @@ import { IndicatorSettingsDialog } from './indicator-settings-dialog'
 import { IndicatorsDialog } from './indicators-dialog'
 import { StrategyTester } from './strategy-tester'
 import { ShortcutsDialog } from './shortcuts-dialog'
+import { TemplatesMenu } from './templates-menu'
 import { SymbolSearchDialog } from './symbol-search-dialog'
 import { TopToolbar } from './top-toolbar'
 import { WatchlistPanel } from './watchlist-panel'
@@ -449,6 +451,28 @@ export const WorkbenchPage = () => {
 					onAlerts={() => togglePanelOf('alerts')}
 					onWatchlist={() => togglePanelOf('watchlist')}
 					onShortcuts={() => setHelping(true)}
+					templates={
+						<TemplatesMenu
+							templates={state.templates}
+							onSave={(name) =>
+								update((current) =>
+									saveTemplate(current, name, crypto.randomUUID()),
+								)
+							}
+							onApply={(id) =>
+								update((current) =>
+									applyTemplate(
+										current,
+										id,
+										(scriptId) =>
+											findScript(current.scripts, scriptId) !== undefined,
+										() => crypto.randomUUID(),
+									),
+								)
+							}
+							onRemove={(id) => update((current) => removeTemplate(current, id))}
+						/>
+					}
 				/>
 				<div className="flex min-h-0 flex-1">
 					<DrawingToolbar

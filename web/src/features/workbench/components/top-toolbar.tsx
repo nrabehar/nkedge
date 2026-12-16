@@ -69,6 +69,7 @@ type TopToolbarProps = {
 	onScale: (scale: ScaleMode) => void
 	onWatchlist: () => void
 	onShortcuts: () => void
+	templates: React.ReactNode
 }
 
 const CHART_ICONS: Record<ChartKind, TablerIcon> = {
@@ -147,6 +148,7 @@ export const TopToolbar = ({
 	onScale,
 	onWatchlist,
 	onShortcuts,
+	templates,
 }: TopToolbarProps) => {
 	const { toolbar, chartTypes, priceSides, scales, scalesShort } = useWorkbenchCopy()
 	const ChartIcon = CHART_ICONS[chartType]
@@ -324,6 +326,7 @@ export const TopToolbar = ({
 				>
 					<IconLayoutSidebarRight />
 				</ToggleButton>
+				{templates}
 				<ToggleButton label={toolbar.shortcuts} active={false} onClick={onShortcuts}>
 					<IconKeyboard />
 				</ToggleButton>

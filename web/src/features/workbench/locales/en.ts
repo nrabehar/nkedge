@@ -46,6 +46,16 @@ export const en = {
 			help: 'Show this list',
 		},
 	},
+	templates: {
+		title: 'Chart templates',
+		empty: 'No template yet.',
+		save: 'Save the current layout as…',
+		description: 'Saves the chart type, scale, volume and indicators with their settings.',
+		placeholder: 'Template name',
+		confirm: 'Save template',
+		close: 'Close',
+		remove: (name: string) => `Delete template ${name}`,
+	},
 	chartTypes: {
 		candles: 'Candles',
 		hollow: 'Hollow candles',
