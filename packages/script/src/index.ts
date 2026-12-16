@@ -8,6 +8,14 @@ export {
   type BacktestOptions,
   type BacktestRun,
 } from './backtest/index';
+export {
+  gridSize,
+  MAX_COMBINATIONS,
+  optimize,
+  OPTIMIZE_METRICS,
+  OptimizeError,
+  type Optimization,
+} from './backtest/optimize';
 export type * from './backtest/types';
 export { DEFAULT_STRATEGY, FILLS, SIZINGS } from './semantic/strategy-settings';
 export type {

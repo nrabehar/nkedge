@@ -13,7 +13,7 @@ export class RequestError extends Error {
   }
 }
 
-export type Params = Record<string, Value>;
+type Params = Record<string, Value>;
 type Frames = Record<number, Candle[]>;
 
 export interface Market {

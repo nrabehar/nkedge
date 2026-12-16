@@ -86,6 +86,16 @@ const addScript = (current: WorkbenchState, scriptId: string): WorkbenchState =>
 		: next
 }
 
+const scalarParams = (params: Readonly<Record<string, Value>>) =>
+	Object.fromEntries(
+		Object.entries(params).filter(
+			(entry): entry is [string, number | boolean | string] =>
+				typeof entry[1] === 'number' ||
+				typeof entry[1] === 'boolean' ||
+				typeof entry[1] === 'string',
+		),
+	)
+
 const toWatchItem = (instrument: Instrument): WatchItem => ({
 	id: instrument.id,
 	symbol: instrument.symbol,
@@ -521,6 +531,24 @@ export const WorkbenchPage = () => {
 							<StrategyTester
 								strategies={strategies}
 								bars={bars}
+								step={step}
+								ticker={symbol ?? 'SYMBOL'}
+								frames={frames}
+								onApply={(instanceId, params) =>
+									update((current) => {
+										const target = current.indicators.find(
+											(item) => item.id === instanceId,
+										)
+										return target
+											? updateIndicator(current, instanceId, {
+													params: {
+														...target.params,
+														...scalarParams(params),
+													},
+												})
+											: current
+									})
+								}
 								onProperties={setSettingsFor}
 								onClose={() =>
 									update((current) => ({
