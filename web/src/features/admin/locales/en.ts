@@ -2,13 +2,6 @@ export const en = {
 	title: 'Data administration',
 	description: 'Manage market data sources, credentials and the instruments being collected.',
 	tabs: { sources: 'Sources', secrets: 'Secrets', targets: 'Collection' },
-	token: {
-		title: 'Administrator access',
-		description: 'Enter the administration token. It is kept for this browser session only.',
-		label: 'Admin token',
-		submit: 'Unlock',
-		signOut: 'Lock',
-	},
 	common: {
 		loading: 'Loading…',
 		empty: 'Nothing here yet.',
@@ -27,8 +20,6 @@ export const en = {
 	},
 	errors: {
 		generic: 'Something went wrong.',
-		unauthorized: 'Wrong admin token.',
-		admin_disabled: 'Administration is disabled on the server (no ADMIN_TOKEN).',
 		conflict: 'This already exists.',
 		not_found: 'Not found.',
 		bad_request: 'Invalid input.',

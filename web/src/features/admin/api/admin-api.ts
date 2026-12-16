@@ -2,8 +2,6 @@ import { z } from 'zod'
 
 import { http } from '$api/http-client'
 
-import { getAdminToken } from '../state/admin-token'
-
 const sourceSchema = z.object({
 	id: z.uuid(),
 	name: z.string(),
@@ -65,12 +63,8 @@ const instrumentSchema = z.object({
 
 const empty = z.undefined()
 
-const auth = () => ({ Authorization: `Bearer ${getAdminToken()}` })
-
 const options = <T extends z.ZodType>(schema: T) => ({
 	schema,
-	headers: auth(),
-	retryOnUnauthorized: false,
 })
 
 export interface NewSource {

@@ -31,11 +31,6 @@ const envSchema = z.object({
   REDIS_URL: z.url(),
   THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
   THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
-  ADMIN_TOKEN: z
-    .string()
-    .min(32)
-    .optional()
-    .or(z.literal('').transform(() => undefined)),
   VAULT_MASTER_KEYS: z.string().default('').transform(parseMasterKeys),
   COLLECTOR_INTERVAL_SECONDS: z.coerce.number().positive().default(60),
   COLLECTOR_LOCK_TTL_SECONDS: z.coerce.number().min(5).default(30),

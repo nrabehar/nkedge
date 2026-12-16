@@ -1,5 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
-
 import {
   RESOLUTION_SECONDS,
   type InstrumentInfo,
@@ -12,21 +10,6 @@ const SECRET_REFERENCE = /^\{\{secret:[A-Za-z0-9_.-]{1,60}\}\}$/;
 const SECRET_FIELDS: Record<ProviderType, readonly string[]> = {
   capital: ['apiKey', 'identifier', 'password'],
   oanda: ['token'],
-};
-
-export const tokenMatches = (
-  provided: string | undefined,
-  expected: string | undefined,
-): boolean => {
-  if (!provided || !expected) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-};
-
-export const bearerToken = (header: string | undefined): string | undefined => {
-  const match = /^Bearer (.+)$/.exec(header ?? '');
-  return match?.[1];
 };
 
 export const plainSecretFields = (

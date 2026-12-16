@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService as NestConfigService } from '@nestjs/config';
 
-import type { AdminConfig } from './admin.config';
 import type { AppConfig } from './app.config';
 import type { CollectorConfig } from './collector.config';
 import type { DbConfig } from './db.config';
@@ -18,8 +17,7 @@ interface IConfigs
     LoggerConfig,
     ThrottleConfig,
     CollectorConfig,
-    VaultConfig,
-    AdminConfig {}
+    VaultConfig {}
 
 @Injectable()
 export class ConfigService {
@@ -53,9 +51,5 @@ export class ConfigService {
 
   get vault() {
     return this.nestConfigService.get('vault', { infer: true });
-  }
-
-  get admin() {
-    return this.nestConfigService.get('admin', { infer: true });
   }
 }
