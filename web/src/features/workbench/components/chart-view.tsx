@@ -1,4 +1,4 @@
-import { IconArrowBarToRight, IconArrowsMaximize } from '@tabler/icons-react'
+import { IconArrowBarToRight, IconArrowsMaximize, IconCamera } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 import type { IChartApi } from 'lightweight-charts'
 
@@ -9,12 +9,13 @@ import type { ControllerEvents, ToolSpec, Anchors } from '../chart/drawing-contr
 import type { ChartObject } from '../chart/drawing-primitive'
 import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
-import type { ChartType, CrosshairSnapshot, PriceMarker } from '../chart/workbench-layer'
+import type { ChartType, CrosshairSnapshot, PriceMarker, ScaleMode } from '../chart/workbench-layer'
 import type { Bar } from '../engine/bar'
 import type { TimeAxis } from '../drawings/time-axis'
 import { useLightweightChart } from '@/shared/charts'
 import type { BarsStatus } from '../hooks/use-bars'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
+import { downloadBlob } from '../engine/download'
 import { useWorkbenchCopy } from '../locales'
 
 import { ChartLegend } from './chart-legend'
@@ -42,6 +43,11 @@ type ChartViewProps = {
 	chartType: ChartType
 	volume: boolean
 	markers: readonly PriceMarker[]
+	scale: ScaleMode
+	focus: { time: number; nonce: number } | undefined
+	follow: boolean
+	banner?: React.ReactNode
+	onBarClick: (time: number) => void
 	inputs: IndicatorInput[]
 	reports: readonly InstanceReport[]
 	loadingOlder: boolean
@@ -66,6 +72,11 @@ export const ChartView = ({
 	chartType,
 	volume,
 	markers,
+	scale,
+	focus,
+	follow,
+	banner,
+	onBarClick,
 	inputs,
 	reports,
 	loadingOlder,
@@ -99,6 +110,38 @@ export const ChartView = ({
 	useEffect(() => {
 		layer.current?.setPrecision(digits)
 	}, [layer, digits])
+
+	const barClick = useRef(onBarClick)
+
+	useEffect(() => {
+		barClick.current = onBarClick
+	}, [onBarClick])
+
+	useEffect(() => {
+		layer.current?.onClick((time) => {
+			if (time !== undefined) barClick.current(time)
+		})
+	}, [layer])
+
+	useEffect(() => {
+		layer.current?.setScaleMode(scale)
+	}, [layer, scale])
+
+	useEffect(() => {
+		if (focus) layer.current?.scrollToTime(focus.time)
+	}, [layer, focus])
+
+	const followedBar = follow ? bars.at(-1)?.time : undefined
+	useEffect(() => {
+		if (followedBar !== undefined) layer.current?.scrollToLatest()
+	}, [layer, followedBar])
+
+	const screenshot = () => {
+		const canvas = layer.current?.screenshot()
+		canvas?.toBlob((blob) => {
+			if (blob) downloadBlob(`${symbol ?? 'chart'}-${resolution}.png`, blob)
+		})
+	}
 
 	useEffect(() => {
 		layer.current?.setPriceMarkers(markers)
@@ -173,6 +216,7 @@ export const ChartView = ({
 		<div className="relative min-h-0 flex-1">
 			<div ref={container} className="absolute inset-0 overflow-hidden" />
 			{drawing.overlay}
+			{banner}
 			{drawing.toolName && (
 				<div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-md border bg-popover px-3 py-1 text-xs text-popover-foreground shadow-md">
 					{drawingCopy.placing(drawing.toolName)}
@@ -205,6 +249,19 @@ export const ChartView = ({
 						</Button>
 					</TooltipTrigger>
 					<TooltipContent>{toolbar.fit}</TooltipContent>
+				</Tooltip>
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<Button
+							variant="outline"
+							size="icon-sm"
+							aria-label={toolbar.screenshot}
+							onClick={screenshot}
+						>
+							<IconCamera />
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent>{toolbar.screenshot}</TooltipContent>
 				</Tooltip>
 				<Tooltip>
 					<TooltipTrigger asChild>

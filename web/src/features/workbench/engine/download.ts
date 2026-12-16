@@ -17,8 +17,8 @@ export const lineOf = (text: string, offset: number): number => {
 	return line
 }
 
-export const downloadText = (filename: string, text: string): void => {
-	const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
+export const downloadBlob = (filename: string, blob: Blob): void => {
+	const url = URL.createObjectURL(blob)
 	const link = document.createElement('a')
 	link.href = url
 	link.download = filename
@@ -27,3 +27,6 @@ export const downloadText = (filename: string, text: string): void => {
 	link.remove()
 	URL.revokeObjectURL(url)
 }
+
+export const downloadText = (filename: string, text: string): void =>
+	downloadBlob(filename, new Blob([text], { type: 'text/plain;charset=utf-8' }))
