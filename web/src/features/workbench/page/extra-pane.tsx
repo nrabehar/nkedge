@@ -185,6 +185,7 @@ export const ExtraPane = ({ state, index }: Props) => {
 				onToggle={noop}
 				onSettings={noop}
 				onRemove={noop}
+				syncCursor={state.sync.cursor}
 			/>
 			<SymbolSearchDialog
 				open={searching}

@@ -22,7 +22,11 @@ const GRID: Record<LayoutId, string> = {
 	single: 'grid-cols-1',
 	cols2: 'grid-cols-2',
 	rows2: 'grid-cols-1 grid-rows-2',
+	cols3: 'grid-cols-3',
+	rows3: 'grid-cols-1 grid-rows-3',
 	grid4: 'grid-cols-2 grid-rows-2',
+	grid6: 'grid-cols-3 grid-rows-2',
+	grid8: 'grid-cols-4 grid-rows-2',
 }
 
 export const WorkbenchPage = () => {

@@ -114,6 +114,7 @@ export const ChartPane = ({ state, data, session, alerts, indicatorSettings }: P
 				})
 			}
 			onSettings={indicatorSettings.setSettingsFor}
+			syncCursor={state.sync.cursor}
 			onRemove={(id) => update((current) => removeIndicator(current, id))}
 		/>
 	)

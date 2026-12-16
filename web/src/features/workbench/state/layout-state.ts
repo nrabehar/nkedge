@@ -1,12 +1,16 @@
 import type { ResolutionCode } from '../engine/resolutions'
 
-import type { ChartKind, LayoutId, PaneState, WorkbenchState } from './workbench-state'
+import type { ChartKind, LayoutId, PaneState, SavedLayout, WorkbenchState } from './workbench-state'
 
 export const LAYOUT_PANES: Record<LayoutId, number> = {
 	single: 0,
 	cols2: 1,
 	rows2: 1,
+	cols3: 2,
+	rows3: 2,
 	grid4: 3,
+	grid6: 5,
+	grid8: 7,
 }
 
 export const extraPaneCount = (layout: LayoutId): number => LAYOUT_PANES[layout]
@@ -69,3 +73,41 @@ export const setPaneChartType = (
 	index: number,
 	chartType: ChartKind,
 ): WorkbenchState => patchPane(state, index, { chartType })
+
+export const MAX_SAVED_LAYOUTS = 20
+
+export const saveLayout = (state: WorkbenchState, name: string, id: string): WorkbenchState => {
+	const label = name.trim()
+	if (label === '') return state
+	const saved: SavedLayout = {
+		id,
+		name: label,
+		layout: state.layout,
+		panes: state.panes,
+		sync: state.sync,
+		instrumentId: state.instrumentId,
+		resolution: state.resolution,
+	}
+	const others = state.layouts.filter((item) => item.name !== label)
+	return { ...state, layouts: [...others, saved].slice(-MAX_SAVED_LAYOUTS) }
+}
+
+export const applySavedLayout = (state: WorkbenchState, id: string): WorkbenchState => {
+	const saved = state.layouts.find((item) => item.id === id)
+	if (!saved) return state
+	return setLayout(
+		{
+			...state,
+			panes: saved.panes,
+			sync: saved.sync,
+			resolution: saved.resolution,
+			instrumentId: saved.instrumentId ?? state.instrumentId,
+		},
+		saved.layout,
+	)
+}
+
+export const removeSavedLayout = (state: WorkbenchState, id: string): WorkbenchState => ({
+	...state,
+	layouts: state.layouts.filter((item) => item.id !== id),
+})
