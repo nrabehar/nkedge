@@ -21,6 +21,7 @@ export interface FillReport {
   gaps: number;
   chunks: number;
   candles: number;
+  unfinished: boolean;
 }
 
 const stepMs = (task: CollectionTask): number =>
@@ -37,11 +38,12 @@ export class GapFiller {
     task: CollectionTask,
     signal: AbortSignal,
     now = Date.now(),
+    budget = Infinity,
   ): Promise<FillReport> {
     const range = { from: task.since.getTime(), to: now - stepMs(task) };
     const covered = await this.coverage.covered(task);
     const gaps = subtractIntervals(range, covered);
-    return this.collect(task, gaps, signal);
+    return this.collect(task, gaps, signal, budget);
   }
 
   async consolidate(
@@ -59,18 +61,38 @@ export class GapFiller {
     task: CollectionTask,
     gaps: Interval[],
     signal: AbortSignal,
+    budget = Infinity,
   ): Promise<FillReport> {
     const chunkMs = stepMs(task) * CHUNK_CANDLES;
-    const report: FillReport = { gaps: gaps.length, chunks: 0, candles: 0 };
+    const report: FillReport = {
+      gaps: gaps.length,
+      chunks: 0,
+      candles: 0,
+      unfinished: false,
+    };
     for (const gap of gaps) {
       if (task.allHistory) {
-        const outcome = await this.collectBackwards(task, gap, chunkMs, signal);
+        const outcome = await this.collectBackwards(
+          task,
+          gap,
+          chunkMs,
+          signal,
+          budget - report.chunks,
+        );
         report.chunks += outcome.chunks;
         report.candles += outcome.candles;
         if (outcome.aborted) return report;
+        if (outcome.unfinished) {
+          report.unfinished = true;
+          return report;
+        }
         continue;
       }
       for (const chunk of splitInterval(gap, chunkMs)) {
+        if (report.chunks >= budget) {
+          report.unfinished = true;
+          return report;
+        }
         const written = await this.fetchInto(task, chunk, signal);
         if (written === undefined) return report;
         await this.coverage.markCovered(task, chunk);
@@ -86,10 +108,25 @@ export class GapFiller {
     gap: Interval,
     chunkMs: number,
     signal: AbortSignal,
-  ): Promise<{ chunks: number; candles: number; aborted: boolean }> {
-    const outcome = { chunks: 0, candles: 0, aborted: false };
+    budget: number,
+  ): Promise<{
+    chunks: number;
+    candles: number;
+    aborted: boolean;
+    unfinished: boolean;
+  }> {
+    const outcome = {
+      chunks: 0,
+      candles: 0,
+      aborted: false,
+      unfinished: false,
+    };
     let emptyMs = 0;
     for (const chunk of splitIntervalBackwards(gap, chunkMs)) {
+      if (outcome.chunks >= budget) {
+        outcome.unfinished = true;
+        break;
+      }
       const written = await this.fetchInto(task, chunk, signal);
       if (written === undefined) return { ...outcome, aborted: true };
       await this.coverage.markCovered(task, chunk);

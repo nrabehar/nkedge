@@ -9,7 +9,7 @@ import {
 
 import { ConfigService } from '$config/config.service';
 import { CollectionPlan, type CollectionTask } from './collector.ports';
-import { GapFiller } from './gap-filler.service';
+import { GapFiller, type FillReport } from './gap-filler.service';
 import { LeaderLock } from './leader-lock';
 
 @Injectable()
@@ -86,22 +86,48 @@ export class CollectorService
 
   private async cycle(leadership: AbortSignal): Promise<void> {
     const signal = AbortSignal.any([leadership, this.shutdown.signal]);
-    const tasks = await this.plan.tasks();
-    for (const task of tasks) {
-      if (signal.aborted) return;
-      await this.process(task, signal);
+    let unfinished = true;
+    while (unfinished && !signal.aborted) {
+      const tasks = await this.plan.tasks();
+      const reports = await this.inBatches(tasks, (task) =>
+        this.process(task, signal),
+      );
+      unfinished = reports.some((report) => report?.unfinished);
     }
+  }
+
+  private async inBatches<Item, Result>(
+    items: Item[],
+    work: (item: Item) => Promise<Result>,
+  ): Promise<Result[]> {
+    const results: Result[] = [];
+    let next = 0;
+    const worker = async (): Promise<void> => {
+      while (next < items.length) {
+        const item = items[next++];
+        if (item !== undefined) results.push(await work(item));
+      }
+    };
+    const { concurrency } = this.config.collector;
+    await Promise.all(Array.from({ length: concurrency }, worker));
+    return results;
   }
 
   private async process(
     task: CollectionTask,
     signal: AbortSignal,
-  ): Promise<void> {
+  ): Promise<FillReport | undefined> {
     try {
-      const fill = await this.filler.fill(task, signal);
+      const { chunksPerPass } = this.config.collector;
+      const fill = await this.filler.fill(
+        task,
+        signal,
+        Date.now(),
+        chunksPerPass,
+      );
       if (fill.candles > 0)
         this.logger.log(`${task.key} filled ${fill.candles}`);
-      if (!this.consolidationDue(task.key)) return;
+      if (!this.consolidationDue(task.key)) return fill;
       const { consolidateWindowMs } = this.config.collector;
       const report = await this.filler.consolidate(
         task,
@@ -110,8 +136,10 @@ export class CollectorService
       );
       if (!signal.aborted) this.lastConsolidation.set(task.key, Date.now());
       this.logger.log(`${task.key} consolidated ${report.candles}`);
+      return fill;
     } catch (error) {
       this.logger.error(`${task.key} failed: ${String(error)}`);
+      return undefined;
     }
   }
 

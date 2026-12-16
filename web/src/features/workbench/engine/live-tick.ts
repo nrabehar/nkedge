@@ -19,6 +19,7 @@ export const applyTick = (
 	if (seconds < last.time) return bars
 	const price = tickPrice(tick, side)
 	if (seconds < last.time + step) {
+		if (price === last.close && price <= last.high && price >= last.low) return bars
 		const updated: Bar = {
 			...last,
 			high: Math.max(last.high, price),

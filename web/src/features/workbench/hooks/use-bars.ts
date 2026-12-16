@@ -96,11 +96,11 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 	const step = secondsOf(resolution)
 	const onTick = useCallback(
 		(_instrument: string, tick: LiveTick) =>
-			setSlot((current) =>
-				current.key === key && current.status === 'ready'
-					? { ...current, bars: [...applyTick(current.bars, tick, price, step)] }
-					: current,
-			),
+			setSlot((current) => {
+				if (current.key !== key || current.status !== 'ready') return current
+				const next = applyTick(current.bars, tick, price, step)
+				return next === current.bars ? current : { ...current, bars: [...next] }
+			}),
 		[key, price, step],
 	)
 	useLiveQuotes(instrument ? [instrument] : [], onTick)
