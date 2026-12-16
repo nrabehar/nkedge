@@ -45,6 +45,15 @@ const indicatorSchema = z.object({
 	properties: strategyPropertiesSchema.partial().optional(),
 })
 
+const templateSchema = z.object({
+	id: z.string(),
+	name: z.string(),
+	chartType: z.enum(CHART_TYPES),
+	volume: z.boolean(),
+	scale: z.enum(SCALE_MODES),
+	indicators: z.array(indicatorSchema.omit({ id: true })),
+})
+
 const anchorSchema = z.tuple([z.number(), z.number()])
 
 const drawingSchema = z.object({
@@ -83,6 +92,7 @@ export const workbenchStateSchema = z.object({
 		.object({ magnet: z.boolean(), hidden: z.boolean() })
 		.default({ magnet: false, hidden: false }),
 	compare: z.array(watchItemSchema).default([]),
+	templates: z.array(templateSchema).default([]),
 	alerts: z.array(alertRuleSchema).default([]),
 	alertLog: z.array(alertLogSchema).default([]),
 	alertOptions: alertOptionsSchema.default(DEFAULT_ALERT_OPTIONS),
@@ -100,6 +110,7 @@ export type ChartKind = WorkbenchState['chartType']
 export type IndicatorInstance = WorkbenchState['indicators'][number]
 export type UserScript = WorkbenchState['scripts'][number]
 export type WatchItem = WorkbenchState['watchlist'][number]
+export type Template = WorkbenchState['templates'][number]
 export type Drawing = z.infer<typeof drawingSchema>
 export type Anchors = Drawing['anchors']
 
@@ -115,6 +126,7 @@ export const DEFAULT_STATE: WorkbenchState = {
 	drawings: {},
 	drawingOptions: { magnet: false, hidden: false },
 	compare: [],
+	templates: [],
 	alerts: [],
 	alertLog: [],
 	alertOptions: DEFAULT_ALERT_OPTIONS,

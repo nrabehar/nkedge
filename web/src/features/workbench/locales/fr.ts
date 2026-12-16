@@ -48,6 +48,17 @@ export const fr: WorkbenchLocale = {
 			help: 'Afficher cette liste',
 		},
 	},
+	templates: {
+		title: 'Modèles de graphique',
+		empty: 'Aucun modèle pour le moment.',
+		save: 'Enregistrer la disposition actuelle sous…',
+		description:
+			'Enregistre le type de graphique, l’échelle, le volume et les indicateurs avec leurs réglages.',
+		placeholder: 'Nom du modèle',
+		confirm: 'Enregistrer le modèle',
+		close: 'Fermer',
+		remove: (name: string) => `Supprimer le modèle ${name}`,
+	},
 	chartTypes: {
 		candles: 'Chandeliers',
 		hollow: 'Chandeliers creux',
