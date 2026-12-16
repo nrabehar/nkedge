@@ -85,8 +85,17 @@ export const en = {
 		columns: 'Columns',
 		highlow: 'High-low',
 	},
-	scales: { normal: 'Normal', log: 'Logarithmic', percent: 'Percentage' },
-	scalesShort: { normal: 'Lin', log: 'Log', percent: '%' },
+	scales: {
+		normal: 'Regular',
+		log: 'Logarithmic',
+		percent: 'Percent',
+		indexed: 'Indexed to 100',
+	},
+	priceScale: {
+		reset: 'Reset price scale',
+		auto: 'Auto (fits data to screen)',
+		invert: 'Invert scale',
+	},
 	replay: {
 		title: 'Bar replay',
 		select: 'Click a bar on the chart to start the replay from there.',

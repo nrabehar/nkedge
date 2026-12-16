@@ -11,7 +11,7 @@ import {
 } from './alert-schema'
 import { paramValueSchema } from './param-schema'
 
-export const SCALE_MODES = ['normal', 'log', 'percent'] as const
+export const SCALE_MODES = ['normal', 'percent', 'indexed', 'log'] as const
 
 export const CHART_TYPES = [
 	'candles',
@@ -87,6 +87,9 @@ export const workbenchStateSchema = z.object({
 	volume: z.boolean(),
 	price: z.enum(PRICE_SIDES),
 	scale: z.enum(SCALE_MODES).default('normal'),
+	scaleOptions: z
+		.object({ auto: z.boolean(), invert: z.boolean() })
+		.default({ auto: true, invert: false }),
 	indicators: z.array(indicatorSchema),
 	scripts: z.array(userScriptSchema),
 	watchlist: z.array(watchItemSchema),
@@ -114,6 +117,7 @@ export type IndicatorInstance = WorkbenchState['indicators'][number]
 export type UserScript = WorkbenchState['scripts'][number]
 export type WatchItem = WorkbenchState['watchlist'][number]
 export type Template = WorkbenchState['templates'][number]
+export type ScaleOptions = WorkbenchState['scaleOptions']
 export type Drawing = z.infer<typeof drawingSchema>
 export type Anchors = Drawing['anchors']
 
@@ -123,6 +127,7 @@ export const DEFAULT_STATE: WorkbenchState = {
 	volume: true,
 	price: 'bid',
 	scale: 'normal',
+	scaleOptions: { auto: true, invert: false },
 	indicators: [],
 	scripts: [],
 	watchlist: [],

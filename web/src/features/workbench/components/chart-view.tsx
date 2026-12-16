@@ -10,6 +10,7 @@ import type { ChartObject } from '../chart/drawing-primitive'
 import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
 import type { ChartType, CrosshairSnapshot, PriceMarker, ScaleMode } from '../chart/workbench-layer'
+import type { ScaleOptions } from '../state/workbench-state'
 import type { Bar } from '../engine/bar'
 import type { CompareLine } from '../engine/compare'
 import { rangeStart } from '../engine/ranges'
@@ -49,6 +50,9 @@ type ChartViewProps = {
 	compare: readonly CompareLine[]
 	onRemoveCompare: (id: string) => void
 	scale: ScaleMode
+	scaleOptions: ScaleOptions
+	onScale: (scale: ScaleMode) => void
+	onScaleOptions: (options: ScaleOptions) => void
 	focus: { time: number; nonce: number } | undefined
 	follow: boolean
 	banner?: React.ReactNode
@@ -80,6 +84,9 @@ export const ChartView = ({
 	compare,
 	onRemoveCompare,
 	scale,
+	scaleOptions,
+	onScale,
+	onScaleOptions,
 	focus,
 	follow,
 	banner,
@@ -133,6 +140,10 @@ export const ChartView = ({
 	useEffect(() => {
 		layer.current?.setScaleMode(scale)
 	}, [layer, scale])
+
+	useEffect(() => {
+		layer.current?.setScaleOptions(scaleOptions)
+	}, [layer, scaleOptions])
 
 	useEffect(() => {
 		if (focus) layer.current?.scrollToTime(focus.time)
@@ -329,6 +340,10 @@ export const ChartView = ({
 				)}
 			</div>
 			<RangeBar
+				scale={scale}
+				scaleOptions={scaleOptions}
+				onScale={onScale}
+				onScaleOptions={onScaleOptions}
 				onRange={(id) => {
 					const latest = bars.at(-1)
 					if (latest) layer.current?.showRange(rangeStart(id, latest.time))
