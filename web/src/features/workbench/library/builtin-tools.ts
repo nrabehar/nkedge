@@ -15,6 +15,11 @@ export type ToolIcon =
 	| 'short'
 	| 'note'
 	| 'measure'
+	| 'cross'
+	| 'fibExtension'
+	| 'triangle'
+	| 'priceRange'
+	| 'dateRange'
 
 export type BuiltinTool = {
 	id: string
@@ -107,6 +112,40 @@ let (ta, pa) = a
 let (tb, pb) = b
 
 draw line a to b as "Trend" { color: stroke, width: 1, style: dashed }
+${lines.join('\n')}
+`
+}
+
+const EXTENSION_LEVELS = [0, 0.618, 1, 1.272, 1.618, 2, 2.618]
+
+const fibonacciExtension = (): string => {
+	const lines = EXTENSION_LEVELS.map((level, index) => {
+		const price = `pc + (pb - pa) * ${String(level)}`
+		const color = index === 0 || index === EXTENSION_LEVELS.length - 1 ? 'edge' : 'stroke'
+		return `draw line (tc, ${price}) to (tc + span, ${price}) as "${String(level)}" { color: ${color}, width: thickness, style: look, extend: reach }
+draw note (tc + span, ${price}) { text: "${String(level)} (" + fmtPrice(${price}) + ")", color: ${color}, place: right, size: small }`
+	})
+	return `
+tool "Fib extension" { overlay: true }
+
+param stroke: color = #787B86 { label: "Levels color" }
+param edge: color = #2962FF { label: "Edge color" }
+param thickness: int = 1 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param reach = "none" { label: "Extend", options: ["none", "left", "right", "both"] }
+
+anchor a
+anchor b
+anchor c
+
+let (ta, pa) = a
+let (tb, pb) = b
+let (tc, pc) = c
+
+let span = max(abs(tb - ta), frame.seconds * 1000)
+
+draw line a to b as "Base" { color: edge, width: 1, style: dashed }
+draw line b to c as "Retracement" { color: edge, width: 1, style: dashed }
 ${lines.join('\n')}
 `
 }
@@ -237,6 +276,94 @@ anchor a
 anchor b
 
 draw box a to b as "Rectangle" { color: stroke, fill: tint, width: thickness, style: look, extend: reach }
+`,
+	),
+	tool(
+		'cross',
+		'Cross line',
+		'lines',
+		'cross',
+		`
+tool "Cross line" { overlay: true }
+
+${STROKE}
+
+anchor a
+
+let (t, p) = a
+
+draw line (t, p) to (t + frame.seconds * 1000, p) as "Horizontal" { color: stroke, width: thickness, style: look, extend: both }
+draw line (t, p) to (t, p + symbol.tick) as "Vertical" { color: stroke, width: thickness, style: look, extend: both }
+`,
+	),
+	tool('fib-extension', 'Fib extension', 'fib', 'fibExtension', fibonacciExtension()),
+	tool(
+		'triangle',
+		'Triangle',
+		'shapes',
+		'triangle',
+		`
+tool "Triangle" { overlay: true }
+
+${STROKE}
+
+anchor a
+anchor b
+anchor c
+
+draw line a to b as "First side" { color: stroke, width: thickness, style: look }
+draw line b to c as "Second side" { color: stroke, width: thickness, style: look }
+draw line c to a as "Third side" { color: stroke, width: thickness, style: look }
+`,
+	),
+	tool(
+		'price-range',
+		'Price range',
+		'notes',
+		'priceRange',
+		`
+tool "Price range" { overlay: true }
+
+param up: color = #26A69A { label: "Up color" }
+param down: color = #EF5350 { label: "Down color" }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let move = pb - pa
+let rise = move >= 0
+
+draw line (ta, pa) to (tb, pa) as "From" { color: if rise { up } else { down }, width: 1, style: dashed }
+draw line (ta, pb) to (tb, pb) as "To" { color: if rise { up } else { down }, width: 1, style: dashed }
+draw line (tb, pa) to (tb, pb) as "Range" { color: if rise { up } else { down }, width: 2 }
+draw note (tb, pb) { text: fmtPrice(move) + " (" + fmt(move / pa * 100 ?? 0, "0.00") + "%)", color: if rise { up } else { down }, place: right, size: small }
+`,
+	),
+	tool(
+		'date-range',
+		'Date range',
+		'notes',
+		'dateRange',
+		`
+tool "Date range" { overlay: true }
+
+param ink: color = #2962FF { label: "Color" }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let bars = round(abs(tb - ta) / (frame.seconds * 1000))
+
+draw line (ta, pa) to (ta, pa + symbol.tick) as "Start" { color: ink, width: 1, style: dashed, extend: both }
+draw line (tb, pa) to (tb, pa + symbol.tick) as "End" { color: ink, width: 1, style: dashed, extend: both }
+draw line (ta, pa) to (tb, pa) as "Span" { color: ink, width: 2 }
+draw note (tb, pa) { text: fmt(bars, "0") + " bars", color: ink, place: above, size: small }
 `,
 	),
 	position('long', 'Long position', 'long'),

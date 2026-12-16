@@ -157,6 +157,11 @@ export const en = {
 			short: 'Short position',
 			note: 'Text',
 			measure: 'Measure',
+			cross: 'Cross line',
+			'fib-extension': 'Fib extension',
+			triangle: 'Triangle',
+			'price-range': 'Price range',
+			'date-range': 'Date range',
 		},
 		placing: (name: string) =>
 			`${name}: click on the chart to place the points. Escape cancels.`,

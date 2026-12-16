@@ -159,6 +159,11 @@ export const fr: WorkbenchLocale = {
 			short: 'Position courte',
 			note: 'Texte',
 			measure: 'Mesure',
+			cross: 'Ligne en croix',
+			'fib-extension': 'Extension de Fibonacci',
+			triangle: 'Triangle',
+			'price-range': 'Plage de prix',
+			'date-range': 'Plage de dates',
 		},
 		placing: (name: string) =>
 			`${name} : cliquez sur le graphique pour placer les points. Échap annule.`,
