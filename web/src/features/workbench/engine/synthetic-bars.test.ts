@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Bar } from './bar'
-import { brickSize, lineBreak, renko, reshape } from './synthetic-bars'
+import { brickSize } from './brick-size'
+import { lineBreak, renko, reshape } from './synthetic-bars'
 
 const bar = (time: number, close: number, spread = 1): Bar => ({
 	time,

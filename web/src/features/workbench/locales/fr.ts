@@ -120,6 +120,9 @@ export const fr: WorkbenchLocale = {
 		heikin: 'Heikin Ashi',
 		renko: 'Renko',
 		linebreak: 'Ligne brisée',
+		range: 'Range',
+		kagi: 'Kagi',
+		pointfigure: 'Point et figure',
 		line: 'Ligne',
 		stepline: 'Ligne en escalier',
 		area: 'Aire',
@@ -196,6 +199,7 @@ export const fr: WorkbenchLocale = {
 			strategy: 'Stratégies',
 		},
 	},
+	unit: { title: 'Devises', search: 'Rechercher', empty: 'Aucune devise trouvée' },
 	legend: {
 		volume: 'Vol',
 		sell: 'Vente',

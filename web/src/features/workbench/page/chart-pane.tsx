@@ -1,3 +1,4 @@
+import { CurrencyUnit } from '../components/currency-unit'
 import { ChartView } from '../components/chart-view'
 import { FavoritesBar } from '../components/favorites-bar'
 import { ZOOM_TOOL } from '../components/drawing-toolbar'
@@ -57,6 +58,14 @@ export const ChartPane = ({ state, data, session, alerts, indicatorSettings }: P
 						}
 					/>
 				) : undefined
+			}
+			unit={
+				<CurrencyUnit
+					native={data.native}
+					value={state.currency}
+					pending={data.rate === undefined}
+					onChange={(currency) => update((current) => ({ ...current, currency }))}
+				/>
 			}
 			status={data.status}
 			hasInstrument={state.instrumentId !== undefined}

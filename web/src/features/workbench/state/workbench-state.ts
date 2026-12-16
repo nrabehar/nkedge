@@ -28,6 +28,9 @@ export const CHART_TYPES = [
 	'heikin',
 	'renko',
 	'linebreak',
+	'range',
+	'kagi',
+	'pointfigure',
 	'line',
 	'markers',
 	'stepline',
@@ -95,6 +98,7 @@ export const workbenchStateSchema = z.object({
 	volume: z.boolean(),
 	price: z.enum(PRICE_SIDES),
 	scale: z.enum(SCALE_MODES).default('normal'),
+	currency: z.string().optional(),
 	scaleOptions: z
 		.object({ auto: z.boolean(), invert: z.boolean() })
 		.default({ auto: true, invert: false }),

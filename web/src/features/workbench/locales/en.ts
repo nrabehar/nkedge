@@ -117,6 +117,9 @@ export const en = {
 		heikin: 'Heikin Ashi',
 		renko: 'Renko',
 		linebreak: 'Line break',
+		range: 'Range',
+		kagi: 'Kagi',
+		pointfigure: 'Point & figure',
 		line: 'Line',
 		stepline: 'Step line',
 		area: 'Area',
@@ -193,6 +196,7 @@ export const en = {
 			strategy: 'Strategies',
 		},
 	},
+	unit: { title: 'Currencies', search: 'Search', empty: 'No currency found' },
 	legend: {
 		volume: 'Vol',
 		sell: 'Sell',
