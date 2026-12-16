@@ -5,6 +5,7 @@ import {
 	IconInfoCircle,
 	IconLayersSubtract,
 	IconListDetails,
+	IconWallet,
 	IconReportAnalytics,
 	IconTableOptions,
 } from '@tabler/icons-react'
@@ -24,7 +25,7 @@ type SideRailProps = {
 }
 
 export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProps) => {
-	const { toolbar, objectTree, dataWindow, symbolInfo } = useWorkbenchCopy()
+	const { toolbar, objectTree, dataWindow, symbolInfo, paper } = useWorkbenchCopy()
 	return (
 		<nav
 			aria-label={toolbar.panels}
@@ -79,6 +80,14 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 				onClick={() => onPanel('editor')}
 			>
 				<IconCode />
+			</RailButton>
+			<RailButton
+				label={paper.toggle}
+				side="left"
+				active={panels.paper}
+				onClick={() => onPanel('paper')}
+			>
+				<IconWallet />
 			</RailButton>
 			<RailButton
 				label={toolbar.tester}

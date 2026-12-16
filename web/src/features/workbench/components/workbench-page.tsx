@@ -16,6 +16,8 @@ import { useDialogs } from '../page/use-dialogs'
 import { useDrawingSession } from '../page/use-drawing-session'
 import { useIndicatorSettings } from '../page/use-indicator-settings'
 import { usePageShortcuts } from '../page/use-page-shortcuts'
+import { usePaperActions } from '../page/use-paper-actions'
+import { usePaperFeed } from '../hooks/use-paper-feed'
 import { useScriptActions } from '../page/use-script-actions'
 
 const GRID: Record<LayoutId, string> = {
@@ -36,6 +38,8 @@ export const WorkbenchPage = () => {
 	const alerts = useAlertForm(state, data.symbol)
 	const dialogs = useDialogs()
 	const scripts = useScriptActions(state)
+	const prices = usePaperFeed(state.paper, state.instrumentId, state.price)
+	const paper = usePaperActions(data, state.instrumentId, prices)
 	const indicatorSettings = useIndicatorSettings(data.reports)
 	usePageShortcuts(data, session, alerts, dialogs)
 
@@ -66,6 +70,8 @@ export const WorkbenchPage = () => {
 							session={session}
 							scripts={scripts}
 							indicatorSettings={indicatorSettings}
+							paper={paper}
+							prices={prices}
 						/>
 					</div>
 					<SidePanels

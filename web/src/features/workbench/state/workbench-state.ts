@@ -10,6 +10,7 @@ import {
 	DEFAULT_ALERT_OPTIONS,
 } from './alert-schema'
 import { paramValueSchema } from './param-schema'
+import { newAccount, paperSchema } from './paper-schema'
 
 export const SCALE_MODES = ['normal', 'percent', 'indexed', 'log'] as const
 const DEFAULT_DRAWING_OPTIONS = {
@@ -163,12 +164,14 @@ export const workbenchStateSchema = z.object({
 		objects: z.boolean().default(false),
 		data: z.boolean().default(false),
 		info: z.boolean().default(false),
+		paper: z.boolean().default(false),
 	}),
 	editing: z.string().optional(),
 	layout: z.enum(LAYOUTS).default('single'),
 	panes: z.array(paneSchema).default([]),
 	sync: syncSchema.default({ symbol: false, interval: true, cursor: true }),
 	layouts: z.array(savedLayoutSchema).default([]),
+	paper: paperSchema.default(newAccount()),
 })
 
 export type WorkbenchState = z.infer<typeof workbenchStateSchema>
@@ -212,11 +215,13 @@ export const DEFAULT_STATE: WorkbenchState = {
 		objects: false,
 		data: false,
 		info: false,
+		paper: false,
 	},
 	layout: 'single',
 	panes: [],
 	sync: { symbol: false, interval: true, cursor: true },
 	layouts: [],
+	paper: newAccount(),
 }
 
 export const parseState = (raw: unknown): WorkbenchState => {
