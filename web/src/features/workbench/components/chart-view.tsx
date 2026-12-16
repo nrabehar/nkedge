@@ -25,8 +25,10 @@ import type { TimeAxis } from '../drawings/time-axis'
 import { useLightweightChart } from '@/shared/charts'
 import type { BarsStatus } from '../hooks/use-bars'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
+import type { Spread } from '../hooks/use-spread'
 import { downloadBlob } from '../engine/download'
 import { useWorkbenchCopy } from '../locales'
+import { crosshairStore } from '../state/crosshair-store'
 
 import { ChartLegend } from './chart-legend'
 import { RangeBar } from './range-bar'
@@ -52,6 +54,9 @@ type ChartViewProps = {
 	status: BarsStatus
 	hasInstrument: boolean
 	symbol: string | undefined
+	description?: string | undefined
+	source?: string | undefined
+	spread?: Spread | undefined
 	resolution: string
 	digits: number
 	chartType: ChartType
@@ -87,6 +92,9 @@ export const ChartView = ({
 	status,
 	hasInstrument,
 	symbol,
+	description,
+	source,
+	spread,
 	resolution,
 	digits,
 	chartType,
@@ -126,7 +134,10 @@ export const ChartView = ({
 
 	useEffect(() => {
 		layer.current?.onNeedOlder(() => needOlder.current())
-		layer.current?.onCrosshair(setSnapshot)
+		layer.current?.onCrosshair((next) => {
+			setSnapshot(next)
+			crosshairStore.set(next)
+		})
 		layer.current?.onLayout(setTops)
 	}, [layer])
 
@@ -291,6 +302,9 @@ export const ChartView = ({
 				)}
 				<ChartLegend
 					symbol={symbol}
+					description={description}
+					source={source}
+					spread={spread}
 					resolution={resolution}
 					digits={digits}
 					snapshot={snapshot}
@@ -382,6 +396,7 @@ export const ChartView = ({
 				scaleOptions={scaleOptions}
 				onScale={onScale}
 				onScaleOptions={onScaleOptions}
+				onGoto={(seconds) => layer.current?.goToDate(seconds)}
 				onRange={(id) => {
 					const latest = bars.at(-1)
 					if (latest) layer.current?.showRange(rangeStart(id, latest.time))

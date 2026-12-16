@@ -1,0 +1,66 @@
+import { SHORTCUT_TOOLS } from '../engine/shortcuts'
+import type { ShortcutId } from '../engine/shortcuts'
+import { useShortcuts } from '../hooks/use-shortcuts'
+import {
+	invertScale,
+	resetScale,
+	toggleDrawingOption,
+	toggleScaleMode,
+	toggleSidePanel,
+} from '../state/toggles'
+import type { PanelName } from '../state/toggles'
+import { workbenchStore } from '../state/workbench-store'
+
+import { always } from './helpers'
+import type { AlertForm } from './use-alert-form'
+import type { ChartData } from './use-chart-data'
+import type { DialogState } from './use-dialogs'
+import type { DrawingSession } from './use-drawing-session'
+
+const update = workbenchStore.update
+
+const togglePanelOf = (name: PanelName) => update((current) => toggleSidePanel(current, name))
+
+export const usePageShortcuts = (
+	data: ChartData,
+	session: DrawingSession,
+	alerts: AlertForm,
+	dialogs: DialogState,
+) => {
+	const { replay } = data
+	const replayOnly = (action: () => void) => () => {
+		if (!replay.state.active) return false
+		action()
+		return true
+	}
+	const shortcuts: Record<ShortcutId, () => boolean> = {
+		undo: always(workbenchStore.undo),
+		redo: always(workbenchStore.redo),
+		redoShift: always(workbenchStore.redo),
+		search: always(() => dialogs.setSearching(true)),
+		indicators: always(() => dialogs.setAdding(true)),
+		alert: always(() => alerts.setAlertForm({ editing: undefined })),
+		replay: always(() => (replay.state.active ? replay.stop() : replay.start())),
+		editor: always(() => togglePanelOf('editor')),
+		tester: always(() => togglePanelOf('tester')),
+		watchlist: always(() => togglePanelOf('watchlist')),
+		volume: always(() => update((current) => ({ ...current, volume: !current.volume }))),
+		magnet: always(() => update((current) => toggleDrawingOption(current, 'magnet'))),
+		drawings: always(() => update((current) => toggleDrawingOption(current, 'hidden'))),
+		replayForward: replayOnly(() => replay.step(1)),
+		replayBack: replayOnly(() => replay.step(-1)),
+		replayPlay: replayOnly(() => replay.toggle()),
+		toolTrend: always(() => session.pickTool(SHORTCUT_TOOLS.toolTrend)),
+		toolHorizontal: always(() => session.pickTool(SHORTCUT_TOOLS.toolHorizontal)),
+		toolHorizontalRay: always(() => session.pickTool(SHORTCUT_TOOLS.toolHorizontalRay)),
+		toolVertical: always(() => session.pickTool(SHORTCUT_TOOLS.toolVertical)),
+		toolCross: always(() => session.pickTool(SHORTCUT_TOOLS.toolCross)),
+		priceReset: always(() => update(resetScale)),
+		priceInvert: always(() => update(invertScale)),
+		pricePercent: always(() => update((current) => toggleScaleMode(current, 'percent'))),
+		priceLog: always(() => update((current) => toggleScaleMode(current, 'log'))),
+		help: always(() => dialogs.setHelping(true)),
+		helpMod: always(() => dialogs.setHelping(true)),
+	}
+	useShortcuts((id) => shortcuts[id]())
+}

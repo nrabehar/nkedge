@@ -1,0 +1,64 @@
+import { findScript } from '../library/script-library'
+import { applyTemplate, removeTemplate, saveTemplate } from '../state/template-state'
+import { workbenchStore } from '../state/workbench-store'
+import type { WorkbenchState } from '../state/workbench-state'
+import { TemplatesMenu } from '../components/templates-menu'
+import { TopToolbar } from '../components/top-toolbar'
+
+import type { AlertForm } from './use-alert-form'
+import type { ChartData } from './use-chart-data'
+import type { DialogState } from './use-dialogs'
+
+const update = workbenchStore.update
+
+type Props = {
+	state: WorkbenchState
+	data: ChartData
+	dialogs: DialogState
+	alerts: AlertForm
+}
+
+export const TopBar = ({ state, data, dialogs, alerts }: Props) => {
+	const { replay } = data
+	return (
+		<TopToolbar
+			symbol={data.symbol}
+			resolution={state.resolution}
+			chartType={state.chartType}
+			price={state.price}
+			volume={state.volume}
+			replayActive={replay.state.active}
+			onSearch={() => dialogs.setSearching(true)}
+			onCompare={() => dialogs.setComparing(true)}
+			onUndo={workbenchStore.undo}
+			onRedo={workbenchStore.redo}
+			onResolution={(resolution) => update((current) => ({ ...current, resolution }))}
+			onChartType={(chartType) => update((current) => ({ ...current, chartType }))}
+			onPrice={(price) => update((current) => ({ ...current, price }))}
+			onVolume={() => update((current) => ({ ...current, volume: !current.volume }))}
+			onIndicators={() => dialogs.setAdding(true)}
+			onReplay={() => (replay.state.active ? replay.stop() : replay.start())}
+			onAlert={() => alerts.setAlertForm({ editing: undefined })}
+			onShortcuts={() => dialogs.setHelping(true)}
+			templates={
+				<TemplatesMenu
+					templates={state.templates}
+					onSave={(name) =>
+						update((current) => saveTemplate(current, name, crypto.randomUUID()))
+					}
+					onApply={(id) =>
+						update((current) =>
+							applyTemplate(
+								current,
+								id,
+								(scriptId) => findScript(current.scripts, scriptId) !== undefined,
+								() => crypto.randomUUID(),
+							),
+						)
+					}
+					onRemove={(id) => update((current) => removeTemplate(current, id))}
+				/>
+			}
+		/>
+	)
+}
