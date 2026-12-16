@@ -1,4 +1,5 @@
 import { EXTRA_TOOLS } from './extra-tools'
+import { MORE_TOOLS } from './more-tools'
 import { STROKE, tool } from './tool-factory'
 import type { BuiltinTool, ToolGroup, ToolIcon } from './tool-factory'
 
@@ -11,7 +12,7 @@ export type ToolbarButton = {
 
 export const TOOLBAR_BUTTONS: readonly ToolbarButton[] = [
 	{ id: 'lines', sections: ['lines', 'channels', 'pitchforks'] },
-	{ id: 'fib', sections: ['fib'] },
+	{ id: 'fib', sections: ['fib', 'gann'] },
 	{ id: 'patterns', sections: ['patterns', 'waves', 'cycles'] },
 	{ id: 'forecast', sections: ['positions', 'measures'] },
 	{ id: 'shapes', sections: ['shapes'] },
@@ -380,6 +381,7 @@ draw note (tb, pb) { text: fmtPrice(move) + " (" + fmt(move / pa * 100 ?? 0, "0.
 `,
 	),
 	...EXTRA_TOOLS,
+	...MORE_TOOLS,
 ]
 
 export const toolLabel = (names: Record<string, string>, id: string, fallback: string): string =>

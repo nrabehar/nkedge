@@ -3,6 +3,7 @@ export type ToolGroup =
 	| 'channels'
 	| 'pitchforks'
 	| 'fib'
+	| 'gann'
 	| 'patterns'
 	| 'waves'
 	| 'cycles'
@@ -46,6 +47,18 @@ export type ToolIcon =
 	| 'timeZones'
 	| 'label'
 	| 'emoji'
+	| 'circle'
+	| 'polygon'
+	| 'path'
+	| 'curve'
+	| 'fibChannel'
+	| 'fibFan'
+	| 'fibCircles'
+	| 'gannFan'
+	| 'gannBox'
+	| 'gannSquare'
+	| 'callout'
+	| 'comment'
 
 export type BuiltinTool = {
 	id: string

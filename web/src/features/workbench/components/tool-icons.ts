@@ -37,6 +37,18 @@ import {
 	IconWaveSine,
 	IconActivity,
 	IconActivityHeartbeat,
+	IconAngle,
+	IconCircle,
+	IconCircles,
+	IconGridDots,
+	IconLayoutList,
+	IconMessage,
+	IconMessageCircle,
+	IconPolygon,
+	IconRadar2,
+	IconRoute,
+	IconSquareDot,
+	IconVectorBezier2,
 } from '@tabler/icons-react'
 import type { TablerIcon } from '@tabler/icons-react'
 
@@ -78,6 +90,18 @@ export const TOOL_ICONS: Record<ToolIcon, TablerIcon> = {
 	timeZones: IconColumns3,
 	label: IconTag,
 	emoji: IconMoodSmile,
+	circle: IconCircle,
+	polygon: IconPolygon,
+	path: IconRoute,
+	curve: IconVectorBezier2,
+	fibChannel: IconLayoutList,
+	fibFan: IconAngle,
+	fibCircles: IconCircles,
+	gannFan: IconRadar2,
+	gannBox: IconGridDots,
+	gannSquare: IconSquareDot,
+	callout: IconMessage,
+	comment: IconMessageCircle,
 }
 
 export const CURSOR_ICONS: Record<CursorMode, TablerIcon> = {
