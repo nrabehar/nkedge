@@ -1,26 +1,14 @@
 import {
-	AreaSeries,
-	BarSeries,
-	BaselineSeries,
-	CandlestickSeries,
 	CrosshairMode,
 	HistogramSeries,
 	LineSeries,
 	LineStyle,
-	LineType,
 	PriceScaleMode,
 } from 'lightweight-charts'
-import type {
-	IChartApi,
-	IPriceLine,
-	ISeriesApi,
-	MouseEventParams,
-	SeriesType,
-} from 'lightweight-charts'
+import type { IChartApi, IPriceLine, ISeriesApi, MouseEventParams } from 'lightweight-charts'
 
 import type { ChartColors } from '@/shared/charts'
 import type { Bar } from '../engine/bar'
-import { heikinAshi } from '../engine/heikin-ashi'
 
 import type { TimeAxis } from '../drawings/time-axis'
 
@@ -29,14 +17,19 @@ import type { Anchors, ControllerEvents, ToolSpec, ZoomBox } from './drawing-con
 import { DrawingsPrimitive } from './drawing-primitive'
 import type { ChartObject } from './drawing-primitive'
 import { IndicatorGroup, signatureOf } from './indicator-group'
-import type { IndicatorInput, LegendEntry } from './indicator-group'
+import type { IndicatorInput } from './indicator-group'
+import type {
+	ChartType,
+	CompareInput,
+	CrosshairSnapshot,
+	CursorMode,
+	PriceMarker,
+	ScaleMode,
+	ScaleOptions,
+} from './layer-types'
+import { applyMainColors, createMainSeries, FILL_ALPHA, mainSeriesData } from './main-series'
+import type { MainSeries } from './main-series'
 import { asTime } from './time'
-
-export type ScaleMode = 'normal' | 'log' | 'percent' | 'indexed'
-
-export type ScaleOptions = { auto: boolean; invert: boolean }
-
-export type CursorMode = 'cross' | 'dot' | 'arrow' | 'eraser'
 
 const CURSOR_STYLES: Readonly<Record<CursorMode, string>> = {
 	cross: 'crosshair',
@@ -45,40 +38,7 @@ const CURSOR_STYLES: Readonly<Record<CursorMode, string>> = {
 	eraser: 'cell',
 }
 
-export type ChartType =
-	| 'candles'
-	| 'hollow'
-	| 'bars'
-	| 'heikin'
-	| 'renko'
-	| 'linebreak'
-	| 'line'
-	| 'markers'
-	| 'stepline'
-	| 'area'
-	| 'baseline'
-	| 'columns'
-	| 'highlow'
-
-export type CrosshairSnapshot = {
-	time: number | undefined
-	bar: Bar | undefined
-	indicators: { instanceId: string; pane: number; entries: LegendEntry[] }[]
-}
-
-type MainSeries = ISeriesApi<SeriesType>
-
-export type PriceMarker = { price: number; title: string }
-
-export type CompareInput = {
-	id: string
-	symbol: string
-	color: string
-	points: { time: number; value: number }[]
-}
-
 const RIGHT_MARGIN = 3
-const ALPHA = '66'
 const MARKER_COLOR = '#f59e0b'
 
 export class WorkbenchLayer {
@@ -137,7 +97,7 @@ export class WorkbenchLayer {
 				},
 			},
 		})
-		this.applyMainColors()
+		this.restyleMain()
 		this.applyVolume()
 	}
 
@@ -394,83 +354,15 @@ export class WorkbenchLayer {
 		this.chart.timeScale().scrollToRealTime()
 	}
 
-	private mainSeriesData() {
-		const source = this.type === 'heikin' ? heikinAshi(this.bars) : this.bars
-		if (this.type === 'columns') {
-			const colors = this.colors
-			return source.map((bar) => ({
-				time: asTime(bar.time),
-				value: bar.close,
-				color: bar.close >= bar.open ? colors?.bodyUp : colors?.bodyDown,
-			}))
-		}
-		if (this.type === 'highlow') {
-			const colors = this.colors
-			return source.map((bar) => ({
-				time: asTime(bar.time),
-				open: bar.low,
-				high: bar.high,
-				low: bar.low,
-				close: bar.high,
-				color: bar.close >= bar.open ? colors?.bodyUp : colors?.bodyDown,
-			}))
-		}
-		if (
-			this.type === 'line' ||
-			this.type === 'markers' ||
-			this.type === 'stepline' ||
-			this.type === 'area' ||
-			this.type === 'baseline'
-		) {
-			return source.map((bar) => ({ time: asTime(bar.time), value: bar.close }))
-		}
-		return source.map((bar) => ({
-			time: asTime(bar.time),
-			open: bar.open,
-			high: bar.high,
-			low: bar.low,
-			close: bar.close,
-		}))
-	}
-
-	private createMain(): MainSeries {
-		switch (this.type) {
-			case 'bars':
-				return this.chart.addSeries(BarSeries)
-			case 'line':
-				return this.chart.addSeries(LineSeries, { lineWidth: 2 })
-			case 'markers':
-				return this.chart.addSeries(LineSeries, { lineWidth: 2, pointMarkersVisible: true })
-			case 'columns':
-				return this.chart.addSeries(HistogramSeries)
-			case 'highlow':
-				return this.chart.addSeries(CandlestickSeries, {
-					wickVisible: false,
-					borderVisible: false,
-				})
-			case 'stepline':
-				return this.chart.addSeries(LineSeries, {
-					lineWidth: 2,
-					lineType: LineType.WithSteps,
-				})
-			case 'area':
-				return this.chart.addSeries(AreaSeries, { lineWidth: 2 })
-			case 'baseline':
-				return this.chart.addSeries(BaselineSeries)
-			default:
-				return this.chart.addSeries(CandlestickSeries)
-		}
-	}
-
 	private rebuildMain(): void {
 		for (const group of this.groups.values()) group.dispose()
 		this.groups.clear()
 		if (this.main) this.chart.removeSeries(this.main)
-		this.main = this.createMain()
+		this.main = createMainSeries(this.chart, this.type)
 		this.main.attachPrimitive(this.drawings)
 		this.controller.attach(this.main, this.drawings)
 		this.applyPrecision()
-		this.applyMainColors()
+		this.restyleMain()
 		this.ensureVolume()
 		this.pushData()
 		this.syncIndicators()
@@ -495,8 +387,12 @@ export class WorkbenchLayer {
 		)
 	}
 
+	private restyleMain(): void {
+		if (this.colors && this.main) applyMainColors(this.main, this.type, this.colors, this.bars)
+	}
+
 	private pushData(): void {
-		this.main?.setData(this.mainSeriesData())
+		this.main?.setData(mainSeriesData(this.type, this.bars, this.colors))
 		this.applyVolume()
 		this.syncIndicators()
 	}
@@ -507,55 +403,6 @@ export class WorkbenchLayer {
 		this.main?.applyOptions({
 			priceFormat: { type: 'price', precision: digits, minMove: 10 ** -digits },
 		})
-	}
-
-	private applyMainColors(): void {
-		const colors = this.colors
-		const main = this.main
-		if (!colors || !main) return
-		switch (this.type) {
-			case 'bars':
-				main.applyOptions({ upColor: colors.bodyUp, downColor: colors.bodyDown })
-				return
-			case 'line':
-			case 'markers':
-			case 'stepline':
-				main.applyOptions({ color: colors.bodyUp })
-				return
-			case 'columns':
-			case 'highlow':
-				main.setData(this.mainSeriesData())
-				return
-			case 'area':
-				main.applyOptions({
-					lineColor: colors.bodyUp,
-					topColor: `${colors.bodyUp}${ALPHA}`,
-					bottomColor: 'transparent',
-				})
-				return
-			case 'baseline': {
-				const base = this.bars[0]?.close ?? 0
-				main.applyOptions({
-					baseValue: { type: 'price', price: base },
-					topLineColor: colors.bodyUp,
-					bottomLineColor: colors.bodyDown,
-					topFillColor1: `${colors.bodyUp}${ALPHA}`,
-					topFillColor2: 'transparent',
-					bottomFillColor1: 'transparent',
-					bottomFillColor2: `${colors.bodyDown}${ALPHA}`,
-				})
-				return
-			}
-			default:
-				main.applyOptions({
-					upColor: this.type === 'hollow' ? 'transparent' : colors.bodyUp,
-					downColor: colors.bodyDown,
-					borderUpColor: colors.borderUp,
-					borderDownColor: colors.borderDown,
-					wickUpColor: colors.wickUp,
-					wickDownColor: colors.wickDown,
-				})
-		}
 	}
 
 	private ensureVolume(): void {
@@ -574,8 +421,8 @@ export class WorkbenchLayer {
 		if (!volume) return
 		volume.applyOptions({ visible: this.showVolume })
 		if (!this.showVolume) return
-		const up = `${this.colors?.bodyUp ?? '#26a69a'}${ALPHA}`
-		const down = `${this.colors?.bodyDown ?? '#ef5350'}${ALPHA}`
+		const up = `${this.colors?.bodyUp ?? '#26a69a'}${FILL_ALPHA}`
+		const down = `${this.colors?.bodyDown ?? '#ef5350'}${FILL_ALPHA}`
 		volume.setData(
 			this.bars.map((bar) => ({
 				time: asTime(bar.time),

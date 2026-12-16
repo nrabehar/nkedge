@@ -16,7 +16,7 @@ import { useWorkbenchCopy } from '../locales'
 import { SCALE_MODES } from '../state/workbench-state'
 import type { ScaleOptions } from '../state/workbench-state'
 
-import type { ScaleMode } from '../chart/workbench-layer'
+import type { ScaleMode } from '../chart/layer-types'
 
 type PriceScaleMenuProps = {
 	scale: ScaleMode

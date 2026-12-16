@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-import type { CrosshairSnapshot } from '../chart/workbench-layer'
+import type { CrosshairSnapshot } from '../chart/layer-types'
 
 let current: CrosshairSnapshot | undefined
 const listeners = new Set<() => void>()
