@@ -7,6 +7,7 @@ import {
 	IconDownload,
 	IconPencil,
 	IconPlus,
+	IconUpload,
 	IconTrash,
 	IconX,
 } from '@tabler/icons-react'
@@ -24,7 +25,7 @@ import { NativeSelect } from '@ui/input'
 import { toast } from '@ui/toast-manager'
 
 import { CodeEditor } from '../editor/code-editor'
-import { downloadText, lineOf, slugify } from '../engine/download'
+import { downloadText, lineOf, readScriptFile, slugify } from '../engine/download'
 import { useDebounced } from '../hooks/use-debounced'
 import { compileCached } from '../engine/compile-cache'
 import { BUILTIN_SCRIPTS } from '../library/builtin-scripts'
@@ -44,6 +45,7 @@ type ScriptPanelProps = {
 	onDelete: (id: string) => void
 	onAddToChart: (id: string) => void
 	onCreateTool: () => void
+	onImport: (source: string) => void
 	onClose: () => void
 }
 
@@ -66,6 +68,7 @@ export const ScriptPanel = ({
 	onDelete,
 	onAddToChart,
 	onCreateTool,
+	onImport,
 	onClose,
 }: ScriptPanelProps) => {
 	const { editor: copy } = useWorkbenchCopy()
@@ -111,6 +114,23 @@ export const ScriptPanel = ({
 			toast.error(copy.convertFailed, error instanceof Error ? error.message : undefined)
 		}
 	}
+
+	const picker = useRef<HTMLInputElement>(null)
+
+	const importFile = async (file: File) => {
+		const result = await readScriptFile(file)
+		if ('problem' in result) {
+			toast.error(
+				copy.importFailed,
+				result.problem === 'empty' ? copy.importEmpty : copy.importTooLarge,
+			)
+			return
+		}
+		onImport(result.source)
+		toast.success(copy.imported(titleOf(result.source) ?? file.name))
+	}
+
+	const exportSource = () => downloadText(`${slugify(titleOf(draft) ?? entry.name)}.nks`, draft)
 
 	const exportTo = (target: ExportTarget) => {
 		if (errors.length > 0) {
@@ -186,6 +206,21 @@ export const ScriptPanel = ({
 					>
 						<IconCopy /> {entry.builtin ? copy.cloneBuiltin : copy.duplicate}
 					</Button>
+					<input
+						ref={picker}
+						type="file"
+						accept=".nks,.txt,.py,text/plain"
+						className="hidden"
+						aria-label={copy.import}
+						onChange={(event) => {
+							const file = event.target.files?.[0]
+							event.target.value = ''
+							if (file) void importFile(file)
+						}}
+					/>
+					<Button variant="ghost" size="sm" onClick={() => picker.current?.click()}>
+						<IconUpload /> {copy.import}
+					</Button>
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<Button variant="ghost" size="sm">
@@ -193,6 +228,9 @@ export const ScriptPanel = ({
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end" className="w-auto">
+							<DropdownMenuItem onSelect={exportSource}>
+								{copy.exportSource}
+							</DropdownMenuItem>
 							{exportTargets.map((target) => (
 								<DropdownMenuItem
 									key={target.key}

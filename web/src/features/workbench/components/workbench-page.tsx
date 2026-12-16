@@ -632,6 +632,7 @@ export const WorkbenchPage = () => {
 									}
 									onDelete={removeScript}
 									onCreateTool={() => createScript(NEW_TOOL_SOURCE)}
+									onImport={createScript}
 									onAddToChart={(id) => {
 										const target = findScript(state.scripts, id)
 										if (target && compileCached(target.source).tool) {

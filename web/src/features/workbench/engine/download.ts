@@ -30,3 +30,13 @@ export const downloadBlob = (filename: string, blob: Blob): void => {
 
 export const downloadText = (filename: string, text: string): void =>
 	downloadBlob(filename, new Blob([text], { type: 'text/plain;charset=utf-8' }))
+
+export const SCRIPT_FILE_LIMIT = 200_000
+
+export type ScriptFile = { source: string } | { problem: 'empty' | 'large' }
+
+export const readScriptFile = async (file: File): Promise<ScriptFile> => {
+	if (file.size > SCRIPT_FILE_LIMIT) return { problem: 'large' }
+	const source = (await file.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+	return source.trim() === '' ? { problem: 'empty' } : { source }
+}
