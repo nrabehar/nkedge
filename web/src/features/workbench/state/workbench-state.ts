@@ -3,6 +3,14 @@ import { z } from 'zod'
 import { PRICE_SIDES } from '../api/chart-api'
 import { RESOLUTION_CODES } from '../engine/resolutions'
 
+import {
+	alertLogSchema,
+	alertOptionsSchema,
+	alertRuleSchema,
+	DEFAULT_ALERT_OPTIONS,
+} from './alert-schema'
+import { paramValueSchema } from './param-schema'
+
 export const CHART_TYPES = [
 	'candles',
 	'hollow',
@@ -12,8 +20,6 @@ export const CHART_TYPES = [
 	'area',
 	'baseline',
 ] as const
-
-const paramValueSchema = z.union([z.number(), z.boolean(), z.string()])
 
 const strategyPropertiesSchema = z.object({
 	capital: z.number(),
@@ -70,10 +76,14 @@ export const workbenchStateSchema = z.object({
 	drawingOptions: z
 		.object({ magnet: z.boolean(), hidden: z.boolean() })
 		.default({ magnet: false, hidden: false }),
+	alerts: z.array(alertRuleSchema).default([]),
+	alertLog: z.array(alertLogSchema).default([]),
+	alertOptions: alertOptionsSchema.default(DEFAULT_ALERT_OPTIONS),
 	panels: z.object({
 		watchlist: z.boolean(),
 		editor: z.boolean(),
 		tester: z.boolean().default(false),
+		alerts: z.boolean().default(false),
 	}),
 	editing: z.string().optional(),
 })
@@ -96,7 +106,10 @@ export const DEFAULT_STATE: WorkbenchState = {
 	watchlist: [],
 	drawings: {},
 	drawingOptions: { magnet: false, hidden: false },
-	panels: { watchlist: true, editor: false, tester: false },
+	alerts: [],
+	alertLog: [],
+	alertOptions: DEFAULT_ALERT_OPTIONS,
+	panels: { watchlist: true, editor: false, tester: false, alerts: false },
 }
 
 export const parseState = (raw: unknown): WorkbenchState => {
@@ -138,6 +151,9 @@ export const deleteScript = (state: WorkbenchState, id: string): WorkbenchState 
 	...state,
 	scripts: state.scripts.filter((item) => item.id !== id),
 	indicators: state.indicators.filter((item) => item.scriptId !== id),
+	alerts: state.alerts.filter(
+		(rule) => rule.condition.kind !== 'script' || rule.condition.scriptId !== id,
+	),
 	drawings: Object.fromEntries(
 		Object.entries(state.drawings).map(([instrument, items]) => [
 			instrument,

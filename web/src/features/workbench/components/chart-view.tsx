@@ -9,7 +9,7 @@ import type { ControllerEvents, ToolSpec, Anchors } from '../chart/drawing-contr
 import type { ChartObject } from '../chart/drawing-primitive'
 import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
-import type { ChartType, CrosshairSnapshot } from '../chart/workbench-layer'
+import type { ChartType, CrosshairSnapshot, PriceMarker } from '../chart/workbench-layer'
 import type { Bar } from '../engine/bar'
 import type { TimeAxis } from '../drawings/time-axis'
 import { useLightweightChart } from '@/shared/charts'
@@ -41,6 +41,7 @@ type ChartViewProps = {
 	digits: number
 	chartType: ChartType
 	volume: boolean
+	markers: readonly PriceMarker[]
 	inputs: IndicatorInput[]
 	reports: readonly InstanceReport[]
 	loadingOlder: boolean
@@ -64,6 +65,7 @@ export const ChartView = ({
 	digits,
 	chartType,
 	volume,
+	markers,
 	inputs,
 	reports,
 	loadingOlder,
@@ -97,6 +99,10 @@ export const ChartView = ({
 	useEffect(() => {
 		layer.current?.setPrecision(digits)
 	}, [layer, digits])
+
+	useEffect(() => {
+		layer.current?.setPriceMarkers(markers)
+	}, [layer, markers])
 
 	useEffect(() => {
 		layer.current?.setVolume(volume)

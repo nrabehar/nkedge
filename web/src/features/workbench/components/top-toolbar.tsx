@@ -1,4 +1,5 @@
 import {
+	IconBell,
 	IconChartBar,
 	IconChartCandle,
 	IconChartLine,
@@ -41,6 +42,7 @@ type TopToolbarProps = {
 	volume: boolean
 	editorOpen: boolean
 	testerOpen: boolean
+	alertsOpen: boolean
 	watchlistOpen: boolean
 	onSearch: () => void
 	onResolution: (code: ResolutionCode) => void
@@ -50,6 +52,7 @@ type TopToolbarProps = {
 	onIndicators: () => void
 	onEditor: () => void
 	onTester: () => void
+	onAlerts: () => void
 	onWatchlist: () => void
 }
 
@@ -105,6 +108,7 @@ export const TopToolbar = ({
 	volume,
 	editorOpen,
 	testerOpen,
+	alertsOpen,
 	watchlistOpen,
 	onSearch,
 	onResolution,
@@ -114,6 +118,7 @@ export const TopToolbar = ({
 	onIndicators,
 	onEditor,
 	onTester,
+	onAlerts,
 	onWatchlist,
 }: TopToolbarProps) => {
 	const { toolbar, chartTypes, priceSides } = useWorkbenchCopy()
@@ -223,6 +228,9 @@ export const TopToolbar = ({
 				</ToggleButton>
 				<ToggleButton label={toolbar.tester} active={testerOpen} onClick={onTester}>
 					<IconReportAnalytics />
+				</ToggleButton>
+				<ToggleButton label={toolbar.alerts} active={alertsOpen} onClick={onAlerts}>
+					<IconBell />
 				</ToggleButton>
 				<ToggleButton
 					label={toolbar.watchlist}

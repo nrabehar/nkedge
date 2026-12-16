@@ -23,7 +23,12 @@ indicator("Moving Average", overlay=True, short="SMA")
 length: int = input(20, min=1, max=500)
 src: source = input(close)
 
-show sma(src, length) as "SMA", color=#2962FF, width=2
+average = sma(src, length)
+
+show average as "SMA", color=#2962FF, width=2
+
+alert when crossover(src, average) as "Price crossed above the SMA"
+alert when crossunder(src, average) as "Price crossed below the SMA"
 `,
 	),
 	script(
@@ -36,7 +41,12 @@ indicator("Exponential Moving Average", overlay=True, short="EMA")
 length: int = input(20, min=1, max=500)
 src: source = input(close)
 
-show ema(src, length) as "EMA", color=#FF6D00, width=2
+average = ema(src, length)
+
+show average as "EMA", color=#FF6D00, width=2
+
+alert when crossover(src, average) as "Price crossed above the EMA"
+alert when crossunder(src, average) as "Price crossed below the EMA"
 `,
 	),
 	script(
@@ -69,6 +79,9 @@ show basis as "Basis", color=#FF6D00
 show upper as "Upper", color=#2962FF
 show lower as "Lower", color=#2962FF
 fill upper to lower, color=#2962FF1A
+
+alert when crossover(src, upper) as "Price closed above the upper band"
+alert when crossunder(src, lower) as "Price closed below the lower band"
 `,
 	),
 	script(
@@ -198,6 +211,9 @@ level upper as "Overbought", color=gray, style=dashed
 level 50 as "Middle", color=gray, style=dotted
 level lower as "Oversold", color=gray, style=dashed
 fill value to 50, color=#7E57C21A
+
+alert when crossover(value, upper) as "RSI entered overbought"
+alert when crossunder(value, lower) as "RSI entered oversold"
 `,
 	),
 	script(
@@ -218,6 +234,9 @@ show histogram as "Histogram", style=columns, color=#26A69A if histogram >= 0 el
 show line as "MACD", color=#2962FF
 show signal as "Signal", color=#FF6D00
 level 0, color=gray, style=dotted
+
+alert when crossover(line, signal) as "MACD crossed above its signal"
+alert when crossunder(line, signal) as "MACD crossed below its signal"
 `,
 	),
 	script(

@@ -6,6 +6,7 @@ import { TooltipProvider } from '@ui/tooltip'
 import type { Instrument } from '../api/chart-api'
 import type { ControllerEvents, Draft, ToolSpec } from '../chart/drawing-controller'
 import type { ChartObject } from '../chart/drawing-primitive'
+import { scriptChoices } from '../engine/alert-choices'
 import { compileCached } from '../engine/compile-cache'
 import { priceDigits } from '../engine/format'
 import { secondsOf } from '../engine/resolutions'
@@ -25,6 +26,15 @@ import {
 } from '../library/script-library'
 import type { ScriptEntry } from '../library/script-library'
 import { useWorkbenchCopy } from '../locales'
+import type { AlertRule } from '../state/alert-schema'
+import {
+	clearAlertLog,
+	removeAlert,
+	restartAlert,
+	saveAlert,
+	setAlertOptions,
+	updateAlert,
+} from '../state/alert-state'
 import { useWorkbench, workbenchStore } from '../state/workbench-store'
 import {
 	addDrawing,
@@ -48,6 +58,9 @@ import type {
 	WorkbenchState,
 } from '../state/workbench-state'
 
+import { AlertDialog } from './alert-dialog'
+import { AlertMonitor } from './alert-monitor'
+import { AlertsPanel } from './alerts-panel'
 import { ChartView } from './chart-view'
 import { DrawingSelectionBar } from './drawing-selection-bar'
 import { DrawingToolbar } from './drawing-toolbar'
@@ -120,6 +133,7 @@ export const WorkbenchPage = () => {
 	const [searching, setSearching] = useState(false)
 	const [adding, setAdding] = useState(false)
 	const [settingsFor, setSettingsFor] = useState<string>()
+	const [alertForm, setAlertForm] = useState<{ editing: AlertRule | undefined }>()
 
 	const instrument = useInstrument(state.instrumentId)
 	const fallback = useInstrumentSearch('')
@@ -279,6 +293,46 @@ export const WorkbenchPage = () => {
 	const drawingTarget = drawingReports.find((item) => item.drawing.id === drawingSettings)
 	const watched = new Set(state.watchlist.map((item) => item.id))
 
+	const markers = useMemo(
+		() =>
+			state.alerts.flatMap((rule) =>
+				rule.enabled &&
+				rule.instrumentId === state.instrumentId &&
+				rule.condition.kind === 'price'
+					? [{ price: rule.condition.level, title: rule.name }]
+					: [],
+			),
+		[state.alerts, state.instrumentId],
+	)
+
+	const alertContext = useMemo(() => {
+		const editingRule = alertForm?.editing
+		if (editingRule) {
+			return {
+				instrumentId: editingRule.instrumentId,
+				symbol: editingRule.symbol,
+				resolution: editingRule.resolution,
+				price: editingRule.price,
+			}
+		}
+		return state.instrumentId !== undefined && symbol !== undefined
+			? {
+					instrumentId: state.instrumentId,
+					symbol,
+					resolution: state.resolution,
+					price: state.price,
+				}
+			: undefined
+	}, [alertForm, state.instrumentId, state.resolution, state.price, symbol])
+	const alertChoices = useMemo(() => {
+		const existing = alertForm?.editing?.condition
+		return scriptChoices(
+			state.indicators,
+			state.scripts,
+			existing?.kind === 'script' ? existing : undefined,
+		)
+	}, [alertForm, state.indicators, state.scripts])
+
 	const changeParam = (name: string, value: Value) => {
 		if (!settingsFor || typeof value === 'object' || value === null || value === undefined)
 			return
@@ -303,6 +357,7 @@ export const WorkbenchPage = () => {
 					volume={state.volume}
 					editorOpen={state.panels.editor}
 					testerOpen={state.panels.tester}
+					alertsOpen={state.panels.alerts}
 					watchlistOpen={state.panels.watchlist}
 					onSearch={() => setSearching(true)}
 					onResolution={(resolution) => update((current) => ({ ...current, resolution }))}
@@ -320,6 +375,12 @@ export const WorkbenchPage = () => {
 						update((current) => ({
 							...current,
 							panels: { ...current.panels, tester: !current.panels.tester },
+						}))
+					}
+					onAlerts={() =>
+						update((current) => ({
+							...current,
+							panels: { ...current.panels, alerts: !current.panels.alerts },
 						}))
 					}
 					onWatchlist={() =>
@@ -439,6 +500,7 @@ export const WorkbenchPage = () => {
 							digits={priceDigits(bars.at(-1)?.close)}
 							chartType={state.chartType}
 							volume={state.volume}
+							markers={markers}
 							inputs={inputs}
 							reports={reports}
 							loadingOlder={loadingOlder}
@@ -503,6 +565,35 @@ export const WorkbenchPage = () => {
 							</Suspense>
 						)}
 					</div>
+					{state.panels.alerts && (
+						<AlertsPanel
+							rules={state.alerts}
+							log={state.alertLog}
+							options={state.alertOptions}
+							scripts={state.scripts}
+							onCreate={() => setAlertForm({ editing: undefined })}
+							onEdit={(rule) => setAlertForm({ editing: rule })}
+							onToggle={(rule) =>
+								update((current) =>
+									updateAlert(current, rule.id, { enabled: !rule.enabled }),
+								)
+							}
+							onRestart={(rule) =>
+								update((current) => restartAlert(current, rule.id))
+							}
+							onRemove={(rule) => update((current) => removeAlert(current, rule.id))}
+							onClearLog={() => update(clearAlertLog)}
+							onOptions={(change) =>
+								update((current) => setAlertOptions(current, change))
+							}
+							onClose={() =>
+								update((current) => ({
+									...current,
+									panels: { ...current.panels, alerts: false },
+								}))
+							}
+						/>
+					)}
 					{state.panels.watchlist && (
 						<WatchlistPanel
 							items={state.watchlist}
@@ -515,6 +606,26 @@ export const WorkbenchPage = () => {
 						/>
 					)}
 				</div>
+				<AlertDialog
+					open={alertForm !== undefined}
+					editing={alertForm?.editing}
+					context={alertContext}
+					lastClose={bars.at(-1)?.close}
+					choices={alertChoices}
+					onSave={(alertDraft) => {
+						const editingId = alertForm?.editing?.id
+						update((current) =>
+							saveAlert(current, alertDraft, editingId, crypto.randomUUID()),
+						)
+						setAlertForm(undefined)
+					}}
+					onClose={() => setAlertForm(undefined)}
+				/>
+				<AlertMonitor
+					rules={state.alerts}
+					scripts={state.scripts}
+					options={state.alertOptions}
+				/>
 				<SymbolSearchDialog
 					open={searching}
 					onOpenChange={setSearching}
