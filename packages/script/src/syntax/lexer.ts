@@ -2,6 +2,8 @@ import { DiagnosticBag } from './diagnostics';
 import {
   CONTINUING_KEYWORDS,
   KEYWORDS,
+  PYTHON_KEYWORDS,
+  type SourceStyle,
   type Token,
   type TokenKind,
 } from './tokens';
@@ -35,6 +37,14 @@ const isIdentifierStart = (char: string): boolean =>
 const isIdentifierPart = (char: string): boolean =>
   isIdentifierStart(char) || isDigit(char);
 
+const HEADER_CALL =
+  /^(?:[ \t\r]*(?:#[^\n]*)?\n)*[ \t]*(?:indicator|strategy|library|tool)[ \t]*\(/;
+
+export const detectStyle = (text: string): SourceStyle =>
+  HEADER_CALL.test(text) ? 'python' : 'classic';
+
+const TAB_WIDTH = 8;
+
 const STRING_ESCAPES: Record<string, string> = {
   n: '\n',
   t: '\t',
@@ -50,15 +60,21 @@ class Lexer {
   private readonly tokens: Token[] = [];
   private readonly brackets: string[] = [];
 
+  private readonly levels: number[] = [0];
+
   private readonly text: string;
   private readonly diagnostics: DiagnosticBag;
-  constructor(text: string, diagnostics: DiagnosticBag) {
+  private readonly python: boolean;
+  constructor(text: string, diagnostics: DiagnosticBag, style: SourceStyle) {
     this.text = text;
     this.diagnostics = diagnostics;
+    this.python = style === 'python';
   }
 
   run(): Token[] {
+    if (this.python) this.layout(0);
     while (this.position < this.text.length) this.scanToken();
+    if (this.python) this.closeLevels();
     this.push('eof', '', this.position, this.position);
     return this.tokens;
   }
@@ -89,10 +105,12 @@ class Lexer {
     } else if (char === ';') {
       this.pushNewline(this.position, ';');
       this.position++;
-    } else if (char === '/' && this.peek(1) === '/') {
+    } else if (!this.python && char === '/' && this.peek(1) === '/') {
       this.skipLineComment();
-    } else if (char === '/' && this.peek(1) === '*') {
+    } else if (!this.python && char === '/' && this.peek(1) === '*') {
       this.skipBlockComment();
+    } else if (this.python && char === '#' && !this.colorAt(this.position)) {
+      this.skipLineComment();
     } else if (isDigit(char)) {
       this.scanNumber();
     } else if (char === '"' || char === "'") {
@@ -109,6 +127,81 @@ class Lexer {
   private scanNewline(): void {
     this.pushNewline(this.position, '\n');
     this.position++;
+    if (this.python) this.layout(this.position);
+  }
+
+  private colorAt(at: number): boolean {
+    let end = at + 1;
+    while (isHexDigit(this.text[end] ?? '')) end++;
+    return (
+      [3, 6, 8].includes(end - at - 1) &&
+      !isIdentifierPart(this.text[end] ?? '')
+    );
+  }
+
+  private layout(from: number): void {
+    if (this.brackets.length > 0) return;
+    const last = this.tokens[this.tokens.length - 1];
+    if (last && last.kind !== 'newline') return;
+    let index = from;
+    let width = 0;
+    for (;;) {
+      width = 0;
+      while (this.text[index] === ' ' || this.text[index] === '\t') {
+        width +=
+          this.text[index] === '\t' ? TAB_WIDTH - (width % TAB_WIDTH) : 1;
+        index++;
+      }
+      const char = this.text[index];
+      if (char === undefined) return;
+      if (char === '\r' || char === '\n') {
+        index++;
+        continue;
+      }
+      if (char === '#' && !this.colorAt(index)) {
+        while (index < this.text.length && this.text[index] !== '\n') index++;
+        continue;
+      }
+      break;
+    }
+    const top = this.levels[this.levels.length - 1] ?? 0;
+    if (width > top) {
+      const before = this.tokens[this.tokens.length - 2];
+      if (before?.kind === 'operator' && before.text === ':') {
+        this.tokens.pop();
+        this.push('operator', '{', index, index);
+        this.levels.push(width);
+      } else {
+        this.diagnostics.error('L006', 'Unexpected indentation', {
+          start: from,
+          end: index,
+        });
+      }
+      return;
+    }
+    if (width === top) return;
+    while (width < (this.levels[this.levels.length - 1] ?? 0)) {
+      this.levels.pop();
+      this.push('operator', '}', index, index);
+    }
+    if ((this.levels[this.levels.length - 1] ?? 0) !== width) {
+      this.diagnostics.error('L006', 'Inconsistent indentation', {
+        start: from,
+        end: index,
+      });
+      this.levels.push(width);
+    }
+    const word = /^[A-Za-z_]+/.exec(this.text.slice(index, index + 5))?.[0];
+    if (word !== 'else' && word !== 'elif') {
+      this.push('newline', '\n', index, index);
+    }
+  }
+
+  private closeLevels(): void {
+    while (this.levels.length > 1) {
+      this.levels.pop();
+      this.push('operator', '}', this.position, this.position);
+    }
   }
 
   private pushNewline(at: number, text: string): void {
@@ -123,6 +216,7 @@ class Lexer {
   private continuesLine(last: Token): boolean {
     if (last.kind === 'keyword') return CONTINUING_KEYWORDS.has(last.text);
     if (last.kind !== 'operator') return false;
+    if (this.python && last.text === ':') return false;
     return !CLOSING_BRACKETS.has(last.text) && last.text !== '{';
   }
 
@@ -254,12 +348,10 @@ class Lexer {
     const start = this.position;
     while (isIdentifierPart(this.cur())) this.position++;
     const word = this.text.slice(start, this.position);
-    this.push(
-      KEYWORDS.has(word) ? 'keyword' : 'identifier',
-      word,
-      start,
-      this.position,
-    );
+    const keyword = this.python
+      ? PYTHON_KEYWORDS.has(word) || KEYWORDS.has(word)
+      : KEYWORDS.has(word);
+    this.push(keyword ? 'keyword' : 'identifier', word, start, this.position);
   }
 
   private scanOperator(): void {
@@ -298,5 +390,8 @@ class Lexer {
   }
 }
 
-export const lex = (text: string, diagnostics: DiagnosticBag): Token[] =>
-  new Lexer(text, diagnostics).run();
+export const lex = (
+  text: string,
+  diagnostics: DiagnosticBag,
+  style: SourceStyle = detectStyle(text),
+): Token[] => new Lexer(text, diagnostics, style).run();

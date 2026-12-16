@@ -21,6 +21,7 @@ import { toEditorDiagnostics } from './diagnostics'
 import { editorTheme } from './editor-theme'
 import { nkscriptCompletion } from './nkscript-complete'
 import { nkscriptHighlight } from './nkscript-highlight'
+import { indentAfterColon, pythonIndentUnit } from './python-indent'
 
 type CodeEditorProps = {
 	value: string
@@ -70,7 +71,13 @@ export const CodeEditor = ({
 					nkscriptCompletion,
 					editorTheme,
 					EditorView.contentAttributes.of({ 'aria-label': initial.label }),
-					keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
+					pythonIndentUnit,
+					keymap.of([
+						{ key: 'Enter', run: indentAfterColon },
+						indentWithTab,
+						...defaultKeymap,
+						...historyKeymap,
+					]),
 					access.of([
 						EditorState.readOnly.of(initial.readOnly),
 						EditorView.editable.of(!initial.readOnly),

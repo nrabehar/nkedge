@@ -17,6 +17,18 @@ describe('highlightRanges', () => {
 		expect(classes('show x { color: #2962FF }')).toContainEqual(['#2962FF', 'cm-nk-color'])
 	})
 
+	it('reads Python style comments, keywords and colors', () => {
+		const text =
+			'indicator("T", overlay=True)  # why\nx = 1 if close > open else None\nshow x, color=#2962FF'
+		const found = classes(text)
+		expect(found).toContainEqual(['# why', 'cm-nk-comment'])
+		expect(found).toContainEqual(['True', 'cm-nk-keyword'])
+		expect(found).toContainEqual(['else', 'cm-nk-keyword'])
+		expect(found).toContainEqual(['None', 'cm-nk-keyword'])
+		expect(found).toContainEqual(['#2962FF', 'cm-nk-color'])
+		expect(found.filter(([, name]) => name === 'cm-nk-comment')).toHaveLength(1)
+	})
+
 	it('finds block comments between tokens and ignores comment markers in strings', () => {
 		const text = 'show /* hi */ x as "a // b"'
 		const found = classes(text)

@@ -1,4 +1,6 @@
 export { analyze, hasErrors } from './compile';
+export { toPythonStyle } from './convert';
+export { detectStyle } from './syntax/lexer';
 export { run, type RunOptions, type RunResult } from './runtime/run';
 export { resolveParams } from './runtime/params';
 export {
@@ -26,7 +28,13 @@ export type {
 export { parse, type ParseResult } from './syntax/parse';
 export type { Diagnostic, Severity } from './syntax/diagnostics';
 export { tokenize, type TokenizeResult } from './syntax/tokenize';
-export { KEYWORDS, type Token, type TokenKind } from './syntax/tokens';
+export {
+  KEYWORDS,
+  PYTHON_KEYWORDS,
+  type SourceStyle,
+  type Token,
+  type TokenKind,
+} from './syntax/tokens';
 export type * from './syntax/ast';
 export { listFunctions, listValues } from './stdlib/registry';
 export { SOURCE_NAMES } from './stdlib/market';

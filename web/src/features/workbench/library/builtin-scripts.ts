@@ -18,12 +18,12 @@ export const BUILTIN_SCRIPTS: readonly BuiltinScript[] = [
 		'Moving Average (SMA)',
 		'trend',
 		`
-indicator "Moving Average" { overlay: true, short: "SMA" }
+indicator("Moving Average", overlay=True, short="SMA")
 
-param length: int = 20 { min: 1, max: 500 }
-param src: source = close
+length: int = input(20, min=1, max=500)
+src: source = input(close)
 
-show sma(src, length) as "SMA" { color: #2962FF, width: 2 }
+show sma(src, length) as "SMA", color=#2962FF, width=2
 `,
 	),
 	script(
@@ -31,12 +31,12 @@ show sma(src, length) as "SMA" { color: #2962FF, width: 2 }
 		'Moving Average (EMA)',
 		'trend',
 		`
-indicator "Exponential Moving Average" { overlay: true, short: "EMA" }
+indicator("Exponential Moving Average", overlay=True, short="EMA")
 
-param length: int = 20 { min: 1, max: 500 }
-param src: source = close
+length: int = input(20, min=1, max=500)
+src: source = input(close)
 
-show ema(src, length) as "EMA" { color: #FF6D00, width: 2 }
+show ema(src, length) as "EMA", color=#FF6D00, width=2
 `,
 	),
 	script(
@@ -44,12 +44,12 @@ show ema(src, length) as "EMA" { color: #FF6D00, width: 2 }
 		'Hull Moving Average',
 		'trend',
 		`
-indicator "Hull Moving Average" { overlay: true, short: "HMA" }
+indicator("Hull Moving Average", overlay=True, short="HMA")
 
-param length: int = 21 { min: 2, max: 500 }
-param src: source = close
+length: int = input(21, min=2, max=500)
+src: source = input(close)
 
-show hma(src, length) as "HMA" { color: #AB47BC, width: 2 }
+show hma(src, length) as "HMA", color=#AB47BC, width=2
 `,
 	),
 	script(
@@ -57,18 +57,18 @@ show hma(src, length) as "HMA" { color: #AB47BC, width: 2 }
 		'Bollinger Bands',
 		'volatility',
 		`
-indicator "Bollinger Bands" { overlay: true, short: "BB" }
+indicator("Bollinger Bands", overlay=True, short="BB")
 
-param length: int = 20 { min: 1, max: 500 }
-param mult = 2.0 { min: 0.1, max: 10, step: 0.1 }
-param src: source = close
+length: int = input(20, min=1, max=500)
+mult = input(2.0, min=0.1, max=10, step=0.1)
+src: source = input(close)
 
-let (basis, upper, lower) = bollinger(src, length, mult)
+basis, upper, lower = bollinger(src, length, mult)
 
-show basis as "Basis" { color: #FF6D00 }
-show upper as "Upper" { color: #2962FF }
-show lower as "Lower" { color: #2962FF }
-fill upper to lower { color: #2962FF1A }
+show basis as "Basis", color=#FF6D00
+show upper as "Upper", color=#2962FF
+show lower as "Lower", color=#2962FF
+fill upper to lower, color=#2962FF1A
 `,
 	),
 	script(
@@ -76,19 +76,19 @@ fill upper to lower { color: #2962FF1A }
 		'Keltner Channels',
 		'volatility',
 		`
-indicator "Keltner Channels" { overlay: true, short: "KC" }
+indicator("Keltner Channels", overlay=True, short="KC")
 
-param length: int = 20 { min: 1, max: 500 }
-param range: int = 10 { min: 1, max: 500 }
-param mult = 2.0 { min: 0.1, max: 10, step: 0.1 }
+length: int = input(20, min=1, max=500)
+range: int = input(10, min=1, max=500)
+mult = input(2.0, min=0.1, max=10, step=0.1)
 
-let basis = ema(close, length)
-let width = atr(range) * mult
+basis = ema(close, length)
+width = atr(range) * mult
 
-show basis as "Basis" { color: #2962FF }
-show basis + width as "Upper" { color: #2962FF }
-show basis - width as "Lower" { color: #2962FF }
-fill basis + width to basis - width { color: #2962FF14 }
+show basis as "Basis", color=#2962FF
+show basis + width as "Upper", color=#2962FF
+show basis - width as "Lower", color=#2962FF
+fill basis + width to basis - width, color=#2962FF14
 `,
 	),
 	script(
@@ -96,18 +96,18 @@ fill basis + width to basis - width { color: #2962FF14 }
 		'Donchian Channels',
 		'volatility',
 		`
-indicator "Donchian Channels" { overlay: true, short: "DC" }
+indicator("Donchian Channels", overlay=True, short="DC")
 
-param length: int = 20 { min: 1, max: 500 }
+length: int = input(20, min=1, max=500)
 
-let upper = highest(high, length)
-let lower = lowest(low, length)
-let basis = avg(upper, lower)
+upper = highest(high, length)
+lower = lowest(low, length)
+basis = avg(upper, lower)
 
-show upper as "Upper" { color: #2962FF }
-show lower as "Lower" { color: #2962FF }
-show basis as "Basis" { color: #FF6D00 }
-fill upper to lower { color: #2962FF14 }
+show upper as "Upper", color=#2962FF
+show lower as "Lower", color=#2962FF
+show basis as "Basis", color=#FF6D00
+fill upper to lower, color=#2962FF14
 `,
 	),
 	script(
@@ -115,26 +115,26 @@ fill upper to lower { color: #2962FF14 }
 		'Ichimoku Cloud',
 		'trend',
 		`
-indicator "Ichimoku Cloud" { overlay: true, short: "Ichi" }
+indicator("Ichimoku Cloud", overlay=True, short="Ichi")
 
-param conversion: int = 9 { min: 1, max: 200 }
-param base: int = 26 { min: 1, max: 200 }
-param span: int = 52 { min: 1, max: 400 }
-param shift: int = 26 { min: 1, max: 200 }
+conversion: int = input(9, min=1, max=200)
+base: int = input(26, min=1, max=200)
+span: int = input(52, min=1, max=400)
+shift: int = input(26, min=1, max=200)
 
-let tenkan = avg(highest(high, conversion), lowest(low, conversion))
-let kijun = avg(highest(high, base), lowest(low, base))
-let spanA = avg(tenkan, kijun)
-let spanB = avg(highest(high, span), lowest(low, span))
-let cloudA = spanA.prev(shift - 1)
-let cloudB = spanB.prev(shift - 1)
+tenkan = avg(highest(high, conversion), lowest(low, conversion))
+kijun = avg(highest(high, base), lowest(low, base))
+spanA = avg(tenkan, kijun)
+spanB = avg(highest(high, span), lowest(low, span))
+cloudA = spanA.prev(shift - 1)
+cloudB = spanB.prev(shift - 1)
 
-show tenkan as "Conversion" { color: #2962FF }
-show kijun as "Base" { color: #B71C1C }
-show close as "Lagging" { color: #43A047, offset: 1 - shift }
-show cloudA as "Span A" { color: #A5D6A7 }
-show cloudB as "Span B" { color: #FAA1A4 }
-fill cloudA to cloudB { color: if cloudA >= cloudB { #43A04733 } else { #F2364533 } }
+show tenkan as "Conversion", color=#2962FF
+show kijun as "Base", color=#B71C1C
+show close as "Lagging", color=#43A047, offset=1 - shift
+show cloudA as "Span A", color=#A5D6A7
+show cloudB as "Span B", color=#FAA1A4
+fill cloudA to cloudB, color=#43A04733 if cloudA >= cloudB else #F2364533
 `,
 	),
 	script(
@@ -142,21 +142,29 @@ fill cloudA to cloudB { color: if cloudA >= cloudB { #43A04733 } else { #F236453
 		'Supertrend',
 		'trend',
 		`
-indicator "Supertrend" { overlay: true, short: "ST" }
+indicator("Supertrend", overlay=True, short="ST")
 
-param factor = 3.0 { min: 0.1, max: 20, step: 0.1 }
-param length: int = 10 { min: 1, max: 200 }
+factor = input(3.0, min=0.1, max=20, step=0.1)
+length: int = input(10, min=1, max=200)
 
-let (line, direction) = supertrend(factor, length)
-let up = if direction < 0 { line } else { none }
-let down = if direction < 0 { none } else { line }
+line, direction = supertrend(factor, length)
+up = line if direction < 0 else None
+down = None if direction < 0 else line
 
-show up as "Up" { color: #26A69A, width: 2 }
-show down as "Down" { color: #EF5350, width: 2 }
-fill up to mid { color: #26A69A1A }
-fill down to mid { color: #EF53501A }
-mark when direction < 0 && direction.prev > 0 { shape: arrowUp, place: below, color: #26A69A, text: "Buy" }
-mark when direction > 0 && direction.prev < 0 { shape: arrowDown, place: above, color: #EF5350, text: "Sell" }
+show up as "Up", color=#26A69A, width=2
+show down as "Down", color=#EF5350, width=2
+fill up to mid, color=#26A69A1A
+fill down to mid, color=#EF53501A
+mark when direction < 0 and direction.prev > 0,
+    shape=arrowUp,
+    place=below,
+    color=#26A69A,
+    text="Buy"
+mark when direction > 0 and direction.prev < 0,
+    shape=arrowDown,
+    place=above,
+    color=#EF5350,
+    text="Sell"
 `,
 	),
 	script(
@@ -164,11 +172,11 @@ mark when direction > 0 && direction.prev < 0 { shape: arrowDown, place: above, 
 		'VWAP',
 		'volume',
 		`
-indicator "Volume Weighted Average Price" { overlay: true, short: "VWAP" }
+indicator("Volume Weighted Average Price", overlay=True, short="VWAP")
 
-param src: source = typical
+src: source = input(typical)
 
-show vwap(src) as "VWAP" { color: #FF6D00, width: 2 }
+show vwap(src) as "VWAP", color=#FF6D00, width=2
 `,
 	),
 	script(
@@ -176,20 +184,20 @@ show vwap(src) as "VWAP" { color: #FF6D00, width: 2 }
 		'Relative Strength Index',
 		'momentum',
 		`
-indicator "Relative Strength Index" { overlay: false, short: "RSI", precision: 2 }
+indicator("Relative Strength Index", overlay=False, short="RSI", precision=2)
 
-param length: int = 14 { min: 1, max: 200 }
-param src: source = close
-param upper = 70.0
-param lower = 30.0
+length: int = input(14, min=1, max=200)
+src: source = input(close)
+upper = input(70.0)
+lower = input(30.0)
 
-let value = rsi(src, length)
+value = rsi(src, length)
 
-show value as "RSI" { color: #7E57C2 }
-level upper as "Overbought" { color: gray, style: dashed }
-level 50 as "Middle" { color: gray, style: dotted }
-level lower as "Oversold" { color: gray, style: dashed }
-fill value to 50 { color: #7E57C21A }
+show value as "RSI", color=#7E57C2
+level upper as "Overbought", color=gray, style=dashed
+level 50 as "Middle", color=gray, style=dotted
+level lower as "Oversold", color=gray, style=dashed
+fill value to 50, color=#7E57C21A
 `,
 	),
 	script(
@@ -197,19 +205,19 @@ fill value to 50 { color: #7E57C21A }
 		'MACD',
 		'momentum',
 		`
-indicator "MACD" { overlay: false, short: "MACD", precision: 4 }
+indicator("MACD", overlay=False, short="MACD", precision=4)
 
-param fast: int = 12 { min: 1, max: 200 }
-param slow: int = 26 { min: 1, max: 400 }
-param smooth: int = 9 { min: 1, max: 200 }
-param src: source = close
+fast: int = input(12, min=1, max=200)
+slow: int = input(26, min=1, max=400)
+smooth: int = input(9, min=1, max=200)
+src: source = input(close)
 
-let (line, signal, histogram) = macd(src, fast, slow, smooth)
+line, signal, histogram = macd(src, fast, slow, smooth)
 
-show histogram as "Histogram" { style: columns, color: if histogram >= 0 { #26A69A } else { #EF5350 } }
-show line as "MACD" { color: #2962FF }
-show signal as "Signal" { color: #FF6D00 }
-level 0 { color: gray, style: dotted }
+show histogram as "Histogram", style=columns, color=#26A69A if histogram >= 0 else #EF5350
+show line as "MACD", color=#2962FF
+show signal as "Signal", color=#FF6D00
+level 0, color=gray, style=dotted
 `,
 	),
 	script(
@@ -217,18 +225,18 @@ level 0 { color: gray, style: dotted }
 		'Stochastic',
 		'momentum',
 		`
-indicator "Stochastic" { overlay: false, short: "Stoch", precision: 2 }
+indicator("Stochastic", overlay=False, short="Stoch", precision=2)
 
-param length: int = 14 { min: 1, max: 200 }
-param smooth: int = 3 { min: 1, max: 50 }
+length: int = input(14, min=1, max=200)
+smooth: int = input(3, min=1, max=50)
 
-let k = sma(stoch(close, high, low, length), smooth)
-let d = sma(k, smooth)
+k = sma(stoch(close, high, low, length), smooth)
+d = sma(k, smooth)
 
-show k as "%K" { color: #2962FF }
-show d as "%D" { color: #FF6D00 }
-level 80 { color: gray, style: dashed }
-level 20 { color: gray, style: dashed }
+show k as "%K", color=#2962FF
+show d as "%D", color=#FF6D00
+level 80, color=gray, style=dashed
+level 20, color=gray, style=dashed
 `,
 	),
 	script(
@@ -236,14 +244,14 @@ level 20 { color: gray, style: dashed }
 		'Commodity Channel Index',
 		'momentum',
 		`
-indicator "Commodity Channel Index" { overlay: false, short: "CCI", precision: 2 }
+indicator("Commodity Channel Index", overlay=False, short="CCI", precision=2)
 
-param length: int = 20 { min: 1, max: 200 }
+length: int = input(20, min=1, max=200)
 
-show cci(typical, length) as "CCI" { color: #2962FF }
-level 100 { color: gray, style: dashed }
-level 0 { color: gray, style: dotted }
-level -100 { color: gray, style: dashed }
+show cci(typical, length) as "CCI", color=#2962FF
+level 100, color=gray, style=dashed
+level 0, color=gray, style=dotted
+level -100, color=gray, style=dashed
 `,
 	),
 	script(
@@ -251,11 +259,11 @@ level -100 { color: gray, style: dashed }
 		'Average True Range',
 		'volatility',
 		`
-indicator "Average True Range" { overlay: false, short: "ATR", precision: 4 }
+indicator("Average True Range", overlay=False, short="ATR", precision=4)
 
-param length: int = 14 { min: 1, max: 200 }
+length: int = input(14, min=1, max=200)
 
-show atr(length) as "ATR" { color: #B71C1C }
+show atr(length) as "ATR", color=#B71C1C
 `,
 	),
 	script(
@@ -263,9 +271,9 @@ show atr(length) as "ATR" { color: #B71C1C }
 		'On-Balance Volume',
 		'volume',
 		`
-indicator "On-Balance Volume" { overlay: false, short: "OBV", precision: 0 }
+indicator("On-Balance Volume", overlay=False, short="OBV", precision=0)
 
-show obv() as "OBV" { color: #2962FF }
+show obv() as "OBV", color=#2962FF
 `,
 	),
 	script(
@@ -273,13 +281,13 @@ show obv() as "OBV" { color: #2962FF }
 		'Money Flow Index',
 		'volume',
 		`
-indicator "Money Flow Index" { overlay: false, short: "MFI", precision: 2 }
+indicator("Money Flow Index", overlay=False, short="MFI", precision=2)
 
-param length: int = 14 { min: 1, max: 200 }
+length: int = input(14, min=1, max=200)
 
-show mfi(typical, length, volume) as "MFI" { color: #7E57C2 }
-level 80 { color: gray, style: dashed }
-level 20 { color: gray, style: dashed }
+show mfi(typical, length, volume) as "MFI", color=#7E57C2
+level 80, color=gray, style=dashed
+level 20, color=gray, style=dashed
 `,
 	),
 	script(
@@ -287,17 +295,21 @@ level 20 { color: gray, style: dashed }
 		'Multi-Timeframe Moving Average',
 		'timeframe',
 		`
-indicator "Multi-Timeframe Moving Average" { overlay: true, short: "MTF MA" }
+indicator("Multi-Timeframe Moving Average", overlay=True, short="MTF MA")
 
-param tf = "1D" { options: ["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"], label: "Timeframe" }
-param length: int = 20 { min: 1, max: 500 }
-param mode = "Confirmed" { options: ["Confirmed", "Live"] }
+tf = input(
+    "1D",
+    options=["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"],
+    label="Timeframe",
+)
+length: int = input(20, min=1, max=500)
+mode = input("Confirmed", options=["Confirmed", "Live"])
 
-let closed = on tf { ema(close, length) }
-let developing = on tf live { ema(close, length) }
-let value = if mode == "Live" { developing } else { closed }
+closed = on tf: ema(close, length)
+developing = on tf live: ema(close, length)
+value = developing if mode == "Live" else closed
 
-show value as "MA" { color: #FF6D00, width: 2, style: step }
+show value as "MA", color=#FF6D00, width=2, style=step
 `,
 	),
 	script(
@@ -305,15 +317,19 @@ show value as "MA" { color: #FF6D00, width: 2, style: step }
 		'Higher Timeframe High / Low',
 		'timeframe',
 		`
-indicator "Higher Timeframe High / Low" { overlay: true, short: "HTF H/L" }
+indicator("Higher Timeframe High / Low", overlay=True, short="HTF H/L")
 
-param tf = "1D" { options: ["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"], label: "Timeframe" }
+tf = input(
+    "1D",
+    options=["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"],
+    label="Timeframe",
+)
 
-let (top, bottom) = on tf { (high, low) }
+top, bottom = on tf: (high, low)
 
-show top as "High" { color: #26A69A, style: step }
-show bottom as "Low" { color: #EF5350, style: step }
-fill top to bottom { color: #787B861A }
+show top as "High", color=#26A69A, style=step
+show bottom as "Low", color=#EF5350, style=step
+fill top to bottom, color=#787B861A
 `,
 	),
 	script(
@@ -321,17 +337,21 @@ fill top to bottom { color: #787B861A }
 		'Multi-Timeframe RSI',
 		'timeframe',
 		`
-indicator "Multi-Timeframe RSI" { overlay: false, short: "MTF RSI", precision: 2 }
+indicator("Multi-Timeframe RSI", overlay=False, short="MTF RSI", precision=2)
 
-param tf = "1H" { options: ["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"], label: "Timeframe" }
-param length: int = 14 { min: 1, max: 200 }
+tf = input(
+    "1H",
+    options=["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"],
+    label="Timeframe",
+)
+length: int = input(14, min=1, max=200)
 
-let value = on tf { rsi(close, length) }
+value = on tf: rsi(close, length)
 
-show value as "RSI" { color: #7E57C2, style: step }
-level 70 { color: gray, style: dashed }
-level 50 { color: gray, style: dotted }
-level 30 { color: gray, style: dashed }
+show value as "RSI", color=#7E57C2, style=step
+level 70, color=gray, style=dashed
+level 50, color=gray, style=dotted
+level 30, color=gray, style=dashed
 `,
 	),
 	script(
@@ -339,19 +359,23 @@ level 30 { color: gray, style: dashed }
 		'Higher Timeframe Trend',
 		'timeframe',
 		`
-indicator "Higher Timeframe Trend" { overlay: true, short: "HTF Trend" }
+indicator("Higher Timeframe Trend", overlay=True, short="HTF Trend")
 
-param tf = "4H" { options: ["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"], label: "Timeframe" }
-param fastLength: int = 20 { min: 1, max: 200 }
-param slowLength: int = 50 { min: 2, max: 400 }
+tf = input(
+    "4H",
+    options=["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"],
+    label="Timeframe",
+)
+fastLength: int = input(20, min=1, max=200)
+slowLength: int = input(50, min=2, max=400)
 
-let (fast, slow) = on tf { (ema(close, fastLength), ema(close, slowLength)) }
-let rising = fast > slow
+fast, slow = on tf: (ema(close, fastLength), ema(close, slowLength))
+rising = fast > slow
 
-show fast as "Fast" { color: #2962FF, width: 2, style: step }
-show slow as "Slow" { color: #FF6D00, width: 2, style: step }
-shade when rising { color: green.alpha(0.06) }
-shade when !rising { color: red.alpha(0.06) }
+show fast as "Fast", color=#2962FF, width=2, style=step
+show slow as "Slow", color=#FF6D00, width=2, style=step
+shade when rising, color=green.alpha(0.06)
+shade when not rising, color=red.alpha(0.06)
 `,
 	),
 	script(
@@ -359,22 +383,30 @@ shade when !rising { color: red.alpha(0.06) }
 		'Moving Average Cross',
 		'strategy',
 		`
-strategy "Moving Average Cross" { overlay: true, short: "MA Cross", capital: 10000, size: 100, commission: 0.05 }
+strategy(
+    "Moving Average Cross",
+    overlay=True,
+    short="MA Cross",
+    capital=10000,
+    size=100,
+    commission=0.05,
+)
 
-param fastLength: int = 9 { min: 1, max: 200 }
-param slowLength: int = 21 { min: 2, max: 400 }
-param stopAtr = 2.0 { min: 0, max: 20, step: 0.1, label: "Stop (ATR multiple, 0 = none)" }
-param shorts = false { label: "Trade short" }
+fastLength: int = input(9, min=1, max=200)
+slowLength: int = input(21, min=2, max=400)
+stopAtr = input(2.0, min=0, max=20, step=0.1, label="Stop (ATR multiple, 0 = none)")
+shorts = input(False, label="Trade short")
 
-let fast = ema(close, fastLength)
-let slow = ema(close, slowLength)
-let risk = atr(14) * stopAtr
+fast = ema(close, fastLength)
+slow = ema(close, slowLength)
+risk = atr(14) * stopAtr
 
-show fast as "Fast" { color: #2962FF }
-show slow as "Slow" { color: #FF6D00 }
+show fast as "Fast", color=#2962FF
+show slow as "Slow", color=#FF6D00
 
-enter long when crossover(fast, slow) as "Long" { stop: if stopAtr > 0 { close - risk } else { none } }
-enter short when crossunder(fast, slow) && shorts as "Short" { stop: if stopAtr > 0 { close + risk } else { none } }
+enter long when crossover(fast, slow) as "Long", stop=close - risk if stopAtr > 0 else None
+enter short when crossunder(fast, slow) and shorts as "Short",
+    stop=close + risk if stopAtr > 0 else None
 exit long when crossunder(fast, slow)
 exit short when crossover(fast, slow)
 `,
@@ -384,22 +416,31 @@ exit short when crossover(fast, slow)
 		'RSI Reversion',
 		'strategy',
 		`
-strategy "RSI Reversion" { overlay: false, short: "RSI Rev", capital: 10000, size: 100, commission: 0.05, precision: 2 }
+strategy(
+    "RSI Reversion",
+    overlay=False,
+    short="RSI Rev",
+    capital=10000,
+    size=100,
+    commission=0.05,
+    precision=2,
+)
 
-param length: int = 14 { min: 2, max: 200 }
-param oversold = 30.0 { min: 1, max: 50 }
-param overbought = 70.0 { min: 50, max: 99 }
-param exitLevel = 55.0 { min: 1, max: 99, label: "Exit level" }
-param stopPercent = 3.0 { min: 0, max: 50, step: 0.1, label: "Stop (%, 0 = none)" }
+length: int = input(14, min=2, max=200)
+oversold = input(30.0, min=1, max=50)
+overbought = input(70.0, min=50, max=99)
+exitLevel = input(55.0, min=1, max=99, label="Exit level")
+stopPercent = input(3.0, min=0, max=50, step=0.1, label="Stop (%, 0 = none)")
 
-let value = rsi(close, length)
+value = rsi(close, length)
 
-show value as "RSI" { color: #7E57C2 }
-level overbought { color: gray, style: dashed }
-level oversold { color: gray, style: dashed }
+show value as "RSI", color=#7E57C2
+level overbought, color=gray, style=dashed
+level oversold, color=gray, style=dashed
 
-enter long when crossover(value, oversold) as "Long" { stop: if stopPercent > 0 { close * (1 - stopPercent / 100) } else { none } }
-exit long when value > exitLevel || crossunder(value, overbought)
+enter long when crossover(value, oversold) as "Long",
+    stop=close * (1 - stopPercent / 100) if stopPercent > 0 else None
+exit long when value > exitLevel or crossunder(value, overbought)
 `,
 	),
 	script(
@@ -407,21 +448,28 @@ exit long when value > exitLevel || crossunder(value, overbought)
 		'Bollinger Reversion',
 		'strategy',
 		`
-strategy "Bollinger Reversion" { overlay: true, short: "BB Rev", capital: 10000, size: 100, commission: 0.05 }
+strategy(
+    "Bollinger Reversion",
+    overlay=True,
+    short="BB Rev",
+    capital=10000,
+    size=100,
+    commission=0.05,
+)
 
-param length: int = 20 { min: 2, max: 200 }
-param mult = 2.0 { min: 0.1, max: 10, step: 0.1 }
-param shorts = true { label: "Trade short" }
+length: int = input(20, min=2, max=200)
+mult = input(2.0, min=0.1, max=10, step=0.1)
+shorts = input(True, label="Trade short")
 
-let (middle, upper, lower) = bollinger(close, length, mult)
+middle, upper, lower = bollinger(close, length, mult)
 
-show upper as "Upper" { color: #2962FF }
-show middle as "Basis" { color: #FF6D00 }
-show lower as "Lower" { color: #2962FF }
-fill upper to lower { color: #2962FF14 }
+show upper as "Upper", color=#2962FF
+show middle as "Basis", color=#FF6D00
+show lower as "Lower", color=#2962FF
+fill upper to lower, color=#2962FF14
 
-enter long when crossunder(close, lower) as "Long" { target: middle }
-enter short when crossover(close, upper) && shorts as "Short" { target: middle }
+enter long when crossunder(close, lower) as "Long", target=middle
+enter short when crossover(close, upper) and shorts as "Short", target=middle
 exit long when close > upper
 exit short when close < lower
 `,
@@ -431,22 +479,29 @@ exit short when close < lower
 		'Donchian Breakout',
 		'strategy',
 		`
-strategy "Donchian Breakout" { overlay: true, short: "Donchian", capital: 10000, size: 100, commission: 0.05 }
+strategy(
+    "Donchian Breakout",
+    overlay=True,
+    short="Donchian",
+    capital=10000,
+    size=100,
+    commission=0.05,
+)
 
-param entryLength: int = 20 { min: 2, max: 300, label: "Entry channel" }
-param exitLength: int = 10 { min: 2, max: 300, label: "Exit channel" }
-param shorts = true { label: "Trade short" }
+entryLength: int = input(20, min=2, max=300, label="Entry channel")
+exitLength: int = input(10, min=2, max=300, label="Exit channel")
+shorts = input(True, label="Trade short")
 
-let top = highest(high, entryLength).prev
-let bottom = lowest(low, entryLength).prev
-let exitTop = highest(high, exitLength).prev
-let exitBottom = lowest(low, exitLength).prev
+top = highest(high, entryLength).prev
+bottom = lowest(low, entryLength).prev
+exitTop = highest(high, exitLength).prev
+exitBottom = lowest(low, exitLength).prev
 
-show top as "Entry high" { color: #26A69A }
-show bottom as "Entry low" { color: #EF5350 }
+show top as "Entry high", color=#26A69A
+show bottom as "Entry low", color=#EF5350
 
 enter long when close > top as "Long"
-enter short when close < bottom && shorts as "Short"
+enter short when close < bottom and shorts as "Short"
 exit long when close < exitBottom
 exit short when close > exitTop
 `,
@@ -456,21 +511,28 @@ exit short when close > exitTop
 		'Supertrend Follower',
 		'strategy',
 		`
-strategy "Supertrend Follower" { overlay: true, short: "ST", capital: 10000, size: 100, commission: 0.05 }
+strategy(
+    "Supertrend Follower",
+    overlay=True,
+    short="ST",
+    capital=10000,
+    size=100,
+    commission=0.05,
+)
 
-param factor = 3.0 { min: 0.1, max: 20, step: 0.1 }
-param length: int = 10 { min: 1, max: 200 }
-param shorts = true { label: "Trade short" }
+factor = input(3.0, min=0.1, max=20, step=0.1)
+length: int = input(10, min=1, max=200)
+shorts = input(True, label="Trade short")
 
-let (line, direction) = supertrend(factor, length)
-let up = if direction < 0 { line } else { none }
-let down = if direction < 0 { none } else { line }
+line, direction = supertrend(factor, length)
+up = line if direction < 0 else None
+down = None if direction < 0 else line
 
-show up as "Up" { color: #26A69A, width: 2 }
-show down as "Down" { color: #EF5350, width: 2 }
+show up as "Up", color=#26A69A, width=2
+show down as "Down", color=#EF5350, width=2
 
-enter long when direction < 0 && direction.prev >= 0 as "Long"
-enter short when direction > 0 && direction.prev <= 0 && shorts as "Short"
+enter long when direction < 0 and direction.prev >= 0 as "Long"
+enter short when direction > 0 and direction.prev <= 0 and shorts as "Short"
 exit long when direction > 0
 exit short when direction < 0
 `,
@@ -480,25 +542,37 @@ exit short when direction < 0
 		'Multi-Timeframe Trend',
 		'strategy',
 		`
-strategy "Multi-Timeframe Trend" { overlay: true, short: "MTF Trend", capital: 10000, size: 100, commission: 0.05 }
+strategy(
+    "Multi-Timeframe Trend",
+    overlay=True,
+    short="MTF Trend",
+    capital=10000,
+    size=100,
+    commission=0.05,
+)
 
-param tf = "4H" { options: ["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"], label: "Trend timeframe" }
-param trendLength: int = 50 { min: 2, max: 400, label: "Trend EMA" }
-param fastLength: int = 9 { min: 1, max: 200 }
-param slowLength: int = 21 { min: 2, max: 400 }
-param stopAtr = 2.0 { min: 0, max: 20, step: 0.1, label: "Stop (ATR multiple, 0 = none)" }
+tf = input(
+    "4H",
+    options=["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"],
+    label="Trend timeframe",
+)
+trendLength: int = input(50, min=2, max=400, label="Trend EMA")
+fastLength: int = input(9, min=1, max=200)
+slowLength: int = input(21, min=2, max=400)
+stopAtr = input(2.0, min=0, max=20, step=0.1, label="Stop (ATR multiple, 0 = none)")
 
-let trend = on tf { ema(close, trendLength) }
-let fast = ema(close, fastLength)
-let slow = ema(close, slowLength)
-let risk = atr(14) * stopAtr
+trend = on tf: ema(close, trendLength)
+fast = ema(close, fastLength)
+slow = ema(close, slowLength)
+risk = atr(14) * stopAtr
 
-show trend as "Trend" { color: #AB47BC, width: 2, style: step }
-show fast as "Fast" { color: #2962FF }
-show slow as "Slow" { color: #FF6D00 }
+show trend as "Trend", color=#AB47BC, width=2, style=step
+show fast as "Fast", color=#2962FF
+show slow as "Slow", color=#FF6D00
 
-enter long when crossover(fast, slow) && close > trend as "Long" { stop: if stopAtr > 0 { close - risk } else { none } }
-exit long when crossunder(fast, slow) || close < trend
+enter long when crossover(fast, slow) and close > trend as "Long",
+    stop=close - risk if stopAtr > 0 else None
+exit long when crossunder(fast, slow) or close < trend
 `,
 	),
 	script(
@@ -506,24 +580,35 @@ exit long when crossunder(fast, slow) || close < trend
 		'Pullback Limit Entry',
 		'strategy',
 		`
-strategy "Pullback Limit Entry" { overlay: true, short: "Pullback", capital: 10000, size: 100, commission: 0.05 }
+strategy(
+    "Pullback Limit Entry",
+    overlay=True,
+    short="Pullback",
+    capital=10000,
+    size=100,
+    commission=0.05,
+)
 
-param fastLength: int = 20 { min: 2, max: 200 }
-param slowLength: int = 50 { min: 3, max: 400 }
-param pullback = 0.5 { min: 0, max: 10, step: 0.1, label: "Pullback (ATR multiple)" }
-param stopAtr = 1.5 { min: 0.1, max: 20, step: 0.1, label: "Stop (ATR multiple)" }
-param targetAtr = 3.0 { min: 0.1, max: 40, step: 0.1, label: "Target (ATR multiple)" }
-param patience: int = 3 { min: 1, max: 50, label: "Order lifetime (bars)" }
+fastLength: int = input(20, min=2, max=200)
+slowLength: int = input(50, min=3, max=400)
+pullback = input(0.5, min=0, max=10, step=0.1, label="Pullback (ATR multiple)")
+stopAtr = input(1.5, min=0.1, max=20, step=0.1, label="Stop (ATR multiple)")
+targetAtr = input(3.0, min=0.1, max=40, step=0.1, label="Target (ATR multiple)")
+patience: int = input(3, min=1, max=50, label="Order lifetime (bars)")
 
-let fast = ema(close, fastLength)
-let slow = ema(close, slowLength)
-let range = atr(14)
-let dip = close - range * pullback
+fast = ema(close, fastLength)
+slow = ema(close, slowLength)
+range = atr(14)
+dip = close - range * pullback
 
-show fast as "Fast" { color: #2962FF }
-show slow as "Slow" { color: #FF6D00 }
+show fast as "Fast", color=#2962FF
+show slow as "Slow", color=#FF6D00
 
-enter long when fast > slow && close < fast as "Dip" { limit: dip, expire: patience, stop: dip - range * stopAtr, target: dip + range * targetAtr }
+enter long when fast > slow and close < fast as "Dip",
+    limit=dip,
+    expire=patience,
+    stop=dip - range * stopAtr,
+    target=dip + range * targetAtr
 cancel long when crossunder(fast, slow)
 exit long when crossunder(fast, slow)
 `,
@@ -533,24 +618,33 @@ exit long when crossunder(fast, slow)
 		'Breakout Stop Entry',
 		'strategy',
 		`
-strategy "Breakout Stop Entry" { overlay: true, short: "Breakout", capital: 10000, size: 100, commission: 0.05 }
+strategy(
+    "Breakout Stop Entry",
+    overlay=True,
+    short="Breakout",
+    capital=10000,
+    size=100,
+    commission=0.05,
+)
 
-param length: int = 20 { min: 2, max: 300, label: "Breakout channel" }
-param trendLength: int = 100 { min: 2, max: 400, label: "Trend EMA" }
-param stopAtr = 2.0 { min: 0.1, max: 20, step: 0.1, label: "Stop (ATR multiple)" }
-param shorts = true { label: "Trade short" }
+length: int = input(20, min=2, max=300, label="Breakout channel")
+trendLength: int = input(100, min=2, max=400, label="Trend EMA")
+stopAtr = input(2.0, min=0.1, max=20, step=0.1, label="Stop (ATR multiple)")
+shorts = input(True, label="Trade short")
 
-let trend = ema(close, trendLength)
-let top = highest(high, length)
-let bottom = lowest(low, length)
-let range = atr(14)
+trend = ema(close, trendLength)
+top = highest(high, length)
+bottom = lowest(low, length)
+range = atr(14)
 
-show top as "Channel high" { color: #26A69A }
-show bottom as "Channel low" { color: #EF5350 }
-show trend as "Trend" { color: #AB47BC, width: 2 }
+show top as "Channel high", color=#26A69A
+show bottom as "Channel low", color=#EF5350
+show trend as "Trend", color=#AB47BC, width=2
 
-enter long when close > trend as "Long" { trigger: top, stop: top - range * stopAtr }
-enter short when close < trend && shorts as "Short" { trigger: bottom, stop: bottom + range * stopAtr }
+enter long when close > trend as "Long", trigger=top, stop=top - range * stopAtr
+enter short when close < trend and shorts as "Short",
+    trigger=bottom,
+    stop=bottom + range * stopAtr
 exit long when close < trend
 exit short when close > trend
 `,

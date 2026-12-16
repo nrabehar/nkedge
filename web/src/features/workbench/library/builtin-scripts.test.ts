@@ -1,4 +1,12 @@
-import { analyze, backtest, exportMql5, exportPine, run } from '@nkedge/script'
+import {
+	analyze,
+	backtest,
+	detectStyle,
+	exportMql5,
+	exportPine,
+	run,
+	toPythonStyle,
+} from '@nkedge/script'
 import type { Candle } from '@nkedge/script'
 import { describe, expect, it } from 'vitest'
 
@@ -19,6 +27,11 @@ const candles = (): Candle[] =>
 
 describe.each(BUILTIN_SCRIPTS)('$name', (builtin) => {
 	const analysis = analyze(builtin.source)
+
+	it('is written in Python style and stays there when converted', () => {
+		expect(detectStyle(builtin.source)).toBe('python')
+		expect(toPythonStyle(builtin.source)).toBe(builtin.source)
+	})
 
 	it('compiles without errors', () => {
 		expect(analysis.diagnostics.filter((item) => item.severity === 'error')).toEqual([])

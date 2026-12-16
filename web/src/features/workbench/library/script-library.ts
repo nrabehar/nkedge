@@ -6,14 +6,14 @@ export type UserScriptRecord = { id: string; name: string; source: string }
 
 export type ScriptEntry = { id: string; name: string; source: string; builtin: boolean }
 
-export const NEW_SCRIPT_SOURCE = `indicator "My indicator" { overlay: true, short: "MY" }
+export const NEW_SCRIPT_SOURCE = `indicator("My indicator", overlay=True, short="MY")
 
-param length: int = 20 { min: 1, max: 500 }
-param src: source = close
+length: int = input(20, min=1, max=500)
+src: source = input(close)
 
-let average = sma(src, length)
+average = sma(src, length)
 
-show average as "Average" { color: #2962FF, width: 2 }
+show average as "Average", color=#2962FF, width=2
 `
 
 export const NEW_TOOL_SOURCE = `tool "My tool" { overlay: true }
@@ -27,7 +27,7 @@ anchor b
 draw line a to b as "My tool" { color: stroke, width: thickness, extend: right }
 `
 
-const HEADER = /^(\s*(?:indicator|strategy|library|tool)\s+)"((?:[^"\\]|\\.)*)"/m
+const HEADER = /^(\s*(?:indicator|strategy|library|tool)(?:\s+|\s*\(\s*))"((?:[^"\\]|\\.)*)"/m
 
 export const titleOf = (source: string): string | undefined => HEADER.exec(source)?.[2]
 

@@ -93,6 +93,9 @@ export const en = {
 		exportPine: 'Pine Script v6',
 		exportMql5: 'MQL5 indicator',
 		exported: 'Exported',
+		toPython: 'Convert to Python style',
+		converted: 'Converted to Python style',
+		convertFailed: 'Conversion failed',
 		exportFailed: 'Export failed',
 		exportWarnings: (count: number) =>
 			count === 1
