@@ -59,6 +59,20 @@ export const fr: WorkbenchLocale = {
 		close: 'Fermer',
 		remove: (name: string) => `Supprimer le modèle ${name}`,
 	},
+	rangeBar: {
+		title: 'Plage visible',
+		ranges: {
+			'1D': '1 jour',
+			'5D': '5 jours',
+			'1M': '1 mois',
+			'3M': '3 mois',
+			'6M': '6 mois',
+			YTD: 'Depuis le début de l’année',
+			'1Y': '1 an',
+			'5Y': '5 ans',
+			All: 'Toutes les données',
+		},
+	},
 	chartTypes: {
 		candles: 'Chandeliers',
 		hollow: 'Chandeliers creux',
