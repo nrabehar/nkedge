@@ -62,6 +62,7 @@ export type CompareInput = {
 	points: { time: number; value: number }[]
 }
 
+const RIGHT_MARGIN = 3
 const ALPHA = '66'
 const MARKER_COLOR = '#f59e0b'
 
@@ -79,6 +80,7 @@ export class WorkbenchLayer {
 	private inputs: IndicatorInput[] = []
 	private crosshairListener: ((snapshot: CrosshairSnapshot) => void) | undefined
 	private olderListener: (() => void) | undefined
+	private pendingStart: number | undefined
 	private lastRequestedFor: number | undefined
 	private hoverTime: number | undefined
 	private precision: number | undefined
@@ -198,7 +200,9 @@ export class WorkbenchLayer {
 			previous[0] && first ? bars.findIndex((bar) => bar.time === previous[0]?.time) : 0
 		if (!this.main) this.rebuildMain()
 		else this.pushData()
-		if (range && prepended > 0) {
+		if (this.pendingStart !== undefined && prepended > 0) {
+			this.applyPendingRange()
+		} else if (range && prepended > 0) {
 			this.chart
 				.timeScale()
 				.setVisibleLogicalRange({ from: range.from + prepended, to: range.to + prepended })
@@ -297,6 +301,35 @@ export class WorkbenchLayer {
 
 	screenshot(): HTMLCanvasElement {
 		return this.chart.takeScreenshot()
+	}
+
+	showRange(start: number | undefined): void {
+		if (start === undefined) {
+			this.pendingStart = undefined
+			this.chart.timeScale().fitContent()
+			return
+		}
+		this.pendingStart = start
+		this.applyPendingRange()
+	}
+
+	private applyPendingRange(): void {
+		const start = this.pendingStart
+		const first = this.bars[0]
+		if (start === undefined || !first) return
+		const index = Math.max(
+			0,
+			this.bars.findIndex((bar) => bar.time >= start),
+		)
+		this.chart
+			.timeScale()
+			.setVisibleLogicalRange({ from: index - 0.5, to: this.bars.length - 1 + RIGHT_MARGIN })
+		if (first.time > start) {
+			this.lastRequestedFor = undefined
+			this.olderListener?.()
+		} else {
+			this.pendingStart = undefined
+		}
 	}
 
 	fitContent(): void {

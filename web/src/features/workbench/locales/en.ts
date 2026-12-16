@@ -56,6 +56,20 @@ export const en = {
 		close: 'Close',
 		remove: (name: string) => `Delete template ${name}`,
 	},
+	rangeBar: {
+		title: 'Visible range',
+		ranges: {
+			'1D': '1 day',
+			'5D': '5 days',
+			'1M': '1 month',
+			'3M': '3 months',
+			'6M': '6 months',
+			YTD: 'Year to date',
+			'1Y': '1 year',
+			'5Y': '5 years',
+			All: 'All data',
+		},
+	},
 	chartTypes: {
 		candles: 'Candles',
 		hollow: 'Hollow candles',

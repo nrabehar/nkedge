@@ -12,6 +12,7 @@ import { WorkbenchLayer } from '../chart/workbench-layer'
 import type { ChartType, CrosshairSnapshot, PriceMarker, ScaleMode } from '../chart/workbench-layer'
 import type { Bar } from '../engine/bar'
 import type { CompareLine } from '../engine/compare'
+import { rangeStart } from '../engine/ranges'
 import type { TimeAxis } from '../drawings/time-axis'
 import { useLightweightChart } from '@/shared/charts'
 import type { BarsStatus } from '../hooks/use-bars'
@@ -20,6 +21,7 @@ import { downloadBlob } from '../engine/download'
 import { useWorkbenchCopy } from '../locales'
 
 import { ChartLegend } from './chart-legend'
+import { RangeBar } from './range-bar'
 
 export type DrawingLayerProps = {
 	objects: readonly ChartObject[]
@@ -228,102 +230,110 @@ export const ChartView = ({
 					: undefined
 
 	return (
-		<div className="relative min-h-0 flex-1">
-			<div ref={container} className="absolute inset-0 overflow-hidden" />
-			{drawing.overlay}
-			{banner}
-			{drawing.toolName && (
-				<div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-md border bg-popover px-3 py-1 text-xs text-popover-foreground shadow-md">
-					{drawingCopy.placing(drawing.toolName)}
-				</div>
-			)}
-			<ChartLegend
-				symbol={symbol}
-				resolution={resolution}
-				digits={digits}
-				snapshot={snapshot}
-				previousClose={previousClose}
-				showVolume={volume}
-				reports={reports}
-				tops={tops}
-				loadingOlder={loadingOlder}
-				onToggle={onToggle}
-				onSettings={onSettings}
-				onRemove={onRemove}
-			/>
-			<div className="absolute bottom-9 left-16 z-10 flex gap-1">
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant="outline"
-							size="icon-sm"
-							aria-label={toolbar.fit}
-							onClick={() => layer.current?.fitContent()}
-						>
-							<IconArrowsMaximize />
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>{toolbar.fit}</TooltipContent>
-				</Tooltip>
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant="outline"
-							size="icon-sm"
-							aria-label={toolbar.screenshot}
-							onClick={screenshot}
-						>
-							<IconCamera />
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>{toolbar.screenshot}</TooltipContent>
-				</Tooltip>
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant="outline"
-							size="icon-sm"
-							aria-label={toolbar.latest}
-							onClick={() => layer.current?.scrollToLatest()}
-						>
-							<IconArrowBarToRight />
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>{toolbar.latest}</TooltipContent>
-				</Tooltip>
-				{compare.map((line) => (
-					<span
-						key={line.id}
-						className="flex h-7 items-center gap-1 rounded-md border bg-popover pr-0.5 pl-2 text-xs"
-					>
+		<div className="flex min-h-0 flex-1 flex-col">
+			<div className="relative min-h-0 flex-1">
+				<div ref={container} className="absolute inset-0 overflow-hidden" />
+				{drawing.overlay}
+				{banner}
+				{drawing.toolName && (
+					<div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-md border bg-popover px-3 py-1 text-xs text-popover-foreground shadow-md">
+						{drawingCopy.placing(drawing.toolName)}
+					</div>
+				)}
+				<ChartLegend
+					symbol={symbol}
+					resolution={resolution}
+					digits={digits}
+					snapshot={snapshot}
+					previousClose={previousClose}
+					showVolume={volume}
+					reports={reports}
+					tops={tops}
+					loadingOlder={loadingOlder}
+					onToggle={onToggle}
+					onSettings={onSettings}
+					onRemove={onRemove}
+				/>
+				<div className="absolute bottom-9 left-16 z-10 flex gap-1">
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								variant="outline"
+								size="icon-sm"
+								aria-label={toolbar.fit}
+								onClick={() => layer.current?.fitContent()}
+							>
+								<IconArrowsMaximize />
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent>{toolbar.fit}</TooltipContent>
+					</Tooltip>
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								variant="outline"
+								size="icon-sm"
+								aria-label={toolbar.screenshot}
+								onClick={screenshot}
+							>
+								<IconCamera />
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent>{toolbar.screenshot}</TooltipContent>
+					</Tooltip>
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								variant="outline"
+								size="icon-sm"
+								aria-label={toolbar.latest}
+								onClick={() => layer.current?.scrollToLatest()}
+							>
+								<IconArrowBarToRight />
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent>{toolbar.latest}</TooltipContent>
+					</Tooltip>
+					{compare.map((line) => (
 						<span
-							aria-hidden
-							className="size-2 rounded-full"
-							style={{ backgroundColor: line.color }}
-						/>
-						{line.symbol}
-						<Button
-							variant="ghost"
-							size="icon-xs"
-							aria-label={toolbar.removeCompare(line.symbol)}
-							onClick={() => onRemoveCompare(line.id)}
+							key={line.id}
+							className="flex h-7 items-center gap-1 rounded-md border bg-popover pr-0.5 pl-2 text-xs"
 						>
-							<IconX />
-						</Button>
-					</span>
-				))}
-			</div>
-			{message && (
-				<div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background/70 text-sm text-muted-foreground">
-					<p>{message}</p>
-					{hasInstrument && status === 'error' && (
-						<Button variant="outline" size="sm" onClick={onRetry}>
-							{copy.retry}
-						</Button>
-					)}
-					{!hasInstrument && <p className="text-xs">{copy.chooseInstrumentHint}</p>}
+							<span
+								aria-hidden
+								className="size-2 rounded-full"
+								style={{ backgroundColor: line.color }}
+							/>
+							{line.symbol}
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								aria-label={toolbar.removeCompare(line.symbol)}
+								onClick={() => onRemoveCompare(line.id)}
+							>
+								<IconX />
+							</Button>
+						</span>
+					))}
 				</div>
-			)}
+				{message && (
+					<div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background/70 text-sm text-muted-foreground">
+						<p>{message}</p>
+						{hasInstrument && status === 'error' && (
+							<Button variant="outline" size="sm" onClick={onRetry}>
+								{copy.retry}
+							</Button>
+						)}
+						{!hasInstrument && <p className="text-xs">{copy.chooseInstrumentHint}</p>}
+					</div>
+				)}
+			</div>
+			<RangeBar
+				onRange={(id) => {
+					const latest = bars.at(-1)
+					if (latest) layer.current?.showRange(rangeStart(id, latest.time))
+				}}
+			/>
 		</div>
 	)
 }
