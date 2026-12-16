@@ -17,6 +17,8 @@ export const en = {
 		latest: 'Jump to the latest bar',
 		resolution: 'Timeframe',
 		shortcuts: 'Keyboard shortcuts',
+		compare: 'Compare or add a symbol',
+		removeCompare: (symbol: string) => `Remove ${symbol} from the chart`,
 	},
 	shortcuts: {
 		title: 'Keyboard shortcuts',
@@ -70,6 +72,7 @@ export const en = {
 	},
 	symbolSearch: {
 		title: 'Symbol search',
+		compareTitle: 'Compare symbol',
 		description: 'Search an instrument by symbol or name.',
 		placeholder: 'Symbol or name…',
 		empty: 'No instrument matches.',

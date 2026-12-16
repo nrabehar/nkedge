@@ -14,6 +14,7 @@ import { useWorkbenchCopy } from '../locales'
 type SymbolSearchDialogProps = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
+	title?: string
 	watched: ReadonlySet<string>
 	onSelect: (instrument: Instrument) => void
 	onToggleWatch: (instrument: Instrument) => void
@@ -22,6 +23,7 @@ type SymbolSearchDialogProps = {
 export const SymbolSearchDialog = ({
 	open,
 	onOpenChange,
+	title,
 	watched,
 	onSelect,
 	onToggleWatch,
@@ -34,7 +36,7 @@ export const SymbolSearchDialog = ({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent closeLabel={copy.title} className="h-[32rem]">
-				<DialogTitle>{copy.title}</DialogTitle>
+				<DialogTitle>{title ?? copy.title}</DialogTitle>
 				<DialogDescription className="sr-only">{copy.description}</DialogDescription>
 				<Input
 					value={query}
