@@ -44,10 +44,9 @@ import type { PriceSide } from '../api/chart-api'
 import { RESOLUTIONS } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
 import { useWorkbenchCopy } from '../locales'
-import type { ScaleMode } from '../chart/workbench-layer'
 import { useHistoryFlags } from '../state/workbench-store'
 import { CHART_GROUPS } from '../engine/chart-groups'
-import { CHART_TYPES, SCALE_MODES } from '../state/workbench-state'
+import { CHART_TYPES } from '../state/workbench-state'
 import type { ChartKind } from '../state/workbench-state'
 
 type TopToolbarProps = {
@@ -60,7 +59,6 @@ type TopToolbarProps = {
 	testerOpen: boolean
 	alertsOpen: boolean
 	replayActive: boolean
-	scale: ScaleMode
 	watchlistOpen: boolean
 	onSearch: () => void
 	onCompare: () => void
@@ -75,7 +73,6 @@ type TopToolbarProps = {
 	onTester: () => void
 	onAlerts: () => void
 	onReplay: () => void
-	onScale: (scale: ScaleMode) => void
 	onWatchlist: () => void
 	onShortcuts: () => void
 	templates: React.ReactNode
@@ -100,7 +97,6 @@ const CHART_ICONS: Record<ChartKind, TablerIcon> = {
 const isChartKind = (value: string): value is ChartKind =>
 	CHART_TYPES.some((type) => type === value)
 const isPrice = (value: string): value is PriceSide => PRICE_SIDES.some((side) => side === value)
-const isScale = (value: string): value is ScaleMode => SCALE_MODES.some((mode) => mode === value)
 
 const Separator = () => <span aria-hidden className="mx-1 h-5 w-px bg-border" />
 
@@ -142,7 +138,6 @@ export const TopToolbar = ({
 	testerOpen,
 	alertsOpen,
 	replayActive,
-	scale,
 	watchlistOpen,
 	onSearch,
 	onCompare,
@@ -157,12 +152,11 @@ export const TopToolbar = ({
 	onTester,
 	onAlerts,
 	onReplay,
-	onScale,
 	onWatchlist,
 	onShortcuts,
 	templates,
 }: TopToolbarProps) => {
-	const { toolbar, chartTypes, priceSides, scales, scalesShort } = useWorkbenchCopy()
+	const { toolbar, chartTypes, priceSides } = useWorkbenchCopy()
 	const ChartIcon = CHART_ICONS[chartType]
 	const { canUndo, canRedo } = useHistoryFlags()
 
@@ -290,29 +284,6 @@ export const TopToolbar = ({
 						{PRICE_SIDES.map((side) => (
 							<DropdownMenuRadioItem key={side} value={side}>
 								{priceSides[side]}
-							</DropdownMenuRadioItem>
-						))}
-					</DropdownMenuRadioGroup>
-				</DropdownMenuContent>
-			</DropdownMenu>
-			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button
-						variant="ghost"
-						aria-label={toolbar.scale}
-						className="font-mono text-xs"
-					>
-						{scalesShort[scale]}
-					</Button>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent className="w-auto">
-					<DropdownMenuRadioGroup
-						value={scale}
-						onValueChange={(value) => isScale(value) && onScale(value)}
-					>
-						{SCALE_MODES.map((mode) => (
-							<DropdownMenuRadioItem key={mode} value={mode}>
-								{scales[mode]}
 							</DropdownMenuRadioItem>
 						))}
 					</DropdownMenuRadioGroup>

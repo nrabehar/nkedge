@@ -433,7 +433,6 @@ export const WorkbenchPage = () => {
 					testerOpen={state.panels.tester}
 					alertsOpen={state.panels.alerts}
 					replayActive={replay.state.active}
-					scale={state.scale}
 					watchlistOpen={state.panels.watchlist}
 					onSearch={() => setSearching(true)}
 					onCompare={() => setComparing(true)}
@@ -447,7 +446,6 @@ export const WorkbenchPage = () => {
 					onEditor={() => togglePanelOf('editor')}
 					onTester={() => togglePanelOf('tester')}
 					onReplay={() => (replay.state.active ? replay.stop() : replay.start())}
-					onScale={(scale) => update((current) => ({ ...current, scale }))}
 					onAlerts={() => togglePanelOf('alerts')}
 					onWatchlist={() => togglePanelOf('watchlist')}
 					onShortcuts={() => setHelping(true)}
@@ -574,6 +572,11 @@ export const WorkbenchPage = () => {
 							volume={state.volume}
 							markers={markers}
 							scale={state.scale}
+							scaleOptions={state.scaleOptions}
+							onScale={(scale) => update((current) => ({ ...current, scale }))}
+							onScaleOptions={(scaleOptions) =>
+								update((current) => ({ ...current, scaleOptions }))
+							}
 							focus={focus}
 							follow={replay.state.active && !replay.selecting}
 							onBarClick={(time) => {

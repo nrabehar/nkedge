@@ -88,8 +88,17 @@ export const fr: WorkbenchLocale = {
 		columns: 'Colonnes',
 		highlow: 'Haut-bas',
 	},
-	scales: { normal: 'Normale', log: 'Logarithmique', percent: 'Pourcentage' },
-	scalesShort: { normal: 'Lin', log: 'Log', percent: '%' },
+	scales: {
+		normal: 'Normale',
+		log: 'Logarithmique',
+		percent: 'Pourcentage',
+		indexed: 'Indexée à 100',
+	},
+	priceScale: {
+		reset: 'Réinitialiser l’échelle des prix',
+		auto: 'Auto (ajuste les données à l’écran)',
+		invert: 'Inverser l’échelle',
+	},
 	replay: {
 		title: 'Replay des bougies',
 		select: 'Cliquez sur une bougie du graphique pour lancer le replay à partir de là.',

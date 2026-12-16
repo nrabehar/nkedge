@@ -31,7 +31,9 @@ import { IndicatorGroup, signatureOf } from './indicator-group'
 import type { IndicatorInput, LegendEntry } from './indicator-group'
 import { asTime } from './time'
 
-export type ScaleMode = 'normal' | 'log' | 'percent'
+export type ScaleMode = 'normal' | 'log' | 'percent' | 'indexed'
+
+export type ScaleOptions = { auto: boolean; invert: boolean }
 
 export type ChartType =
 	| 'candles'
@@ -290,8 +292,15 @@ export class WorkbenchLayer {
 			normal: PriceScaleMode.Normal,
 			log: PriceScaleMode.Logarithmic,
 			percent: PriceScaleMode.Percentage,
+			indexed: PriceScaleMode.IndexedTo100,
 		}
 		this.chart.priceScale('right').applyOptions({ mode: modes[mode] })
+	}
+
+	setScaleOptions(options: ScaleOptions): void {
+		this.chart
+			.priceScale('right')
+			.applyOptions({ autoScale: options.auto, invertScale: options.invert })
 	}
 
 	scrollToTime(time: number): void {
