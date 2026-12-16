@@ -1,38 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  bearerToken,
   matchSymbols,
   missingSecretFields,
   plainSecretFields,
   secretNames,
   targetRows,
   targetStatus,
-  tokenMatches,
   type StatusInput,
 } from './admin.logic';
-
-const TOKEN = 'x'.repeat(32);
-
-describe('admin token', () => {
-  it('accepts only the exact token', () => {
-    expect(tokenMatches(TOKEN, TOKEN)).toBe(true);
-    expect(tokenMatches(`${TOKEN}y`, TOKEN)).toBe(false);
-    expect(tokenMatches('y'.repeat(32), TOKEN)).toBe(false);
-  });
-
-  it('refuses everything when no token is configured or provided', () => {
-    expect(tokenMatches(undefined, TOKEN)).toBe(false);
-    expect(tokenMatches(TOKEN, undefined)).toBe(false);
-    expect(tokenMatches('', '')).toBe(false);
-  });
-
-  it('reads a bearer header', () => {
-    expect(bearerToken('Bearer abc')).toBe('abc');
-    expect(bearerToken('Basic abc')).toBeUndefined();
-    expect(bearerToken(undefined)).toBeUndefined();
-  });
-});
 
 describe('source credentials', () => {
   it('flags credentials written in clear instead of a vault reference', () => {

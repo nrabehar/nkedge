@@ -5,14 +5,6 @@ export const fr: AdminLocale = {
 	description:
 		'Gérez les sources de données de marché, les identifiants et les instruments collectés.',
 	tabs: { sources: 'Sources', secrets: 'Secrets', targets: 'Collecte' },
-	token: {
-		title: 'Accès administrateur',
-		description:
-			'Saisissez le jeton d’administration. Il n’est conservé que pour cette session du navigateur.',
-		label: 'Jeton admin',
-		submit: 'Déverrouiller',
-		signOut: 'Verrouiller',
-	},
 	common: {
 		loading: 'Chargement…',
 		empty: 'Rien pour le moment.',
@@ -31,8 +23,6 @@ export const fr: AdminLocale = {
 	},
 	errors: {
 		generic: 'Une erreur est survenue.',
-		unauthorized: 'Jeton admin incorrect.',
-		admin_disabled: 'L’administration est désactivée sur le serveur (pas d’ADMIN_TOKEN).',
 		conflict: 'Cet élément existe déjà.',
 		not_found: 'Introuvable.',
 		bad_request: 'Saisie invalide.',
