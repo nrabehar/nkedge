@@ -326,6 +326,12 @@ export const MQL5_STATEFUL: Readonly<Record<string, StatefulLowering>> = {
     build: (call) =>
       `nk_supertrend(high, low, close, ${call.trueRange()}, ${call.out.join(', ')}, ${call.tmp.join(', ')}, bar, ${call.scalar(0, '1.0')}, ${call.whole(1, '1')})`,
   },
+  psar: {
+    scratch: 3,
+    helpers: ['nk_psar'],
+    build: (call) =>
+      `nk_psar(high, low, close, ${call.tmp.join(', ')}, ${call.out[0] ?? ''}, bar, ${call.scalar(0, '0.02')}, ${call.scalar(1, '0.02')}, ${call.scalar(2, '0.2')})`,
+  },
   running: {
     scratch: 0,
     helpers: ['nk_running'],

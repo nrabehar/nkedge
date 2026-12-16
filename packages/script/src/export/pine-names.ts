@@ -55,6 +55,8 @@ export const PINE_FUNCTIONS: Readonly<Record<string, Translation>> = {
   macd: same('ta.macd'),
   bollinger: same('ta.bb'),
   supertrend: same('ta.supertrend'),
+  psar: (args) =>
+    `ta.sar(${args[0]?.text ?? '0.02'}, ${args[1]?.text ?? '0.02'}, ${args[2]?.text ?? '0.2'})`,
   running: same('ta.cum'),
   obv: () => 'ta.obv',
   vwap: same('ta.vwap'),

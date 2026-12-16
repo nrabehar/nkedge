@@ -790,6 +790,20 @@ show pivotLow(low, left, right) as "Swing low", style=dots, color=#26A69A, width
 `,
 	),
 	script(
+		'psar',
+		'Parabolic SAR',
+		'trend',
+		`
+indicator("Parabolic SAR", overlay=True, short="SAR")
+
+start = input(0.02, min=0.001, max=1, step=0.001)
+increment = input(0.02, min=0.001, max=1, step=0.001)
+maximum = input(0.2, min=0.01, max=1, step=0.01)
+
+show psar(start, increment, maximum) as "SAR", style=dots, color=#2962FF, width=2
+`,
+	),
+	script(
 		'mtf-ma',
 		'Multi-Timeframe Moving Average',
 		'timeframe',

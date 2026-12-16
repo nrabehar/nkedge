@@ -63,6 +63,7 @@ const SUMMARIES: Readonly<Record<string, string>> = {
   macd: 'Moving average convergence divergence: (line, signal, histogram)',
   bollinger: 'Bollinger bands: (middle, upper, lower)',
   supertrend: 'Supertrend: (value, direction) where direction is -1 up, 1 down',
+  psar: 'Parabolic SAR: stop-and-reverse level that accelerates with the trend',
   running: 'Running total since the first bar',
   obv: 'On-balance volume',
   vwap: 'Volume-weighted average price, reset every day',
@@ -276,6 +277,63 @@ const supertrendKernel = (): Impl => {
     closePrevious = candle.close;
     supertrendPrevious = value;
     return [value, direction];
+  };
+};
+
+const psarKernel = (): Impl => {
+  let result = MISSING;
+  let extreme = MISSING;
+  let accel = MISSING;
+  let below = false;
+  return (args, context) => {
+    const bar = context.bar;
+    const candles = context.runtime.candles;
+    const now = candles[bar];
+    const prior = candles[bar - 1];
+    if (!now || !prior) return MISSING;
+    const start = isMissing(args[0]) ? 0.02 : num(args, 0);
+    const increment = isMissing(args[1]) ? 0.02 : num(args, 1);
+    const maximum = isMissing(args[2]) ? 0.2 : num(args, 2);
+    if (bar === 1) {
+      below = now.close > prior.close;
+      extreme = below ? now.high : now.low;
+      result = below ? prior.low : prior.high;
+      accel = start;
+      return result;
+    }
+    let first = false;
+    result += accel * (extreme - result);
+    if (below && result > now.low) {
+      first = true;
+      below = false;
+      result = Math.max(now.high, extreme);
+      extreme = now.low;
+      accel = start;
+    } else if (!below && result < now.high) {
+      first = true;
+      below = true;
+      result = Math.min(now.low, extreme);
+      extreme = now.high;
+      accel = start;
+    }
+    if (!first) {
+      if (below && now.high > extreme) {
+        extreme = now.high;
+        accel = Math.min(accel + increment, maximum);
+      } else if (!below && now.low < extreme) {
+        extreme = now.low;
+        accel = Math.min(accel + increment, maximum);
+      }
+    }
+    const before = candles[bar - 2];
+    if (below) {
+      result = Math.min(result, prior.low);
+      if (before) result = Math.min(result, before.low);
+    } else {
+      result = Math.max(result, prior.high);
+      if (before) result = Math.max(result, before.high);
+    }
+    return result;
   };
 };
 
@@ -512,6 +570,16 @@ export const indicatorFunctions: FunctionSpec[] = [
     [required('factor', NUMBER, 'param'), required('length', INT, 'param')],
     tupleOf([NUMBER, INT]),
     supertrendKernel,
+  ),
+  stateful(
+    'psar',
+    [
+      optional('start', NUMBER, 'param'),
+      optional('increment', NUMBER, 'param'),
+      optional('maximum', NUMBER, 'param'),
+    ],
+    NUMBER,
+    psarKernel,
   ),
   stateful('running', [required('source', NUMBER)], NUMBER, cumKernel),
   stateful('obv', [], NUMBER, obvKernel),
