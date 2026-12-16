@@ -11,6 +11,8 @@ import { useAdminMutation, useProviders, useSecrets } from '../hooks/use-admin'
 import { useAdminCopy } from '../locales'
 import { ProviderLogo } from './provider-logo'
 
+const CUSTOM = '__custom__'
+
 export const SourceForm = () => {
 	const copy = useAdminCopy()
 	const providers = useProviders()
@@ -18,6 +20,7 @@ export const SourceForm = () => {
 	const [name, setName] = useState('')
 	const [type, setType] = useState('')
 	const [values, setValues] = useState<Record<string, string>>({})
+	const [customFields, setCustomFields] = useState<ReadonlySet<string>>(new Set())
 
 	const create = useAdminMutation(adminApi.createSource, { success: () => copy.sources.created })
 
@@ -41,6 +44,7 @@ export const SourceForm = () => {
 				onSuccess: () => {
 					setName('')
 					setValues({})
+					setCustomFields(new Set())
 				},
 			},
 		)
@@ -71,6 +75,7 @@ export const SourceForm = () => {
 						onValueChange={(next) => {
 							setType(next)
 							setValues({})
+							setCustomFields(new Set())
 						}}
 					>
 						{list.map((item) => (
@@ -84,34 +89,75 @@ export const SourceForm = () => {
 					</Select>
 				</label>
 				{provider.fields.map((field) => {
-					const listId = `${provider.type}-${field.key}-options`
-					const options = field.secret
-						? (secrets.data ?? []).map((secret) => secret.name)
-						: (field.suggestions ?? [])
+					const set = (value: string) => setValues({ ...values, [field.key]: value })
+					const names = (secrets.data ?? []).map((secret) => secret.name)
+					const choices = field.secret ? names : (field.suggestions ?? [])
+					const current = values[field.key] ?? field.default ?? ''
+					const custom =
+						!field.secret &&
+						choices.length > 0 &&
+						(customFields.has(field.key) ||
+							(current !== '' && !choices.includes(current)))
+					const label = field.secret
+						? `${field.label} ${copy.sources.secretSuffix}`
+						: field.label
 					return (
-						<label
+						<div
 							key={field.key}
 							className="flex flex-col gap-1 text-xs text-muted-foreground"
 						>
-							{field.secret
-								? `${field.label} ${copy.sources.secretSuffix}`
-								: field.label}
-							<Input
-								className="w-48"
-								autoComplete="off"
-								list={options.length > 0 ? listId : undefined}
-								placeholder={field.default}
-								value={values[field.key] ?? ''}
-								onChange={(event) =>
-									setValues({ ...values, [field.key]: event.target.value })
-								}
-							/>
-							<datalist id={listId}>
-								{options.map((option) => (
-									<option key={option} value={option} aria-label={option} />
-								))}
-							</datalist>
-						</label>
+							<label htmlFor={`field-${field.key}`}>{label}</label>
+							{choices.length === 0 && !field.secret ? (
+								<Input
+									id={`field-${field.key}`}
+									className="w-48"
+									autoComplete="off"
+									placeholder={field.default}
+									value={values[field.key] ?? ''}
+									onChange={(event) => set(event.target.value)}
+								/>
+							) : (
+								<>
+									<Select
+										id={`field-${field.key}`}
+										className="w-48"
+										value={custom ? CUSTOM : current}
+										placeholder={copy.sources.pickSecret}
+										onValueChange={(next) => {
+											if (next === CUSTOM) {
+												setCustomFields(
+													new Set(customFields).add(field.key),
+												)
+												set('')
+												return
+											}
+											const rest = new Set(customFields)
+											rest.delete(field.key)
+											setCustomFields(rest)
+											set(next)
+										}}
+									>
+										{choices.map((choice) => (
+											<option key={choice} value={choice}>
+												{choice}
+											</option>
+										))}
+										{!field.secret && (
+											<option value={CUSTOM}>{copy.sources.custom}</option>
+										)}
+									</Select>
+									{custom && (
+										<Input
+											className="w-48"
+											autoComplete="off"
+											aria-label={label}
+											value={values[field.key] ?? ''}
+											onChange={(event) => set(event.target.value)}
+										/>
+									)}
+								</>
+							)}
+						</div>
 					)
 				})}
 			</div>
