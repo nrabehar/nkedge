@@ -160,6 +160,10 @@ export const ChartView = ({
 		layer.current?.setBars([...bars])
 	}, [layer, bars])
 
+	useEffect(() => {
+		layer.current?.fitContent()
+	}, [layer, chartType])
+
 	const { events, objects, tracked, tool, magnet, selected } = drawing
 	const latestEvents = useRef(events)
 

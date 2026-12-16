@@ -6,6 +6,7 @@ import {
 	HistogramSeries,
 	LineSeries,
 	LineStyle,
+	LineType,
 	PriceScaleMode,
 } from 'lightweight-charts'
 import type {
@@ -32,7 +33,17 @@ import { asTime } from './time'
 
 export type ScaleMode = 'normal' | 'log' | 'percent'
 
-export type ChartType = 'candles' | 'hollow' | 'bars' | 'heikin' | 'line' | 'area' | 'baseline'
+export type ChartType =
+	| 'candles'
+	| 'hollow'
+	| 'bars'
+	| 'heikin'
+	| 'renko'
+	| 'linebreak'
+	| 'line'
+	| 'stepline'
+	| 'area'
+	| 'baseline'
 
 export type CrosshairSnapshot = {
 	time: number | undefined
@@ -259,7 +270,12 @@ export class WorkbenchLayer {
 
 	private mainSeriesData() {
 		const source = this.type === 'heikin' ? heikinAshi(this.bars) : this.bars
-		if (this.type === 'line' || this.type === 'area' || this.type === 'baseline') {
+		if (
+			this.type === 'line' ||
+			this.type === 'stepline' ||
+			this.type === 'area' ||
+			this.type === 'baseline'
+		) {
 			return source.map((bar) => ({ time: asTime(bar.time), value: bar.close }))
 		}
 		return source.map((bar) => ({
@@ -277,6 +293,11 @@ export class WorkbenchLayer {
 				return this.chart.addSeries(BarSeries)
 			case 'line':
 				return this.chart.addSeries(LineSeries, { lineWidth: 2 })
+			case 'stepline':
+				return this.chart.addSeries(LineSeries, {
+					lineWidth: 2,
+					lineType: LineType.WithSteps,
+				})
 			case 'area':
 				return this.chart.addSeries(AreaSeries, { lineWidth: 2 })
 			case 'baseline':
@@ -341,6 +362,7 @@ export class WorkbenchLayer {
 				main.applyOptions({ upColor: colors.bodyUp, downColor: colors.bodyDown })
 				return
 			case 'line':
+			case 'stepline':
 				main.applyOptions({ color: colors.bodyUp })
 				return
 			case 'area':

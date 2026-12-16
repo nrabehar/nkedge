@@ -18,7 +18,10 @@ export const CHART_TYPES = [
 	'hollow',
 	'bars',
 	'heikin',
+	'renko',
+	'linebreak',
 	'line',
+	'stepline',
 	'area',
 	'baseline',
 ] as const

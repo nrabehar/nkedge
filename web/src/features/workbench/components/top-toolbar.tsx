@@ -67,7 +67,10 @@ const CHART_ICONS: Record<ChartKind, TablerIcon> = {
 	hollow: IconChartCandle,
 	bars: IconChartBar,
 	heikin: IconChartCandle,
+	renko: IconChartBar,
+	linebreak: IconChartCandle,
 	line: IconChartLine,
+	stepline: IconChartLine,
 	area: IconChartLine,
 	baseline: IconChartLine,
 }
