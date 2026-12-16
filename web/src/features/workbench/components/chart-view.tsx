@@ -1,5 +1,5 @@
 import { IconArrowBarToRight, IconArrowsMaximize, IconCamera, IconX } from '@tabler/icons-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { IChartApi } from 'lightweight-charts'
 
 import { Button } from '@ui/button'
@@ -29,6 +29,7 @@ import type { Spread } from '../hooks/use-spread'
 import { downloadBlob } from '../engine/download'
 import { useWorkbenchCopy } from '../locales'
 import { crosshairStore } from '../state/crosshair-store'
+import { cursorSync, useSharedCursor } from '../state/cursor-sync'
 
 import { ChartLegend } from './chart-legend'
 import { RangeBar } from './range-bar'
@@ -82,6 +83,7 @@ type ChartViewProps = {
 	onSettings: (instanceId: string) => void
 	onRemove: (instanceId: string) => void
 	onRetry: () => void
+	syncCursor: boolean
 }
 
 const createLayer = (chart: IChartApi) => new WorkbenchLayer(chart)
@@ -121,6 +123,7 @@ export const ChartView = ({
 	onSettings,
 	onRemove,
 	onRetry,
+	syncCursor,
 }: ChartViewProps) => {
 	const { toolbar, status: copy, drawings: drawingCopy } = useWorkbenchCopy()
 	const container = useRef<HTMLDivElement>(null)
@@ -129,6 +132,24 @@ export const ChartView = ({
 	const [tops, setTops] = useState<number[]>([])
 	const [zoomBox, setZoomBox] = useState<ZoomBox>()
 	const needOlder = useRef(onNeedOlder)
+	const cursorId = useId()
+	const shared = useSharedCursor()
+	const syncing = useRef(syncCursor)
+
+	useEffect(() => {
+		syncing.current = syncCursor
+	}, [syncCursor])
+
+	useEffect(() => {
+		layer.current?.onHover((time) => {
+			if (syncing.current) cursorSync.set(cursorId, time)
+		})
+	}, [layer, cursorId])
+
+	useEffect(() => {
+		if (!syncCursor || shared.source === cursorId) return
+		layer.current?.setSyncCrosshair(shared.time)
+	}, [layer, syncCursor, shared, cursorId])
 
 	useEffect(() => {
 		needOlder.current = onNeedOlder

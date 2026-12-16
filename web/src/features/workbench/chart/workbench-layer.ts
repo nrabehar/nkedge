@@ -58,6 +58,8 @@ export class WorkbenchLayer {
 	private pendingStart: number | undefined
 	private lastRequestedFor: number | undefined
 	private hoverTime: number | undefined
+	private hoverListener: ((time: number | undefined) => void) | undefined
+	private syncing = false
 	private precision: number | undefined
 	private axis: TimeAxis = { times: [], step: 60 }
 	private readonly drawings = new DrawingsPrimitive()
@@ -104,6 +106,39 @@ export class WorkbenchLayer {
 	onCrosshair(listener: (snapshot: CrosshairSnapshot) => void): void {
 		this.crosshairListener = listener
 		this.emit()
+	}
+
+	onHover(listener: (time: number | undefined) => void): void {
+		this.hoverListener = listener
+	}
+
+	setSyncCrosshair(time: number | undefined): void {
+		const main = this.main
+		if (!main) return
+		const target = time === undefined ? undefined : this.nearestBar(time)
+		this.syncing = true
+		try {
+			if (target) this.chart.setCrosshairPosition(target.close, asTime(target.time), main)
+			else this.chart.clearCrosshairPosition()
+		} finally {
+			this.syncing = false
+		}
+	}
+
+	private nearestBar(time: number): Bar | undefined {
+		let found: Bar | undefined
+		for (let low = 0, high = this.bars.length - 1; low <= high;) {
+			const middle = (low + high) >> 1
+			const bar = this.bars[middle]
+			if (!bar) break
+			if (bar.time <= time) {
+				found = bar
+				low = middle + 1
+			} else {
+				high = middle - 1
+			}
+		}
+		return found
 	}
 
 	onNeedOlder(listener: () => void): void {
@@ -473,6 +508,7 @@ export class WorkbenchLayer {
 
 	private handleCrosshair(parameter: MouseEventParams): void {
 		this.hoverTime = typeof parameter.time === 'number' ? parameter.time : undefined
+		if (!this.syncing) this.hoverListener?.(this.hoverTime)
 		this.emit()
 	}
 

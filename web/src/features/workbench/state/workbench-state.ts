@@ -68,12 +68,37 @@ const templateSchema = z.object({
 	indicators: z.array(indicatorSchema.omit({ id: true })),
 })
 
-export const LAYOUTS = ['single', 'cols2', 'rows2', 'grid4'] as const
+export const LAYOUTS = [
+	'single',
+	'cols2',
+	'rows2',
+	'cols3',
+	'rows3',
+	'grid4',
+	'grid6',
+	'grid8',
+] as const
 
 const paneSchema = z.object({
 	instrumentId: z.string().optional(),
 	resolution: z.enum(RESOLUTION_CODES),
 	chartType: z.enum(CHART_TYPES),
+})
+
+const syncSchema = z.object({
+	symbol: z.boolean(),
+	interval: z.boolean(),
+	cursor: z.boolean().default(true),
+})
+
+const savedLayoutSchema = z.object({
+	id: z.string(),
+	name: z.string(),
+	layout: z.enum(LAYOUTS),
+	panes: z.array(paneSchema),
+	sync: syncSchema,
+	instrumentId: z.string().optional(),
+	resolution: z.enum(RESOLUTION_CODES),
 })
 
 const anchorSchema = z.tuple([z.number(), z.number()])
@@ -141,9 +166,8 @@ export const workbenchStateSchema = z.object({
 	editing: z.string().optional(),
 	layout: z.enum(LAYOUTS).default('single'),
 	panes: z.array(paneSchema).default([]),
-	sync: z
-		.object({ symbol: z.boolean(), interval: z.boolean() })
-		.default({ symbol: false, interval: true }),
+	sync: syncSchema.default({ symbol: false, interval: true, cursor: true }),
+	layouts: z.array(savedLayoutSchema).default([]),
 })
 
 export type WorkbenchState = z.infer<typeof workbenchStateSchema>
@@ -155,6 +179,7 @@ export type Template = WorkbenchState['templates'][number]
 export type ScaleOptions = WorkbenchState['scaleOptions']
 export type CursorMode = WorkbenchState['cursor']
 export type LayoutId = WorkbenchState['layout']
+export type SavedLayout = WorkbenchState['layouts'][number]
 export type PaneState = WorkbenchState['panes'][number]
 export type Drawing = z.infer<typeof drawingSchema>
 export type Anchors = Drawing['anchors']
@@ -188,7 +213,8 @@ export const DEFAULT_STATE: WorkbenchState = {
 	},
 	layout: 'single',
 	panes: [],
-	sync: { symbol: false, interval: true },
+	sync: { symbol: false, interval: true, cursor: true },
+	layouts: [],
 }
 
 export const parseState = (raw: unknown): WorkbenchState => {

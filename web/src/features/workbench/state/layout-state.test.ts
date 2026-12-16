@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { effectivePane, setLayout, setPaneResolution, setPaneSymbol, setSync } from './layout-state'
+import {
+	applySavedLayout,
+	effectivePane,
+	removeSavedLayout,
+	saveLayout,
+	setLayout,
+	setPaneResolution,
+	setPaneSymbol,
+	setSync,
+} from './layout-state'
 import { DEFAULT_STATE, parseState } from './workbench-state'
 import type { WorkbenchState } from './workbench-state'
 
@@ -31,9 +40,34 @@ describe('layout state', () => {
 		expect(effectivePane(synced, 0).instrumentId).toBe('a')
 	})
 	it('parses legacy stored state without layout fields', () => {
-		const { layout: _l, panes: _p, sync: _s, ...legacy } = DEFAULT_STATE
+		const { layout: _l, panes: _p, sync: _s, layouts: _y, ...legacy } = DEFAULT_STATE
 		const parsed = parseState(legacy)
 		expect(parsed.layout).toBe('single')
-		expect(parsed.sync).toEqual({ symbol: false, interval: true })
+		expect(parsed.sync).toEqual({ symbol: false, interval: true, cursor: true })
+		expect(parsed.layouts).toEqual([])
+	})
+	it('keeps older stored sync settings that have no cursor flag', () => {
+		const parsed = parseState({ ...DEFAULT_STATE, sync: { symbol: true, interval: false } })
+		expect(parsed.sync).toEqual({ symbol: true, interval: false, cursor: true })
+	})
+	it('builds layouts with up to eight charts', () => {
+		expect(setLayout(base, 'grid8').panes).toHaveLength(7)
+		expect(setLayout(base, 'cols3').panes).toHaveLength(2)
+	})
+	it('saves, restores and removes named layouts', () => {
+		const grid = setPaneSymbol(setLayout(base, 'grid4'), 1, 'z')
+		const saved = saveLayout(grid, '  Majors ', 'id1')
+		expect(saved.layouts).toHaveLength(1)
+		expect(saveLayout(saved, 'Majors', 'id2').layouts.map((item) => item.id)).toEqual(['id2'])
+		const restored = applySavedLayout(
+			{ ...setLayout(saved, 'single'), resolution: 'D1', instrumentId: 'q' },
+			'id1',
+		)
+		expect(restored.layout).toBe('grid4')
+		expect(restored.panes[1]?.instrumentId).toBe('z')
+		expect(restored.instrumentId).toBe('a')
+		expect(restored.resolution).toBe('H1')
+		expect(removeSavedLayout(saved, 'id1').layouts).toEqual([])
+		expect(saveLayout(base, '   ', 'x').layouts).toEqual([])
 	})
 })

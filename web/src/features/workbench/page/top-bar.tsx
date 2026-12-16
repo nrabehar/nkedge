@@ -3,7 +3,13 @@ import { applyTemplate, removeTemplate, saveTemplate } from '../state/template-s
 import { workbenchStore } from '../state/workbench-store'
 import type { WorkbenchState } from '../state/workbench-state'
 import { LayoutMenu } from '../components/layout-menu'
-import { setLayout, setSync } from '../state/layout-state'
+import {
+	applySavedLayout,
+	removeSavedLayout,
+	saveLayout,
+	setLayout,
+	setSync,
+} from '../state/layout-state'
 import { TemplatesMenu } from '../components/templates-menu'
 import { TopToolbar } from '../components/top-toolbar'
 
@@ -46,6 +52,12 @@ export const TopBar = ({ state, data, dialogs, alerts }: Props) => {
 				<LayoutMenu
 					layout={state.layout}
 					sync={state.sync}
+					saved={state.layouts}
+					onSave={(name) =>
+						update((current) => saveLayout(current, name, crypto.randomUUID()))
+					}
+					onApply={(id) => update((current) => applySavedLayout(current, id))}
+					onRemove={(id) => update((current) => removeSavedLayout(current, id))}
 					onLayout={(layout) => update((current) => setLayout(current, layout))}
 					onSync={(key, value) => update((current) => setSync(current, key, value))}
 				/>
