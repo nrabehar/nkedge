@@ -1,6 +1,7 @@
 export const en = {
 	title: 'Chart',
 	toolbar: {
+		exportData: 'Export chart data (CSV)',
 		moreIntervals: 'More intervals',
 		search: 'Search symbol',
 		chartType: 'Chart type',
@@ -82,6 +83,28 @@ export const en = {
 		close: 'Close',
 		change: 'Change',
 		volume: 'Volume',
+	},
+	symbolInfo: {
+		title: 'Symbol info',
+		empty: 'Choose a symbol to see its details.',
+		type: 'Type',
+		source: 'Source',
+		currency: 'Quote currency',
+		marketStatus: 'Market',
+		hours: 'Hours',
+		last24h: 'Last 24 hours',
+		price: 'Price',
+		change: 'Change',
+		high: 'High',
+		low: 'Low',
+		volume: 'Volume',
+		noData: 'No data over the last 24 hours.',
+		status: { open: 'Open', closed: 'Closed', unknown: 'Unknown' },
+		sessions: {
+			continuous: '24/7',
+			forex: 'Sun 22:00 – Fri 22:00 UTC',
+			unknown: 'Not available',
+		},
 	},
 	templates: {
 		title: 'Chart templates',

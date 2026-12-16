@@ -3,6 +3,7 @@ import type { WorkbenchLocale } from './en'
 export const fr: WorkbenchLocale = {
 	title: 'Graphique',
 	toolbar: {
+		exportData: 'Exporter les données du graphique (CSV)',
 		moreIntervals: 'Autres unités de temps',
 		search: 'Rechercher un symbole',
 		chartType: 'Type de graphique',
@@ -84,6 +85,28 @@ export const fr: WorkbenchLocale = {
 		close: 'Clôture',
 		change: 'Variation',
 		volume: 'Volume',
+	},
+	symbolInfo: {
+		title: 'Informations du symbole',
+		empty: 'Choisissez un symbole pour voir ses détails.',
+		type: 'Type',
+		source: 'Source',
+		currency: 'Devise de cotation',
+		marketStatus: 'Marché',
+		hours: 'Horaires',
+		last24h: 'Dernières 24 heures',
+		price: 'Prix',
+		change: 'Variation',
+		high: 'Plus haut',
+		low: 'Plus bas',
+		volume: 'Volume',
+		noData: 'Aucune donnée sur les dernières 24 heures.',
+		status: { open: 'Ouvert', closed: 'Fermé', unknown: 'Inconnu' },
+		sessions: {
+			continuous: '24h/24, 7j/7',
+			forex: 'Dim. 22:00 – Ven. 22:00 UTC',
+			unknown: 'Non disponible',
+		},
 	},
 	templates: {
 		title: 'Modèles de graphique',

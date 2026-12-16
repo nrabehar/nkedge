@@ -9,7 +9,7 @@ export const togglePanel = (state: WorkbenchState, name: PanelName): WorkbenchSt
 	panels: { ...state.panels, [name]: !state.panels[name] },
 })
 
-const SIDE_PANELS = ['watchlist', 'alerts', 'objects', 'data'] as const
+const SIDE_PANELS = ['watchlist', 'alerts', 'objects', 'data', 'info'] as const
 
 export const toggleSidePanel = (state: WorkbenchState, name: PanelName): WorkbenchState => {
 	if (!SIDE_PANELS.some((side) => side === name)) return togglePanel(state, name)
@@ -20,6 +20,7 @@ export const toggleSidePanel = (state: WorkbenchState, name: PanelName): Workben
 		alerts: false,
 		objects: false,
 		data: false,
+		info: false,
 	}
 	return { ...state, panels: { ...closed, [name]: opening } }
 }

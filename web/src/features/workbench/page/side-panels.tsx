@@ -2,8 +2,10 @@ import { AlertsPanel } from '../components/alerts-panel'
 import { DataWindowPanel } from '../components/data-window-panel'
 import { ObjectTreePanel } from '../components/object-tree-panel'
 import { SideRail } from '../components/side-rail'
+import { SymbolInfoPanel } from '../components/symbol-info-panel'
 import { WatchlistPanel } from '../components/watchlist-panel'
 import { priceDigits } from '../engine/format'
+import { dayStats } from '../engine/symbol-info'
 import {
 	clearAlertLog,
 	removeAlert,
@@ -112,6 +114,13 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 				digits={priceDigits(data.bars.at(-1)?.close)}
 				reports={data.reports}
 				previousClose={data.previousCloseOf}
+			/>
+		)}
+		{state.panels.info && (
+			<SymbolInfoPanel
+				instrument={data.instrument.data}
+				stats={dayStats(data.bars)}
+				digits={priceDigits(data.bars.at(-1)?.close)}
 			/>
 		)}
 		<SideRail
