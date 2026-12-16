@@ -179,6 +179,7 @@ export const en = {
 		title: 'Indicators',
 		description: 'Add a built-in indicator or one of your own scripts.',
 		search: 'Search indicators…',
+		all: 'All',
 		builtin: 'Built-in',
 		mine: 'My scripts',
 		empty: 'No indicator matches.',

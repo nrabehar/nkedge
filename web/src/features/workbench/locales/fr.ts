@@ -182,6 +182,7 @@ export const fr: WorkbenchLocale = {
 		title: 'Indicateurs',
 		description: 'Ajoutez un indicateur intégré ou l’un de vos scripts.',
 		search: 'Rechercher un indicateur…',
+		all: 'Tous',
 		builtin: 'Intégrés',
 		mine: 'Mes scripts',
 		empty: 'Aucun indicateur ne correspond.',
