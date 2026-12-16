@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { Button } from '@ui/button'
+import { InstrumentIcon } from '@ui/instrument-icon'
 import { Input } from '@ui/input'
 import { toast } from '@ui/toast-manager'
 
@@ -79,6 +80,7 @@ export const InstrumentBrowser = ({
 								checked={item.registered || picked.has(item.symbol)}
 								onChange={() => toggle(item.symbol)}
 							/>
+							<InstrumentIcon instrument={item} />
 							<span className="font-mono">{item.symbol}</span>
 							<span className="truncate text-muted-foreground">{item.name}</span>
 							{item.registered && (

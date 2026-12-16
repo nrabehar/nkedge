@@ -2,6 +2,7 @@ import { IconX } from '@tabler/icons-react'
 
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
+import { InstrumentIcon } from '@ui/instrument-icon'
 
 import type { PriceSide } from '../api/chart-api'
 import { formatPrice, priceDigits } from '../engine/format'
@@ -56,6 +57,7 @@ export const WatchlistPanel = ({
 									onClick={() => onSelect(item)}
 									className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 py-2 text-left outline-none hover:bg-muted focus-visible:bg-muted"
 								>
+									<InstrumentIcon instrument={item} />
 									<span className="min-w-0 flex-1">
 										<span className="block truncate font-mono text-sm font-semibold">
 											{item.symbol}
