@@ -16,7 +16,7 @@ import {
 	noteRect,
 	projectModel,
 } from '../drawings/geometry'
-import type { Point, Projection, Shape } from '../drawings/geometry'
+import type { ArrowHead, Point, Projection, Shape } from '../drawings/geometry'
 import { timeToLogical } from '../drawings/time-axis'
 import type { TimeAxis } from '../drawings/time-axis'
 import type { DrawModel } from '../engine/render-model'
@@ -188,6 +188,27 @@ const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
 			context.moveTo(shape.from.x, shape.from.y)
 			context.lineTo(shape.to.x, shape.to.y)
 			context.stroke()
+			context.setLineDash([])
+			context.fillStyle = shape.color
+			for (const head of shape.heads) paintHead(context, head, shape.width)
+			break
+		case 'ellipse':
+			context.beginPath()
+			context.ellipse(
+				(shape.left + shape.right) / 2,
+				(shape.top + shape.bottom) / 2,
+				Math.max((shape.right - shape.left) / 2, 0),
+				Math.max((shape.bottom - shape.top) / 2, 0),
+				0,
+				0,
+				Math.PI * 2,
+			)
+			context.fillStyle = shape.fill
+			context.fill()
+			context.strokeStyle = shape.color
+			context.lineWidth = shape.width
+			context.setLineDash(DASHES[shape.style] ?? [])
+			context.stroke()
 			break
 		case 'box':
 			context.fillStyle = shape.fill
@@ -220,6 +241,20 @@ const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
 			context.fillText(shape.text, rect.left + 4, (rect.top + rect.bottom) / 2)
 		}
 	}
+	context.restore()
+}
+
+const paintHead = (context: CanvasRenderingContext2D, head: ArrowHead, width: number): void => {
+	const size = 8 + width * 2
+	context.save()
+	context.translate(head.at.x, head.at.y)
+	context.rotate(head.angle)
+	context.beginPath()
+	context.moveTo(0, 0)
+	context.lineTo(-size, -size / 2.4)
+	context.lineTo(-size, size / 2.4)
+	context.closePath()
+	context.fill()
 	context.restore()
 }
 

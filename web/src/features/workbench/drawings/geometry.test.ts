@@ -18,6 +18,7 @@ const model = (overrides: Partial<DrawModel>): DrawModel => ({
 	width: 2,
 	style: 'solid',
 	extend: 'none',
+	arrow: 'none',
 	size: 'normal',
 	place: 'right',
 	items: [
@@ -47,6 +48,29 @@ describe('projectItem', () => {
 			from: { x: 100, y: 100 },
 			to: { x: 300, y: 200 },
 		})
+	})
+
+	it('puts arrow heads on the real end points even when the line is extended', () => {
+		const shape = only(model({ arrow: 'both', extend: 'right' }))
+		if (shape.kind !== 'line') throw new Error('line expected')
+		expect(shape.heads).toHaveLength(2)
+		expect(shape.heads[0]?.at).toEqual({ x: 300, y: 200 })
+		expect(shape.heads[1]?.at).toEqual({ x: 100, y: 100 })
+		expect(only(model({ arrow: 'none' }))).toMatchObject({ heads: [] })
+	})
+
+	it('projects an ellipse inside its corners and hits its outline', () => {
+		const shape = only(model({ shape: 'ellipse' }))
+		expect(shape).toMatchObject({
+			kind: 'ellipse',
+			left: 100,
+			right: 300,
+			top: 100,
+			bottom: 200,
+		})
+		expect(hitShape(shape, { x: 100, y: 150 }, 3)).toBe(true)
+		expect(hitShape(shape, { x: 200, y: 150 }, 3)).toBe(false)
+		expect(hitShape(shape, { x: 105, y: 105 }, 3)).toBe(false)
 	})
 
 	it('extends a line along its direction', () => {

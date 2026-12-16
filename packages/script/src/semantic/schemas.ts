@@ -79,6 +79,7 @@ export const MARK_SHAPES = [
 export const MARK_PLACES = ['above', 'below', 'top', 'bottom'] as const;
 export const MARK_SIZES = ['tiny', 'small', 'normal', 'large', 'huge'] as const;
 export const EXTENDS = ['none', 'left', 'right', 'both'] as const;
+export const ARROWS = ['none', 'start', 'end', 'both'] as const;
 export const NOTE_PLACES = [
   'right',
   'left',
@@ -130,6 +131,7 @@ export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {
     width: integer(2),
     style: enumeration(LINE_STYLES, 'solid'),
     extend: enumeration(EXTENDS, 'none'),
+    arrow: enumeration(ARROWS, 'none'),
   },
   box: {
     color: color(0x2962ffff),
@@ -137,6 +139,12 @@ export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {
     width: integer(1),
     style: enumeration(LINE_STYLES, 'solid'),
     extend: enumeration(EXTENDS, 'none'),
+  },
+  ellipse: {
+    color: color(0x2962ffff),
+    fill: color(0x2962ff26),
+    width: integer(1),
+    style: enumeration(LINE_STYLES, 'solid'),
   },
   note: {
     text: { type: 'text', needs: 'bar', fallback: '' },

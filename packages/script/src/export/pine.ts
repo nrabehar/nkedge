@@ -36,6 +36,7 @@ import {
 } from './emit';
 import {
   PINE_DRAW_STYLES,
+  PINE_ARROWS,
   PINE_EXTENDS,
   PINE_FUNCTIONS,
   PINE_LINE_STYLES,
@@ -201,7 +202,10 @@ class PineEmitter {
 
   private drawsShape(shape: string): boolean {
     return this.analysis.outputs.some(
-      (plan) => plan.kind === 'draw' && plan.statement.shape === shape,
+      (plan) =>
+        plan.kind === 'draw' &&
+        (plan.statement.shape === 'ellipse' ? 'box' : plan.statement.shape) ===
+          shape,
     );
   }
 
@@ -580,7 +584,10 @@ class PineEmitter {
         );
     const color = this.colorOption(plan);
     const fill = this.colorOption(plan, 'fill');
-    const style = this.choice(PINE_DRAW_STYLES, plan, 'style');
+    const style =
+      shape === 'line'
+        ? this.lineStyle(plan, statement.span)
+        : this.choice(PINE_DRAW_STYLES, plan, 'style');
     const width = this.numberProp(plan, 'width');
     const extension = this.choice(PINE_EXTENDS, plan, 'extend');
     const options: string[] = [];
@@ -595,7 +602,14 @@ class PineEmitter {
       add('style', style);
       add('width', width);
       call = `line.new(${x1}, ${y1}, ${x2}, ${y2}${tail(options)})`;
-    } else if (shape === 'box') {
+    } else if (shape === 'box' || shape === 'ellipse') {
+      if (shape === 'ellipse') {
+        this.warn(
+          'W100',
+          'Pine has no ellipse; a box with the same corners is drawn',
+          statement.span,
+        );
+      }
       add('xloc', 'xloc.bar_time');
       add('extend', extension);
       add('border_color', color);
@@ -615,6 +629,31 @@ class PineEmitter {
     this.scope.indent += 1;
     this.line(call);
     this.scope.indent -= 1;
+  }
+
+  private lineStyle(plan: OutputPlan, span: Span): string | undefined {
+    const arrow = plan.props['arrow'];
+    const arrowed = typeof arrow === 'string' && arrow !== 'none';
+    if (plan.dynamic['arrow'] !== undefined) {
+      this.warn(
+        'W100',
+        'Pine takes an arrow as a constant; the arrow is dropped',
+        span,
+      );
+    }
+    if (!arrowed) return this.choice(PINE_DRAW_STYLES, plan, 'style');
+    const written = plan.props['style'];
+    if (
+      plan.dynamic['style'] !== undefined ||
+      (typeof written === 'string' && written !== 'solid')
+    ) {
+      this.warn(
+        'W100',
+        'A Pine arrow line is always solid; the dash style is dropped',
+        span,
+      );
+    }
+    return PINE_ARROWS[arrow];
   }
 
   private amount(plan: OutputPlan, key: string): string | undefined {

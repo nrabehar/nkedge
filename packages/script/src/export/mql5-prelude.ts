@@ -48,6 +48,40 @@ void nk_line(const string name, const double t1, const double p1, const double t
    ObjectSetInteger(0, name, OBJPROP_RAY_RIGHT, right);
 }`,
   ),
+  nk_arrow: helper(
+    ['nk_anchor'],
+    `
+void nk_arrow(const string name, const double t1, const double p1, const double t2, const double p2, const color clr, const int width, const ENUM_LINE_STYLE style)
+{
+   nk_anchor(name, OBJ_ARROWED_LINE, t1, p1, t2, p2);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
+   ObjectSetInteger(0, name, OBJPROP_WIDTH, width);
+   ObjectSetInteger(0, name, OBJPROP_STYLE, style);
+}`,
+  ),
+  nk_ellipse: helper(
+    ['nk_time'],
+    `
+void nk_ellipse(const string name, const double t1, const double p1, const double t2, const double p2, const color clr, const int width, const ENUM_LINE_STYLE style, const bool filled)
+{
+   if(ObjectFind(0, name) < 0)
+   {
+      ObjectCreate(0, name, OBJ_ELLIPSE, 0, 0, 0, 0, 0, 0, 0);
+   }
+   const double middle = (p1 + p2) / 2.0;
+   ObjectSetInteger(0, name, OBJPROP_TIME, 0, nk_time(t1));
+   ObjectSetDouble(0, name, OBJPROP_PRICE, 0, middle);
+   ObjectSetInteger(0, name, OBJPROP_TIME, 1, nk_time(t2));
+   ObjectSetDouble(0, name, OBJPROP_PRICE, 1, middle);
+   ObjectSetInteger(0, name, OBJPROP_TIME, 2, nk_time((t1 + t2) / 2.0));
+   ObjectSetDouble(0, name, OBJPROP_PRICE, 2, p2);
+   ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
+   ObjectSetInteger(0, name, OBJPROP_WIDTH, width);
+   ObjectSetInteger(0, name, OBJPROP_STYLE, style);
+   ObjectSetInteger(0, name, OBJPROP_FILL, filled);
+   ObjectSetInteger(0, name, OBJPROP_BACK, filled);
+}`,
+  ),
   nk_box: helper(
     ['nk_anchor'],
     `

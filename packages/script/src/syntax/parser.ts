@@ -43,7 +43,7 @@ const OUTPUT_KINDS: readonly OutputKind[] = [
   'exit',
   'cancel',
 ];
-const DRAW_SHAPES: readonly DrawShape[] = ['line', 'box', 'note'];
+const DRAW_SHAPES: readonly DrawShape[] = ['line', 'box', 'ellipse', 'note'];
 const ASSIGNMENT_OPERATORS: readonly AssignmentOperator[] = [
   '=',
   '+=',
@@ -429,12 +429,12 @@ export class Parser {
       properties: [],
     };
     if (output === 'draw') {
-      const shape = this.expectIdentifier('shape: line, box or note');
+      const shape = this.expectIdentifier('shape: line, box, ellipse or note');
       const known = findIn(DRAW_SHAPES, shape.name);
       if (!known) {
         return this.fail(
           'P005',
-          'A drawing is a line, a box or a note',
+          'A drawing is a line, a box, an ellipse or a note',
           shape.span,
         );
       }

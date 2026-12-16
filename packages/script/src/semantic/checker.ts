@@ -1968,9 +1968,11 @@ class Checker {
       case 'draw':
         return statement.shape === 'box'
           ? 'Box'
-          : statement.shape === 'note'
-            ? 'Note'
-            : 'Line';
+          : statement.shape === 'ellipse'
+            ? 'Ellipse'
+            : statement.shape === 'note'
+              ? 'Note'
+              : 'Line';
       default:
         return 'Alert';
     }

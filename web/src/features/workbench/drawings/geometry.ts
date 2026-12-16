@@ -9,6 +9,8 @@ export type Projection = {
 	y: (price: number) => number | undefined
 }
 
+export type ArrowHead = { at: Point; angle: number }
+
 export type LineShape = {
 	kind: 'line'
 	from: Point
@@ -16,6 +18,7 @@ export type LineShape = {
 	color: string
 	width: number
 	style: LineStyle
+	heads: ArrowHead[]
 }
 
 export type BoxShape = {
@@ -30,6 +33,8 @@ export type BoxShape = {
 	style: LineStyle
 }
 
+export type EllipseShape = Omit<BoxShape, 'kind'> & { kind: 'ellipse' }
+
 export type NoteShape = {
 	kind: 'note'
 	at: Point
@@ -40,7 +45,7 @@ export type NoteShape = {
 	place: NotePlace
 }
 
-export type Shape = LineShape | BoxShape | NoteShape
+export type Shape = LineShape | BoxShape | EllipseShape | NoteShape
 
 export type Rect = { left: number; top: number; right: number; bottom: number }
 
@@ -71,6 +76,15 @@ const extended = (from: Point, to: Point, left: boolean, right: boolean): [Point
 	]
 }
 
+const arrowHeads = (model: DrawModel, start: Point, end: Point): ArrowHead[] => {
+	const forward = Math.atan2(end.y - start.y, end.x - start.x)
+	const heads: ArrowHead[] = []
+	if (model.arrow === 'end' || model.arrow === 'both') heads.push({ at: end, angle: forward })
+	if (model.arrow === 'start' || model.arrow === 'both')
+		heads.push({ at: start, angle: forward + Math.PI })
+	return heads
+}
+
 const projectLine = (
 	model: DrawModel,
 	item: DrawItemModel,
@@ -82,20 +96,30 @@ const projectLine = (
 	const y2 = projection.y(item.price2)
 	if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined)
 		return undefined
+	const start = { x: x1, y: y1 }
+	const end = { x: x2, y: y2 }
 	const [from, to] = extended(
-		{ x: x1, y: y1 },
-		{ x: x2, y: y2 },
+		start,
+		end,
 		model.extend === 'left' || model.extend === 'both',
 		model.extend === 'right' || model.extend === 'both',
 	)
-	return { kind: 'line', from, to, color: item.color, width: model.width, style: model.style }
+	return {
+		kind: 'line',
+		from,
+		to,
+		color: item.color,
+		width: model.width,
+		style: model.style,
+		heads: arrowHeads(model, start, end),
+	}
 }
 
 const projectBox = (
 	model: DrawModel,
 	item: DrawItemModel,
 	projection: Projection,
-): BoxShape | undefined => {
+): BoxShape | EllipseShape | undefined => {
 	const x1 = projection.x(item.time1)
 	const y1 = projection.y(item.price1)
 	const x2 = projection.x(item.time2)
@@ -105,7 +129,7 @@ const projectBox = (
 	const left = model.extend === 'left' || model.extend === 'both'
 	const right = model.extend === 'right' || model.extend === 'both'
 	return {
-		kind: 'box',
+		kind: model.shape === 'ellipse' ? 'ellipse' : 'box',
 		left: left ? -FAR : Math.min(x1, x2),
 		right: right ? FAR : Math.max(x1, x2),
 		top: Math.min(y1, y2),
@@ -145,6 +169,7 @@ export const projectItem = (
 		case 'line':
 			return projectLine(model, item, projection)
 		case 'box':
+		case 'ellipse':
 			return projectBox(model, item, projection)
 		default:
 			return projectNote(model, item, projection)
@@ -237,6 +262,19 @@ export const hitShape = (shape: Shape, point: Point, tolerance: number): boolean
 				bottom: rect.bottom - tolerance,
 			}
 			return !inside(inner, point)
+		}
+		case 'ellipse': {
+			const rx = (shape.right - shape.left) / 2
+			const ry = (shape.bottom - shape.top) / 2
+			if (rx <= 0 || ry <= 0) return false
+			const dx = (point.x - (shape.left + shape.right) / 2) / (rx + tolerance)
+			const dy = (point.y - (shape.top + shape.bottom) / 2) / (ry + tolerance)
+			const outer = dx * dx + dy * dy
+			if (outer > 1) return false
+			if (isVisible(shape.fill)) return true
+			const ix = (point.x - (shape.left + shape.right) / 2) / Math.max(rx - tolerance, 1)
+			const iy = (point.y - (shape.top + shape.bottom) / 2) / Math.max(ry - tolerance, 1)
+			return ix * ix + iy * iy >= 1
 		}
 		default:
 			return inside(noteRect(shape, estimateTextWidth(shape.text, shape.size)), point, 2)

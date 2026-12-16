@@ -169,6 +169,12 @@ export const PINE_DRAW_STYLES: Readonly<Record<string, string>> = {
   dotted: 'line.style_dotted',
 };
 
+export const PINE_ARROWS: Readonly<Record<string, string>> = {
+  start: 'line.style_arrow_left',
+  end: 'line.style_arrow_right',
+  both: 'line.style_arrow_both',
+};
+
 export const PINE_EXTENDS: Readonly<Record<string, string>> = {
   none: 'extend.none',
   left: 'extend.left',

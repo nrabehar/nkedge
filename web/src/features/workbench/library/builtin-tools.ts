@@ -1,54 +1,20 @@
-export type ToolGroup = 'lines' | 'channels' | 'fib' | 'shapes' | 'positions' | 'notes'
+import { EXTRA_TOOLS } from './extra-tools'
+import { STROKE, tool } from './tool-factory'
+import type { BuiltinTool, ToolGroup, ToolIcon } from './tool-factory'
 
-export type ToolIcon =
-	| 'trend'
-	| 'ray'
-	| 'extended'
-	| 'horizontal'
-	| 'horizontalRay'
-	| 'vertical'
-	| 'channel'
-	| 'pitchfork'
-	| 'fib'
-	| 'rectangle'
-	| 'long'
-	| 'short'
-	| 'note'
-	| 'measure'
-	| 'cross'
-	| 'fibExtension'
-	| 'triangle'
-	| 'priceRange'
-	| 'dateRange'
-
-export type BuiltinTool = {
-	id: string
-	name: string
-	group: ToolGroup
-	icon: ToolIcon
-	source: string
-}
+export type { BuiltinTool, ToolGroup, ToolIcon }
 
 export const TOOL_GROUPS: readonly ToolGroup[] = [
 	'lines',
 	'channels',
 	'fib',
+	'patterns',
+	'waves',
+	'cycles',
 	'shapes',
 	'positions',
 	'notes',
 ]
-
-const STROKE = `param stroke: color = #2962FF { label: "Color" }
-param thickness: int = 2 { label: "Width", min: 1, max: 8 }
-param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }`
-
-const tool = (
-	id: string,
-	name: string,
-	group: ToolGroup,
-	icon: ToolIcon,
-	source: string,
-): BuiltinTool => ({ id: `builtin:tool:${id}`, name, group, icon, source: `${source.trim()}\n` })
 
 const segment = (id: string, name: string, icon: ToolIcon, extend: string): BuiltinTool =>
 	tool(
@@ -411,6 +377,7 @@ draw box a to b as "Measure" { color: if rise { up } else { down }, fill: if ris
 draw note (tb, pb) { text: fmtPrice(move) + " (" + fmt(move / pa * 100 ?? 0, "0.00") + "%) · " + fmt(bars, "0") + " bars", color: if rise { up } else { down }, place: above, size: small }
 `,
 	),
+	...EXTRA_TOOLS,
 ]
 
 export const toolLabel = (names: Record<string, string>, id: string, fallback: string): string =>
