@@ -127,6 +127,7 @@ export const adminApi = {
 			...options(secretSchema),
 			body: { value },
 		}),
+	deleteInstrument: (id: string) => http.delete(`/v1/admin/instruments/${id}`, options(empty)),
 	deleteSecret: (name: string) =>
 		http.delete(`/v1/admin/secrets/${encodeURIComponent(name)}`, options(empty)),
 	targets: () => http.get('/v1/admin/targets', options(z.array(targetSchema))),

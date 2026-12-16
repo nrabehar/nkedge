@@ -222,14 +222,38 @@ export class AdminService {
         missing.push(...result.missing);
       }
     });
+    const descriptor = this.descriptorOf((await this.source(id)).provider);
+    const instrumentIds: string[] = [];
     for (const item of found) {
-      await this.prisma.instrument.upsert({
+      const row = await this.prisma.instrument.upsert({
         where: { sourceId_symbol: { sourceId: id, symbol: item.symbol } },
         create: { sourceId: id, ...item },
         update: { name: item.name, type: item.type, tradeable: item.tradeable },
       });
+      instrumentIds.push(row.id);
+    }
+    if (instrumentIds.length > 0) {
+      await this.prisma.collectionTarget.createMany({
+        data: targetRows(
+          instrumentIds,
+          descriptor.resolutions.map((item) => item.code),
+          new Date(0),
+        ),
+        skipDuplicates: true,
+      });
     }
     return { registered: found.map((item) => item.symbol), missing };
+  }
+
+  async deleteInstrument(id: string): Promise<void> {
+    const found = await this.prisma.instrument.findUnique({ where: { id } });
+    if (!found) throw notFound('instrument_not_found');
+    await this.prisma.$transaction([
+      this.prisma.candle.deleteMany({ where: { instrumentId: id } }),
+      this.prisma.coverage.deleteMany({ where: { instrumentId: id } }),
+      this.prisma.collectionTarget.deleteMany({ where: { instrumentId: id } }),
+      this.prisma.instrument.delete({ where: { id } }),
+    ]);
   }
 
   async instruments(sourceId: string | undefined): Promise<InstrumentView[]> {
@@ -237,7 +261,6 @@ export class AdminService {
       where: sourceId ? { sourceId } : {},
       include: { source: { select: { name: true } } },
       orderBy: [{ symbol: 'asc' }],
-      take: 500,
     });
     return rows.map((row) => ({
       id: row.id,

@@ -120,6 +120,14 @@ export class AdminController {
     return this.admin.instruments(undefined);
   }
 
+  @Delete('instruments/:id')
+  @HttpCode(204)
+  deleteInstrument(
+    @Param('id', { schema: idParamSchema }) id: string,
+  ): Promise<void> {
+    return this.admin.deleteInstrument(id);
+  }
+
   @Get('secrets')
   secrets(): Promise<SecretView[]> {
     return this.admin.secrets();

@@ -40,6 +40,7 @@ export class DatabaseCollectionPlan
   }
 
   async tasks(): Promise<CollectionTask[]> {
+    await this.ensureTargets();
     const targets = await this.prisma.collectionTarget.findMany({
       where: { enabled: true, instrument: { source: { enabled: true } } },
       include: { instrument: { include: { source: true } } },
@@ -81,6 +82,28 @@ export class DatabaseCollectionPlan
       [...this.providers.keys()].filter((id) => !active.has(id)),
     );
     return tasks;
+  }
+
+  private async ensureTargets(): Promise<void> {
+    const bare = await this.prisma.instrument.findMany({
+      where: { targets: { none: {} }, source: { enabled: true } },
+      select: { id: true, source: { select: { provider: true } } },
+    });
+    const data = bare.flatMap((instrument) =>
+      (
+        this.registry.descriptor(instrument.source.provider)?.resolutions ?? []
+      ).map((resolution) => ({
+        instrumentId: instrument.id,
+        resolution: resolution.code,
+        since: new Date(0),
+      })),
+    );
+    if (data.length === 0) return;
+    await this.prisma.collectionTarget.createMany({
+      data,
+      skipDuplicates: true,
+    });
+    this.logger.log(`created ${data.length} collection targets`);
   }
 
   async onApplicationShutdown(): Promise<void> {
