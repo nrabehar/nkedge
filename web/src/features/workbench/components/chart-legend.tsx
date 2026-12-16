@@ -1,4 +1,5 @@
-import { IconEye, IconEyeOff, IconSettings, IconX } from '@tabler/icons-react'
+import { IconChevronUp, IconEye, IconEyeOff, IconSettings, IconX } from '@tabler/icons-react'
+import { useState } from 'react'
 
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
@@ -6,10 +7,15 @@ import { Button } from '@ui/button'
 import type { CrosshairSnapshot } from '../chart/workbench-layer'
 import { formatChange, formatPrice, formatVolume } from '../engine/format'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
+import type { Spread } from '../hooks/use-spread'
+import { RESOLUTIONS } from '../engine/resolutions'
 import { useWorkbenchCopy } from '../locales'
 
 type ChartLegendProps = {
 	symbol: string | undefined
+	description: string | undefined
+	source: string | undefined
+	spread: Spread | undefined
 	resolution: string
 	digits: number
 	snapshot: CrosshairSnapshot | undefined
@@ -34,6 +40,9 @@ const Value = ({ label, value }: { label: string; value: string }) => (
 
 export const ChartLegend = ({
 	symbol,
+	description,
+	source,
+	spread,
 	resolution,
 	digits,
 	snapshot,
@@ -47,6 +56,8 @@ export const ChartLegend = ({
 	onRemove,
 }: ChartLegendProps) => {
 	const { legend } = useWorkbenchCopy()
+	const [collapsed, setCollapsed] = useState(false)
+	const timeframe = RESOLUTIONS.find((item) => item.code === resolution)?.label ?? resolution
 	const bar = snapshot?.bar
 	const change = bar ? formatChange(bar.close, previousClose, digits) : undefined
 	const direction = bar ? (bar.close >= bar.open ? 'up' : 'down') : 'flat'
@@ -124,9 +135,11 @@ export const ChartLegend = ({
 			<div className="pointer-events-none absolute top-2 left-2 z-10 flex max-w-[calc(100%-5rem)] flex-col gap-1 font-mono text-xs">
 				{symbol && (
 					<div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-						<span className="font-sans text-sm font-semibold">
-							{symbol} · {resolution}
+						<span className="font-sans text-[15px] font-medium">
+							{description ?? symbol} · {timeframe}
+							{source && ` · ${source}`}
 						</span>
+						<span aria-hidden className="size-2 rounded-full bg-up" />
 						{bar && (
 							<span className={cn('flex flex-wrap gap-x-2', trendClass[direction])}>
 								<Value label="O" value={formatPrice(bar.open, digits)} />
@@ -147,23 +160,60 @@ export const ChartLegend = ({
 						)}
 					</div>
 				)}
-				{bar && showVolume && (
+				{symbol && spread && (
+					<div className="flex items-center gap-1.5 font-sans">
+						<span className="flex w-24 flex-col rounded border border-down px-2 py-0.5 text-down">
+							<span className="text-sm leading-4 font-medium">
+								{formatPrice(spread.sell, digits)}
+							</span>
+							<span className="text-[10px] leading-3 uppercase">{legend.sell}</span>
+						</span>
+						<span className="text-[11px] text-muted-foreground">
+							{formatPrice(
+								Math.abs(spread.buy - spread.sell),
+								Math.max(digits - 1, 2),
+							)}
+						</span>
+						<span className="flex w-24 flex-col rounded border border-primary px-2 py-0.5 text-primary">
+							<span className="text-sm leading-4 font-medium">
+								{formatPrice(spread.buy, digits)}
+							</span>
+							<span className="text-[10px] leading-3 uppercase">{legend.buy}</span>
+						</span>
+					</div>
+				)}
+				{!collapsed && bar && showVolume && (
 					<div className="text-muted-foreground">
 						{legend.volume}{' '}
 						<span className="text-foreground">{formatVolume(bar.volume)}</span>
 					</div>
 				)}
-				{overlays.map(row)}
+				{!collapsed && overlays.map(row)}
+				{symbol && (
+					<Button
+						variant="secondary"
+						size="icon-xs"
+						aria-label={collapsed ? legend.expand : legend.collapse}
+						aria-expanded={!collapsed}
+						onClick={() => setCollapsed((current) => !current)}
+						className="pointer-events-auto mt-0.5 h-5 w-7 self-start"
+					>
+						<IconChevronUp
+							className={cn('transition-transform', collapsed && 'rotate-180')}
+						/>
+					</Button>
+				)}
 			</div>
-			{separate.map((report) => (
-				<div
-					key={report.instanceId}
-					className="pointer-events-none absolute left-2 z-10 font-mono text-xs"
-					style={{ top: (tops[paneOf(report)] ?? 0) + 6 }}
-				>
-					{row(report)}
-				</div>
-			))}
+			{!collapsed &&
+				separate.map((report) => (
+					<div
+						key={report.instanceId}
+						className="pointer-events-none absolute left-2 z-10 font-mono text-xs"
+						style={{ top: (tops[paneOf(report)] ?? 0) + 6 }}
+					>
+						{row(report)}
+					</div>
+				))}
 		</>
 	)
 }

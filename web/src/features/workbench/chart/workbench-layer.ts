@@ -347,6 +347,12 @@ export class WorkbenchLayer {
 		this.chart.timeScale().setVisibleLogicalRange({ from: index - half, to: index + half })
 	}
 
+	goToDate(time: number): void {
+		const first = this.bars[0]
+		if (first && first.time <= time) this.scrollToTime(time)
+		else this.showRange(time)
+	}
+
 	screenshot(): HTMLCanvasElement {
 		return this.chart.takeScreenshot()
 	}

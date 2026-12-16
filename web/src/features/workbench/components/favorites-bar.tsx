@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 import { findBuiltinTool, toolLabel } from '../library/builtin-tools'
 import { useWorkbenchCopy } from '../locales'
 
-import { ToolGlyph } from './tool-icons'
+import { TOOL_ICONS } from './tool-icons'
 
 type FavoritesBarProps = {
 	favorites: readonly string[]
@@ -31,6 +31,7 @@ export const FavoritesBar = ({ favorites, activeTool, onTool, onClose }: Favorit
 		>
 			<IconGripVertical aria-hidden className="size-4 text-muted-foreground" />
 			{tools.map((tool) => {
+				const Icon = TOOL_ICONS[tool.icon]
 				const label = toolLabel(copy.tools, tool.id, tool.name)
 				const active = tool.id === activeTool
 				return (
@@ -44,7 +45,7 @@ export const FavoritesBar = ({ favorites, activeTool, onTool, onClose }: Favorit
 								onClick={() => onTool(tool.id)}
 								className={cn(active && 'text-primary')}
 							>
-								<ToolGlyph icon={tool.icon} className="size-6" />
+								<Icon />
 							</Button>
 						</TooltipTrigger>
 						<TooltipContent side="bottom">{label}</TooltipContent>

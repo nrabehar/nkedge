@@ -123,6 +123,8 @@ export const workbenchStateSchema = z.object({
 		editor: z.boolean(),
 		tester: z.boolean().default(false),
 		alerts: z.boolean().default(false),
+		objects: z.boolean().default(false),
+		data: z.boolean().default(false),
 	}),
 	editing: z.string().optional(),
 })
@@ -157,7 +159,14 @@ export const DEFAULT_STATE: WorkbenchState = {
 	alerts: [],
 	alertLog: [],
 	alertOptions: DEFAULT_ALERT_OPTIONS,
-	panels: { watchlist: true, editor: false, tester: false, alerts: false },
+	panels: {
+		watchlist: false,
+		editor: false,
+		tester: false,
+		alerts: false,
+		objects: false,
+		data: false,
+	},
 }
 
 export const parseState = (raw: unknown): WorkbenchState => {

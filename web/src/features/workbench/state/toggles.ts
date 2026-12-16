@@ -9,6 +9,21 @@ export const togglePanel = (state: WorkbenchState, name: PanelName): WorkbenchSt
 	panels: { ...state.panels, [name]: !state.panels[name] },
 })
 
+const SIDE_PANELS = ['watchlist', 'alerts', 'objects', 'data'] as const
+
+export const toggleSidePanel = (state: WorkbenchState, name: PanelName): WorkbenchState => {
+	if (!SIDE_PANELS.some((side) => side === name)) return togglePanel(state, name)
+	const opening = !state.panels[name]
+	const closed = {
+		...state.panels,
+		watchlist: false,
+		alerts: false,
+		objects: false,
+		data: false,
+	}
+	return { ...state, panels: { ...closed, [name]: opening } }
+}
+
 export const toggleDrawingOption = (
 	state: WorkbenchState,
 	name: DrawingOption,

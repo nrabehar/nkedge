@@ -1,0 +1,141 @@
+import { AlertDialog } from '../components/alert-dialog'
+import { AlertMonitor } from '../components/alert-monitor'
+import { IndicatorSettingsDialog } from '../components/indicator-settings-dialog'
+import { IndicatorsDialog } from '../components/indicators-dialog'
+import { ShortcutsDialog } from '../components/shortcuts-dialog'
+import { SymbolSearchDialog } from '../components/symbol-search-dialog'
+import { useWorkbenchCopy } from '../locales'
+import { saveAlert } from '../state/alert-state'
+import { addCompare } from '../state/compare-state'
+import { workbenchStore } from '../state/workbench-store'
+import { toggleWatch, updateIndicator } from '../state/workbench-state'
+import type { WorkbenchState } from '../state/workbench-state'
+
+import { addScript, toWatchItem } from './helpers'
+import type { AlertForm } from './use-alert-form'
+import type { ChartData } from './use-chart-data'
+import type { DialogState } from './use-dialogs'
+import type { DrawingSession } from './use-drawing-session'
+import type { IndicatorSettings } from './use-indicator-settings'
+import type { ScriptActions } from './use-script-actions'
+
+const update = workbenchStore.update
+
+const toggleWatched = (item: Parameters<typeof toWatchItem>[0]) =>
+	update((current) => toggleWatch(current, toWatchItem(item)))
+
+type Props = {
+	state: WorkbenchState
+	data: ChartData
+	session: DrawingSession
+	alerts: AlertForm
+	dialogs: DialogState
+	scripts: ScriptActions
+	indicatorSettings: IndicatorSettings
+}
+
+export const PageDialogs = ({
+	state,
+	data,
+	session,
+	alerts,
+	dialogs,
+	scripts,
+	indicatorSettings,
+}: Props) => {
+	const { symbolSearch: symbolSearchCopy } = useWorkbenchCopy()
+	const watched = new Set(state.watchlist.map((item) => item.id))
+	const target = session.drawingTarget
+	const { settingsFor } = indicatorSettings
+	return (
+		<>
+			<AlertDialog
+				open={alerts.alertForm !== undefined}
+				editing={alerts.alertForm?.editing}
+				context={alerts.alertContext}
+				lastClose={data.bars.at(-1)?.close}
+				choices={alerts.alertChoices}
+				onSave={(alertDraft) => {
+					const editingId = alerts.alertForm?.editing?.id
+					update((current) =>
+						saveAlert(current, alertDraft, editingId, crypto.randomUUID()),
+					)
+					alerts.setAlertForm(undefined)
+				}}
+				onClose={() => alerts.setAlertForm(undefined)}
+			/>
+			<ShortcutsDialog open={dialogs.helping} onClose={() => dialogs.setHelping(false)} />
+			<AlertMonitor
+				rules={state.alerts}
+				scripts={state.scripts}
+				options={state.alertOptions}
+			/>
+			<SymbolSearchDialog
+				open={dialogs.searching}
+				onOpenChange={dialogs.setSearching}
+				watched={watched}
+				onSelect={scripts.selectInstrument}
+				onToggleWatch={toggleWatched}
+			/>
+			<SymbolSearchDialog
+				open={dialogs.comparing}
+				onOpenChange={dialogs.setComparing}
+				title={symbolSearchCopy.compareTitle}
+				watched={watched}
+				onSelect={(item) => update((current) => addCompare(current, toWatchItem(item)))}
+				onToggleWatch={toggleWatched}
+			/>
+			<IndicatorsDialog
+				open={dialogs.adding}
+				onOpenChange={dialogs.setAdding}
+				scripts={state.scripts}
+				onAdd={(id) => update((current) => addScript(current, id))}
+			/>
+			<IndicatorSettingsDialog
+				report={target}
+				onClose={() => session.setDrawingSettings(undefined)}
+				onChange={(name, value) => {
+					if (
+						!target ||
+						typeof value === 'object' ||
+						value === null ||
+						value === undefined
+					)
+						return
+					session.patchDrawing(target.drawing.id, {
+						params: { ...target.drawing.params, [name]: value },
+					})
+				}}
+				onReset={() => {
+					if (target) session.patchDrawing(target.drawing.id, { params: {} })
+				}}
+			/>
+			<IndicatorSettingsDialog
+				report={indicatorSettings.settings}
+				onClose={() => indicatorSettings.setSettingsFor(undefined)}
+				onChange={indicatorSettings.changeParam}
+				onProperties={(change) => {
+					if (!settingsFor) return
+					update((current) => {
+						const item = current.indicators.find((entry) => entry.id === settingsFor)
+						return item
+							? updateIndicator(current, settingsFor, {
+									properties: { ...item.properties, ...change },
+								})
+							: current
+					})
+				}}
+				onReset={() => {
+					if (settingsFor) {
+						update((current) =>
+							updateIndicator(current, settingsFor, {
+								params: {},
+								properties: undefined,
+							}),
+						)
+					}
+				}}
+			/>
+		</>
+	)
+}

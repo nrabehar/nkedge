@@ -1,0 +1,111 @@
+import { ChartView } from '../components/chart-view'
+import { FavoritesBar } from '../components/favorites-bar'
+import { ZOOM_TOOL } from '../components/drawing-toolbar'
+import { ReplayBar } from '../components/replay-bar'
+import { priceDigits } from '../engine/format'
+import { removeCompare } from '../state/compare-state'
+import { toggleDrawingOption } from '../state/toggles'
+import { workbenchStore } from '../state/workbench-store'
+import { removeIndicator, updateIndicator } from '../state/workbench-state'
+import type { WorkbenchState } from '../state/workbench-state'
+
+import { drawingOverlay } from './drawing-overlay'
+import type { AlertForm } from './use-alert-form'
+import type { ChartData } from './use-chart-data'
+import type { DrawingSession } from './use-drawing-session'
+import type { IndicatorSettings } from './use-indicator-settings'
+
+const update = workbenchStore.update
+
+type Props = {
+	state: WorkbenchState
+	data: ChartData
+	session: DrawingSession
+	alerts: AlertForm
+	indicatorSettings: IndicatorSettings
+}
+
+export const ChartPane = ({ state, data, session, alerts, indicatorSettings }: Props) => {
+	const { replay, instrument, bars } = data
+	return (
+		<ChartView
+			bars={bars}
+			compare={data.compareLines}
+			onRemoveCompare={(id) => update((current) => removeCompare(current, id))}
+			step={data.step}
+			drawing={{
+				objects: session.objects,
+				tracked: session.tracked,
+				tool: session.toolSpec,
+				toolName: session.toolSpec?.name,
+				magnet: state.drawingOptions.magnet,
+				stay: state.drawingOptions.stay,
+				zoom: session.tool === ZOOM_TOOL,
+				cursor: state.cursor,
+				selected: session.selection,
+				events: session.events,
+				overlay: drawingOverlay({ state, session }),
+			}}
+			favorites={
+				state.drawingOptions.favorites ? (
+					<FavoritesBar
+						favorites={state.favorites}
+						activeTool={session.tool}
+						onTool={session.pickTool}
+						onClose={() =>
+							update((current) => toggleDrawingOption(current, 'favorites'))
+						}
+					/>
+				) : undefined
+			}
+			status={data.status}
+			hasInstrument={state.instrumentId !== undefined}
+			symbol={data.symbol}
+			description={instrument.data?.name}
+			source={instrument.data?.source}
+			spread={data.spread}
+			resolution={state.resolution}
+			digits={priceDigits(bars.at(-1)?.close)}
+			chartType={state.chartType}
+			volume={state.volume}
+			markers={alerts.markers}
+			scale={state.scale}
+			scaleOptions={state.scaleOptions}
+			onScale={(scale) => update((current) => ({ ...current, scale }))}
+			onScaleOptions={(scaleOptions) => update((current) => ({ ...current, scaleOptions }))}
+			focus={data.focus}
+			follow={replay.state.active && !replay.selecting}
+			onBarClick={(time) => {
+				if (replay.selecting) replay.select(time)
+			}}
+			banner={
+				replay.state.active ? (
+					<ReplayBar
+						state={replay.state}
+						selecting={replay.selecting}
+						onBack={() => replay.step(-1)}
+						onForward={() => replay.step(1)}
+						onToggle={replay.toggle}
+						onSpeed={replay.speed}
+						onExit={replay.stop}
+					/>
+				) : undefined
+			}
+			inputs={data.inputs}
+			reports={data.reports}
+			loadingOlder={data.loadingOlder}
+			onNeedOlder={data.loadOlder}
+			onRetry={data.reload}
+			onToggle={(id) =>
+				update((current) => {
+					const target = current.indicators.find((item) => item.id === id)
+					return target
+						? updateIndicator(current, id, { visible: !target.visible })
+						: current
+				})
+			}
+			onSettings={indicatorSettings.setSettingsFor}
+			onRemove={(id) => update((current) => removeIndicator(current, id))}
+		/>
+	)
+}

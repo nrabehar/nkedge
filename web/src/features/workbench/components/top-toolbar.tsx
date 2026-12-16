@@ -1,24 +1,23 @@
 import {
+	IconArrowBackUp,
+	IconArrowForwardUp,
+	IconArrowsMaximize,
 	IconArrowsVertical,
-	IconBell,
+	IconBellPlus,
 	IconChartArea,
 	IconChartAreaLine,
 	IconChartBar,
 	IconChartCandle,
 	IconChartDots,
 	IconChartHistogram,
+	IconChartInfographic,
 	IconChartLine,
-	IconStairs,
-	IconPlayerTrackNext,
-	IconArrowBackUp,
-	IconArrowForwardUp,
-	IconCode,
-	IconGitCompare,
+	IconCirclePlus,
 	IconKeyboard,
-	IconLayoutSidebarRight,
-	IconReportAnalytics,
+	IconPlayerTrackPrev,
 	IconSearch,
-	IconStack2,
+	IconSettings,
+	IconStairs,
 } from '@tabler/icons-react'
 import type { TablerIcon } from '@tabler/icons-react'
 import { Fragment } from 'react'
@@ -30,7 +29,10 @@ import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import {
 	DropdownMenu,
+	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
@@ -55,11 +57,7 @@ type TopToolbarProps = {
 	chartType: ChartKind
 	price: PriceSide
 	volume: boolean
-	editorOpen: boolean
-	testerOpen: boolean
-	alertsOpen: boolean
 	replayActive: boolean
-	watchlistOpen: boolean
 	onSearch: () => void
 	onCompare: () => void
 	onUndo: () => void
@@ -69,11 +67,8 @@ type TopToolbarProps = {
 	onPrice: (price: PriceSide) => void
 	onVolume: () => void
 	onIndicators: () => void
-	onEditor: () => void
-	onTester: () => void
-	onAlerts: () => void
+	onAlert: () => void
 	onReplay: () => void
-	onWatchlist: () => void
 	onShortcuts: () => void
 	templates: React.ReactNode
 }
@@ -98,35 +93,12 @@ const isChartKind = (value: string): value is ChartKind =>
 	CHART_TYPES.some((type) => type === value)
 const isPrice = (value: string): value is PriceSide => PRICE_SIDES.some((side) => side === value)
 
-const Separator = () => <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+const toggleFullscreen = () => {
+	if (document.fullscreenElement) void document.exitFullscreen()
+	else void document.documentElement.requestFullscreen()
+}
 
-const ToggleButton = ({
-	label,
-	active,
-	onClick,
-	children,
-}: {
-	label: string
-	active: boolean
-	onClick: () => void
-	children: React.ReactNode
-}) => (
-	<Tooltip>
-		<TooltipTrigger asChild>
-			<Button
-				variant="ghost"
-				size="icon"
-				aria-label={label}
-				aria-pressed={active}
-				onClick={onClick}
-				className={cn(active && 'bg-muted text-foreground')}
-			>
-				{children}
-			</Button>
-		</TooltipTrigger>
-		<TooltipContent>{label}</TooltipContent>
-	</Tooltip>
-)
+const Separator = () => <span aria-hidden className="mx-1 h-5 w-px bg-border" />
 
 export const TopToolbar = ({
 	symbol,
@@ -134,11 +106,7 @@ export const TopToolbar = ({
 	chartType,
 	price,
 	volume,
-	editorOpen,
-	testerOpen,
-	alertsOpen,
 	replayActive,
-	watchlistOpen,
 	onSearch,
 	onCompare,
 	onUndo,
@@ -148,11 +116,8 @@ export const TopToolbar = ({
 	onPrice,
 	onVolume,
 	onIndicators,
-	onEditor,
-	onTester,
-	onAlerts,
+	onAlert,
 	onReplay,
-	onWatchlist,
 	onShortcuts,
 	templates,
 }: TopToolbarProps) => {
@@ -161,7 +126,7 @@ export const TopToolbar = ({
 	const { canUndo, canRedo } = useHistoryFlags()
 
 	return (
-		<header className="flex h-12 shrink-0 items-center gap-1 border-b bg-background px-2">
+		<header className="flex h-12 shrink-0 items-center gap-0.5 border-b bg-background px-2">
 			<Link
 				to="/"
 				aria-label="NkEdge"
@@ -169,46 +134,31 @@ export const TopToolbar = ({
 			>
 				<Logo className="h-5 w-auto text-foreground" />
 			</Link>
-			<Button
-				variant="ghost"
-				onClick={onSearch}
-				aria-label={toolbar.search}
-				className="gap-2 font-semibold"
-			>
-				<IconSearch />
-				<span className="font-mono">{symbol ?? toolbar.search}</span>
-			</Button>
-			<Tooltip>
-				<TooltipTrigger asChild>
-					<Button
-						variant="ghost"
-						size="icon"
-						aria-label={toolbar.compare}
-						onClick={onCompare}
-					>
-						<IconGitCompare />
-					</Button>
-				</TooltipTrigger>
-				<TooltipContent>{toolbar.compare}</TooltipContent>
-			</Tooltip>
-			<Button
-				variant="ghost"
-				size="icon"
-				aria-label={toolbar.undo}
-				disabled={!canUndo}
-				onClick={onUndo}
-			>
-				<IconArrowBackUp />
-			</Button>
-			<Button
-				variant="ghost"
-				size="icon"
-				aria-label={toolbar.redo}
-				disabled={!canRedo}
-				onClick={onRedo}
-			>
-				<IconArrowForwardUp />
-			</Button>
+			<div className="flex items-center rounded-lg border">
+				<Button
+					variant="ghost"
+					onClick={onSearch}
+					aria-label={toolbar.search}
+					className="gap-2 rounded-r-none font-semibold"
+				>
+					<IconSearch />
+					<span className="font-mono">{symbol ?? toolbar.search}</span>
+				</Button>
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<Button
+							variant="ghost"
+							aria-label={toolbar.compare}
+							onClick={onCompare}
+							size="icon"
+							className="rounded-l-none border-l"
+						>
+							<IconCirclePlus />
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent>{toolbar.compare}</TooltipContent>
+				</Tooltip>
+			</div>
 			<Separator />
 			<fieldset className="m-0 flex items-center overflow-x-auto border-0 p-0">
 				<legend className="sr-only">{toolbar.resolution}</legend>
@@ -235,7 +185,7 @@ export const TopToolbar = ({
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<DropdownMenuTrigger asChild>
-							<Button variant="ghost" size="icon" aria-label={toolbar.chartType}>
+							<Button variant="ghost" aria-label={toolbar.chartType}>
 								<ChartIcon />
 							</Button>
 						</DropdownMenuTrigger>
@@ -263,64 +213,89 @@ export const TopToolbar = ({
 					</DropdownMenuRadioGroup>
 				</DropdownMenuContent>
 			</DropdownMenu>
-			<Button variant="ghost" onClick={onIndicators}>
-				<IconStack2 /> {toolbar.indicators}
+			<Separator />
+			<Button variant="ghost" onClick={onIndicators} className="gap-2">
+				<IconChartInfographic /> {toolbar.indicators}
 			</Button>
-			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button
-						variant="ghost"
-						aria-label={toolbar.priceSide}
-						className="font-mono text-xs"
-					>
-						{priceSides[price]}
-					</Button>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent className="w-auto">
-					<DropdownMenuRadioGroup
-						value={price}
-						onValueChange={(value) => isPrice(value) && onPrice(value)}
-					>
-						{PRICE_SIDES.map((side) => (
-							<DropdownMenuRadioItem key={side} value={side}>
-								{priceSides[side]}
-							</DropdownMenuRadioItem>
-						))}
-					</DropdownMenuRadioGroup>
-				</DropdownMenuContent>
-			</DropdownMenu>
+			{templates}
+			<Separator />
+			<Button variant="ghost" onClick={onAlert} className="gap-2">
+				<IconBellPlus /> {toolbar.alert}
+			</Button>
 			<Button
 				variant="ghost"
-				aria-pressed={volume}
-				onClick={onVolume}
-				className={cn(volume && 'bg-muted text-foreground')}
+				aria-pressed={replayActive}
+				onClick={onReplay}
+				className={cn('gap-2', replayActive && 'bg-muted text-foreground')}
 			>
-				{toolbar.volume}
+				<IconPlayerTrackPrev /> {toolbar.replay}
+			</Button>
+			<Separator />
+			<Button
+				variant="ghost"
+				size="icon"
+				aria-label={toolbar.undo}
+				disabled={!canUndo}
+				onClick={onUndo}
+			>
+				<IconArrowBackUp />
+			</Button>
+			<Button
+				variant="ghost"
+				size="icon"
+				aria-label={toolbar.redo}
+				disabled={!canRedo}
+				onClick={onRedo}
+			>
+				<IconArrowForwardUp />
 			</Button>
 			<div className="ml-auto flex items-center gap-1">
-				<ToggleButton label={toolbar.replay} active={replayActive} onClick={onReplay}>
-					<IconPlayerTrackNext />
-				</ToggleButton>
-				<ToggleButton label={toolbar.editor} active={editorOpen} onClick={onEditor}>
-					<IconCode />
-				</ToggleButton>
-				<ToggleButton label={toolbar.tester} active={testerOpen} onClick={onTester}>
-					<IconReportAnalytics />
-				</ToggleButton>
-				<ToggleButton label={toolbar.alerts} active={alertsOpen} onClick={onAlerts}>
-					<IconBell />
-				</ToggleButton>
-				<ToggleButton
-					label={toolbar.watchlist}
-					active={watchlistOpen}
-					onClick={onWatchlist}
-				>
-					<IconLayoutSidebarRight />
-				</ToggleButton>
-				{templates}
-				<ToggleButton label={toolbar.shortcuts} active={false} onClick={onShortcuts}>
-					<IconKeyboard />
-				</ToggleButton>
+				<DropdownMenu>
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<DropdownMenuTrigger asChild>
+								<Button variant="ghost" size="icon" aria-label={toolbar.settings}>
+									<IconSettings />
+								</Button>
+							</DropdownMenuTrigger>
+						</TooltipTrigger>
+						<TooltipContent>{toolbar.settings}</TooltipContent>
+					</Tooltip>
+					<DropdownMenuContent align="end" className="w-56">
+						<DropdownMenuLabel>{toolbar.priceSide}</DropdownMenuLabel>
+						<DropdownMenuRadioGroup
+							value={price}
+							onValueChange={(value) => isPrice(value) && onPrice(value)}
+						>
+							{PRICE_SIDES.map((side) => (
+								<DropdownMenuRadioItem key={side} value={side}>
+									{priceSides[side]}
+								</DropdownMenuRadioItem>
+							))}
+						</DropdownMenuRadioGroup>
+						<DropdownMenuSeparator />
+						<DropdownMenuCheckboxItem checked={volume} onCheckedChange={onVolume}>
+							{toolbar.volume}
+						</DropdownMenuCheckboxItem>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem onSelect={onShortcuts}>
+							<IconKeyboard /> {toolbar.shortcuts}
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<Button
+							variant="ghost"
+							size="icon"
+							aria-label={toolbar.fullscreen}
+							onClick={toggleFullscreen}
+						>
+							<IconArrowsMaximize />
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent>{toolbar.fullscreen}</TooltipContent>
+				</Tooltip>
 				<Separator />
 				<LanguageSwitcher />
 				<ThemeMenu />

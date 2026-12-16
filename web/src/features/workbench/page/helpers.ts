@@ -1,0 +1,63 @@
+import type { Value } from '@nkedge/script'
+
+import type { Instrument } from '../api/chart-api'
+import type { Draft } from '../chart/drawing-controller'
+import { compileCached } from '../engine/compile-cache'
+import { findScript } from '../library/script-library'
+import { addIndicator } from '../state/workbench-state'
+import type { Anchors, Drawing, WatchItem, WorkbenchState } from '../state/workbench-state'
+
+export const NEW_DRAWING = 'draft'
+
+export const always = (action: () => void) => () => {
+	action()
+	return true
+}
+
+export const scalarParams = (params: Readonly<Record<string, Value>>) =>
+	Object.fromEntries(
+		Object.entries(params).filter(
+			(entry): entry is [string, number | boolean | string] =>
+				typeof entry[1] === 'number' ||
+				typeof entry[1] === 'boolean' ||
+				typeof entry[1] === 'string',
+		),
+	)
+
+export const toWatchItem = (instrument: Instrument): WatchItem => ({
+	id: instrument.id,
+	symbol: instrument.symbol,
+	name: instrument.name,
+})
+
+export const mergeDraft = (
+	stored: readonly Drawing[],
+	draft: Draft | undefined,
+): readonly Drawing[] => {
+	if (!draft) return stored
+	if (draft.id === NEW_DRAWING) {
+		return [
+			...stored,
+			{
+				id: NEW_DRAWING,
+				scriptId: draft.scriptId,
+				anchors: draft.anchors,
+				params: {},
+				visible: true,
+				locked: false,
+			},
+		]
+	}
+	return stored.map((item) => (item.id === draft.id ? { ...item, anchors: draft.anchors } : item))
+}
+
+export const toAnchorList = (anchors: Anchors) =>
+	Object.entries(anchors).map(([name, [time, price]]) => ({ name, time: time / 1000, price }))
+
+export const addScript = (current: WorkbenchState, scriptId: string): WorkbenchState => {
+	const next = addIndicator(current, scriptId, crypto.randomUUID())
+	const entry = findScript(current.scripts, scriptId)
+	return entry && compileCached(entry.source).strategy
+		? { ...next, panels: { ...next.panels, tester: true } }
+		: next
+}
