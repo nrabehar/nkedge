@@ -14,6 +14,7 @@ import { RedisModule } from '@core/redis/redis.module';
 import { RedisThrottlerStorage } from '@core/throttler/redis-throttler.storage';
 import { AdminModule } from '#/admin/admin.module';
 import { ChartModule } from '#/chart/chart.module';
+import { StreamModule } from '#/stream/stream.module';
 import { MarketDataModule } from '#/market-data/market-data.module';
 
 @Module({
@@ -38,6 +39,7 @@ import { MarketDataModule } from '#/market-data/market-data.module';
     MarketDataModule,
     ChartModule,
     AdminModule,
+    StreamModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

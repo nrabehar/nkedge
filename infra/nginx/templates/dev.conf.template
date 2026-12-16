@@ -31,6 +31,7 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Request-Id $request_id;
         proxy_read_timeout 300s;
+        proxy_buffering off;
     }
 
     location / {

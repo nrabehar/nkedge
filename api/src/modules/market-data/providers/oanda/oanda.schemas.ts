@@ -39,3 +39,11 @@ export const candlesResponseSchema = z.object({
     }),
   ),
 });
+
+export const priceMessageSchema = z.object({
+  type: z.literal('PRICE'),
+  instrument: z.string(),
+  time: z.string(),
+  bids: z.array(z.object({ price: z.string() })),
+  asks: z.array(z.object({ price: z.string() })),
+});

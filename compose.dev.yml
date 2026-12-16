@@ -62,6 +62,7 @@ services:
       CORS_ORIGINS: http://localhost:${DEV_PROXY_PORT:-8090}
       DATABASE_URL: postgresql://${POSTGRES_USER:-nkedge}:${POSTGRES_PASSWORD:-nkedge}@postgres:5432/${POSTGRES_DB:-nkedge}
       REDIS_URL: redis://redis:6379/0
+      VAULT_MASTER_KEYS: ${VAULT_MASTER_KEYS:-}
     ports:
       - "127.0.0.1:${API_DEBUG_PORT:-9239}:9229"
     depends_on:

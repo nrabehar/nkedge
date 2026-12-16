@@ -4,6 +4,7 @@ import type {
   Candle,
   CandleRequest,
   InstrumentInfo,
+  Quote,
 } from '#/market-data/market-data.types';
 import { assertOk, parseBody, requestJson } from '../http';
 import type { MarketDataProvider } from '../market-data-provider';
@@ -12,10 +13,13 @@ import {
   nativeResolution,
   type ProviderDescriptor,
 } from '../provider-descriptor';
+import { kindForStatus, ProviderError } from '../provider-error';
 import { RateLimiter } from '../rate-limiter';
+import { parseJson, streamingUrl, textLines } from '../streaming';
 import {
   accountSummarySchema,
   candlesResponseSchema,
+  priceMessageSchema,
   instrumentsResponseSchema,
   type OandaConfig,
 } from './oanda.schemas';
@@ -153,6 +157,41 @@ export class OandaProvider implements MarketDataProvider {
         body.candles.some((candle) => !candle.complete);
       if (reachedEnd) return;
       cursor = lastTime;
+    }
+  }
+
+  async *quotes(
+    symbols: readonly string[],
+    signal: AbortSignal,
+  ): AsyncGenerator<Quote> {
+    const base = streamingUrl(this.baseUrl, /^api-/, 'stream-');
+    const query = new URLSearchParams({ instruments: symbols.join(',') });
+    const response = await fetch(
+      `${base}/v3/accounts/${encodeURIComponent(this.config.accountId)}/pricing/stream?${query}`,
+      {
+        headers: { authorization: `Bearer ${this.config.token}` },
+        signal,
+      },
+    );
+    if (!response.ok || !response.body) {
+      throw new ProviderError(
+        PROVIDER,
+        kindForStatus(response.status),
+        `pricing stream answered ${response.status}`,
+      );
+    }
+    for await (const line of textLines(response.body)) {
+      const parsed = priceMessageSchema.safeParse(parseJson(line));
+      if (!parsed.success) continue;
+      const bid = parsed.data.bids[0];
+      const ask = parsed.data.asks[0];
+      if (!bid || !ask) continue;
+      yield {
+        symbol: parsed.data.instrument,
+        time: new Date(parsed.data.time),
+        bid: Number(bid.price),
+        ask: Number(ask.price),
+      };
     }
   }
 

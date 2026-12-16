@@ -53,6 +53,13 @@ export interface InstrumentInfo {
   tradeable: boolean;
 }
 
+export interface Quote {
+  symbol: string;
+  time: Date;
+  bid: number;
+  ask: number;
+}
+
 export interface CandleRequest {
   symbol: string;
   resolution: Resolution;
