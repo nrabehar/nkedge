@@ -6,6 +6,7 @@ interface ProviderField {
   secret: boolean;
   required: boolean;
   default?: string;
+  suggestions?: readonly string[];
 }
 
 interface ProviderResolution {
@@ -16,6 +17,7 @@ interface ProviderResolution {
 export interface ProviderDescriptor {
   type: string;
   label: string;
+  logo?: string;
   fields: readonly ProviderField[];
   resolutions: readonly ProviderResolution[];
 }
@@ -23,6 +25,7 @@ export interface ProviderDescriptor {
 export interface ProviderDescriptorView {
   type: string;
   label: string;
+  logo?: string;
   fields: readonly ProviderField[];
   resolutions: readonly string[];
 }
@@ -32,6 +35,7 @@ export const describe = (
 ): ProviderDescriptorView => ({
   type: descriptor.type,
   label: descriptor.label,
+  ...(descriptor.logo === undefined ? {} : { logo: descriptor.logo }),
   fields: descriptor.fields,
   resolutions: descriptor.resolutions.map((item) => item.code),
 });

@@ -29,6 +29,7 @@ const SESSION_INTERVAL_MS = 1100;
 export const capitalDescriptor: ProviderDescriptor = {
   type: PROVIDER,
   label: 'Capital.com',
+  logo: 'https://capital.com/favicon.ico',
   fields: [
     {
       key: 'baseUrl',
@@ -36,6 +37,10 @@ export const capitalDescriptor: ProviderDescriptor = {
       secret: false,
       required: false,
       default: 'https://api-capital.backend-capital.com',
+      suggestions: [
+        'https://api-capital.backend-capital.com',
+        'https://demo-api-capital.backend-capital.com',
+      ],
     },
     { key: 'apiKey', label: 'API key', secret: true, required: true },
     { key: 'identifier', label: 'Identifier', secret: true, required: true },

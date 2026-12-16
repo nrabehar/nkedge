@@ -63,6 +63,7 @@ const instrumentSchema = z.object({
 const providerSchema = z.object({
 	type: z.string(),
 	label: z.string(),
+	logo: z.string().optional(),
 	fields: z.array(
 		z.object({
 			key: z.string(),
@@ -70,6 +71,7 @@ const providerSchema = z.object({
 			secret: z.boolean(),
 			required: z.boolean(),
 			default: z.string().optional(),
+			suggestions: z.array(z.string()).optional(),
 		}),
 	),
 	resolutions: z.array(z.string()),
