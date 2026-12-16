@@ -1,5 +1,6 @@
 import type { Analysis } from '../semantic/symbols';
-import { compileScript, ScriptRuntimeError } from './compiler';
+import { compileScript } from './compiler';
+import { ScriptRuntimeError } from './compiler-support';
 import type { Runtime } from './context';
 import type { AlertEvent, Output, OrderSignal } from './outputs';
 import { resolveParams } from './params';

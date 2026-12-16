@@ -15,7 +15,7 @@ import type {
 	CursorMode,
 	PriceMarker,
 	ScaleMode,
-} from '../chart/workbench-layer'
+} from '../chart/layer-types'
 import type { ZoomBox } from '../chart/drawing-controller'
 import type { ScaleOptions } from '../state/workbench-state'
 import type { Bar } from '../engine/bar'

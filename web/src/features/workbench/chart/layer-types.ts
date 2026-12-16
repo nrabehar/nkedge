@@ -1,0 +1,39 @@
+import type { Bar } from '../engine/bar'
+
+import type { LegendEntry } from './indicator-group'
+
+export type ScaleMode = 'normal' | 'log' | 'percent' | 'indexed'
+
+export type ScaleOptions = { auto: boolean; invert: boolean }
+
+export type CursorMode = 'cross' | 'dot' | 'arrow' | 'eraser'
+
+export type ChartType =
+	| 'candles'
+	| 'hollow'
+	| 'bars'
+	| 'heikin'
+	| 'renko'
+	| 'linebreak'
+	| 'line'
+	| 'markers'
+	| 'stepline'
+	| 'area'
+	| 'baseline'
+	| 'columns'
+	| 'highlow'
+
+export type CrosshairSnapshot = {
+	time: number | undefined
+	bar: Bar | undefined
+	indicators: { instanceId: string; pane: number; entries: LegendEntry[] }[]
+}
+
+export type PriceMarker = { price: number; title: string }
+
+export type CompareInput = {
+	id: string
+	symbol: string
+	color: string
+	points: { time: number; value: number }[]
+}

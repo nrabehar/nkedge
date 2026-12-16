@@ -1,0 +1,134 @@
+import {
+	AreaSeries,
+	BarSeries,
+	BaselineSeries,
+	CandlestickSeries,
+	HistogramSeries,
+	LineSeries,
+	LineType,
+} from 'lightweight-charts'
+import type { IChartApi, ISeriesApi, SeriesType } from 'lightweight-charts'
+
+import type { ChartColors } from '@/shared/charts'
+
+import type { Bar } from '../engine/bar'
+import { heikinAshi } from '../engine/heikin-ashi'
+
+import type { ChartType } from './layer-types'
+import { asTime } from './time'
+
+export type MainSeries = ISeriesApi<SeriesType>
+
+export const FILL_ALPHA = '66'
+
+const LINE_TYPES: ReadonlySet<ChartType> = new Set([
+	'line',
+	'markers',
+	'stepline',
+	'area',
+	'baseline',
+])
+
+export const mainSeriesData = (
+	type: ChartType,
+	bars: readonly Bar[],
+	colors: ChartColors | undefined,
+) => {
+	const source = type === 'heikin' ? heikinAshi(bars) : bars
+	const tint = (bar: Bar) => (bar.close >= bar.open ? colors?.bodyUp : colors?.bodyDown)
+	if (type === 'columns') {
+		return source.map((bar) => ({ time: asTime(bar.time), value: bar.close, color: tint(bar) }))
+	}
+	if (type === 'highlow') {
+		return source.map((bar) => ({
+			time: asTime(bar.time),
+			open: bar.low,
+			high: bar.high,
+			low: bar.low,
+			close: bar.high,
+			color: tint(bar),
+		}))
+	}
+	if (LINE_TYPES.has(type)) {
+		return source.map((bar) => ({ time: asTime(bar.time), value: bar.close }))
+	}
+	return source.map((bar) => ({
+		time: asTime(bar.time),
+		open: bar.open,
+		high: bar.high,
+		low: bar.low,
+		close: bar.close,
+	}))
+}
+
+export const createMainSeries = (chart: IChartApi, type: ChartType): MainSeries => {
+	switch (type) {
+		case 'bars':
+			return chart.addSeries(BarSeries)
+		case 'line':
+			return chart.addSeries(LineSeries, { lineWidth: 2 })
+		case 'markers':
+			return chart.addSeries(LineSeries, { lineWidth: 2, pointMarkersVisible: true })
+		case 'columns':
+			return chart.addSeries(HistogramSeries)
+		case 'highlow':
+			return chart.addSeries(CandlestickSeries, { wickVisible: false, borderVisible: false })
+		case 'stepline':
+			return chart.addSeries(LineSeries, { lineWidth: 2, lineType: LineType.WithSteps })
+		case 'area':
+			return chart.addSeries(AreaSeries, { lineWidth: 2 })
+		case 'baseline':
+			return chart.addSeries(BaselineSeries)
+		default:
+			return chart.addSeries(CandlestickSeries)
+	}
+}
+
+export const applyMainColors = (
+	main: MainSeries,
+	type: ChartType,
+	colors: ChartColors,
+	bars: readonly Bar[],
+): void => {
+	switch (type) {
+		case 'bars':
+			main.applyOptions({ upColor: colors.bodyUp, downColor: colors.bodyDown })
+			return
+		case 'line':
+		case 'markers':
+		case 'stepline':
+			main.applyOptions({ color: colors.bodyUp })
+			return
+		case 'columns':
+		case 'highlow':
+			main.setData(mainSeriesData(type, bars, colors))
+			return
+		case 'area':
+			main.applyOptions({
+				lineColor: colors.bodyUp,
+				topColor: `${colors.bodyUp}${FILL_ALPHA}`,
+				bottomColor: 'transparent',
+			})
+			return
+		case 'baseline':
+			main.applyOptions({
+				baseValue: { type: 'price', price: bars[0]?.close ?? 0 },
+				topLineColor: colors.bodyUp,
+				bottomLineColor: colors.bodyDown,
+				topFillColor1: `${colors.bodyUp}${FILL_ALPHA}`,
+				topFillColor2: 'transparent',
+				bottomFillColor1: 'transparent',
+				bottomFillColor2: `${colors.bodyDown}${FILL_ALPHA}`,
+			})
+			return
+		default:
+			main.applyOptions({
+				upColor: type === 'hollow' ? 'transparent' : colors.bodyUp,
+				downColor: colors.bodyDown,
+				borderUpColor: colors.borderUp,
+				borderDownColor: colors.borderDown,
+				wickUpColor: colors.wickUp,
+				wickDownColor: colors.wickDown,
+			})
+	}
+}

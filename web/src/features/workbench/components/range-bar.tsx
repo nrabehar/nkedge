@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '@ui/button'
 
-import type { ScaleMode } from '../chart/workbench-layer'
+import type { ScaleMode } from '../chart/layer-types'
 import { RANGE_IDS } from '../engine/ranges'
 import type { RangeId } from '../engine/ranges'
 import { useClock } from '../hooks/use-clock'

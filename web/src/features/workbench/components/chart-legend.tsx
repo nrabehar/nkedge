@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 
-import type { CrosshairSnapshot } from '../chart/workbench-layer'
+import type { CrosshairSnapshot } from '../chart/layer-types'
 import { formatChange, formatPrice, formatVolume } from '../engine/format'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import type { Spread } from '../hooks/use-spread'
