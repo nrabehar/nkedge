@@ -8,7 +8,10 @@ import { toast } from '@ui/toast-manager'
 import { adminApi } from '../api/admin-api'
 import type { AdminSource } from '../api/admin-api'
 import { useAdminMutation, useRemoteInstruments } from '../hooks/use-admin'
+import { useDebounced } from '../hooks/use-debounced'
 import { useAdminCopy } from '../locales'
+
+const SEARCH_DELAY_MS = 400
 
 export const InstrumentBrowser = ({
 	source,
@@ -20,7 +23,8 @@ export const InstrumentBrowser = ({
 	const copy = useAdminCopy()
 	const [query, setQuery] = useState('')
 	const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
-	const remote = useRemoteInstruments(source.id, query)
+	const term = useDebounced(query.trim(), SEARCH_DELAY_MS)
+	const remote = useRemoteInstruments(term === '' ? undefined : source.id, term)
 
 	const register = useAdminMutation(
 		(symbols: string[]) => adminApi.registerInstruments(source.id, symbols),

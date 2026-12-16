@@ -73,7 +73,8 @@ export const TargetsTab = () => {
 									{copy.targets.states[target.state]}
 								</td>
 								<td className="text-muted-foreground">
-									{target.since.getTime() <= 0
+									{target.since.getTime() <= 0 &&
+									(target.state === 'ok' || target.state === 'lagging')
 										? copy.targets.allHistory
 										: day(target.coveredFrom)}{' '}
 									→ {day(target.coveredTo)}
