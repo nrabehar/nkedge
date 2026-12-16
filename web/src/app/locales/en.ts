@@ -2,6 +2,7 @@ export const en = {
 	header: {
 		home: 'Home',
 		chart: 'Chart',
+		admin: 'Admin',
 		changeTheme: 'Theme',
 	},
 	theme: {
@@ -12,6 +13,7 @@ export const en = {
 	titles: {
 		home: 'Home',
 		chart: 'Chart',
+		admin: 'Admin',
 	},
 }
 

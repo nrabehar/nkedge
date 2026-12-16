@@ -4,6 +4,7 @@ export const fr: AppLocale = {
 	header: {
 		home: 'Accueil',
 		chart: 'Graphique',
+		admin: 'Admin',
 		changeTheme: 'Thème',
 	},
 	theme: {
@@ -14,5 +15,6 @@ export const fr: AppLocale = {
 	titles: {
 		home: 'Accueil',
 		chart: 'Graphique',
+		admin: 'Admin',
 	},
 }
