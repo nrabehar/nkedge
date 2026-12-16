@@ -1,4 +1,5 @@
 import type {
+	DrawArrow,
 	DrawExtend,
 	DrawKind,
 	LineStyle,
@@ -88,6 +89,7 @@ export type DrawModel = {
 	width: number
 	style: LineStyle
 	extend: DrawExtend
+	arrow: DrawArrow
 	size: MarkSize
 	place: NotePlace
 	items: DrawItemModel[]
@@ -225,6 +227,7 @@ const drawModel = (output: Extract<Output, { kind: 'draw' }>): DrawModel => {
 		width: output.width,
 		style: output.style,
 		extend: output.extend,
+		arrow: output.arrow,
 		size: output.size,
 		place: output.place,
 		items: output.items.map((item) => ({

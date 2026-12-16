@@ -20,13 +20,35 @@ describe('draw statements', () => {
       'draw line (time, close) to (time, open)',
       'draw box (time, high) to (closeTime, low) when close > open',
       'draw note (time, high) as "Hello"',
+      'draw ellipse (time, high) to (closeTime, low)',
     ].join('\n');
     const { program, diagnostics } = parse(source);
     expect(diagnostics.filter((item) => item.severity === 'error')).toEqual([]);
     const shapes = program.body.flatMap((statement) =>
       statement.kind === 'output' ? [statement.shape] : [],
     );
-    expect(shapes).toEqual(['line', 'box', 'note']);
+    expect(shapes).toEqual(['line', 'box', 'note', 'ellipse']);
+  });
+
+  it('draws arrows and ellipses', () => {
+    const [arrow, ellipse] = draws(
+      [
+        HEADER,
+        'draw line (time, close) to (time, open) { arrow: both }',
+        'draw ellipse (time, high) to (closeTime, low) { width: 3 }',
+      ].join('\n'),
+    );
+    expect(arrow?.arrow).toBe('both');
+    expect(ellipse?.shape).toBe('ellipse');
+    expect(ellipse?.width).toBe(3);
+    expect(ellipse?.fill).toBe(0x2962ff26);
+  });
+
+  it('rejects an unknown arrow', () => {
+    const { diagnostics } = analyze(
+      `${HEADER}draw line (time, close) to (time, open) { arrow: sideways }`,
+    );
+    expect(diagnostics.some((item) => item.severity === 'error')).toBe(true);
   });
 
   it('draws once on the last bar by default', () => {

@@ -195,7 +195,7 @@ export type OutputKind =
 
 export type OrderSide = 'long' | 'short';
 
-export type DrawShape = 'line' | 'box' | 'note';
+export type DrawShape = 'line' | 'box' | 'ellipse' | 'note';
 
 export interface AnchorDeclaration extends NodeBase {
   kind: 'anchor';

@@ -1067,6 +1067,42 @@ class Mql5Emitter {
     ];
   }
 
+  private arrowed(plan: OutputPlan): boolean {
+    const arrow = plan.props['arrow'];
+    return (
+      plan.dynamic['arrow'] !== undefined ||
+      (typeof arrow === 'string' && arrow !== 'none')
+    );
+  }
+
+  private warnArrow(plan: OutputPlan, span: Span): void {
+    const arrow = plan.props['arrow'];
+    if (plan.dynamic['arrow'] !== undefined) {
+      this.warn(
+        'W100',
+        'MQL5 takes an arrow as a constant; the arrow points to the end of the line',
+        span,
+      );
+    } else if (arrow === 'both') {
+      this.warn(
+        'W100',
+        'MQL5 arrowed lines have one head; the arrow points to the end of the line',
+        span,
+      );
+    }
+    const extend = plan.props['extend'];
+    if (
+      plan.dynamic['extend'] !== undefined ||
+      (typeof extend === 'string' && extend !== 'none')
+    ) {
+      this.warn(
+        'W100',
+        'MQL5 arrowed lines cannot be extended; the extension is dropped',
+        span,
+      );
+    }
+  }
+
   private emitDraw(plan: OutputPlan): void {
     const statement = plan.statement;
     const shape = statement.shape ?? 'line';
@@ -1085,13 +1121,31 @@ class Mql5Emitter {
     this.drawsUsed = true;
     const color = this.drawColor(plan, 'color');
     const fill = this.drawColor(plan, 'fill');
-    const width = this.widthOption(plan) ?? (shape === 'box' ? '1' : '2');
+    const width =
+      this.widthOption(plan) ??
+      (shape === 'box' || shape === 'ellipse' ? '1' : '2');
     const style = this.drawChoice(MQL5_LINE_STYLES, plan, 'style');
     let call: string;
-    if (shape === 'line') {
+    if (shape === 'line' && this.arrowed(plan)) {
+      this.use('nk_arrow');
+      const reversed = plan.props['arrow'] === 'start';
+      const [ta, pa, tb, pb] = reversed ? [t2, p2, t1, p1] : [t1, p1, t2, p2];
+      this.warnArrow(plan, statement.span);
+      call = `nk_arrow(${name}, ${ta}, ${pa}, ${tb}, ${pb}, ${color ?? colorLiteral(0x2962ffff)}, ${width}, ${style});`;
+    } else if (shape === 'line') {
       this.use('nk_line');
       const [left, right] = this.drawExtend(plan);
       call = `nk_line(${name}, ${t1}, ${p1}, ${t2}, ${p2}, ${color ?? colorLiteral(0x2962ffff)}, ${width}, ${style}, ${left}, ${right});`;
+    } else if (shape === 'ellipse') {
+      this.use('nk_ellipse');
+      if (fill !== undefined) {
+        this.warn(
+          'W100',
+          'MQL5 ellipses have one color; the fill color replaces the border color',
+          statement.span,
+        );
+      }
+      call = `nk_ellipse(${name}, ${t1}, ${p1}, ${t2}, ${p2}, ${fill ?? color ?? colorLiteral(0x2962ffff)}, ${width}, ${style}, ${String(fill !== undefined)});`;
     } else if (shape === 'box') {
       this.use('nk_box');
       if (

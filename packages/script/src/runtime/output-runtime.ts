@@ -1,5 +1,6 @@
 import type { OutputPlan } from '../semantic/symbols';
 import {
+  ARROWS,
   EXTENDS,
   LINE_STYLES,
   MARK_PLACES,
@@ -246,10 +247,17 @@ const drawHandle = (
     title: plan.title,
     shape,
     color: numberOr(props['color'], shape === 'note' ? 0xd1d4dcff : 0x2962ffff),
-    fill: numberOr(props['fill'], shape === 'box' ? 0x2962ff26 : 0x00000000),
-    width: numberOr(props['width'], shape === 'box' ? 1 : 2),
+    fill: numberOr(
+      props['fill'],
+      shape === 'box' || shape === 'ellipse' ? 0x2962ff26 : 0x00000000,
+    ),
+    width: numberOr(
+      props['width'],
+      shape === 'box' || shape === 'ellipse' ? 1 : 2,
+    ),
     style: pick(LINE_STYLES, props['style'], 'solid'),
     extend: pick(EXTENDS, props['extend'], 'none'),
+    arrow: pick(ARROWS, props['arrow'], 'none'),
     size: pick(MARK_SIZES, props['size'], 'normal'),
     place: pick(NOTE_PLACES, props['place'], 'right'),
     items: [] as DrawItem[],
@@ -263,6 +271,7 @@ const drawHandle = (
       output.width = numberOr(setting('width'), output.width);
       output.style = pick(LINE_STYLES, setting('style'), output.style);
       output.extend = pick(EXTENDS, setting('extend'), output.extend);
+      output.arrow = pick(ARROWS, setting('arrow'), output.arrow);
       output.size = pick(MARK_SIZES, setting('size'), output.size);
       output.place = pick(NOTE_PLACES, setting('place'), output.place);
       const from = point(subject);

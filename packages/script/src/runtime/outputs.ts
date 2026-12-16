@@ -22,7 +22,8 @@ export type MarkShape =
   | 'labelDown';
 export type MarkPlace = 'above' | 'below' | 'top' | 'bottom';
 export type MarkSize = 'tiny' | 'small' | 'normal' | 'large' | 'huge';
-export type DrawKind = 'line' | 'box' | 'note';
+export type DrawKind = 'line' | 'box' | 'ellipse' | 'note';
+export type DrawArrow = 'none' | 'start' | 'end' | 'both';
 export type DrawExtend = 'none' | 'left' | 'right' | 'both';
 export type NotePlace = 'right' | 'left' | 'above' | 'below' | 'center';
 
@@ -102,6 +103,7 @@ export interface DrawOutput {
   width: number;
   style: LineStyle;
   extend: DrawExtend;
+  arrow: DrawArrow;
   size: MarkSize;
   place: NotePlace;
   items: DrawItem[];

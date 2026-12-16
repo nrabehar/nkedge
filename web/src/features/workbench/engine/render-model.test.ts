@@ -123,6 +123,7 @@ describe('buildRenderModels', () => {
 			width: 2,
 			style: 'dashed',
 			extend: 'right',
+			arrow: 'end',
 			size: 'normal',
 			place: 'right',
 			items: [

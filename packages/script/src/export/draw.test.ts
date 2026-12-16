@@ -61,6 +61,42 @@ describe('Pine export of drawings', () => {
   });
 });
 
+const SHAPES = [
+  'tool "Shapes"',
+  'anchor a',
+  'anchor b',
+  'draw line a to b { arrow: end }',
+  'draw ellipse a to b { color: red, fill: #2962FF40 }',
+].join('\n');
+
+describe('Pine export of arrows and ellipses', () => {
+  it('uses the arrow line styles and warns about the ellipse', () => {
+    const result = exportPine(analyze(SHAPES));
+    expect(result.code).toContain('style=line.style_arrow_right');
+    expect(result.code).toContain('box.new(');
+    expect(result.code).toContain('max_boxes_count=500');
+    expect(
+      result.diagnostics.filter((item) => item.severity === 'error'),
+    ).toEqual([]);
+    expect(
+      result.diagnostics.some((item) => item.message.includes('no ellipse')),
+    ).toBe(true);
+  });
+});
+
+describe('MQL5 export of arrows and ellipses', () => {
+  it('uses arrowed lines and ellipse objects', () => {
+    const result = exportMql5(analyze(SHAPES));
+    expect(result.code).toContain('OBJ_ARROWED_LINE');
+    expect(result.code).toContain('OBJ_ELLIPSE');
+    expect(result.code).toContain('nk_arrow(');
+    expect(result.code).toContain('nk_ellipse(');
+    expect(
+      result.diagnostics.filter((item) => item.severity === 'error'),
+    ).toEqual([]);
+  });
+});
+
 describe('MQL5 export of drawings', () => {
   it('turns anchors into inputs and drawings into chart objects', () => {
     const result = exportMql5(analyze(TOOL));
