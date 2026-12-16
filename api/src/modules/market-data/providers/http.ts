@@ -59,6 +59,7 @@ export const requestJson = async (
   for (let attempt = 0; ; attempt++) {
     const isLast = attempt === MAX_ATTEMPTS - 1;
     let response: Response;
+    let body: unknown;
     try {
       response = await fetch(request.url, {
         method: request.method ?? 'GET',
@@ -73,6 +74,7 @@ export const requestJson = async (
           request.body === undefined ? undefined : JSON.stringify(request.body),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
+      body = await readBody(response);
     } catch (error) {
       if (isLast) {
         const reason = error instanceof Error ? error.name : 'network error';
@@ -88,7 +90,7 @@ export const requestJson = async (
     return {
       status: response.status,
       headers: response.headers,
-      body: await readBody(response),
+      body,
     };
   }
 };

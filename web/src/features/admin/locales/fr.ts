@@ -48,6 +48,7 @@ export const fr: AdminLocale = {
 		testFailed: 'Échec de la connexion',
 		browse: 'Parcourir les instruments',
 		close: 'Fermer',
+		typeToSearch: 'Saisissez pour chercher dans le catalogue du fournisseur.',
 		search: 'Rechercher dans le catalogue du fournisseur…',
 		register: 'Enregistrer la sélection',
 		registered: 'Enregistré',

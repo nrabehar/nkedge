@@ -45,6 +45,7 @@ export const en = {
 		testFailed: 'Connection failed',
 		browse: 'Browse instruments',
 		close: 'Close',
+		typeToSearch: 'Type to search the provider catalogue.',
 		search: 'Search the provider catalogue…',
 		register: 'Register selected',
 		registered: 'Registered',
