@@ -33,6 +33,16 @@ describe('matchShortcut', () => {
 			'drawings',
 		)
 	})
+	it('matches undo and both redo forms', () => {
+		expect(matchShortcut(press({ ctrlKey: true, key: 'z', code: 'KeyZ' }))).toBe('undo')
+		expect(matchShortcut(press({ ctrlKey: true, key: 'y', code: 'KeyY' }))).toBe('redo')
+		expect(
+			matchShortcut(press({ ctrlKey: true, shiftKey: true, key: 'Z', code: 'KeyZ' })),
+		).toBe('redoShift')
+	})
+	it('follows the typed letter on other keyboard layouts', () => {
+		expect(matchShortcut(press({ altKey: true, key: 'a', code: 'KeyQ' }))).toBe('alert')
+	})
 	it('does not match unrelated keys', () => {
 		expect(matchShortcut(press({ key: 'x', code: 'KeyX' }))).toBeUndefined()
 	})

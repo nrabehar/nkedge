@@ -1,14 +1,17 @@
 export const SHORTCUTS = [
+	{ id: 'undo', modifier: 'mod', key: 'z', label: 'Z' },
+	{ id: 'redo', modifier: 'mod', key: 'y', label: 'Y' },
+	{ id: 'redoShift', modifier: 'mod-shift', key: 'z', label: 'Z' },
 	{ id: 'search', modifier: 'mod', key: 'k', label: 'K' },
 	{ id: 'indicators', modifier: 'none', key: '/', label: '/' },
-	{ id: 'alert', modifier: 'alt', code: 'KeyA', label: 'A' },
-	{ id: 'replay', modifier: 'alt', code: 'KeyR', label: 'R' },
-	{ id: 'editor', modifier: 'alt', code: 'KeyE', label: 'E' },
-	{ id: 'tester', modifier: 'alt', code: 'KeyT', label: 'T' },
-	{ id: 'watchlist', modifier: 'alt', code: 'KeyW', label: 'W' },
-	{ id: 'volume', modifier: 'alt', code: 'KeyV', label: 'V' },
-	{ id: 'magnet', modifier: 'alt', code: 'KeyM', label: 'M' },
-	{ id: 'drawings', modifier: 'alt-shift', code: 'KeyH', label: 'H' },
+	{ id: 'alert', modifier: 'alt', key: 'a', label: 'A' },
+	{ id: 'replay', modifier: 'alt', key: 'r', label: 'R' },
+	{ id: 'editor', modifier: 'alt', key: 'e', label: 'E' },
+	{ id: 'tester', modifier: 'alt', key: 't', label: 'T' },
+	{ id: 'watchlist', modifier: 'alt', key: 'w', label: 'W' },
+	{ id: 'volume', modifier: 'alt', key: 'v', label: 'V' },
+	{ id: 'magnet', modifier: 'alt', key: 'm', label: 'M' },
+	{ id: 'drawings', modifier: 'alt-shift', key: 'h', label: 'H' },
 	{ id: 'replayForward', modifier: 'none', key: 'ArrowRight', label: '→' },
 	{ id: 'replayBack', modifier: 'none', key: 'ArrowLeft', label: '←' },
 	{ id: 'replayPlay', modifier: 'shift', key: 'ArrowDown', label: '↓' },
@@ -29,25 +32,33 @@ export type KeyInput = {
 type Modifier = (typeof SHORTCUTS)[number]['modifier']
 
 const modifierTests: Record<Modifier, (input: KeyInput) => boolean> = {
-	mod: (input) => (input.ctrlKey || input.metaKey) && !input.altKey,
+	mod: (input) => (input.ctrlKey || input.metaKey) && !input.altKey && !input.shiftKey,
+	'mod-shift': (input) => (input.ctrlKey || input.metaKey) && !input.altKey && input.shiftKey,
 	alt: (input) => input.altKey && !input.ctrlKey && !input.metaKey && !input.shiftKey,
 	'alt-shift': (input) => input.altKey && !input.ctrlKey && !input.metaKey && input.shiftKey,
 	shift: (input) => input.shiftKey && !input.ctrlKey && !input.metaKey && !input.altKey,
 	none: (input) => !input.ctrlKey && !input.metaKey && !input.altKey,
 }
 
+const LETTER = /^[a-z]$/
+
+const keyMatches = (wanted: string, input: KeyInput): boolean => {
+	const key = input.key.toLowerCase()
+	if (input.key === wanted || key === wanted) return true
+	return LETTER.test(wanted) && !LETTER.test(key) && input.code === `Key${wanted.toUpperCase()}`
+}
+
 export const matchShortcut = (input: KeyInput): ShortcutId | undefined => {
 	for (const shortcut of SHORTCUTS) {
 		if (!modifierTests[shortcut.modifier](input)) continue
-		if ('code' in shortcut ? input.code === shortcut.code : input.key === shortcut.key) {
-			return shortcut.id
-		}
+		if (keyMatches(shortcut.key, input)) return shortcut.id
 	}
 	return undefined
 }
 
 const prefixes: Record<Modifier, string[]> = {
 	mod: ['Ctrl'],
+	'mod-shift': ['Ctrl', 'Shift'],
 	alt: ['Alt'],
 	'alt-shift': ['Alt', 'Shift'],
 	shift: ['Shift'],

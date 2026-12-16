@@ -4,6 +4,8 @@ import {
 	IconChartCandle,
 	IconChartLine,
 	IconPlayerTrackNext,
+	IconArrowBackUp,
+	IconArrowForwardUp,
 	IconCode,
 	IconGitCompare,
 	IconKeyboard,
@@ -35,6 +37,7 @@ import { RESOLUTIONS } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
 import { useWorkbenchCopy } from '../locales'
 import type { ScaleMode } from '../chart/workbench-layer'
+import { useHistoryFlags } from '../state/workbench-store'
 import { CHART_TYPES, SCALE_MODES } from '../state/workbench-state'
 import type { ChartKind } from '../state/workbench-state'
 
@@ -52,6 +55,8 @@ type TopToolbarProps = {
 	watchlistOpen: boolean
 	onSearch: () => void
 	onCompare: () => void
+	onUndo: () => void
+	onRedo: () => void
 	onResolution: (code: ResolutionCode) => void
 	onChartType: (type: ChartKind) => void
 	onPrice: (price: PriceSide) => void
@@ -128,6 +133,8 @@ export const TopToolbar = ({
 	watchlistOpen,
 	onSearch,
 	onCompare,
+	onUndo,
+	onRedo,
 	onResolution,
 	onChartType,
 	onPrice,
@@ -143,6 +150,7 @@ export const TopToolbar = ({
 }: TopToolbarProps) => {
 	const { toolbar, chartTypes, priceSides, scales, scalesShort } = useWorkbenchCopy()
 	const ChartIcon = CHART_ICONS[chartType]
+	const { canUndo, canRedo } = useHistoryFlags()
 
 	return (
 		<header className="flex h-12 shrink-0 items-center gap-1 border-b bg-background px-2">
@@ -175,6 +183,24 @@ export const TopToolbar = ({
 				</TooltipTrigger>
 				<TooltipContent>{toolbar.compare}</TooltipContent>
 			</Tooltip>
+			<Button
+				variant="ghost"
+				size="icon"
+				aria-label={toolbar.undo}
+				disabled={!canUndo}
+				onClick={onUndo}
+			>
+				<IconArrowBackUp />
+			</Button>
+			<Button
+				variant="ghost"
+				size="icon"
+				aria-label={toolbar.redo}
+				disabled={!canRedo}
+				onClick={onRedo}
+			>
+				<IconArrowForwardUp />
+			</Button>
 			<Separator />
 			<fieldset className="m-0 flex items-center overflow-x-auto border-0 p-0">
 				<legend className="sr-only">{toolbar.resolution}</legend>

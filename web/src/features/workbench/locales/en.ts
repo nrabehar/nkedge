@@ -18,6 +18,8 @@ export const en = {
 		resolution: 'Timeframe',
 		shortcuts: 'Keyboard shortcuts',
 		compare: 'Compare or add a symbol',
+		undo: 'Undo',
+		redo: 'Redo',
 		removeCompare: (symbol: string) => `Remove ${symbol} from the chart`,
 	},
 	shortcuts: {
@@ -25,6 +27,9 @@ export const en = {
 		close: 'Close',
 		description: 'Available while the chart has the focus.',
 		actions: {
+			undo: 'Undo',
+			redo: 'Redo',
+			redoShift: 'Redo',
 			search: 'Search a symbol',
 			indicators: 'Add an indicator',
 			alert: 'Create an alert',

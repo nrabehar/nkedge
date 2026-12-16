@@ -385,6 +385,9 @@ export const WorkbenchPage = () => {
 		return true
 	}
 	const shortcuts: Record<ShortcutId, () => boolean> = {
+		undo: always(workbenchStore.undo),
+		redo: always(workbenchStore.redo),
+		redoShift: always(workbenchStore.redo),
 		search: always(() => setSearching(true)),
 		indicators: always(() => setAdding(true)),
 		alert: always(() => setAlertForm({ editing: undefined })),
@@ -432,6 +435,8 @@ export const WorkbenchPage = () => {
 					watchlistOpen={state.panels.watchlist}
 					onSearch={() => setSearching(true)}
 					onCompare={() => setComparing(true)}
+					onUndo={workbenchStore.undo}
+					onRedo={workbenchStore.redo}
 					onResolution={(resolution) => update((current) => ({ ...current, resolution }))}
 					onChartType={(chartType) => update((current) => ({ ...current, chartType }))}
 					onPrice={(price) => update((current) => ({ ...current, price }))}
