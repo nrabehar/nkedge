@@ -76,7 +76,6 @@ export class AdminService {
       id: row.id,
       name: row.name,
       provider: row.provider,
-      environment: row.environment,
       config: asConfig(row.config),
       enabled: row.enabled,
       instruments: counts.get(row.id) ?? 0,
@@ -86,7 +85,6 @@ export class AdminService {
 
   async createSource(input: CreateSource): Promise<SourceView> {
     const descriptor = this.descriptorOf(input.provider);
-    this.checkEnvironment(descriptor, input.environment);
     this.checkConfig(descriptor, input.config);
     await this.checkSecretsExist(input.config);
     try {
@@ -94,7 +92,7 @@ export class AdminService {
         data: {
           name: input.name,
           provider: input.provider,
-          environment: input.environment,
+          environment: '',
           config: input.config,
           enabled: input.enabled,
         },
@@ -114,20 +112,11 @@ export class AdminService {
       this.checkConfig(this.descriptorOf(current.provider), patch.config);
       await this.checkSecretsExist(patch.config);
     }
-    if (patch.environment !== undefined) {
-      this.checkEnvironment(
-        this.descriptorOf(current.provider),
-        patch.environment,
-      );
-    }
     try {
       await this.prisma.dataSource.update({
         where: { id },
         data: {
           ...(patch.name === undefined ? {} : { name: patch.name }),
-          ...(patch.environment === undefined
-            ? {}
-            : { environment: patch.environment }),
           ...(patch.config === undefined ? {} : { config: patch.config }),
           ...(patch.enabled === undefined ? {} : { enabled: patch.enabled }),
         },
@@ -419,15 +408,6 @@ export class AdminService {
     return descriptor;
   }
 
-  private checkEnvironment(
-    descriptor: ProviderDescriptor,
-    environment: string,
-  ): void {
-    if (!(environment in descriptor.environments)) {
-      throw badRequest('unknown_environment', environment);
-    }
-  }
-
   private checkConfig(
     descriptor: ProviderDescriptor,
     config: Record<string, string>,
@@ -482,7 +462,6 @@ export class AdminService {
     const resolved = asConfig(await this.vault.resolve(row.config));
     const provider = this.registry.create(row.provider, {
       ...resolved,
-      environment: row.environment,
     });
     try {
       return await use(provider);

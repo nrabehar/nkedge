@@ -8,7 +8,7 @@ import type {
 import { assertOk, parseBody, requestJson } from '../http';
 import type { MarketDataProvider } from '../market-data-provider';
 import {
-  hostFor,
+  baseUrlOf,
   nativeResolution,
   type ProviderDescriptor,
 } from '../provider-descriptor';
@@ -47,11 +47,14 @@ const NATIVE_RESOLUTIONS = [
 export const oandaDescriptor: ProviderDescriptor = {
   type: PROVIDER,
   label: 'OANDA',
-  environments: {
-    demo: 'https://api-fxpractice.oanda.com',
-    live: 'https://api-fxtrade.oanda.com',
-  },
   fields: [
+    {
+      key: 'baseUrl',
+      label: 'API base URL',
+      secret: false,
+      required: false,
+      default: 'https://api-fxtrade.oanda.com',
+    },
     { key: 'accountId', label: 'Account id', secret: false, required: true },
     { key: 'token', label: 'API token', secret: true, required: true },
   ],
@@ -67,7 +70,7 @@ export class OandaProvider implements MarketDataProvider {
   private readonly limiter = new RateLimiter(REQUEST_INTERVAL_MS);
 
   constructor(private readonly config: OandaConfig) {
-    this.baseUrl = hostFor(oandaDescriptor, config.environment);
+    this.baseUrl = baseUrlOf(oandaDescriptor, config);
   }
 
   async testConnection(): Promise<void> {

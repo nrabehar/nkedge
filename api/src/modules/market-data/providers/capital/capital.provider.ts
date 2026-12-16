@@ -9,7 +9,7 @@ import {
 import { assertOk, parseBody, requestJson } from '../http';
 import type { MarketDataProvider } from '../market-data-provider';
 import {
-  hostFor,
+  baseUrlOf,
   nativeResolution,
   type ProviderDescriptor,
 } from '../provider-descriptor';
@@ -29,11 +29,14 @@ const SESSION_INTERVAL_MS = 1100;
 export const capitalDescriptor: ProviderDescriptor = {
   type: PROVIDER,
   label: 'Capital.com',
-  environments: {
-    demo: 'https://demo-api-capital.backend-capital.com',
-    live: 'https://api-capital.backend-capital.com',
-  },
   fields: [
+    {
+      key: 'baseUrl',
+      label: 'API base URL',
+      secret: false,
+      required: false,
+      default: 'https://api-capital.backend-capital.com',
+    },
     { key: 'apiKey', label: 'API key', secret: true, required: true },
     { key: 'identifier', label: 'Identifier', secret: true, required: true },
     { key: 'password', label: 'Password', secret: true, required: true },
@@ -67,7 +70,7 @@ export class CapitalProvider implements MarketDataProvider {
   private pendingLogin?: Promise<Session>;
 
   constructor(private readonly config: CapitalConfig) {
-    this.baseUrl = hostFor(capitalDescriptor, config.environment);
+    this.baseUrl = baseUrlOf(capitalDescriptor, config);
   }
 
   async testConnection(): Promise<void> {

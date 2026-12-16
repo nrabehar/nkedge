@@ -5,7 +5,6 @@ export interface SourceView {
   id: string;
   name: string;
   provider: string;
-  environment: string;
   config: Record<string, string>;
   enabled: boolean;
   instruments: number;

@@ -32,7 +32,6 @@ export const fr: AdminLocale = {
 		add: 'Ajouter une source',
 		name: 'Nom',
 		provider: 'Fournisseur',
-		environment: 'Environnement',
 		secretSuffix: '(nom du secret)',
 		secretHint:
 			'Les identifiants sont stockés comme références à des secrets ; créez-les d’abord dans l’onglet Secrets.',

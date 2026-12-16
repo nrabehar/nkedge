@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const oandaConfigSchema = z.object({
   token: z.string().min(1),
   accountId: z.string().min(1),
-  environment: z.string().min(1),
+  baseUrl: z.string().min(1).optional(),
 });
 export type OandaConfig = z.infer<typeof oandaConfigSchema>;
 

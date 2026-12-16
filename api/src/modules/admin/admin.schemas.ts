@@ -14,7 +14,6 @@ export const secretNameSchema = z
 export const createSourceSchema = z.object({
   name,
   provider: z.string().trim().min(1),
-  environment: z.string().trim().min(1),
   config: configSchema,
   enabled: z.boolean().default(true),
 });
@@ -23,7 +22,6 @@ export type CreateSource = z.infer<typeof createSourceSchema>;
 export const updateSourceSchema = z
   .object({
     name: name.optional(),
-    environment: z.string().trim().min(1).optional(),
     config: configSchema.optional(),
     enabled: z.boolean().optional(),
   })

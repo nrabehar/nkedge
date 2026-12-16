@@ -5,6 +5,7 @@ interface ProviderField {
   label: string;
   secret: boolean;
   required: boolean;
+  default?: string;
 }
 
 interface ProviderResolution {
@@ -15,7 +16,6 @@ interface ProviderResolution {
 export interface ProviderDescriptor {
   type: string;
   label: string;
-  environments: Readonly<Record<string, string>>;
   fields: readonly ProviderField[];
   resolutions: readonly ProviderResolution[];
 }
@@ -23,7 +23,6 @@ export interface ProviderDescriptor {
 export interface ProviderDescriptorView {
   type: string;
   label: string;
-  environments: string[];
   fields: readonly ProviderField[];
   resolutions: readonly string[];
 }
@@ -33,7 +32,6 @@ export const describe = (
 ): ProviderDescriptorView => ({
   type: descriptor.type,
   label: descriptor.label,
-  environments: Object.keys(descriptor.environments),
   fields: descriptor.fields,
   resolutions: descriptor.resolutions.map((item) => item.code),
 });
@@ -53,17 +51,15 @@ export const nativeResolution = (
   return found.native;
 };
 
-export const hostFor = (
+export const baseUrlOf = (
   descriptor: ProviderDescriptor,
-  environment: string,
+  config: { baseUrl?: string | undefined },
 ): string => {
-  const host = descriptor.environments[environment];
-  if (host === undefined) {
-    throw new ProviderError(
-      descriptor.type,
-      'rejected',
-      `unknown environment ${environment}`,
-    );
+  const url =
+    config.baseUrl ??
+    descriptor.fields.find((field) => field.key === 'baseUrl')?.default;
+  if (url === undefined || url === '') {
+    throw new ProviderError(descriptor.type, 'rejected', 'no base url');
   }
-  return host;
+  return url.replace(/\/+$/, '');
 };
