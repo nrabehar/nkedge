@@ -1,3 +1,5 @@
+import { memo } from 'react'
+
 import { downloadBlob } from '../engine/download'
 import { barsToCsv } from '../engine/export-csv'
 import { findScript } from '../library/script-library'
@@ -15,6 +17,7 @@ import {
 import { TemplatesMenu } from '../components/templates-menu'
 import { TopToolbar } from '../components/top-toolbar'
 
+import { sameShallow } from './helpers'
 import type { AlertForm } from './use-alert-form'
 import type { ChartData } from './use-chart-data'
 import type { DialogState } from './use-dialogs'
@@ -28,7 +31,7 @@ type Props = {
 	alerts: AlertForm
 }
 
-export const TopBar = ({ state, data, dialogs, alerts }: Props) => {
+const TopBarView = ({ state, data, dialogs, alerts }: Props) => {
 	const { replay } = data
 	return (
 		<TopToolbar
@@ -52,7 +55,7 @@ export const TopBar = ({ state, data, dialogs, alerts }: Props) => {
 			onExport={() =>
 				downloadBlob(
 					`${data.symbol ?? 'chart'}-${state.resolution}.csv`,
-					new Blob([barsToCsv(data.bars)], { type: 'text/csv' }),
+					new Blob([barsToCsv(data.getBars())], { type: 'text/csv' }),
 				)
 			}
 			onShortcuts={() => dialogs.setHelping(true)}
@@ -93,3 +96,15 @@ export const TopBar = ({ state, data, dialogs, alerts }: Props) => {
 		/>
 	)
 }
+
+export const TopBar = memo(
+	TopBarView,
+	(previous, next) =>
+		previous.state === next.state &&
+		previous.data.symbol === next.data.symbol &&
+		previous.data.replay.state === next.data.replay.state &&
+		previous.data.replay.start === next.data.replay.start &&
+		previous.data.replay.stop === next.data.replay.stop &&
+		previous.alerts.setAlertForm === next.alerts.setAlertForm &&
+		sameShallow(previous.dialogs, next.dialogs),
+)

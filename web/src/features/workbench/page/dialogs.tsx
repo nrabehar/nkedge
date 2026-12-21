@@ -1,3 +1,5 @@
+import { memo } from 'react'
+
 import { AlertDialog } from '../components/alert-dialog'
 import { AlertMonitor } from '../components/alert-monitor'
 import { ChartSettingsDialog } from '../components/chart-settings-dialog'
@@ -12,7 +14,7 @@ import { workbenchStore } from '../state/workbench-store'
 import { toggleWatch, updateIndicator } from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
 
-import { addScript, toWatchItem } from './helpers'
+import { addScript, sameShallow, toWatchItem } from './helpers'
 import type { AlertForm } from './use-alert-form'
 import type { ChartData } from './use-chart-data'
 import type { DialogState } from './use-dialogs'
@@ -35,7 +37,7 @@ type Props = {
 	indicatorSettings: IndicatorSettings
 }
 
-export const PageDialogs = ({
+const PageDialogsView = ({
 	state,
 	data,
 	session,
@@ -141,3 +143,17 @@ export const PageDialogs = ({
 		</>
 	)
 }
+
+export const PageDialogs = memo(
+	PageDialogsView,
+	(previous, next) =>
+		previous.state === next.state &&
+		sameShallow(previous.alerts, next.alerts) &&
+		previous.session.drawingTarget === next.session.drawingTarget &&
+		previous.scripts.selectInstrument === next.scripts.selectInstrument &&
+		previous.indicatorSettings.settings === next.indicatorSettings.settings &&
+		previous.indicatorSettings.settingsFor === next.indicatorSettings.settingsFor &&
+		(next.alerts.alertForm === undefined ||
+			previous.data.bars.at(-1)?.close === next.data.bars.at(-1)?.close) &&
+		sameShallow(previous.dialogs, next.dialogs),
+)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { convertBars, quoteCurrency } from '../engine/currencies'
 import { secondsOf } from '../engine/resolutions'
@@ -38,6 +38,11 @@ export const useChartData = (state: WorkbenchState) => {
 		() => reshape(replay.view, state.chartType, step),
 		[replay.view, state.chartType, step],
 	)
+	const latestBars = useRef(bars)
+	useEffect(() => {
+		latestBars.current = bars
+	}, [bars])
+	const getBars = useCallback(() => latestBars.current, [])
 	const compareLines = useCompare(state.compare, bars, state.resolution, state.price)
 	const [focus, setFocus] = useState<{ time: number; nonce: number }>()
 	const spread = useSpread(state.instrumentId, state.resolution)
@@ -66,6 +71,7 @@ export const useChartData = (state: WorkbenchState) => {
 	}
 
 	return {
+		getBars,
 		instrument,
 		symbol,
 		native,

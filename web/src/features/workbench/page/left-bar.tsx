@@ -1,3 +1,5 @@
+import { memo } from 'react'
+
 import { DrawingToolbar } from '../components/drawing-toolbar'
 import { useWorkbenchCopy } from '../locales'
 import { toggleDrawingOption, toggleFavorite } from '../state/toggles'
@@ -14,7 +16,7 @@ type Props = {
 	session: DrawingSession
 }
 
-export const LeftBar = ({ state, session }: Props) => {
+const LeftBarView = ({ state, session }: Props) => {
 	const { drawings: drawingCopy } = useWorkbenchCopy()
 	const options = state.drawingOptions
 	return (
@@ -62,3 +64,12 @@ export const LeftBar = ({ state, session }: Props) => {
 		/>
 	)
 }
+
+export const LeftBar = memo(
+	LeftBarView,
+	(previous, next) =>
+		previous.state === next.state &&
+		previous.session.tool === next.session.tool &&
+		previous.session.userTools === next.session.userTools &&
+		previous.session.stored === next.session.stored,
+)
