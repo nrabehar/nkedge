@@ -13,8 +13,8 @@ import { useNativeResolutions } from './use-native-resolutions'
 import { useTickBars } from './use-tick-bars'
 import { useLiveQuotes } from './use-live-quotes'
 
-const INITIAL_LIMIT = 1500
-const OLDER_LIMIT = 1500
+const INITIAL_LIMIT = 600
+const OLDER_LIMIT = 600
 const LIVE_LIMIT = 60
 const RECONCILE_MS = 60_000
 
