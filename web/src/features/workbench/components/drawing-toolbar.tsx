@@ -51,6 +51,7 @@ type DrawingToolbarProps = {
 	hidden: boolean
 	stay: boolean
 	locked: boolean
+	lockedIndicators: boolean
 	favoritesShown: boolean
 	favorites: readonly string[]
 	hasDrawings: boolean
@@ -62,6 +63,7 @@ type DrawingToolbarProps = {
 	onHidden: () => void
 	onStay: () => void
 	onLocked: () => void
+	onLockedIndicators: () => void
 	onFavoritesBar: () => void
 	onFavorite: (id: string) => void
 	onClear: () => void
@@ -79,6 +81,7 @@ export const DrawingToolbar = ({
 	hidden,
 	stay,
 	locked,
+	lockedIndicators,
 	favoritesShown,
 	favorites,
 	hasDrawings,
@@ -90,6 +93,7 @@ export const DrawingToolbar = ({
 	onHidden,
 	onStay,
 	onLocked,
+	onLockedIndicators,
 	onFavoritesBar,
 	onFavorite,
 	onClear,
@@ -202,14 +206,24 @@ export const DrawingToolbar = ({
 			<RailButton label={copy.stay} side="right" active={stay} onClick={onStay}>
 				<IconPencilPlus />
 			</RailButton>
-			<RailButton
+			<Flyout
 				label={locked ? copy.unlockAll : copy.lockAll}
-				side="right"
-				active={locked}
-				onClick={onLocked}
+				more={copy.lockMore}
+				icon={locked || lockedIndicators ? <IconLock /> : <IconLockOpen />}
+				active={locked || lockedIndicators}
+				onMain={onLocked}
 			>
-				{locked ? <IconLock /> : <IconLockOpen />}
-			</RailButton>
+				<DropdownMenuLabel>{copy.lockMore}</DropdownMenuLabel>
+				<DropdownMenuCheckboxItem checked={locked} onCheckedChange={onLocked}>
+					{copy.lockAll}
+				</DropdownMenuCheckboxItem>
+				<DropdownMenuCheckboxItem
+					checked={lockedIndicators}
+					onCheckedChange={onLockedIndicators}
+				>
+					{copy.lockIndicators}
+				</DropdownMenuCheckboxItem>
+			</Flyout>
 			<RailButton
 				label={hidden ? copy.show : copy.hide}
 				side="right"

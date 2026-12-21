@@ -15,7 +15,12 @@ import {
 } from '../state/alert-state'
 import { toggleSidePanel } from '../state/toggles'
 import { workbenchStore } from '../state/workbench-store'
-import { removeIndicator, toggleWatch, updateIndicator } from '../state/workbench-state'
+import {
+	lockedIndicatorIds,
+	removeIndicator,
+	toggleWatch,
+	updateIndicator,
+} from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
 
 import { NEW_DRAWING } from './helpers'
@@ -34,100 +39,116 @@ type Props = {
 	dialogs: DialogState
 }
 
-export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => (
-	<>
-		{state.panels.alerts && (
-			<AlertsPanel
-				rules={state.alerts}
-				log={state.alertLog}
-				options={state.alertOptions}
-				scripts={state.scripts}
-				onCreate={() => alerts.setAlertForm({ editing: undefined })}
-				onEdit={(rule) => alerts.setAlertForm({ editing: rule })}
-				onToggle={(rule) =>
-					update((current) => updateAlert(current, rule.id, { enabled: !rule.enabled }))
-				}
-				onRestart={(rule) => update((current) => restartAlert(current, rule.id))}
-				onRemove={(rule) => update((current) => removeAlert(current, rule.id))}
-				onClearLog={() => update(clearAlertLog)}
-				onOptions={(change) => update((current) => setAlertOptions(current, change))}
-				onClose={() =>
-					update((current) => ({
-						...current,
-						panels: { ...current.panels, alerts: false },
-					}))
-				}
-			/>
-		)}
-		{state.panels.watchlist && (
-			<WatchlistPanel
-				items={state.watchlist}
-				activeId={state.instrumentId}
-				price={state.price}
-				onSelect={(item) => update((current) => ({ ...current, instrumentId: item.id }))}
-				onRemove={(item) => update((current) => toggleWatch(current, item))}
-			/>
-		)}
-		{state.panels.objects && (
-			<ObjectTreePanel
-				indicators={data.reports.map((report) => ({
-					id: report.instanceId,
-					name: report.name || report.instanceId,
-					visible: report.visible,
-				}))}
-				drawings={session.drawingReports
-					.filter((item) => item.drawing.id !== NEW_DRAWING)
-					.map((item) => ({
-						id: item.drawing.id,
-						name: item.name || item.drawing.scriptId,
-						visible: item.drawing.visible,
-						locked: item.drawing.locked,
+export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => {
+	const lockedIds = lockedIndicatorIds(state.indicators, state.drawingOptions.lockIndicators)
+	return (
+		<>
+			{state.panels.alerts && (
+				<AlertsPanel
+					rules={state.alerts}
+					log={state.alertLog}
+					options={state.alertOptions}
+					scripts={state.scripts}
+					onCreate={() => alerts.setAlertForm({ editing: undefined })}
+					onEdit={(rule) => alerts.setAlertForm({ editing: rule })}
+					onToggle={(rule) =>
+						update((current) =>
+							updateAlert(current, rule.id, { enabled: !rule.enabled }),
+						)
+					}
+					onRestart={(rule) => update((current) => restartAlert(current, rule.id))}
+					onRemove={(rule) => update((current) => removeAlert(current, rule.id))}
+					onClearLog={() => update(clearAlertLog)}
+					onOptions={(change) => update((current) => setAlertOptions(current, change))}
+					onClose={() =>
+						update((current) => ({
+							...current,
+							panels: { ...current.panels, alerts: false },
+						}))
+					}
+				/>
+			)}
+			{state.panels.watchlist && (
+				<WatchlistPanel
+					items={state.watchlist}
+					activeId={state.instrumentId}
+					price={state.price}
+					onSelect={(item) =>
+						update((current) => ({ ...current, instrumentId: item.id }))
+					}
+					onRemove={(item) => update((current) => toggleWatch(current, item))}
+				/>
+			)}
+			{state.panels.objects && (
+				<ObjectTreePanel
+					indicators={data.reports.map((report) => ({
+						id: report.instanceId,
+						name: report.name || report.instanceId,
+						visible: report.visible,
+						locked: lockedIds.has(report.instanceId),
 					}))}
-				selected={session.selection}
-				onSelect={(id) => {
-					session.setTool(undefined)
-					session.setSelection(id)
-				}}
-				onIndicatorVisible={(id) =>
-					update((current) => {
-						const target = current.indicators.find((item) => item.id === id)
-						return target
-							? updateIndicator(current, id, { visible: !target.visible })
-							: current
-					})
-				}
-				onIndicatorRemove={(id) => update((current) => removeIndicator(current, id))}
-				onDrawingVisible={(id) => {
-					const target = session.stored.find((item) => item.id === id)
-					if (target) session.patchDrawing(id, { visible: !target.visible })
-				}}
-				onDrawingLock={(id) => {
-					const target = session.stored.find((item) => item.id === id)
-					if (target) session.patchDrawing(id, { locked: !target.locked })
-				}}
-				onDrawingRemove={(id) => session.events.remove(id)}
+					drawings={session.drawingReports
+						.filter((item) => item.drawing.id !== NEW_DRAWING)
+						.map((item) => ({
+							id: item.drawing.id,
+							name: item.name || item.drawing.scriptId,
+							visible: item.drawing.visible,
+							locked: item.drawing.locked,
+						}))}
+					selected={session.selection}
+					onSelect={(id) => {
+						session.setTool(undefined)
+						session.setSelection(id)
+					}}
+					onIndicatorVisible={(id) =>
+						update((current) => {
+							const target = current.indicators.find((item) => item.id === id)
+							return target
+								? updateIndicator(current, id, { visible: !target.visible })
+								: current
+						})
+					}
+					onIndicatorLock={(id) =>
+						update((current) => {
+							const target = current.indicators.find((item) => item.id === id)
+							return target
+								? updateIndicator(current, id, { locked: !target.locked })
+								: current
+						})
+					}
+					onIndicatorRemove={(id) => update((current) => removeIndicator(current, id))}
+					onDrawingVisible={(id) => {
+						const target = session.stored.find((item) => item.id === id)
+						if (target) session.patchDrawing(id, { visible: !target.visible })
+					}}
+					onDrawingLock={(id) => {
+						const target = session.stored.find((item) => item.id === id)
+						if (target) session.patchDrawing(id, { locked: !target.locked })
+					}}
+					onDrawingRemove={(id) => session.events.remove(id)}
+				/>
+			)}
+			{state.panels.data && (
+				<DataWindowPanel
+					symbol={data.symbol}
+					digits={priceDigits(data.bars.at(-1)?.close)}
+					reports={data.reports}
+					previousClose={data.previousCloseOf}
+				/>
+			)}
+			{state.panels.info && (
+				<SymbolInfoPanel
+					instrument={data.instrument.data}
+					stats={dayStats(data.bars)}
+					digits={priceDigits(data.bars.at(-1)?.close)}
+				/>
+			)}
+			<SideRail
+				panels={state.panels}
+				activeAlerts={state.alerts.filter((rule) => rule.enabled).length}
+				onPanel={(panel) => update((current) => toggleSidePanel(current, panel))}
+				onHelp={() => dialogs.setHelping(true)}
 			/>
-		)}
-		{state.panels.data && (
-			<DataWindowPanel
-				symbol={data.symbol}
-				digits={priceDigits(data.bars.at(-1)?.close)}
-				reports={data.reports}
-				previousClose={data.previousCloseOf}
-			/>
-		)}
-		{state.panels.info && (
-			<SymbolInfoPanel
-				instrument={data.instrument.data}
-				stats={dayStats(data.bars)}
-				digits={priceDigits(data.bars.at(-1)?.close)}
-			/>
-		)}
-		<SideRail
-			panels={state.panels}
-			activeAlerts={state.alerts.filter((rule) => rule.enabled).length}
-			onPanel={(panel) => update((current) => toggleSidePanel(current, panel))}
-			onHelp={() => dialogs.setHelping(true)}
-		/>
-	</>
-)
+		</>
+	)
+}

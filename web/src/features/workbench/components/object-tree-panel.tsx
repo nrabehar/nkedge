@@ -18,6 +18,7 @@ type ObjectTreePanelProps = {
 	selected: string | undefined
 	onSelect: (id: string) => void
 	onIndicatorVisible: (id: string) => void
+	onIndicatorLock: (id: string) => void
 	onIndicatorRemove: (id: string) => void
 	onDrawingVisible: (id: string) => void
 	onDrawingLock: (id: string) => void
@@ -75,6 +76,7 @@ const Entry = ({
 					variant="ghost"
 					size="icon-xs"
 					aria-label={`${copy.remove} ${item.name}`}
+					disabled={item.locked === true}
 					onClick={onRemove}
 				>
 					<IconTrash />
@@ -90,6 +92,7 @@ export const ObjectTreePanel = ({
 	selected,
 	onSelect,
 	onIndicatorVisible,
+	onIndicatorLock,
 	onIndicatorRemove,
 	onDrawingVisible,
 	onDrawingLock,
@@ -117,6 +120,7 @@ export const ObjectTreePanel = ({
 										selected={false}
 										onSelect={() => onSelect(item.id)}
 										onVisible={() => onIndicatorVisible(item.id)}
+										onLock={() => onIndicatorLock(item.id)}
 										onRemove={() => onIndicatorRemove(item.id)}
 									/>
 								))}
