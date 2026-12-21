@@ -150,6 +150,7 @@ export const workbenchStateSchema = z.object({
 	currency: z.string().optional(),
 	scaleOptions: z
 		.object({ auto: z.boolean(), invert: z.boolean() })
+		.transform((options) => ({ ...options, auto: true }))
 		.default({ auto: true, invert: false }),
 	indicators: z.array(indicatorSchema),
 	scripts: z.array(userScriptSchema),
