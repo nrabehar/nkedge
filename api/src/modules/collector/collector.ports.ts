@@ -19,6 +19,7 @@ export abstract class CollectionPlan {
 export abstract class CoverageStore {
   abstract covered(task: CollectionTask): Promise<Interval[]>;
   abstract markCovered(task: CollectionTask, interval: Interval): Promise<void>;
+  abstract firstCandle(task: CollectionTask): Promise<number | undefined>;
 }
 
 export abstract class CandleSink {
