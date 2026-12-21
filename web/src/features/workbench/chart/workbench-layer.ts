@@ -25,7 +25,7 @@ import { formatCountdown, zoneOffsetSeconds } from '../engine/time-format'
 import { DEFAULT_SETTINGS } from '../state/chart-settings'
 import type { ChartSettings } from '../state/chart-settings'
 
-import { CountdownPrimitive } from './countdown-primitive'
+import { CountdownPrimitive, padToWidth } from './countdown-primitive'
 import { CursorEffects } from './cursor-effects'
 import { DrawingController } from './drawing-controller'
 import type { Anchors, ControllerEvents, ToolSpec, ZoomBox } from './drawing-controller'
@@ -353,7 +353,11 @@ export class WorkbenchLayer {
 		}
 		this.countdown.set({
 			price: last.close,
-			text: formatCountdown(Math.ceil(remaining)),
+			text: padToWidth(
+				formatCountdown(Math.ceil(remaining)),
+				groupedNumber(last.close, this.precision ?? 2),
+				`${this.settings.canvas.textSize}px Geist Variable, system-ui, sans-serif`,
+			),
 			color:
 				(last.close >= last.open ? this.colors?.bodyUp : this.colors?.bodyDown) ??
 				LEVEL_COLOR,

@@ -52,3 +52,20 @@ export class CountdownPrimitive implements ISeriesPrimitive {
 		return [this.view]
 	}
 }
+
+const FIGURE_SPACE = '\u2007'
+let context: CanvasRenderingContext2D | null | undefined
+
+export const padToWidth = (text: string, reference: string, font: string): string => {
+	context ??= document.createElement('canvas').getContext('2d')
+	if (!context) return text
+	context.font = font
+	const space = context.measureText(FIGURE_SPACE).width
+	if (!(space > 0)) return text
+	const missing = Math.round(
+		(context.measureText(reference).width - context.measureText(text).width) / space,
+	)
+	if (missing <= 0) return text
+	const left = Math.floor(missing / 2)
+	return `${FIGURE_SPACE.repeat(left)}${text}${FIGURE_SPACE.repeat(missing - left)}`
+}
