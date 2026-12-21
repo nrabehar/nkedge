@@ -2,21 +2,26 @@ import { useMemo, useState } from 'react'
 
 import { scriptChoices } from '../engine/alert-choices'
 import type { AlertRule } from '../state/alert-schema'
+import { useChartSettings } from '../state/chart-settings-store'
 import type { WorkbenchState } from '../state/workbench-state'
 
 export const useAlertForm = (state: WorkbenchState, symbol: string | undefined) => {
 	const [alertForm, setAlertForm] = useState<{ editing: AlertRule | undefined }>()
 
+	const { lines, onlyActive } = useChartSettings().alerts
+
 	const markers = useMemo(
 		() =>
-			state.alerts.flatMap((rule) =>
-				rule.enabled &&
-				rule.instrumentId === state.instrumentId &&
-				rule.condition.kind === 'price'
-					? [{ price: rule.condition.level, title: rule.name }]
-					: [],
-			),
-		[state.alerts, state.instrumentId],
+			lines
+				? state.alerts.flatMap((rule) =>
+						(rule.enabled || !onlyActive) &&
+						rule.instrumentId === state.instrumentId &&
+						rule.condition.kind === 'price'
+							? [{ price: rule.condition.level, title: rule.name }]
+							: [],
+					)
+				: [],
+		[state.alerts, state.instrumentId, lines, onlyActive],
 	)
 
 	const alertContext = useMemo(() => {

@@ -21,6 +21,17 @@ export type MainSeries = ISeriesApi<SeriesType>
 
 export const FILL_ALPHA = '66'
 
+export type CandleStyle = { byPrevClose: boolean; body: boolean; borders: boolean; wick: boolean }
+
+export const DEFAULT_CANDLE_STYLE: CandleStyle = {
+	byPrevClose: false,
+	body: true,
+	borders: true,
+	wick: true,
+}
+
+const PREV_CLOSE_TYPES: ReadonlySet<ChartType> = new Set(['candles', 'heikin', 'bars'])
+
 const LINE_TYPES: ReadonlySet<ChartType> = new Set([
 	'line',
 	'markers',
@@ -33,6 +44,7 @@ export const mainSeriesData = (
 	type: ChartType,
 	bars: readonly Bar[],
 	colors: ChartColors | undefined,
+	style: CandleStyle = DEFAULT_CANDLE_STYLE,
 ) => {
 	const source = type === 'heikin' ? heikinAshi(bars) : bars
 	const tint = (bar: Bar) => (bar.close >= bar.open ? colors?.bodyUp : colors?.bodyDown)
@@ -52,13 +64,29 @@ export const mainSeriesData = (
 	if (LINE_TYPES.has(type)) {
 		return source.map((bar) => ({ time: asTime(bar.time), value: bar.close }))
 	}
-	return source.map((bar) => ({
-		time: asTime(bar.time),
-		open: bar.open,
-		high: bar.high,
-		low: bar.low,
-		close: bar.close,
-	}))
+	const tinted = style.byPrevClose && colors !== undefined && PREV_CLOSE_TYPES.has(type)
+	return source.map((bar, index) => {
+		const point = {
+			time: asTime(bar.time),
+			open: bar.open,
+			high: bar.high,
+			low: bar.low,
+			close: bar.close,
+		}
+		if (!tinted) return point
+		const up = bar.close >= (source[index - 1]?.close ?? bar.open)
+		return {
+			...point,
+			color:
+				style.body || type === 'bars'
+					? up
+						? colors.bodyUp
+						: colors.bodyDown
+					: 'transparent',
+			borderColor: up ? colors.borderUp : colors.borderDown,
+			wickColor: up ? colors.wickUp : colors.wickDown,
+		}
+	})
 }
 
 export const createMainSeries = (chart: IChartApi, type: ChartType): MainSeries => {
@@ -89,6 +117,7 @@ export const applyMainColors = (
 	type: ChartType,
 	colors: ChartColors,
 	bars: readonly Bar[],
+	style: CandleStyle = DEFAULT_CANDLE_STYLE,
 ): void => {
 	switch (type) {
 		case 'bars':
@@ -101,7 +130,7 @@ export const applyMainColors = (
 			return
 		case 'columns':
 		case 'highlow':
-			main.setData(mainSeriesData(type, bars, colors))
+			main.setData(mainSeriesData(type, bars, colors, style))
 			return
 		case 'area':
 			main.applyOptions({
@@ -123,8 +152,10 @@ export const applyMainColors = (
 			return
 		default:
 			main.applyOptions({
-				upColor: type === 'hollow' ? 'transparent' : colors.bodyUp,
-				downColor: colors.bodyDown,
+				upColor: type === 'hollow' || !style.body ? 'transparent' : colors.bodyUp,
+				downColor: style.body ? colors.bodyDown : 'transparent',
+				borderVisible: style.borders,
+				wickVisible: style.wick,
 				borderUpColor: colors.borderUp,
 				borderDownColor: colors.borderDown,
 				wickUpColor: colors.wickUp,

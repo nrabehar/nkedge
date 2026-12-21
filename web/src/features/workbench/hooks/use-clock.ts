@@ -1,24 +1,22 @@
 import { useEffect, useState } from 'react'
 
+import { formatClock, zoneLabel } from '../engine/time-format'
+import type { TimeFormat } from '../engine/time-format'
+
 export type Clock = { time: string; zone: string }
 
-const read = (): Clock => {
-	const now = new Date()
-	const offset = -now.getTimezoneOffset()
-	const sign = offset >= 0 ? '+' : '-'
-	const hours = Math.floor(Math.abs(offset) / 60)
-	const minutes = Math.abs(offset) % 60
-	const zone = `UTC${sign}${String(hours)}${minutes === 0 ? '' : `:${String(minutes).padStart(2, '0')}`}`
-	return { time: now.toLocaleTimeString('en-GB'), zone }
+const read = (format: TimeFormat): Clock => {
+	const seconds = Date.now() / 1000
+	return { time: formatClock(seconds, format), zone: zoneLabel(seconds, format.timezone) }
 }
 
-export const useClock = (): Clock => {
-	const [clock, setClock] = useState(read)
+export const useClock = (format: TimeFormat): Clock => {
+	const [, setTick] = useState(0)
 
 	useEffect(() => {
-		const timer = window.setInterval(() => setClock(read()), 1000)
+		const timer = window.setInterval(() => setTick((tick) => tick + 1), 1000)
 		return () => window.clearInterval(timer)
 	}, [])
 
-	return clock
+	return read(format)
 }

@@ -70,6 +70,8 @@ export const ChartPane = ({ state, data, session, alerts, indicatorSettings }: P
 			status={data.status}
 			hasInstrument={state.instrumentId !== undefined}
 			symbol={data.symbol}
+			instrumentId={state.instrumentId}
+			instrumentType={instrument.data?.type}
 			description={instrument.data?.name}
 			source={instrument.data?.source}
 			spread={data.spread}

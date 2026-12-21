@@ -40,3 +40,9 @@ export type CompareInput = {
 	color: string
 	points: { time: number; value: number }[]
 }
+
+export type PriceLevel = {
+	kind: 'prevClose' | 'bid' | 'ask' | 'high' | 'low'
+	price: number
+	title: string
+}
