@@ -115,7 +115,11 @@ export const installCursorStyles = (): void => {
 	const sheet = document.createElement('style')
 	sheet.id = SHEET_ID
 	sheet.textContent = Object.entries(CURSOR_STYLES)
-		.map(([mode, value]) => `[${CURSOR_ATTRIBUTE}="${mode}"] canvas { cursor: ${value}; }`)
+		.map(
+			([mode, value]) =>
+				`[${CURSOR_ATTRIBUTE}="${mode}"] > td:nth-child(2) canvas { cursor: ${value}; }`,
+		)
+		.concat(`[${CURSOR_ATTRIBUTE}] > td:nth-child(3) canvas { cursor: ns-resize; }`)
 		.join('\n')
 	document.head.append(sheet)
 }
