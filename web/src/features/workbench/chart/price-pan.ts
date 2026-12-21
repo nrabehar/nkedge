@@ -53,13 +53,17 @@ export class PricePan {
 	private readonly move = (event: PointerEvent): void => {
 		const start = this.start
 		if (!start) return
+		if ((event.buttons & 1) === 0) {
+			this.end()
+			return
+		}
 		const top = this.chart.chartElement().getBoundingClientRect().top
 		const pixels = event.clientY - top - start.y
 		if (!start.moved && Math.abs(pixels) < THRESHOLD) return
 		const scale = this.chart.priceScale('right')
 		const { mode, invertScale } = scale.options()
 		const next = shiftedRange(start.range, pixels, start.height, mode, invertScale)
-		if (!next) return
+		if (!next || !Number.isFinite(next.from) || !Number.isFinite(next.to)) return
 		if (!start.moved) {
 			start.moved = true
 			this.onStart()

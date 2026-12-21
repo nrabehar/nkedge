@@ -450,7 +450,11 @@ export const ChartView = ({
 									variant="outline"
 									size="icon-sm"
 									aria-label={toolbar.fit}
-									onClick={() => layer.current?.fitContent()}
+									onClick={() => {
+										layer.current?.fitContent()
+										if (!scaleOptions.auto)
+											onScaleOptions({ ...scaleOptions, auto: true })
+									}}
 								>
 									<IconArrowsMaximize />
 								</Button>
