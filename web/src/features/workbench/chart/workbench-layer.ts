@@ -150,6 +150,8 @@ export class WorkbenchLayer {
 		chart
 			.timeScale()
 			.subscribeVisibleLogicalRangeChange((range) => this.checkScaleVisible(range))
+		chart.chartElement().addEventListener('wheel', this.recheck)
+		window.addEventListener('pointerup', this.recheck)
 		chart.timeScale().subscribeVisibleLogicalRangeChange(() => this.scheduleExtremes())
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
@@ -583,6 +585,10 @@ export class WorkbenchLayer {
 		this.scaleLostListener = listener
 	}
 
+	private readonly recheck = (): void => {
+		this.checkScaleVisible(this.chart.timeScale().getVisibleLogicalRange())
+	}
+
 	private checkScaleVisible(range: LogicalRange | null): void {
 		if (this.autoScale || !range || this.bars.length === 0) return
 		const prices = this.chart.priceScale('right').getVisibleRange()
@@ -913,6 +919,7 @@ export class WorkbenchLayer {
 		window.clearTimeout(this.countdownTimer)
 		if (this.extremesFrame !== undefined) cancelAnimationFrame(this.extremesFrame)
 		this.observer.disconnect()
+		window.removeEventListener('pointerup', this.recheck)
 		this.controller.dispose()
 		for (const group of this.groups.values()) group.dispose()
 		this.groups.clear()
