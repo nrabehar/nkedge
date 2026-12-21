@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { barIntervals, customInterval, menuGroups } from './interval-groups'
-import { infoOf } from './resolutions'
+import { infoOf, setNativeResolutions } from './resolutions'
 
 describe('infoOf', () => {
 	it('derives custom intervals from the largest native source that divides them', () => {
@@ -50,5 +50,35 @@ describe('menu helpers', () => {
 		expect(customInterval('H', 5)).toBe('H5')
 		expect(customInterval('M', 0)).toBeUndefined()
 		expect(customInterval('M', 2.5)).toBeUndefined()
+	})
+})
+
+describe('native resolutions', () => {
+	const defaults = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1']
+
+	afterEach(() => setNativeResolutions(defaults))
+
+	it('hides sub-minute intervals when no source provides them', () => {
+		expect(infoOf('S15')?.available).toBe(false)
+		expect(menuGroups([]).some((entry) => entry.group === 'seconds')).toBe(false)
+		expect(customInterval('S', 15)).toBeUndefined()
+	})
+
+	it('offers seconds once a source collects them', () => {
+		setNativeResolutions(['S5', 'M1', 'H1'])
+		expect(infoOf('S5')).toMatchObject({ available: true, source: undefined })
+		expect(infoOf('S15')?.source).toEqual({ code: 'S5', factor: 3 })
+		expect(infoOf('S1')?.available).toBe(false)
+		expect(infoOf('M5')?.source).toEqual({ code: 'M1', factor: 5 })
+		const seconds = menuGroups([]).find((entry) => entry.group === 'seconds')
+		expect(seconds?.items.map((info) => info.code)).toEqual(['S5', 'S10', 'S15', 'S30', 'S45'])
+		expect(customInterval('S', 20)).toBe('S20')
+		expect(customInterval('S', 7)).toBeUndefined()
+	})
+
+	it('keeps the previous sources when the list is empty or invalid', () => {
+		setNativeResolutions([])
+		setNativeResolutions(['junk'])
+		expect(infoOf('M1')?.source).toBeUndefined()
 	})
 })

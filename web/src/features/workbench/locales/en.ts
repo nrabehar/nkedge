@@ -267,15 +267,16 @@ export const en = {
 		day: 'Day',
 	},
 	intervals: {
-		groups: { minutes: 'Minutes', hours: 'Hours', days: 'Days' },
+		groups: { seconds: 'Seconds', minutes: 'Minutes', hours: 'Hours', days: 'Days' },
 		name: {
+			S: (count: number) => (count === 1 ? '1 second' : `${String(count)} seconds`),
 			M: (count: number) => (count === 1 ? '1 minute' : `${String(count)} minutes`),
 			H: (count: number) => (count === 1 ? '1 hour' : `${String(count)} hours`),
 			D: (count: number) => (count === 1 ? '1 day' : `${String(count)} days`),
 			W: (count: number) => (count === 1 ? '1 week' : `${String(count)} weeks`),
 			MN: (count: number) => (count === 1 ? '1 month' : `${String(count)} months`),
 		},
-		units: { M: 'Minutes', H: 'Hours', D: 'Days', W: 'Weeks', MN: 'Months' },
+		units: { S: 'Seconds', M: 'Minutes', H: 'Hours', D: 'Days', W: 'Weeks', MN: 'Months' },
 		addCustom: 'Add custom interval…',
 		customTitle: 'Add custom interval',
 		customDescription: 'Built from the chart data of a smaller native interval.',
