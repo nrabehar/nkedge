@@ -44,8 +44,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
 import { PRICE_SIDES } from '../api/chart-api'
 import type { PriceSide } from '../api/chart-api'
-import { EXTRA_RESOLUTIONS, MAIN_RESOLUTIONS, RESOLUTIONS } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
+import { IntervalPicker } from './interval-picker'
 import { useWorkbenchCopy } from '../locales'
 import { useHistoryFlags } from '../state/workbench-store'
 import { CHART_GROUPS } from '../engine/chart-groups'
@@ -133,7 +133,6 @@ export const TopToolbar = ({
 }: TopToolbarProps) => {
 	const { toolbar, chartTypes, priceSides, chartSettings } = useWorkbenchCopy()
 	const ChartIcon = CHART_ICONS[chartType]
-	const extraSelected = EXTRA_RESOLUTIONS.find((item) => item.code === resolution)
 	const { canUndo, canRedo } = useHistoryFlags()
 
 	return (
@@ -171,58 +170,7 @@ export const TopToolbar = ({
 				</Tooltip>
 			</div>
 			<Separator />
-			<fieldset className="m-0 flex items-center overflow-x-auto border-0 p-0">
-				<legend className="sr-only">{toolbar.resolution}</legend>
-				{MAIN_RESOLUTIONS.map((item) => (
-					<Button
-						key={item.code}
-						aria-pressed={resolution === item.code}
-						variant="ghost"
-						size="sm"
-						onClick={() => onResolution(item.code)}
-						className={cn(
-							'px-2 font-mono text-xs',
-							resolution === item.code
-								? 'bg-muted text-foreground'
-								: 'text-muted-foreground',
-						)}
-					>
-						{item.label}
-					</Button>
-				))}
-				<DropdownMenu>
-					<DropdownMenuTrigger asChild>
-						<Button
-							variant="ghost"
-							size="sm"
-							aria-label={toolbar.moreIntervals}
-							className={cn(
-								'px-2 font-mono text-xs',
-								extraSelected
-									? 'bg-muted text-foreground'
-									: 'text-muted-foreground',
-							)}
-						>
-							{extraSelected?.label ?? '···'}
-						</Button>
-					</DropdownMenuTrigger>
-					<DropdownMenuContent className="max-h-80 w-24">
-						<DropdownMenuRadioGroup
-							value={resolution}
-							onValueChange={(code) => {
-								const next = RESOLUTIONS.find((item) => item.code === code)
-								if (next) onResolution(next.code)
-							}}
-						>
-							{EXTRA_RESOLUTIONS.map((item) => (
-								<DropdownMenuRadioItem key={item.code} value={item.code}>
-									{item.label}
-								</DropdownMenuRadioItem>
-							))}
-						</DropdownMenuRadioGroup>
-					</DropdownMenuContent>
-				</DropdownMenu>
-			</fieldset>
+			<IntervalPicker resolution={resolution} onResolution={onResolution} />
 			<Separator />
 			<DropdownMenu>
 				<Tooltip>

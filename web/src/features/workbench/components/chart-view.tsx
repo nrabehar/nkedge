@@ -25,7 +25,7 @@ import type { Bar } from '../engine/bar'
 import type { CompareLine } from '../engine/compare'
 import { previousDayClose } from '../engine/day-change'
 import { rangeStart } from '../engine/ranges'
-import { RESOLUTIONS } from '../engine/resolutions'
+import { infoOf } from '../engine/resolutions'
 import { viewKey, viewportStore } from '../state/viewport-store'
 import type { TimeAxis } from '../drawings/time-axis'
 import { useLightweightChart } from '@/shared/charts'
@@ -193,7 +193,7 @@ export const ChartView = ({
 		layer.current?.setSettings(settings)
 	}, [layer, settings])
 
-	const timeframe = RESOLUTIONS.find((item) => item.code === resolution)?.label ?? resolution
+	const timeframe = infoOf(resolution)?.label ?? resolution
 	const watermark =
 		symbol === undefined
 			? undefined

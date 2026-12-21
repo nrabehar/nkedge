@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { PRICE_SIDES } from '../api/chart-api'
-import { RESOLUTION_CODES } from '../engine/resolutions'
+import { resolutionSchema } from '../engine/resolutions'
 
 import { paramValueSchema } from './param-schema'
 
@@ -33,7 +33,7 @@ export const alertRuleSchema = z.object({
 	name: z.string(),
 	instrumentId: z.string(),
 	symbol: z.string(),
-	resolution: z.enum(RESOLUTION_CODES),
+	resolution: resolutionSchema,
 	price: z.enum(PRICE_SIDES),
 	condition: alertConditionSchema,
 	trigger: z.enum(ALERT_TRIGGERS),

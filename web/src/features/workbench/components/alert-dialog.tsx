@@ -9,7 +9,7 @@ import { alertTitles } from '../engine/alert-events'
 import { choicesFor } from '../engine/alert-choices'
 import type { ScriptChoice } from '../engine/alert-choices'
 import { formatLevel } from '../engine/format'
-import { RESOLUTIONS } from '../engine/resolutions'
+import { infoOf } from '../engine/resolutions'
 import { useWorkbenchCopy } from '../locales'
 import { ALERT_TRIGGERS, PRICE_DIRECTIONS } from '../state/alert-schema'
 import type {
@@ -89,7 +89,7 @@ const AlertForm = ({ editing, context, lastClose, choices, onSave, onClose }: Fo
 	const titles = choice && kind !== 'price' ? alertTitles(choice.analysis, kind) : []
 	const [title, setTitle] = useState(existing?.kind === 'script' ? (existing.title ?? '') : '')
 	const [trigger, setTrigger] = useState<AlertTrigger>(editing?.trigger ?? 'perBarClose')
-	const timeframe = RESOLUTIONS.find((item) => item.code === context.resolution)?.label ?? ''
+	const timeframe = infoOf(context.resolution)?.label ?? ''
 	const [name, setName] = useState(editing?.name ?? '')
 	const [message, setMessage] = useState(editing?.message ?? '')
 

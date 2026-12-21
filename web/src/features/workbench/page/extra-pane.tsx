@@ -12,7 +12,7 @@ import {
 import { ChartView } from '../components/chart-view'
 import { SymbolSearchDialog } from '../components/symbol-search-dialog'
 import { priceDigits } from '../engine/format'
-import { RESOLUTIONS, secondsOf } from '../engine/resolutions'
+import { infoOf, RESOLUTIONS, secondsOf } from '../engine/resolutions'
 import { reshape } from '../engine/synthetic-bars'
 import { useBars } from '../hooks/use-bars'
 import { useInstrument } from '../hooks/use-instruments'
@@ -92,7 +92,7 @@ export const ExtraPane = ({ state, index }: Props) => {
 		[state.cursor],
 	)
 	const number = index + 2
-	const resolutionLabel = RESOLUTIONS.find((item) => item.code === pane.resolution)?.label
+	const resolutionLabel = infoOf(pane.resolution)?.label
 
 	return (
 		<div className="flex min-h-0 min-w-0 flex-col border-l border-t first:border-l-0">

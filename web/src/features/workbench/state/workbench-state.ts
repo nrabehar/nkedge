@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { PRICE_SIDES } from '../api/chart-api'
-import { RESOLUTION_CODES } from '../engine/resolutions'
+import { resolutionSchema } from '../engine/resolutions'
 
 import {
 	alertLogSchema,
@@ -82,7 +82,7 @@ export const LAYOUTS = [
 
 const paneSchema = z.object({
 	instrumentId: z.string().optional(),
-	resolution: z.enum(RESOLUTION_CODES),
+	resolution: resolutionSchema,
 	chartType: z.enum(CHART_TYPES),
 })
 
@@ -99,7 +99,7 @@ const savedLayoutSchema = z.object({
 	panes: z.array(paneSchema),
 	sync: syncSchema,
 	instrumentId: z.string().optional(),
-	resolution: z.enum(RESOLUTION_CODES),
+	resolution: resolutionSchema,
 })
 
 const anchorSchema = z.tuple([z.number(), z.number()])
@@ -128,7 +128,7 @@ const watchItemSchema = z.object({
 
 export const workbenchStateSchema = z.object({
 	instrumentId: z.string().optional(),
-	resolution: z.enum(RESOLUTION_CODES),
+	resolution: resolutionSchema,
 	chartType: z.enum(CHART_TYPES),
 	volume: z.boolean(),
 	price: z.enum(PRICE_SIDES),
