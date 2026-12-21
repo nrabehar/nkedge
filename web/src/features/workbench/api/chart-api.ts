@@ -93,15 +93,11 @@ const fetchSource = async ({
 	return series.candles.map(toBar)
 }
 
-const MONTHLY_BARS: Partial<Record<ResolutionCode, number>> = {
-	MN1: MONTH_DAYS,
-	MN3: MONTH_DAYS * 3,
-}
-
 export const fetchBars = async (request: CandleRequest): Promise<Bar[]> => {
-	const source = infoOf(request.resolution)?.source
-	if (!source) return fetchSource(request)
-	const perBucket = MONTHLY_BARS[request.resolution] ?? source.factor
+	const info = infoOf(request.resolution)
+	const source = info?.source
+	if (!info || !source) return fetchSource(request)
+	const perBucket = info.unit === 'MN' ? MONTH_DAYS * info.count : source.factor
 	const limit =
 		request.limit === undefined ? undefined : Math.min(request.limit * perBucket, 20_000)
 	const bars = await fetchSource({ ...request, resolution: source.code, limit })

@@ -1,5 +1,5 @@
 import type { Bar } from './bar'
-import type { ResolutionCode } from './resolutions'
+import type { ResolutionCode, ResolutionInfo } from './resolutions'
 import { infoOf } from './resolutions'
 
 const monthStart = (seconds: number, months: number): number => {
@@ -9,13 +9,12 @@ const monthStart = (seconds: number, months: number): number => {
 	return Date.UTC(Math.floor(aligned / 12), aligned % 12, 1) / 1000
 }
 
-const bucketOf = (code: ResolutionCode, seconds: number, time: number): number => {
-	if (code === 'MN1') return monthStart(time, 1)
-	if (code === 'MN3') return monthStart(time, 3)
-	return Math.floor(time / seconds) * seconds
-}
+const bucketOf = (info: ResolutionInfo, time: number): number =>
+	info.unit === 'MN'
+		? monthStart(time, info.count)
+		: Math.floor(time / info.seconds) * info.seconds
 
-export const hasFixedLength = (code: ResolutionCode): boolean => code !== 'MN1' && code !== 'MN3'
+export const hasFixedLength = (code: ResolutionCode): boolean => infoOf(code)?.unit !== 'MN'
 
 export const isDerived = (code: ResolutionCode): boolean => infoOf(code)?.source !== undefined
 
@@ -24,7 +23,7 @@ export const aggregateBars = (bars: readonly Bar[], code: ResolutionCode): Bar[]
 	if (!info) return [...bars]
 	const result: Bar[] = []
 	for (const bar of bars) {
-		const time = bucketOf(code, info.seconds, bar.time)
+		const time = bucketOf(info, bar.time)
 		const last = result.at(-1)
 		if (last && last.time === time) {
 			last.high = Math.max(last.high, bar.high)

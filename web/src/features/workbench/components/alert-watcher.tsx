@@ -13,7 +13,7 @@ import { formatMessage } from '../engine/alert-message'
 import { playBeep, showNotification } from '../engine/alert-notify'
 import { compileCached } from '../engine/compile-cache'
 import { frameCodes } from '../engine/frames'
-import { RESOLUTIONS, secondsOf } from '../engine/resolutions'
+import { infoOf, secondsOf } from '../engine/resolutions'
 import { useFrames } from '../hooks/use-frames'
 import { findScript } from '../library/script-library'
 import { useWorkbenchCopy } from '../locales'
@@ -107,7 +107,7 @@ export const AlertWatcher = ({ rule, scripts, options }: AlertWatcherProps) => {
 			if (rule.message === '') return base
 			return formatMessage(rule.message, {
 				symbol: rule.symbol,
-				interval: RESOLUTIONS.find((item) => item.code === rule.resolution)?.label ?? '',
+				interval: infoOf(rule.resolution)?.label ?? '',
 				time: formatBarTime(fire.barTime),
 				level,
 				text: base,

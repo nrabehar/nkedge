@@ -274,6 +274,27 @@ export const fr: WorkbenchLocale = {
 		},
 		day: 'Jour',
 	},
+	intervals: {
+		groups: { minutes: 'Minutes', hours: 'Heures', days: 'Jours' },
+		name: {
+			M: (count: number) => (count === 1 ? '1 minute' : `${String(count)} minutes`),
+			H: (count: number) => (count === 1 ? '1 heure' : `${String(count)} heures`),
+			D: (count: number) => (count === 1 ? '1 jour' : `${String(count)} jours`),
+			W: (count: number) => (count === 1 ? '1 semaine' : `${String(count)} semaines`),
+			MN: (count: number) => `${String(count)} mois`,
+		},
+		units: { M: 'Minutes', H: 'Heures', D: 'Jours', W: 'Semaines', MN: 'Mois' },
+		addCustom: 'Ajouter un intervalle personnalisé…',
+		customTitle: 'Ajouter un intervalle personnalisé',
+		customDescription: 'Construit à partir des données d’un intervalle natif plus petit.',
+		count: 'Nombre',
+		unit: 'Unité',
+		add: 'Ajouter',
+		cancel: 'Annuler',
+		invalid: 'Saisissez un nombre entier supérieur ou égal à 1.',
+		star: (name: string) => `Ajouter ${name} aux favoris`,
+		unstar: (name: string) => `Retirer ${name} des favoris`,
+	},
 	chartSettings: {
 		title: 'Paramètres',
 		description:

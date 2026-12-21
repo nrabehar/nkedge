@@ -17,7 +17,7 @@ import { toast } from '@ui/toast-manager'
 import { notificationsAvailable, requestNotifications } from '../engine/alert-notify'
 import { formatLevel } from '../engine/format'
 import { compileCached } from '../engine/compile-cache'
-import { RESOLUTIONS } from '../engine/resolutions'
+import { infoOf } from '../engine/resolutions'
 import { findScript } from '../library/script-library'
 import { useWorkbenchCopy } from '../locales'
 import type { AlertLogEntry, AlertOptions, AlertRule } from '../state/alert-schema'
@@ -43,8 +43,7 @@ type AlertsPanelProps = {
 const stopped = (rule: AlertRule): boolean =>
 	!rule.enabled && rule.trigger === 'once' && rule.fired > 0
 
-const timeframeOf = (rule: AlertRule): string =>
-	RESOLUTIONS.find((item) => item.code === rule.resolution)?.label ?? rule.resolution
+const timeframeOf = (rule: AlertRule): string => infoOf(rule.resolution)?.label ?? rule.resolution
 
 const stamp = (milliseconds: number): string =>
 	new Date(milliseconds).toLocaleString(undefined, {

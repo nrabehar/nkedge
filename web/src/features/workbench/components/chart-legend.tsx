@@ -9,7 +9,7 @@ import type { CrosshairSnapshot } from '../chart/layer-types'
 import { formatChange, formatPrice, formatVolume } from '../engine/format'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import type { Spread } from '../hooks/use-spread'
-import { RESOLUTIONS } from '../engine/resolutions'
+import { infoOf } from '../engine/resolutions'
 import { useWorkbenchCopy } from '../locales'
 import type { ChartSettings } from '../state/chart-settings'
 import type { MarketStatus } from '../hooks/use-instruments'
@@ -74,7 +74,7 @@ export const ChartLegend = ({
 }: ChartLegendProps) => {
 	const { legend } = useWorkbenchCopy()
 	const [collapsed, setCollapsed] = useState(false)
-	const timeframe = RESOLUTIONS.find((item) => item.code === resolution)?.label ?? resolution
+	const timeframe = infoOf(resolution)?.label ?? resolution
 	const bar = snapshot?.bar
 	const change = bar ? formatChange(bar.close, previousClose, digits) : undefined
 	const dayChange =
