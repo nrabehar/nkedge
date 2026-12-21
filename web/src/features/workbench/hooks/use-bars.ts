@@ -124,12 +124,12 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 		[key],
 	)
 	const onReconnect = useCallback(() => reconcileRef.current?.(), [])
-	const anchor = slot.key === key && slot.status === 'ready' ? slot.bars[0]?.time : undefined
+	const latestTime = slot.key === key && slot.status === 'ready' ? slot.bars.at(-1)?.time : undefined
 	useLiveBars(
 		{
 			instrument: fixed && ticks === undefined ? instrument : undefined,
 			step,
-			offset: anchor === undefined ? undefined : anchor % step,
+			offset: latestTime === undefined ? undefined : latestTime % step,
 			price,
 		},
 		onBar,
