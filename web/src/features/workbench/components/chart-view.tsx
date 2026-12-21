@@ -21,6 +21,7 @@ import type { ScaleOptions } from '../state/workbench-state'
 import type { Bar } from '../engine/bar'
 import type { CompareLine } from '../engine/compare'
 import { rangeStart } from '../engine/ranges'
+import { viewKey, viewportStore } from '../state/viewport-store'
 import type { TimeAxis } from '../drawings/time-axis'
 import { useLightweightChart } from '@/shared/charts'
 import type { BarsStatus } from '../hooks/use-bars'
@@ -234,6 +235,16 @@ export const ChartView = ({
 			layer.current?.fitContent()
 		}
 	}, [layer, bars, chartType])
+
+	const viewport = symbol ? viewKey(symbol, resolution) : undefined
+
+	useEffect(() => {
+		layer.current?.onViewport((key, view) => viewportStore.save(key, view))
+	}, [layer])
+
+	useEffect(() => {
+		layer.current?.setViewport(viewport, viewport ? viewportStore.get(viewport) : undefined)
+	}, [layer, viewport])
 
 	const { events, objects, tracked, tool, magnet, stay, zoom, cursor, selected } = drawing
 	const latestEvents = useRef(events)
