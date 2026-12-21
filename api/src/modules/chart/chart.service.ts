@@ -8,9 +8,11 @@ import { resolutionSeconds } from '#/market-data/market-data.types';
 import type { CandleQuery, InstrumentQuery } from './chart.schemas';
 import type {
   CandleSeries,
+  ChartCandle,
   InstrumentDetails,
   InstrumentSummary,
 } from './chart.types';
+import { formingBucket, formingCandle } from './forming-candle';
 import { toChartCandle } from './price-side';
 
 const DETAILS_TTL_MS = 60_000;
@@ -123,12 +125,40 @@ export class ChartService {
       take: query.limit,
     });
     const ordered = query.from && !query.to ? rows : rows.toReversed();
+    const candles = ordered.map((row) => toChartCandle(row, query.price));
+    const forming = await this.forming(query, candles, rows.length);
     return {
       instrument: query.instrument,
       resolution: query.resolution,
       price: query.price,
-      candles: ordered.map((row) => toChartCandle(row, query.price)),
+      candles: forming ? [...candles, forming] : candles,
     };
+  }
+
+  private async forming(
+    query: CandleQuery,
+    candles: ChartCandle[],
+    fetched: number,
+  ): Promise<ChartCandle | undefined> {
+    const seconds = resolutionSeconds(query.resolution);
+    if (query.to || seconds === undefined || fetched >= query.limit) {
+      return undefined;
+    }
+    const bucket = formingBucket(seconds * 1000, Date.now());
+    const last = candles.at(-1);
+    if (bucket === undefined || !last || last.time >= bucket) return undefined;
+    const finer = await this.prisma.candle.findMany({
+      where: {
+        instrumentId: query.instrument,
+        resolution: 'M1',
+        time: { gte: new Date(bucket) },
+      },
+      orderBy: { time: 'asc' },
+    });
+    return formingCandle(
+      finer.map((row) => toChartCandle(row, query.price)),
+      bucket,
+    );
   }
 
   async resolutions(): Promise<{ code: string; seconds: number }[]> {
