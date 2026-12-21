@@ -8,14 +8,4 @@ function Input({ className, type = 'text', ...props }: React.ComponentProps<'inp
 	return <input type={type} data-slot="input" className={cn(field, className)} {...props} />
 }
 
-function NativeSelect({ className, ...props }: React.ComponentProps<'select'>) {
-	return (
-		<select
-			data-slot="native-select"
-			className={cn(field, 'cursor-pointer bg-background pr-6', className)}
-			{...props}
-		/>
-	)
-}
-
-export { Input, NativeSelect }
+export { Input }

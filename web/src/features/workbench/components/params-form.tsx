@@ -1,7 +1,8 @@
 import { SOURCE_NAMES } from '@nkedge/script'
 import type { ParamDefinition, Value } from '@nkedge/script'
 
-import { Input, NativeSelect } from '@ui/input'
+import { Input } from '@ui/input'
+import { Select } from '@ui/select'
 
 import { cssToRgba, rgbaToHex } from '../engine/colors'
 
@@ -49,17 +50,13 @@ const Control = ({
 		case 'choice': {
 			const options = definition.kind === 'source' ? SOURCE_NAMES : (definition.options ?? [])
 			return (
-				<NativeSelect
-					id={id}
-					value={String(value)}
-					onChange={(event) => onChange(event.target.value)}
-				>
+				<Select id={id} value={String(value)} onValueChange={(next) => onChange(next)}>
 					{options.map((option) => (
 						<option key={option} value={option}>
 							{option}
 						</option>
 					))}
-				</NativeSelect>
+				</Select>
 			)
 		}
 		case 'text':

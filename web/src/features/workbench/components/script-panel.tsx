@@ -21,7 +21,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from '@ui/dropdown-menu'
-import { NativeSelect } from '@ui/input'
+import { Select } from '@ui/select'
 import { toast } from '@ui/toast-manager'
 
 import { CodeEditor } from '../editor/code-editor'
@@ -154,10 +154,10 @@ export const ScriptPanel = ({
 	return (
 		<section aria-label={copy.title} className="flex h-80 shrink-0 flex-col border-t">
 			<div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
-				<NativeSelect
+				<Select
 					aria-label={copy.scripts}
 					value={entry.id}
-					onChange={(event) => onSelect(event.target.value)}
+					onValueChange={(value) => onSelect(value)}
 					className="w-56"
 				>
 					{scripts.length > 0 && (
@@ -183,7 +183,7 @@ export const ScriptPanel = ({
 							</option>
 						))}
 					</optgroup>
-				</NativeSelect>
+				</Select>
 				{entry.builtin && (
 					<span className="text-xs text-muted-foreground">{copy.builtinReadonly}</span>
 				)}
