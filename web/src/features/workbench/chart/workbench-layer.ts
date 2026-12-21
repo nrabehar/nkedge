@@ -573,6 +573,10 @@ export class WorkbenchLayer {
 		this.controller.setZoom(enabled)
 	}
 
+	onPricePan(listener: () => void): void {
+		this.controller.onPan(listener)
+	}
+
 	onZoomBox(listener: (box: ZoomBox | undefined) => void): void {
 		this.controller.onZoomBox(listener)
 	}
