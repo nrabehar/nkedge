@@ -256,6 +256,12 @@ export const ChartView = ({
 	}, [layer, scaleOptions])
 
 	useEffect(() => {
+		layer.current?.onPricePan(() => {
+			if (scaleOptions.auto) onScaleOptions({ ...scaleOptions, auto: false })
+		})
+	}, [layer, scaleOptions, onScaleOptions])
+
+	useEffect(() => {
 		if (focus) layer.current?.scrollToTime(focus.time)
 	}, [layer, focus])
 

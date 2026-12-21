@@ -7,6 +7,7 @@ import type { Bar } from '../engine/bar'
 import type { DrawingsPrimitive } from './drawing-primitive'
 import { nearestLevel } from './magnet'
 import type { MagnetMode } from './magnet'
+import { PricePan } from './price-pan'
 
 export type Anchors = Record<string, [number, number]>
 
@@ -84,10 +85,13 @@ export class DrawingController {
 	private tracked = new Map<string, Tracked>()
 	private selected: string | undefined
 	private events: ControllerEvents = NOOP
+	private readonly pan: PricePan
+	private panListener: (() => void) | undefined
 
 	constructor(chart: IChartApi) {
 		this.chart = chart
 		this.element = chart.chartElement()
+		this.pan = new PricePan(chart, () => this.panListener?.())
 		this.element.addEventListener('pointerdown', this.onDown, true)
 		this.element.addEventListener('pointermove', this.onMove)
 		this.element.addEventListener('pointerup', this.onUp)
@@ -159,6 +163,11 @@ export class DrawingController {
 		this.element.removeEventListener('pointerup', this.onUp)
 		this.element.removeEventListener('pointercancel', this.onCancel)
 		window.removeEventListener('keydown', this.onKey)
+		this.pan.dispose()
+	}
+
+	onPan(listener: () => void): void {
+		this.panListener = listener
 	}
 
 	private locate(event: PointerEvent | MouseEvent): { x: number; y: number } | undefined {
@@ -248,6 +257,7 @@ export class DrawingController {
 		const hit = this.primitive?.hit(at.x, at.y)
 		if (!hit) {
 			if (this.selected !== undefined) this.events.select(undefined)
+			if (!this.eraser) this.pan.begin(at.y)
 			return
 		}
 		event.preventDefault()
