@@ -5,6 +5,7 @@ export const useDialogs = () => {
 	const [helping, setHelping] = useState(false)
 	const [comparing, setComparing] = useState(false)
 	const [adding, setAdding] = useState(false)
+	const [configuring, setConfiguring] = useState(false)
 	return {
 		searching,
 		setSearching,
@@ -14,6 +15,8 @@ export const useDialogs = () => {
 		setComparing,
 		adding,
 		setAdding,
+		configuring,
+		setConfiguring,
 	}
 }
 

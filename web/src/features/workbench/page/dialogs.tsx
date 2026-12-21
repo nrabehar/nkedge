@@ -1,5 +1,6 @@
 import { AlertDialog } from '../components/alert-dialog'
 import { AlertMonitor } from '../components/alert-monitor'
+import { ChartSettingsDialog } from '../components/chart-settings-dialog'
 import { IndicatorSettingsDialog } from '../components/indicator-settings-dialog'
 import { IndicatorsDialog } from '../components/indicators-dialog'
 import { ShortcutsDialog } from '../components/shortcuts-dialog'
@@ -64,6 +65,7 @@ export const PageDialogs = ({
 				}}
 				onClose={() => alerts.setAlertForm(undefined)}
 			/>
+			<ChartSettingsDialog open={dialogs.configuring} onOpenChange={dialogs.setConfiguring} />
 			<ShortcutsDialog open={dialogs.helping} onClose={() => dialogs.setHelping(false)} />
 			<AlertMonitor
 				rules={state.alerts}

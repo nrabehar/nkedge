@@ -56,6 +56,7 @@ export const TopBar = ({ state, data, dialogs, alerts }: Props) => {
 				)
 			}
 			onShortcuts={() => dialogs.setHelping(true)}
+			onChartSettings={() => dialogs.setConfiguring(true)}
 			layout={
 				<LayoutMenu
 					layout={state.layout}

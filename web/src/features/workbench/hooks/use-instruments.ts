@@ -26,3 +26,5 @@ export const useInstrumentDetails = (id: string | undefined) =>
 		staleTime: 60_000,
 		retry: false,
 	})
+
+export type MarketStatus = 'open' | 'closed' | 'unknown'

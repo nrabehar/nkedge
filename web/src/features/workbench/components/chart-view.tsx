@@ -1,7 +1,8 @@
 import { IconArrowBarToRight, IconArrowsMaximize, IconCamera, IconX } from '@tabler/icons-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { IChartApi } from 'lightweight-charts'
 
+import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
@@ -9,10 +10,12 @@ import type { ControllerEvents, ToolSpec, Anchors } from '../chart/drawing-contr
 import type { ChartObject } from '../chart/drawing-primitive'
 import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
+import { timeFormatOf } from '../chart/settings-options'
 import type {
 	ChartType,
 	CrosshairSnapshot,
 	CursorMode,
+	PriceLevel,
 	PriceMarker,
 	ScaleMode,
 } from '../chart/layer-types'
@@ -20,7 +23,9 @@ import type { ZoomBox } from '../chart/drawing-controller'
 import type { ScaleOptions } from '../state/workbench-state'
 import type { Bar } from '../engine/bar'
 import type { CompareLine } from '../engine/compare'
+import { previousDayClose } from '../engine/day-change'
 import { rangeStart } from '../engine/ranges'
+import { RESOLUTIONS } from '../engine/resolutions'
 import { viewKey, viewportStore } from '../state/viewport-store'
 import type { TimeAxis } from '../drawings/time-axis'
 import { useLightweightChart } from '@/shared/charts'
@@ -28,12 +33,15 @@ import type { BarsStatus } from '../hooks/use-bars'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import type { Spread } from '../hooks/use-spread'
 import { downloadBlob } from '../engine/download'
+import { useInstrumentDetails } from '../hooks/use-instruments'
 import { useWorkbenchCopy } from '../locales'
+import { useChartSettings } from '../state/chart-settings-store'
 import { crosshairStore } from '../state/crosshair-store'
 import { cursorSync, useSharedCursor } from '../state/cursor-sync'
 
 import { ChartLegend } from './chart-legend'
 import { RangeBar } from './range-bar'
+import { visibilityClass } from './visibility'
 
 export type DrawingLayerProps = {
 	objects: readonly ChartObject[]
@@ -56,6 +64,8 @@ type ChartViewProps = {
 	status: BarsStatus
 	hasInstrument: boolean
 	symbol: string | undefined
+	instrumentId?: string | undefined
+	instrumentType?: string | undefined
 	description?: string | undefined
 	source?: string | undefined
 	spread?: Spread | undefined
@@ -96,6 +106,8 @@ export const ChartView = ({
 	status,
 	hasInstrument,
 	symbol,
+	instrumentId,
+	instrumentType,
 	description,
 	source,
 	spread,
@@ -126,7 +138,11 @@ export const ChartView = ({
 	onRetry,
 	syncCursor,
 }: ChartViewProps) => {
-	const { toolbar, status: copy, drawings: drawingCopy } = useWorkbenchCopy()
+	const { toolbar, status: copy, drawings: drawingCopy, chartSettings } = useWorkbenchCopy()
+	const settings = useChartSettings()
+	const marketStatus = useInstrumentDetails(instrumentId).data?.status
+	const format = timeFormatOf(settings)
+	const shownDigits = settings.symbol.precision ?? digits
 	const container = useRef<HTMLDivElement>(null)
 	const layer = useLightweightChart(container, createLayer)
 	const [snapshot, setSnapshot] = useState<CrosshairSnapshot>()
@@ -170,8 +186,50 @@ export const ChartView = ({
 	}, [layer, chartType])
 
 	useEffect(() => {
-		layer.current?.setPrecision(digits)
-	}, [layer, digits])
+		layer.current?.setPrecision(shownDigits)
+	}, [layer, shownDigits])
+
+	useEffect(() => {
+		layer.current?.setSettings(settings)
+	}, [layer, settings])
+
+	const timeframe = RESOLUTIONS.find((item) => item.code === resolution)?.label ?? resolution
+	const watermark =
+		symbol === undefined
+			? undefined
+			: settings.canvas.watermark === 'symbolInterval'
+				? `${symbol}, ${timeframe}`
+				: symbol
+
+	useEffect(() => {
+		layer.current?.setWatermark(watermark)
+	}, [layer, watermark])
+
+	const dayClose = useMemo(
+		() => previousDayClose(bars, undefined, settings.symbol.timezone),
+		[bars, settings.symbol.timezone],
+	)
+	const bid = spread?.sell
+	const ask = spread?.buy
+
+	useEffect(() => {
+		const levels: PriceLevel[] = []
+		if (dayClose !== undefined) {
+			levels.push({
+				kind: 'prevClose',
+				price: dayClose,
+				title: chartSettings.levels.prevClose,
+			})
+		}
+		if (bid !== undefined)
+			levels.push({ kind: 'bid', price: bid, title: chartSettings.levels.bid })
+		if (ask !== undefined)
+			levels.push({ kind: 'ask', price: ask, title: chartSettings.levels.ask })
+		layer.current?.setLevels(levels, {
+			high: chartSettings.levels.high,
+			low: chartSettings.levels.low,
+		})
+	}, [layer, dayClose, bid, ask, chartSettings])
 
 	const barClick = useRef(onBarClick)
 
@@ -305,6 +363,9 @@ export const ChartView = ({
 	const last = snapshot?.bar
 	const previous = last ? bars.findIndex((bar) => bar.time === last.time) - 1 : -1
 	const previousClose = previous >= 0 ? bars[previous]?.close : undefined
+	const hoveredDayClose = settings.statusLine.lastDayChange
+		? previousDayClose(bars, last?.time, settings.symbol.timezone)
+		: undefined
 	const message = !hasInstrument
 		? copy.chooseInstrument
 		: status === 'loading'
@@ -316,7 +377,7 @@ export const ChartView = ({
 					: undefined
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col">
+		<div className="group/chart flex min-h-0 flex-1 flex-col">
 			<div className="relative min-h-0 flex-1">
 				<div ref={container} className="absolute inset-0 overflow-hidden" />
 				{drawing.overlay}
@@ -329,7 +390,16 @@ export const ChartView = ({
 					/>
 				)}
 				{banner}
-				{unit && <div className="absolute top-1 right-1 z-20">{unit}</div>}
+				{unit && (
+					<div
+						className={cn(
+							'absolute top-1 right-1 z-20',
+							visibilityClass(settings.scales.currencyUnit),
+						)}
+					>
+						{unit}
+					</div>
+				)}
 				{drawing.toolName && (
 					<div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 rounded-md border bg-popover px-3 py-1 text-xs text-popover-foreground shadow-md">
 						{drawingCopy.placing(drawing.toolName)}
@@ -341,57 +411,63 @@ export const ChartView = ({
 					source={source}
 					spread={spread}
 					resolution={resolution}
-					digits={digits}
+					digits={shownDigits}
 					snapshot={snapshot}
 					previousClose={previousClose}
 					showVolume={volume}
 					reports={reports}
 					tops={tops}
 					loadingOlder={loadingOlder}
+					status={settings.statusLine}
+					instrumentType={instrumentType}
+					marketStatus={marketStatus}
+					dayClose={hoveredDayClose}
 					onToggle={onToggle}
 					onSettings={onSettings}
 					onRemove={onRemove}
 				/>
 				<div className="absolute bottom-9 left-16 z-10 flex gap-1">
-					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								variant="outline"
-								size="icon-sm"
-								aria-label={toolbar.fit}
-								onClick={() => layer.current?.fitContent()}
-							>
-								<IconArrowsMaximize />
-							</Button>
-						</TooltipTrigger>
-						<TooltipContent>{toolbar.fit}</TooltipContent>
-					</Tooltip>
-					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								variant="outline"
-								size="icon-sm"
-								aria-label={toolbar.screenshot}
-								onClick={screenshot}
-							>
-								<IconCamera />
-							</Button>
-						</TooltipTrigger>
-						<TooltipContent>{toolbar.screenshot}</TooltipContent>
-					</Tooltip>
-					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								variant="outline"
-								size="icon-sm"
-								aria-label={toolbar.latest}
-								onClick={() => layer.current?.scrollToLatest()}
-							>
-								<IconArrowBarToRight />
-							</Button>
-						</TooltipTrigger>
-						<TooltipContent>{toolbar.latest}</TooltipContent>
-					</Tooltip>
+					<span className={cn('flex gap-1', visibilityClass(settings.canvas.navigation))}>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									variant="outline"
+									size="icon-sm"
+									aria-label={toolbar.fit}
+									onClick={() => layer.current?.fitContent()}
+								>
+									<IconArrowsMaximize />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>{toolbar.fit}</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									variant="outline"
+									size="icon-sm"
+									aria-label={toolbar.screenshot}
+									onClick={screenshot}
+								>
+									<IconCamera />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>{toolbar.screenshot}</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									variant="outline"
+									size="icon-sm"
+									aria-label={toolbar.latest}
+									onClick={() => layer.current?.scrollToLatest()}
+								>
+									<IconArrowBarToRight />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>{toolbar.latest}</TooltipContent>
+						</Tooltip>
+					</span>
 					{compare.map((line) => (
 						<span
 							key={line.id}
@@ -431,6 +507,8 @@ export const ChartView = ({
 				scaleOptions={scaleOptions}
 				onScale={onScale}
 				onScaleOptions={onScaleOptions}
+				format={format}
+				scaleButtons={settings.scales.scaleButtons}
 				onGoto={(seconds) => layer.current?.goToDate(seconds)}
 				onRange={(id) => {
 					const latest = bars.at(-1)

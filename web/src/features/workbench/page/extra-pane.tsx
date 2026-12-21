@@ -163,6 +163,8 @@ export const ExtraPane = ({ state, index }: Props) => {
 				status={status}
 				hasInstrument={pane.instrumentId !== undefined}
 				symbol={instrument.data?.symbol}
+				instrumentId={pane.instrumentId}
+				instrumentType={instrument.data?.type}
 				description={instrument.data?.name}
 				source={instrument.data?.source}
 				resolution={pane.resolution}

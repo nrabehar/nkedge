@@ -72,6 +72,7 @@ type TopToolbarProps = {
 	onReplay: () => void
 	onExport: () => void
 	onShortcuts: () => void
+	onChartSettings: () => void
 	templates: React.ReactNode
 	layout: React.ReactNode
 }
@@ -126,10 +127,11 @@ export const TopToolbar = ({
 	onReplay,
 	onExport,
 	onShortcuts,
+	onChartSettings,
 	templates,
 	layout,
 }: TopToolbarProps) => {
-	const { toolbar, chartTypes, priceSides } = useWorkbenchCopy()
+	const { toolbar, chartTypes, priceSides, chartSettings } = useWorkbenchCopy()
 	const ChartIcon = CHART_ICONS[chartType]
 	const extraSelected = EXTRA_RESOLUTIONS.find((item) => item.code === resolution)
 	const { canUndo, canRedo } = useHistoryFlags()
@@ -304,6 +306,10 @@ export const TopToolbar = ({
 						<TooltipContent>{toolbar.settings}</TooltipContent>
 					</Tooltip>
 					<DropdownMenuContent align="end" className="w-56">
+						<DropdownMenuItem onSelect={onChartSettings}>
+							<IconSettings /> {chartSettings.open}
+						</DropdownMenuItem>
+						<DropdownMenuSeparator />
 						<DropdownMenuLabel>{toolbar.priceSide}</DropdownMenuLabel>
 						<DropdownMenuRadioGroup
 							value={price}
