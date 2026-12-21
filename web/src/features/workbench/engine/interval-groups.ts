@@ -1,12 +1,20 @@
-import { infoOf, PRESET_CODES, resolutionCode } from './resolutions'
+import { infoOf, PRESET_CODES, resolutionCode, TICK_PRESETS } from './resolutions'
 import type { ResolutionCode, ResolutionInfo, ResolutionUnit } from './resolutions'
 
-export type IntervalGroup = 'seconds' | 'minutes' | 'hours' | 'days'
+export type IntervalGroup = 'ticks' | 'seconds' | 'minutes' | 'hours' | 'days'
 
-export const GROUPS: readonly IntervalGroup[] = ['seconds', 'minutes', 'hours', 'days']
+export const GROUPS: readonly IntervalGroup[] = ['ticks', 'seconds', 'minutes', 'hours', 'days']
 
 export const groupOf = (unit: ResolutionUnit): IntervalGroup =>
-	unit === 'S' ? 'seconds' : unit === 'M' ? 'minutes' : unit === 'H' ? 'hours' : 'days'
+	unit === 'T'
+		? 'ticks'
+		: unit === 'S'
+			? 'seconds'
+			: unit === 'M'
+				? 'minutes'
+				: unit === 'H'
+					? 'hours'
+					: 'days'
 
 const infosOf = (codes: readonly ResolutionCode[]): ResolutionInfo[] => {
 	const seen = new Set<ResolutionCode>()
@@ -26,7 +34,7 @@ export const barIntervals = (favorites: readonly ResolutionCode[]): ResolutionIn
 export const menuGroups = (
 	favorites: readonly ResolutionCode[],
 ): { group: IntervalGroup; items: ResolutionInfo[] }[] => {
-	const all = infosOf([...PRESET_CODES, ...favorites])
+	const all = infosOf([...TICK_PRESETS, ...PRESET_CODES, ...favorites])
 	return GROUPS.map((group) => ({
 		group,
 		items: all.filter((info) => groupOf(info.unit) === group),

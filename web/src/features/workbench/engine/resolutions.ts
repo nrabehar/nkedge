@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export type ResolutionCode = string
-export type ResolutionUnit = 'S' | 'M' | 'H' | 'D' | 'W' | 'MN'
+export type ResolutionUnit = 'T' | 'S' | 'M' | 'H' | 'D' | 'W' | 'MN'
 
 export type ResolutionInfo = {
 	code: ResolutionCode
@@ -16,6 +16,7 @@ export type ResolutionInfo = {
 const MONTH = 2_592_000
 
 const UNIT_SECONDS: Readonly<Record<ResolutionUnit, number>> = {
+	T: 1,
 	S: 1,
 	M: 60,
 	H: 3600,
@@ -25,6 +26,7 @@ const UNIT_SECONDS: Readonly<Record<ResolutionUnit, number>> = {
 }
 
 const UNIT_LABELS: Readonly<Record<ResolutionUnit, string>> = {
+	T: 'T',
 	S: 's',
 	M: 'm',
 	H: 'H',
@@ -49,7 +51,7 @@ const DEFAULT_NATIVES: readonly Native[] = [
 let natives: readonly Native[] = DEFAULT_NATIVES
 const listeners = new Set<() => void>()
 
-const PATTERN = /^(MN|S|M|H|D|W)(\d+)$/
+const PATTERN = /^(MN|T|S|M|H|D|W)(\d+)$/
 
 const isUnit = (value: string): value is ResolutionUnit => value in UNIT_SECONDS
 
@@ -77,6 +79,7 @@ const sourceFor = (
 	seconds: number,
 	code: string,
 ): Pick<ResolutionInfo, 'source' | 'available'> => {
+	if (unit === 'T') return { source: undefined, available: true }
 	if (natives.some((native) => native.code === code))
 		return { source: undefined, available: true }
 	const pool = unit === 'MN' ? natives.filter((native) => native.code === 'D1') : natives
@@ -113,7 +116,7 @@ export const setNativeResolutions = (codes: readonly string[]): void => {
 	const parsed = codes
 		.flatMap((code): Native[] => {
 			const info = parseResolution(code)
-			return info && info.unit !== 'MN'
+			return info && info.unit !== 'MN' && info.unit !== 'T'
 				? [{ code, seconds: info.count * UNIT_SECONDS[info.unit] }]
 				: []
 		})
@@ -175,6 +178,15 @@ export const DEFAULT_FAVORITES: readonly ResolutionCode[] = [
 	'W1',
 	'MN1',
 ]
+
+export const TICK_PRESETS: readonly ResolutionCode[] = ['T1', 'T10', 'T100', 'T1000']
+
+export const tickCount = (code: ResolutionCode): number | undefined => {
+	const parsed = parseResolution(code)
+	return parsed?.unit === 'T' ? parsed.count : undefined
+}
+
+export const finestNative = (): ResolutionCode => natives[0]?.code ?? 'M1'
 
 export const presetInfos = (): ResolutionInfo[] =>
 	PRESET_CODES.flatMap((code) => {

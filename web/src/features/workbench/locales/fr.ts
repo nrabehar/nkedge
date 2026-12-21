@@ -275,8 +275,15 @@ export const fr: WorkbenchLocale = {
 		day: 'Jour',
 	},
 	intervals: {
-		groups: { seconds: 'Secondes', minutes: 'Minutes', hours: 'Heures', days: 'Jours' },
+		groups: {
+			ticks: 'Ticks',
+			seconds: 'Secondes',
+			minutes: 'Minutes',
+			hours: 'Heures',
+			days: 'Jours',
+		},
 		name: {
+			T: (count: number) => (count === 1 ? '1 tick' : `${String(count)} ticks`),
 			S: (count: number) => (count === 1 ? '1 seconde' : `${String(count)} secondes`),
 			M: (count: number) => (count === 1 ? '1 minute' : `${String(count)} minutes`),
 			H: (count: number) => (count === 1 ? '1 heure' : `${String(count)} heures`),
@@ -284,7 +291,15 @@ export const fr: WorkbenchLocale = {
 			W: (count: number) => (count === 1 ? '1 semaine' : `${String(count)} semaines`),
 			MN: (count: number) => `${String(count)} mois`,
 		},
-		units: { S: 'Secondes', M: 'Minutes', H: 'Heures', D: 'Jours', W: 'Semaines', MN: 'Mois' },
+		units: {
+			T: 'Ticks',
+			S: 'Secondes',
+			M: 'Minutes',
+			H: 'Heures',
+			D: 'Jours',
+			W: 'Semaines',
+			MN: 'Mois',
+		},
 		addCustom: 'Ajouter un intervalle personnalisé…',
 		customTitle: 'Ajouter un intervalle personnalisé',
 		customDescription: 'Construit à partir des données d’un intervalle natif plus petit.',

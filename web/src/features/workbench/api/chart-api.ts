@@ -4,7 +4,7 @@ import { http } from '$api/http-client'
 
 import type { Bar } from '../engine/bar'
 import { aggregateBars } from '../engine/aggregate'
-import { infoOf } from '../engine/resolutions'
+import { finestNative, infoOf } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
 
 export const PRICE_SIDES = ['bid', 'ask', 'mid'] as const
@@ -98,7 +98,9 @@ const fetchSource = async ({
 	return series.candles.map(toBar)
 }
 
-export const fetchBars = async (request: CandleRequest): Promise<Bar[]> => {
+export const fetchBars = async (given: CandleRequest): Promise<Bar[]> => {
+	const request =
+		infoOf(given.resolution)?.unit === 'T' ? { ...given, resolution: finestNative() } : given
 	const info = infoOf(request.resolution)
 	const source = info?.source
 	if (!info || !source) return fetchSource(request)
