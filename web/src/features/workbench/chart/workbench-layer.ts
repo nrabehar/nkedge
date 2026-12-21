@@ -130,6 +130,7 @@ export class WorkbenchLayer {
 	private readonly effects: CursorEffects
 	private snapIndicators = false
 	private countdownTimer: number | undefined
+	private scaleLostListener: (() => void) | undefined
 	private priceHoverListener: ((hover: PriceHover | undefined) => void) | undefined
 	private extremesFrame: number | undefined
 
@@ -146,6 +147,9 @@ export class WorkbenchLayer {
 			this.clickListener?.(typeof time === 'number' ? realTime(time) : undefined)
 		})
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => this.captureView(range))
+		chart
+			.timeScale()
+			.subscribeVisibleLogicalRangeChange((range) => this.checkScaleVisible(range))
 		chart.timeScale().subscribeVisibleLogicalRangeChange(() => this.scheduleExtremes())
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
@@ -573,6 +577,27 @@ export class WorkbenchLayer {
 
 	onPricePan(listener: () => void): void {
 		this.controller.onPan(listener)
+	}
+
+	onScaleLost(listener: () => void): void {
+		this.scaleLostListener = listener
+	}
+
+	private checkScaleVisible(range: LogicalRange | null): void {
+		if (this.autoScale || !range || this.bars.length === 0) return
+		const prices = this.chart.priceScale('right').getVisibleRange()
+		if (!prices) return
+		const from = Math.max(0, Math.floor(range.from))
+		const to = Math.min(this.bars.length - 1, Math.ceil(range.to))
+		let inside = 0
+		let total = 0
+		for (let index = from; index <= to; index += 1) {
+			const bar = this.bars[index]
+			if (!bar) continue
+			total += 1
+			if (bar.high >= prices.from && bar.low <= prices.to) inside += 1
+		}
+		if (total > 0 && inside * 2 < total) this.scaleLostListener?.()
 	}
 
 	onZoomBox(listener: (box: ZoomBox | undefined) => void): void {

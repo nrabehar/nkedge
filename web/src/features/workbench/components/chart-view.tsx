@@ -276,6 +276,12 @@ export const ChartView = ({
 	}, [layer])
 
 	useEffect(() => {
+		layer.current?.onScaleLost(() => {
+			if (!scaleOptions.auto) onScaleOptions({ ...scaleOptions, auto: true })
+		})
+	}, [layer, scaleOptions, onScaleOptions])
+
+	useEffect(() => {
 		layer.current?.onPricePan(() => {
 			if (scaleOptions.auto) onScaleOptions({ ...scaleOptions, auto: false })
 		})
