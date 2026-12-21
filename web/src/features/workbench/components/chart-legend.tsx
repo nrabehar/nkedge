@@ -1,4 +1,11 @@
-import { IconChevronUp, IconEye, IconEyeOff, IconSettings, IconX } from '@tabler/icons-react'
+import {
+	IconChevronUp,
+	IconEye,
+	IconEyeOff,
+	IconLock,
+	IconSettings,
+	IconX,
+} from '@tabler/icons-react'
 import { useState } from 'react'
 
 import { cn } from '$/cn'
@@ -34,6 +41,7 @@ type ChartLegendProps = {
 	onToggle: (instanceId: string) => void
 	onSettings: (instanceId: string) => void
 	onRemove: (instanceId: string) => void
+	locked: ReadonlySet<string>
 }
 
 const MARKET_DOT = {
@@ -71,6 +79,7 @@ export const ChartLegend = ({
 	onToggle,
 	onSettings,
 	onRemove,
+	locked,
 }: ChartLegendProps) => {
 	const { legend } = useWorkbenchCopy()
 	const [collapsed, setCollapsed] = useState(false)
@@ -134,22 +143,30 @@ export const ChartLegend = ({
 					>
 						{report.visible ? <IconEye /> : <IconEyeOff />}
 					</Button>
-					<Button
-						variant="ghost"
-						size="icon-xs"
-						aria-label={legend.settings}
-						onClick={() => onSettings(report.instanceId)}
-					>
-						<IconSettings />
-					</Button>
-					<Button
-						variant="ghost"
-						size="icon-xs"
-						aria-label={legend.remove}
-						onClick={() => onRemove(report.instanceId)}
-					>
-						<IconX />
-					</Button>
+					{locked.has(report.instanceId) ? (
+						<Button variant="ghost" size="icon-xs" aria-label={legend.locked} disabled>
+							<IconLock />
+						</Button>
+					) : (
+						<>
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								aria-label={legend.settings}
+								onClick={() => onSettings(report.instanceId)}
+							>
+								<IconSettings />
+							</Button>
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								aria-label={legend.remove}
+								onClick={() => onRemove(report.instanceId)}
+							>
+								<IconX />
+							</Button>
+						</>
+					)}
 				</span>
 			</div>
 		)

@@ -28,6 +28,7 @@ export const LeftBar = ({ state, session }: Props) => {
 			hidden={options.hidden}
 			stay={options.stay}
 			locked={options.locked}
+			lockedIndicators={options.lockIndicators}
 			favoritesShown={options.favorites}
 			favorites={state.favorites}
 			hasDrawings={session.stored.length > 0}
@@ -46,6 +47,9 @@ export const LeftBar = ({ state, session }: Props) => {
 			onHidden={() => update((current) => toggleDrawingOption(current, 'hidden'))}
 			onStay={() => update((current) => toggleDrawingOption(current, 'stay'))}
 			onLocked={() => update((current) => toggleDrawingOption(current, 'locked'))}
+			onLockedIndicators={() =>
+				update((current) => toggleDrawingOption(current, 'lockIndicators'))
+			}
 			onFavoritesBar={() => update((current) => toggleDrawingOption(current, 'favorites'))}
 			onFavorite={(id) => update((current) => toggleFavorite(current, id))}
 			onClear={() => {

@@ -45,6 +45,7 @@ const NO_EVENTS: DrawingLayerProps['events'] = {
 
 const NO_OBJECTS: DrawingLayerProps['objects'] = []
 const NO_TRACKED: DrawingLayerProps['tracked'] = new Map()
+const NO_LOCKS: ReadonlySet<string> = new Set()
 const NO_ARRAY: never[] = []
 const noop = () => undefined
 
@@ -190,6 +191,7 @@ export const ExtraPane = ({ state, index }: Props) => {
 				onToggle={noop}
 				onSettings={noop}
 				onRemove={noop}
+				lockedIndicators={NO_LOCKS}
 				syncCursor={state.sync.cursor}
 			/>
 			<SymbolSearchDialog

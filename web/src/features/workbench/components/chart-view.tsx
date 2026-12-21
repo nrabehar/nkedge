@@ -95,6 +95,7 @@ type ChartViewProps = {
 	onToggle: (instanceId: string) => void
 	onSettings: (instanceId: string) => void
 	onRemove: (instanceId: string) => void
+	lockedIndicators: ReadonlySet<string>
 	onRetry: () => void
 	syncCursor: boolean
 }
@@ -137,6 +138,7 @@ export const ChartView = ({
 	onToggle,
 	onSettings,
 	onRemove,
+	lockedIndicators,
 	onRetry,
 	syncCursor,
 }: ChartViewProps) => {
@@ -432,6 +434,7 @@ export const ChartView = ({
 					onToggle={onToggle}
 					onSettings={onSettings}
 					onRemove={onRemove}
+					locked={lockedIndicators}
 				/>
 				<div className="absolute bottom-9 left-16 z-10 flex gap-1">
 					<span className={cn('flex gap-1', visibilityClass(settings.canvas.navigation))}>

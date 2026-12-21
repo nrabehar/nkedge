@@ -7,6 +7,7 @@ import {
 	cloneDrawing,
 	DEFAULT_STATE,
 	drawingsOf,
+	lockedIndicatorIds,
 	deleteScript,
 	parseState,
 	removeDrawing,
@@ -108,6 +109,36 @@ describe('workbench state', () => {
 			delete legacy['drawings']
 			delete legacy['drawingOptions']
 			expect(parseState(legacy)).toEqual(DEFAULT_STATE)
+		})
+	})
+
+	describe('indicator locks', () => {
+		const base = addIndicator(DEFAULT_STATE, 'builtin:sma', 'a')
+
+		it('keeps a locked indicator from being removed or reconfigured but lets it hide and unlock', () => {
+			const locked = updateIndicator(base, 'a', { locked: true })
+			expect(removeIndicator(locked, 'a').indicators).toHaveLength(1)
+			const edited = updateIndicator(locked, 'a', { params: { length: 5 }, visible: false })
+			expect(edited.indicators[0]).toMatchObject({ params: {}, visible: false, locked: true })
+			const unlocked = updateIndicator(edited, 'a', { locked: false })
+			expect(removeIndicator(unlocked, 'a').indicators).toHaveLength(0)
+		})
+
+		it('locks every indicator when the global option is on', () => {
+			const all = {
+				...base,
+				drawingOptions: { ...base.drawingOptions, lockIndicators: true },
+			}
+			expect(removeIndicator(all, 'a').indicators).toHaveLength(1)
+			expect(lockedIndicatorIds(all.indicators, true).has('a')).toBe(true)
+			expect(lockedIndicatorIds(all.indicators, false).has('a')).toBe(false)
+		})
+
+		it('reads states saved before locks existed', () => {
+			const legacy = JSON.parse(JSON.stringify(base))
+			delete legacy.indicators[0].locked
+			delete legacy.drawingOptions.lockIndicators
+			expect(parseState(legacy)).toEqual(base)
 		})
 	})
 })

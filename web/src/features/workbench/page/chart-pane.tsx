@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+
 import { CurrencyUnit } from '../components/currency-unit'
 import { ChartView } from '../components/chart-view'
 import { FavoritesBar } from '../components/favorites-bar'
@@ -7,7 +9,7 @@ import { priceDigits } from '../engine/format'
 import { removeCompare } from '../state/compare-state'
 import { toggleDrawingOption } from '../state/toggles'
 import { workbenchStore } from '../state/workbench-store'
-import { removeIndicator, updateIndicator } from '../state/workbench-state'
+import { lockedIndicatorIds, removeIndicator, updateIndicator } from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
 
 import { drawingOverlay } from './drawing-overlay'
@@ -28,6 +30,12 @@ type Props = {
 
 export const ChartPane = ({ state, data, session, alerts, indicatorSettings }: Props) => {
 	const { replay, instrument, bars } = data
+	const { indicators } = state
+	const lockAll = state.drawingOptions.lockIndicators
+	const lockedIndicators = useMemo(
+		() => lockedIndicatorIds(indicators, lockAll),
+		[indicators, lockAll],
+	)
 	return (
 		<ChartView
 			bars={bars}
@@ -119,6 +127,7 @@ export const ChartPane = ({ state, data, session, alerts, indicatorSettings }: P
 			onSettings={indicatorSettings.setSettingsFor}
 			syncCursor={state.sync.cursor}
 			onRemove={(id) => update((current) => removeIndicator(current, id))}
+			lockedIndicators={lockedIndicators}
 		/>
 	)
 }

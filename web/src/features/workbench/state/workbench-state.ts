@@ -21,6 +21,7 @@ const DEFAULT_DRAWING_OPTIONS = {
 	hidden: false,
 	stay: false,
 	locked: false,
+	lockIndicators: false,
 	favorites: true,
 }
 export const CURSORS = [
@@ -69,6 +70,7 @@ const indicatorSchema = z.object({
 	scriptId: z.string(),
 	params: z.record(z.string(), paramValueSchema),
 	visible: z.boolean(),
+	locked: z.boolean().default(false),
 	properties: strategyPropertiesSchema.partial().optional(),
 })
 
@@ -78,7 +80,7 @@ const templateSchema = z.object({
 	chartType: z.enum(CHART_TYPES),
 	volume: z.boolean(),
 	scale: z.enum(SCALE_MODES),
-	indicators: z.array(indicatorSchema.omit({ id: true })),
+	indicators: z.array(indicatorSchema.omit({ id: true, locked: true })),
 })
 
 export const LAYOUTS = [
@@ -161,6 +163,7 @@ export const workbenchStateSchema = z.object({
 			hidden: z.boolean(),
 			stay: z.boolean().default(false),
 			locked: z.boolean().default(false),
+			lockIndicators: z.boolean().default(false),
 			favorites: z.boolean().default(true),
 		})
 		.default(DEFAULT_DRAWING_OPTIONS),
@@ -250,12 +253,21 @@ export const addIndicator = (
 	id: string,
 ): WorkbenchState => ({
 	...state,
-	indicators: [...state.indicators, { id, scriptId, params: {}, visible: true }],
+	indicators: [...state.indicators, { id, scriptId, params: {}, visible: true, locked: false }],
 })
+
+export const isIndicatorLocked = (state: WorkbenchState, item: IndicatorInstance): boolean =>
+	item.locked || state.drawingOptions.lockIndicators
+
+export const lockedIndicatorIds = (
+	indicators: readonly IndicatorInstance[],
+	lockAll: boolean,
+): ReadonlySet<string> =>
+	new Set(indicators.filter((item) => lockAll || item.locked).map((item) => item.id))
 
 export const removeIndicator = (state: WorkbenchState, id: string): WorkbenchState => ({
 	...state,
-	indicators: state.indicators.filter((item) => item.id !== id),
+	indicators: state.indicators.filter((item) => item.id !== id || isIndicatorLocked(state, item)),
 })
 
 export const updateIndicator = (
@@ -264,7 +276,12 @@ export const updateIndicator = (
 	change: Partial<Omit<IndicatorInstance, 'id'>>,
 ): WorkbenchState => ({
 	...state,
-	indicators: state.indicators.map((item) => (item.id === id ? { ...item, ...change } : item)),
+	indicators: state.indicators.map((item) => {
+		if (item.id !== id) return item
+		if (!isIndicatorLocked(state, item)) return { ...item, ...change }
+		const { visible = item.visible, locked = item.locked } = change
+		return { ...item, visible, locked }
+	}),
 })
 
 export const saveScript = (state: WorkbenchState, script: UserScript): WorkbenchState => ({

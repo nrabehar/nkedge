@@ -37,7 +37,7 @@ export const applyTemplate = (
 		scale: template.scale,
 		indicators: template.indicators
 			.filter((item) => exists(item.scriptId))
-			.map((item) => ({ ...item, id: newId() })),
+			.map((item) => ({ ...item, id: newId(), locked: false })),
 	}
 }
 
