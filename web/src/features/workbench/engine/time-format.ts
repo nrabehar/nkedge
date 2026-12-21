@@ -136,18 +136,37 @@ export const zoneOffsetSeconds = (seconds: number, timezone: string): number => 
 	return Math.round(local / 1000 - Math.floor(seconds))
 }
 
-export const zoneLabel = (seconds: number, timezone: string): string => {
+const labelFormatters = new Map<string, Intl.DateTimeFormat>()
+const labels = new Map<string, string>()
+
+const labelFormatterFor = (timezone: string): Intl.DateTimeFormat => {
+	const cached = labelFormatters.get(timezone)
+	if (cached) return cached
 	const zone = zoneOf(timezone)
-	try {
-		const parts = new Intl.DateTimeFormat('en-US', {
-			...(zone ? { timeZone: zone } : {}),
-			timeZoneName: 'shortOffset',
-		}).formatToParts(new Date(seconds * 1000))
-		const name = parts.find((part) => part.type === 'timeZoneName')?.value ?? 'GMT'
-		return /^GMT(\+0)?$/.test(name) ? 'UTC' : name.replace('GMT', 'UTC')
-	} catch {
-		return 'UTC'
-	}
+	const created = (() => {
+		try {
+			return new Intl.DateTimeFormat('en-US', {
+				...(zone ? { timeZone: zone } : {}),
+				timeZoneName: 'shortOffset',
+			})
+		} catch {
+			return new Intl.DateTimeFormat('en-US', { timeZoneName: 'shortOffset' })
+		}
+	})()
+	labelFormatters.set(timezone, created)
+	return created
+}
+
+export const zoneLabel = (seconds: number, timezone: string): string => {
+	const key = `${timezone}|${Math.floor(seconds / 3600)}`
+	const cached = labels.get(key)
+	if (cached) return cached
+	const parts = labelFormatterFor(timezone).formatToParts(new Date(seconds * 1000))
+	const name = parts.find((part) => part.type === 'timeZoneName')?.value ?? 'GMT'
+	const label = /^GMT(\+0)?$/.test(name) ? 'UTC' : name.replace('GMT', 'UTC')
+	if (labels.size > 200) labels.clear()
+	labels.set(key, label)
+	return label
 }
 
 export const secondsSinceMidnight = (seconds: number, timezone: string): number => {
