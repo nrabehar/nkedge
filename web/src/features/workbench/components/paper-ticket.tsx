@@ -1,7 +1,8 @@
 import { useState } from 'react'
 
 import { Button } from '@ui/button'
-import { Input, NativeSelect } from '@ui/input'
+import { Input } from '@ui/input'
+import { Select } from '@ui/select'
 
 import { useWorkbenchCopy } from '../locales'
 import type { Rejection } from '../engine/paper'
@@ -53,11 +54,11 @@ export const PaperTicket = ({ symbol, last, rejection, onSubmit }: PaperTicketPr
 			</div>
 			<label className="flex w-28 flex-col gap-1 text-xs text-muted-foreground">
 				{copy.ticket.type}
-				<NativeSelect
+				<Select
 					value={kind}
-					onChange={(event) => {
+					onValueChange={(value) => {
 						const next = (['market', 'limit', 'stop'] as const).find(
-							(item) => item === event.target.value,
+							(item) => item === value,
 						)
 						if (next) setKind(next)
 					}}
@@ -65,7 +66,7 @@ export const PaperTicket = ({ symbol, last, rejection, onSubmit }: PaperTicketPr
 					<option value="market">{copy.ticket.market}</option>
 					<option value="limit">{copy.ticket.limit}</option>
 					<option value="stop">{copy.ticket.stopOrder}</option>
-				</NativeSelect>
+				</Select>
 			</label>
 			<label className="flex w-28 flex-col gap-1 text-xs text-muted-foreground">
 				{copy.ticket.quantity}

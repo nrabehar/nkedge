@@ -1,7 +1,8 @@
 import { FILLS, SIZINGS } from '@nkedge/script'
 import type { StrategySettings } from '@nkedge/script'
 
-import { Input, NativeSelect } from '@ui/input'
+import { Input } from '@ui/input'
+import { Select } from '@ui/select'
 
 import { useWorkbenchCopy } from '../locales'
 
@@ -50,11 +51,11 @@ export const StrategyPropertiesForm = ({ values, onChange }: StrategyPropertiesF
 				<label htmlFor="property-sizing" className="truncate text-sm">
 					{labels.sizing}
 				</label>
-				<NativeSelect
+				<Select
 					id="property-sizing"
 					value={values.sizing}
-					onChange={(event) => {
-						const next = SIZINGS.find((item) => item === event.target.value)
+					onValueChange={(value) => {
+						const next = SIZINGS.find((item) => item === value)
 						if (next) onChange({ sizing: next })
 					}}
 				>
@@ -63,17 +64,17 @@ export const StrategyPropertiesForm = ({ values, onChange }: StrategyPropertiesF
 							{labels.sizings[item]}
 						</option>
 					))}
-				</NativeSelect>
+				</Select>
 			</div>
 			<div className="grid grid-cols-[1fr_9rem] items-center gap-3">
 				<label htmlFor="property-fill" className="truncate text-sm">
 					{labels.fill}
 				</label>
-				<NativeSelect
+				<Select
 					id="property-fill"
 					value={values.fill}
-					onChange={(event) => {
-						const next = FILLS.find((item) => item === event.target.value)
+					onValueChange={(value) => {
+						const next = FILLS.find((item) => item === value)
 						if (next) onChange({ fill: next })
 					}}
 				>
@@ -82,7 +83,7 @@ export const StrategyPropertiesForm = ({ values, onChange }: StrategyPropertiesF
 							{labels.fills[item]}
 						</option>
 					))}
-				</NativeSelect>
+				</Select>
 			</div>
 		</div>
 	)

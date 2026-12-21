@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react'
 
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
-import { Input, NativeSelect } from '@ui/input'
+import { Input } from '@ui/input'
+import { Select } from '@ui/select'
 
 import { axisOf, buildGrid, gridCount } from '../engine/optimize-grid'
 import type { Axis } from '../engine/optimize-grid'
@@ -216,9 +217,9 @@ export const OptimizerPanel = ({
 				<div className="flex flex-col gap-2">
 					<label className="flex items-center gap-2 text-xs text-muted-foreground">
 						{copy.metric}
-						<NativeSelect
+						<Select
 							value={metric}
-							onChange={(event) => setMetric(event.target.value)}
+							onValueChange={(value) => setMetric(value)}
 							className="h-7 w-auto"
 						>
 							{Object.entries(copy.metrics)
@@ -228,16 +229,13 @@ export const OptimizerPanel = ({
 										{label}
 									</option>
 								))}
-						</NativeSelect>
+						</Select>
 					</label>
 					<label className="flex items-center gap-2 text-xs text-muted-foreground">
 						{copy.validation}
-						<NativeSelect
+						<Select
 							value={validation}
-							onChange={(event) =>
-								isValidation(event.target.value) &&
-								setValidation(event.target.value)
-							}
+							onValueChange={(value) => isValidation(value) && setValidation(value)}
 							className="h-7 w-auto"
 						>
 							{VALIDATION_KEYS.map((key) => (
@@ -245,7 +243,7 @@ export const OptimizerPanel = ({
 									{copy.validations[key]}
 								</option>
 							))}
-						</NativeSelect>
+						</Select>
 					</label>
 					<div className="flex items-center gap-2">
 						{running ? (

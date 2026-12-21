@@ -7,7 +7,7 @@ import {
 } from '@tabler/icons-react'
 
 import { Button } from '@ui/button'
-import { NativeSelect } from '@ui/input'
+import { Select } from '@ui/select'
 
 import { REPLAY_SPEEDS } from '../engine/replay'
 import type { ReplayState } from '../engine/replay'
@@ -65,11 +65,11 @@ export const ReplayBar = ({
 					>
 						<IconPlayerSkipForward />
 					</Button>
-					<NativeSelect
+					<Select
 						aria-label={copy.speed}
-						value={state.speed}
-						onChange={(event) => {
-							const speed = Number(event.target.value)
+						value={String(state.speed)}
+						onValueChange={(value) => {
+							const speed = Number(value)
 							if (isSpeed(speed)) onSpeed(speed)
 						}}
 						className="h-7 w-auto"
@@ -79,7 +79,7 @@ export const ReplayBar = ({
 								{speed}x
 							</option>
 						))}
-					</NativeSelect>
+					</Select>
 				</>
 			)}
 			<Button variant="ghost" size="icon-sm" aria-label={copy.exit} onClick={onExit}>

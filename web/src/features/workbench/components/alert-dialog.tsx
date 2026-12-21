@@ -2,7 +2,8 @@ import { useState } from 'react'
 
 import { Button } from '@ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
-import { Input, NativeSelect } from '@ui/input'
+import { Input } from '@ui/input'
+import { Select } from '@ui/select'
 
 import { alertTitles } from '../engine/alert-events'
 import { choicesFor } from '../engine/alert-choices'
@@ -141,34 +142,30 @@ const AlertForm = ({ editing, context, lastClose, choices, onSave, onClose }: Fo
 		>
 			<p className="text-xs text-muted-foreground">{dialog.on(context.symbol, timeframe)}</p>
 			<Field label={dialog.condition} htmlFor="alert-kind">
-				<NativeSelect
+				<Select
 					id="alert-kind"
 					value={kind}
-					onChange={(event) =>
-						isKind(event.target.value) && changeKind(event.target.value)
-					}
+					onValueChange={(value) => isKind(value) && changeKind(value)}
 				>
 					<option value="price">{dialog.kinds.price}</option>
 					<option value="alerts">{dialog.kinds.alerts}</option>
 					<option value="orders">{dialog.kinds.orders}</option>
-				</NativeSelect>
+				</Select>
 			</Field>
 			{kind === 'price' ? (
 				<>
 					<Field label={dialog.direction} htmlFor="alert-direction">
-						<NativeSelect
+						<Select
 							id="alert-direction"
 							value={direction}
-							onChange={(event) =>
-								isDirection(event.target.value) && setDirection(event.target.value)
-							}
+							onValueChange={(value) => isDirection(value) && setDirection(value)}
 						>
 							{PRICE_DIRECTIONS.map((item) => (
 								<option key={item} value={item}>
 									{dialog.directions[item]}
 								</option>
 							))}
-						</NativeSelect>
+						</Select>
 					</Field>
 					<Field label={dialog.level} htmlFor="alert-level">
 						<Input
@@ -185,11 +182,11 @@ const AlertForm = ({ editing, context, lastClose, choices, onSave, onClose }: Fo
 			) : (
 				<>
 					<Field label={dialog.script} htmlFor="alert-script">
-						<NativeSelect
+						<Select
 							id="alert-script"
 							value={choice?.key}
-							onChange={(event) => {
-								setChoiceKey(event.target.value)
+							onValueChange={(value) => {
+								setChoiceKey(value)
 								setTitle('')
 							}}
 						>
@@ -198,13 +195,13 @@ const AlertForm = ({ editing, context, lastClose, choices, onSave, onClose }: Fo
 									{item.name}
 								</option>
 							))}
-						</NativeSelect>
+						</Select>
 					</Field>
 					<Field label={dialog.title} htmlFor="alert-title">
-						<NativeSelect
+						<Select
 							id="alert-title"
 							value={title}
-							onChange={(event) => setTitle(event.target.value)}
+							onValueChange={(value) => setTitle(value)}
 						>
 							<option value="">
 								{kind === 'alerts' ? dialog.anyAlert : dialog.anyOrder}
@@ -214,24 +211,22 @@ const AlertForm = ({ editing, context, lastClose, choices, onSave, onClose }: Fo
 									{item}
 								</option>
 							))}
-						</NativeSelect>
+						</Select>
 					</Field>
 				</>
 			)}
 			<Field label={dialog.trigger} htmlFor="alert-trigger">
-				<NativeSelect
+				<Select
 					id="alert-trigger"
 					value={trigger}
-					onChange={(event) =>
-						isTrigger(event.target.value) && setTrigger(event.target.value)
-					}
+					onValueChange={(value) => isTrigger(value) && setTrigger(value)}
 				>
 					{ALERT_TRIGGERS.map((item) => (
 						<option key={item} value={item}>
 							{dialog.triggers[item]}
 						</option>
 					))}
-				</NativeSelect>
+				</Select>
 			</Field>
 			<Field label={dialog.name} htmlFor="alert-name">
 				<Input

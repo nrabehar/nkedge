@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
-import { NativeSelect } from '@ui/input'
+import { Select } from '@ui/select'
 
 import type { Bar } from '../engine/bar'
 import { priceDigits } from '../engine/format'
@@ -74,10 +74,10 @@ export const StrategyTester = ({
 			<header className="flex items-center gap-3 border-b px-3 py-1.5">
 				<h2 className="text-sm font-medium">{copy.title}</h2>
 				{strategies.length > 1 && (
-					<NativeSelect
+					<Select
 						aria-label={copy.title}
 						value={report?.instanceId}
-						onChange={(event) => setChosen(event.target.value)}
+						onValueChange={(value) => setChosen(value)}
 						className="h-7 w-auto"
 					>
 						{strategies.map((item) => (
@@ -85,7 +85,7 @@ export const StrategyTester = ({
 								{item.name}
 							</option>
 						))}
-					</NativeSelect>
+					</Select>
 				)}
 				{strategies.length === 1 && (
 					<span className="text-sm text-muted-foreground">{report?.name}</span>
