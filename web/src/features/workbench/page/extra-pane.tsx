@@ -12,7 +12,7 @@ import {
 import { ChartView } from '../components/chart-view'
 import { SymbolSearchDialog } from '../components/symbol-search-dialog'
 import { priceDigits } from '../engine/format'
-import { infoOf, RESOLUTIONS, secondsOf } from '../engine/resolutions'
+import { infoOf, presetInfos, secondsOf } from '../engine/resolutions'
 import { reshape } from '../engine/synthetic-bars'
 import { useBars } from '../hooks/use-bars'
 import { useInstrument } from '../hooks/use-instruments'
@@ -115,18 +115,20 @@ export const ExtraPane = ({ state, index }: Props) => {
 						<DropdownMenuRadioGroup
 							value={pane.resolution}
 							onValueChange={(code) => {
-								const next = RESOLUTIONS.find((item) => item.code === code)
+								const next = presetInfos().find((item) => item.code === code)
 								if (next)
 									update((current) =>
 										setPaneResolution(current, index, next.code),
 									)
 							}}
 						>
-							{RESOLUTIONS.map((item) => (
-								<DropdownMenuRadioItem key={item.code} value={item.code}>
-									{item.label}
-								</DropdownMenuRadioItem>
-							))}
+							{presetInfos()
+								.filter((item) => item.available)
+								.map((item) => (
+									<DropdownMenuRadioItem key={item.code} value={item.code}>
+										{item.label}
+									</DropdownMenuRadioItem>
+								))}
 						</DropdownMenuRadioGroup>
 					</DropdownMenuContent>
 				</DropdownMenu>

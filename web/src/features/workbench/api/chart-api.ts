@@ -76,6 +76,11 @@ export const fetchInstruments = (query: string, limit = 200) =>
 export const fetchInstrument = (id: string) =>
 	http.get(`/v1/instruments/${id}`, { schema: instrumentSchema })
 
+const nativeResolutionSchema = z.array(z.object({ code: z.string(), seconds: z.number() }))
+
+export const fetchNativeResolutions = () =>
+	http.get('/v1/resolutions', { schema: nativeResolutionSchema })
+
 const MONTH_DAYS = 31
 
 const fetchSource = async ({

@@ -9,6 +9,7 @@ import { mergeBars } from '../engine/merge-bars'
 import { secondsOf } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
 import { useLiveBars } from './use-live-bars'
+import { useNativeResolutions } from './use-native-resolutions'
 import { useLiveQuotes } from './use-live-quotes'
 
 const INITIAL_LIMIT = 1500
@@ -39,11 +40,14 @@ const keyOf = (
 	resolution: string,
 	price: string,
 	attempt: number,
-) => (instrument ? `${instrument}|${resolution}|${price}|${attempt}` : '')
+	sources: string,
+) => (instrument ? `${instrument}|${resolution}|${price}|${attempt}|${sources}` : '')
 
 export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 	const [attempt, setAttempt] = useState(0)
-	const key = keyOf(instrument, resolution, price, attempt)
+	const natives = useNativeResolutions()
+	const sources = natives.map((native) => native.code).join(',')
+	const key = keyOf(instrument, resolution, price, attempt, sources)
 	const [slot, setSlot] = useState<Slot>(EMPTY)
 	const latest = useRef(slot)
 	const reconcileRef = useRef<(() => void) | undefined>(undefined)
@@ -62,7 +66,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 
 	useEffect(() => {
 		if (!instrument) return undefined
-		const target = keyOf(instrument, resolution, price, attempt)
+		const target = keyOf(instrument, resolution, price, attempt, sources)
 		let active = true
 		fetchBars({ instrument, resolution, price, limit: INITIAL_LIMIT })
 			.then((bars) => {
@@ -102,7 +106,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 			reconcileRef.current = undefined
 			window.clearInterval(timer)
 		}
-	}, [instrument, resolution, price, patch, attempt, fixed])
+	}, [instrument, resolution, price, patch, attempt, fixed, sources])
 
 	const onBar = useCallback(
 		(bar: Bar) =>

@@ -1,8 +1,7 @@
 import { z } from 'zod'
 
 export type ResolutionCode = string
-export type SourceCode = 'M1' | 'M5' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1' | 'W1'
-export type ResolutionUnit = 'M' | 'H' | 'D' | 'W' | 'MN'
+export type ResolutionUnit = 'S' | 'M' | 'H' | 'D' | 'W' | 'MN'
 
 export type ResolutionInfo = {
 	code: ResolutionCode
@@ -10,12 +9,14 @@ export type ResolutionInfo = {
 	count: number
 	seconds: number
 	label: string
-	source: { code: SourceCode; factor: number } | undefined
+	source: { code: ResolutionCode; factor: number } | undefined
+	available: boolean
 }
 
 const MONTH = 2_592_000
 
 const UNIT_SECONDS: Readonly<Record<ResolutionUnit, number>> = {
+	S: 1,
 	M: 60,
 	H: 3600,
 	D: 86_400,
@@ -24,6 +25,7 @@ const UNIT_SECONDS: Readonly<Record<ResolutionUnit, number>> = {
 }
 
 const UNIT_LABELS: Readonly<Record<ResolutionUnit, string>> = {
+	S: 's',
 	M: 'm',
 	H: 'H',
 	D: 'D',
@@ -31,7 +33,9 @@ const UNIT_LABELS: Readonly<Record<ResolutionUnit, string>> = {
 	MN: 'M',
 }
 
-const OWN: readonly { code: SourceCode; seconds: number }[] = [
+type Native = { code: ResolutionCode; seconds: number }
+
+const DEFAULT_NATIVES: readonly Native[] = [
 	{ code: 'M1', seconds: 60 },
 	{ code: 'M5', seconds: 300 },
 	{ code: 'M15', seconds: 900 },
@@ -42,7 +46,10 @@ const OWN: readonly { code: SourceCode; seconds: number }[] = [
 	{ code: 'W1', seconds: 604_800 },
 ]
 
-const PATTERN = /^(MN|M|H|D|W)(\d+)$/
+let natives: readonly Native[] = DEFAULT_NATIVES
+const listeners = new Set<() => void>()
+
+const PATTERN = /^(MN|S|M|H|D|W)(\d+)$/
 
 const isUnit = (value: string): value is ResolutionUnit => value in UNIT_SECONDS
 
@@ -69,11 +76,23 @@ const sourceFor = (
 	unit: ResolutionUnit,
 	seconds: number,
 	code: string,
-): ResolutionInfo['source'] => {
-	if (OWN.some((own) => own.code === code)) return undefined
-	if (unit === 'MN') return { code: 'D1', factor: 1 }
-	const divisor = OWN.findLast((own) => own.seconds <= seconds && seconds % own.seconds === 0)
-	return divisor ? { code: divisor.code, factor: seconds / divisor.seconds } : undefined
+): Pick<ResolutionInfo, 'source' | 'available'> => {
+	if (natives.some((native) => native.code === code))
+		return { source: undefined, available: true }
+	const pool = unit === 'MN' ? natives.filter((native) => native.code === 'D1') : natives
+	const divisor =
+		unit === 'MN'
+			? pool[0]
+			: pool.findLast((native) => native.seconds <= seconds && seconds % native.seconds === 0)
+	return divisor
+		? {
+				source: {
+					code: divisor.code,
+					factor: unit === 'MN' ? 1 : seconds / divisor.seconds,
+				},
+				available: true,
+			}
+		: { source: undefined, available: false }
 }
 
 export const infoOf = (code: ResolutionCode): ResolutionInfo | undefined => {
@@ -86,11 +105,44 @@ export const infoOf = (code: ResolutionCode): ResolutionInfo | undefined => {
 		count: parsed.count,
 		seconds,
 		label: `${String(parsed.count)}${UNIT_LABELS[parsed.unit]}`,
-		source: sourceFor(parsed.unit, seconds, code),
+		...sourceFor(parsed.unit, seconds, code),
 	}
 }
 
+export const setNativeResolutions = (codes: readonly string[]): void => {
+	const parsed = codes
+		.flatMap((code): Native[] => {
+			const info = parseResolution(code)
+			return info && info.unit !== 'MN'
+				? [{ code, seconds: info.count * UNIT_SECONDS[info.unit] }]
+				: []
+		})
+		.toSorted((a, b) => a.seconds - b.seconds)
+	const same =
+		parsed.length === natives.length &&
+		parsed.every((item, index) => item.code === natives[index]?.code)
+	if (parsed.length === 0 || same) return
+	natives = parsed
+	for (const listener of listeners) listener()
+}
+
+export const nativeResolutions = {
+	get: (): readonly Native[] => natives,
+	subscribe: (listener: () => void) => {
+		listeners.add(listener)
+		return () => {
+			listeners.delete(listener)
+		}
+	},
+}
+
 export const PRESET_CODES: readonly ResolutionCode[] = [
+	'S1',
+	'S5',
+	'S10',
+	'S15',
+	'S30',
+	'S45',
 	'M1',
 	'M2',
 	'M3',
@@ -124,9 +176,10 @@ export const DEFAULT_FAVORITES: readonly ResolutionCode[] = [
 	'MN1',
 ]
 
-export const RESOLUTIONS: readonly ResolutionInfo[] = PRESET_CODES.flatMap((code) => {
-	const info = infoOf(code)
-	return info ? [info] : []
-})
+export const presetInfos = (): ResolutionInfo[] =>
+	PRESET_CODES.flatMap((code) => {
+		const info = infoOf(code)
+		return info ? [info] : []
+	})
 
 export const secondsOf = (code: ResolutionCode): number => infoOf(code)?.seconds ?? 60

@@ -12,7 +12,7 @@ const MAX_STEP_SECONDS = 366 * 86_400;
 
 export const barsQuerySchema = z.object({
   instrument: z.uuid(),
-  step: z.coerce.number().int().min(60).max(MAX_STEP_SECONDS),
+  step: z.coerce.number().int().min(1).max(MAX_STEP_SECONDS),
   offset: z.coerce.number().int().min(0).max(MAX_STEP_SECONDS).default(0),
   price: z.enum(['bid', 'ask', 'mid']).default('bid'),
 });

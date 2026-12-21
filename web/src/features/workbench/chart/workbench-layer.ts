@@ -57,6 +57,7 @@ const CURSOR_STYLES: Readonly<Record<CursorMode, string>> = {
 }
 
 const RIGHT_MARGIN = 10
+const isSubMinute = (step: number): boolean => step < 60
 const VIEW_SAVE_MS = 300
 const MARKER_COLOR = '#f59e0b'
 const LEVEL_COLOR = '#787b86'
@@ -178,7 +179,7 @@ export class WorkbenchLayer {
 	}
 
 	private applyChartSettings(): void {
-		this.chart.applyOptions(chartOptionsFrom(this.settings))
+		this.chart.applyOptions(chartOptionsFrom(this.settings, this.axis.step < 60))
 		this.applyCursor()
 	}
 
@@ -472,7 +473,9 @@ export class WorkbenchLayer {
 	}
 
 	setAxis(axis: TimeAxis): void {
+		const changed = isSubMinute(axis.step) !== isSubMinute(this.axis.step)
 		this.axis = axis
+		if (changed) this.applyChartSettings()
 		this.drawings.setAxis(axis)
 		this.controller.setAxis(axis)
 		for (const group of this.groups.values()) group.setAxis(axis)

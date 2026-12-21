@@ -19,9 +19,10 @@ import { barIntervals, customInterval, menuGroups } from '../engine/interval-gro
 import { infoOf } from '../engine/resolutions'
 import type { ResolutionCode, ResolutionInfo, ResolutionUnit } from '../engine/resolutions'
 import { useWorkbenchCopy } from '../locales'
+import { useNativeResolutions } from '../hooks/use-native-resolutions'
 import { intervalFavoritesStore, useIntervalFavorites } from '../state/interval-favorites-store'
 
-const UNITS: readonly ResolutionUnit[] = ['M', 'H', 'D', 'W', 'MN']
+const UNITS: readonly ResolutionUnit[] = ['S', 'M', 'H', 'D', 'W', 'MN']
 
 type Props = { resolution: ResolutionCode; onResolution: (code: ResolutionCode) => void }
 
@@ -112,6 +113,7 @@ const CustomDialog = ({
 export const IntervalPicker = ({ resolution, onResolution }: Props) => {
 	const { toolbar, intervals: copy } = useWorkbenchCopy()
 	const favorites = useIntervalFavorites()
+	useNativeResolutions()
 	const [adding, setAdding] = useState(false)
 	const shown = barIntervals(favorites)
 	const current = infoOf(resolution)

@@ -95,12 +95,16 @@ const date = (fields: Fields, format: DateFormat): string => {
 	}
 }
 
-export const formatCrosshairTime = (seconds: number, format: TimeFormat): string => {
+export const formatCrosshairTime = (
+	seconds: number,
+	format: TimeFormat,
+	withSeconds = false,
+): string => {
 	const fields = fieldsOf(seconds, format.timezone)
 	const day = format.weekday
 		? `${fields.weekday} ${date(fields, format.dateFormat)}`
 		: date(fields, format.dateFormat)
-	return `${day} ${clock(fields, format.hours12, false)}`
+	return `${day} ${clock(fields, format.hours12, withSeconds)}`
 }
 
 export const formatTick = (seconds: number, kind: TickKind, format: TimeFormat): string => {

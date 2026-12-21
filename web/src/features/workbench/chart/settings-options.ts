@@ -32,13 +32,18 @@ export const tickFormatter =
 	}
 
 export const crosshairFormatter =
-	(settings: ChartSettings) =>
+	(settings: ChartSettings, withSeconds = false) =>
 	(time: Time): string => {
 		const value = seconds(time)
-		return value === undefined ? '' : formatCrosshairTime(value, timeFormatOf(settings))
+		return value === undefined
+			? ''
+			: formatCrosshairTime(value, timeFormatOf(settings), withSeconds)
 	}
 
-export const chartOptionsFrom = (settings: ChartSettings): DeepPartial<TimeChartOptions> => {
+export const chartOptionsFrom = (
+	settings: ChartSettings,
+	withSeconds = false,
+): DeepPartial<TimeChartOptions> => {
 	const { canvas } = settings
 	return {
 		layout: { fontSize: canvas.textSize },
@@ -46,7 +51,11 @@ export const chartOptionsFrom = (settings: ChartSettings): DeepPartial<TimeChart
 		rightPriceScale: {
 			scaleMargins: { top: canvas.marginTop / 100, bottom: canvas.marginBottom / 100 },
 		},
-		timeScale: { rightOffset: canvas.marginRight, tickMarkFormatter: tickFormatter(settings) },
-		localization: { timeFormatter: crosshairFormatter(settings) },
+		timeScale: {
+			rightOffset: canvas.marginRight,
+			secondsVisible: withSeconds,
+			tickMarkFormatter: tickFormatter(settings),
+		},
+		localization: { timeFormatter: crosshairFormatter(settings, withSeconds) },
 	}
 }
