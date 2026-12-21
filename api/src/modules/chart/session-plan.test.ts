@@ -15,9 +15,14 @@ describe('planSession', () => {
     expect(planSession(stored, 'W1')?.base).toBe('H1');
   });
 
-  it('serves resolutions up to one hour as stored', () => {
-    expect(planSession(stored, 'H1')).toBeUndefined();
-    expect(planSession(stored, 'M15')).toBeUndefined();
+  it('also rebuilds the intraday resolutions from the next finer one', () => {
+    expect(planSession(stored, 'H1')?.base).toBe('M30');
+    expect(planSession(stored, 'M15')?.base).toBe('M5');
+    expect(planSession(stored, 'M5')?.base).toBe('M1');
+  });
+
+  it('keeps the finest stored resolution as stored', () => {
+    expect(planSession(stored, 'M1')).toBeUndefined();
   });
 
   it('falls back on a finer base when hours are not collected', () => {

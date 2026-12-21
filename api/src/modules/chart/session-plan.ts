@@ -13,12 +13,11 @@ export const planSession = (
   target: string,
 ): SessionPlan | undefined => {
   const targetSeconds = resolutionSeconds(target);
-  if (targetSeconds === undefined || targetSeconds <= BASE_MAX_SECONDS) {
-    return undefined;
-  }
+  if (targetSeconds === undefined) return undefined;
   const candidates = stored.flatMap((code) => {
     const seconds = resolutionSeconds(code);
     return seconds !== undefined &&
+      seconds < targetSeconds &&
       seconds <= BASE_MAX_SECONDS &&
       targetSeconds % seconds === 0
       ? [{ code, seconds }]
