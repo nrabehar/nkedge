@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ChartCandle } from './chart.types';
-import { formingBucket, formingCandle } from './forming-candle';
+import { formingBucket, formingCandle, needsForming } from './forming-candle';
 
 const minute = (
   time: number,
@@ -52,5 +52,26 @@ describe('formingCandle', () => {
 
   it('has nothing to show before the first finer candle exists', () => {
     expect(formingCandle([], 0)).toBeUndefined();
+  });
+});
+
+describe('needsForming', () => {
+  const bucket = 1000;
+
+  it('adds the bar when the stored series stops before the bucket', () => {
+    expect(needsForming(bucket, 100, undefined)).toBe(true);
+  });
+
+  it('adds the bar when a poll starts exactly at the bucket and nothing is stored there', () => {
+    expect(needsForming(bucket, undefined, bucket)).toBe(true);
+  });
+
+  it('does not duplicate a bar that is already stored', () => {
+    expect(needsForming(bucket, bucket, bucket)).toBe(false);
+  });
+
+  it('does nothing for a window that starts after the bucket or has no bucket', () => {
+    expect(needsForming(bucket, undefined, bucket + 1)).toBe(false);
+    expect(needsForming(undefined, 100, undefined)).toBe(false);
   });
 });

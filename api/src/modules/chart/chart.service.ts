@@ -12,7 +12,7 @@ import type {
   InstrumentDetails,
   InstrumentSummary,
 } from './chart.types';
-import { formingBucket, formingCandle } from './forming-candle';
+import { formingBucket, formingCandle, needsForming } from './forming-candle';
 import { toChartCandle } from './price-side';
 
 const DETAILS_TTL_MS = 60_000;
@@ -145,8 +145,9 @@ export class ChartService {
       return undefined;
     }
     const bucket = formingBucket(seconds * 1000, Date.now());
-    const last = candles.at(-1);
-    if (bucket === undefined || !last || last.time >= bucket) return undefined;
+    if (!needsForming(bucket, candles.at(-1)?.time, query.from?.getTime())) {
+      return undefined;
+    }
     const finer = await this.prisma.candle.findMany({
       where: {
         instrumentId: query.instrument,
