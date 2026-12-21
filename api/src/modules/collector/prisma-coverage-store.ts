@@ -22,6 +22,15 @@ export class PrismaCoverageStore extends CoverageStore {
     }));
   }
 
+  async firstCandle(task: CollectionTask): Promise<number | undefined> {
+    const first = await this.prisma.candle.findFirst({
+      where: { instrumentId: task.instrumentId, resolution: task.resolution },
+      orderBy: { time: 'asc' },
+      select: { time: true },
+    });
+    return first?.time.getTime();
+  }
+
   async markCovered(task: CollectionTask, interval: Interval): Promise<void> {
     const where = {
       instrumentId: task.instrumentId,

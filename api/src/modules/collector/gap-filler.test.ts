@@ -15,6 +15,11 @@ const NOW = 100 * 5000 * MINUTE;
 
 class MemoryCoverage extends CoverageStore {
   intervals: Interval[] = [];
+  first: number | undefined;
+
+  firstCandle(): Promise<number | undefined> {
+    return Promise.resolve(this.first);
+  }
 
   covered(): Promise<Interval[]> {
     return Promise.resolve(this.intervals);
@@ -213,5 +218,42 @@ describe('GapFiller with all history', () => {
     );
     expect(report.candles).toBe(0);
     expect(coverage.intervals[0]?.from).not.toBe(0);
+  });
+});
+
+describe('GapFiller gap order', () => {
+  it('collects the most recent gap before an older, slower one', async () => {
+    const { filler, provider, coverage, task } = setup(0, true);
+    coverage.intervals = [
+      { from: NOW - 20_000 * MINUTE, to: NOW - 10_000 * MINUTE },
+    ];
+    await filler.fill(task, new AbortController().signal, NOW, 1);
+    expect(provider.requests).toHaveLength(1);
+    expect(provider.requests[0]?.to.getTime()).toBe(NOW - MINUTE);
+  });
+});
+
+describe('GapFiller history start', () => {
+  it('stops crawling back once the provider has nothing before the first stored candle', async () => {
+    const { filler, provider, coverage, task } = setup(0, true);
+    const first = NOW - 50_000 * MINUTE;
+    provider.historyStart = first;
+    coverage.first = first;
+    coverage.intervals = [{ from: first, to: NOW - MINUTE }];
+    let passes = 0;
+    let unfinished = true;
+    while (unfinished && passes < 20) {
+      const report = await filler.fill(
+        task,
+        new AbortController().signal,
+        NOW,
+        2,
+      );
+      unfinished = report.unfinished;
+      passes += 1;
+    }
+    expect(unfinished).toBe(false);
+    expect(passes).toBeLessThan(10);
+    expect(coverage.intervals).toEqual([{ from: 0, to: NOW - MINUTE }]);
   });
 });

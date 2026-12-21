@@ -70,7 +70,7 @@ export class GapFiller {
       candles: 0,
       unfinished: false,
     };
-    for (const gap of gaps) {
+    for (const gap of gaps.toReversed()) {
       if (task.allHistory) {
         const outcome = await this.collectBackwards(
           task,
@@ -121,7 +121,8 @@ export class GapFiller {
       aborted: false,
       unfinished: false,
     };
-    let emptyMs = 0;
+    const first = await this.coverage.firstCandle(task);
+    let emptyMs = first !== undefined && gap.to <= first ? first - gap.to : 0;
     for (const chunk of splitIntervalBackwards(gap, chunkMs)) {
       if (outcome.chunks >= budget) {
         outcome.unfinished = true;
@@ -135,7 +136,7 @@ export class GapFiller {
       emptyMs = written === 0 ? emptyMs + (chunk.to - chunk.from) : 0;
       if (outcome.candles === 0 && emptyMs >= NO_DATA_GIVE_UP_MS) break;
       if (
-        outcome.candles > 0 &&
+        (outcome.candles > 0 || first !== undefined) &&
         emptyMs >= HISTORY_END_EMPTY_MS &&
         chunk.from > gap.from
       ) {
