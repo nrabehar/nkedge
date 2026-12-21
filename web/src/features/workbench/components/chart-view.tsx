@@ -275,6 +275,16 @@ export const ChartView = ({
 		layer.current?.onPriceHover(setPriceHover)
 	}, [layer])
 
+	const viewport = symbol ? viewKey(symbol, resolution) : undefined
+	const scaleRef = useRef(scaleOptions)
+	useEffect(() => {
+		scaleRef.current = scaleOptions
+	}, [scaleOptions])
+
+	useEffect(() => {
+		if (viewport && !scaleRef.current.auto) onScaleOptions({ ...scaleRef.current, auto: true })
+	}, [viewport, onScaleOptions])
+
 	useEffect(() => {
 		layer.current?.onScaleLost(() => {
 			if (!scaleOptions.auto) onScaleOptions({ ...scaleOptions, auto: true })
@@ -329,8 +339,6 @@ export const ChartView = ({
 			layer.current?.fitContent()
 		}
 	}, [layer, bars, chartType])
-
-	const viewport = symbol ? viewKey(symbol, resolution) : undefined
 
 	useEffect(() => {
 		layer.current?.onViewport((key, view) => viewportStore.save(key, view))
