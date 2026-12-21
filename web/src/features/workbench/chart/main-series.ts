@@ -96,7 +96,7 @@ export const futureSlots = (bars: readonly Bar[], step: number) => {
 	const last = bars.at(-1)
 	if (!last || !(step > 0) || step >= MAX_FUTURE_STEP) return []
 	return Array.from({ length: FUTURE_BARS }, (_, index) => ({
-		time: asTime(last.time + step * (index + 1)),
+		time: asTime((last.end ?? last.time + step) + step * index),
 	}))
 }
 

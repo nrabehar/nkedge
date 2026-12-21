@@ -13,9 +13,14 @@ import type {
   InstrumentSummary,
 } from './chart.types';
 import { formingBucket, formingCandle, needsForming } from './forming-candle';
+import { planSession } from './session-plan';
+import type { SessionPlan } from './session-plan';
+import { aggregateBySession } from './session-bars';
 import { toChartCandle } from './price-side';
 
 const DETAILS_TTL_MS = 60_000;
+const WEEK_MS = 604_800_000;
+const MAX_BASE_ROWS = 30_000;
 
 const toConfig = (value: unknown): Record<string, string> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -112,6 +117,8 @@ export class ChartService {
 
   async candles(query: CandleQuery): Promise<CandleSeries> {
     await this.instrument(query.instrument);
+    const plan = await this.sessionPlan(query);
+    if (plan) return this.sessionCandles(query, plan);
     const rows = await this.prisma.candle.findMany({
       where: {
         instrumentId: query.instrument,
@@ -133,6 +140,89 @@ export class ChartService {
       price: query.price,
       candles: forming ? [...candles, forming] : candles,
     };
+  }
+
+  private async sessionPlan(
+    query: CandleQuery,
+  ): Promise<SessionPlan | undefined> {
+    const rows = await this.prisma.collectionTarget.findMany({
+      where: { instrumentId: query.instrument, enabled: true },
+      select: { resolution: true },
+    });
+    return planSession(
+      rows.map((row) => row.resolution),
+      query.resolution,
+    );
+  }
+
+  private async sessionCandles(
+    query: CandleQuery,
+    plan: SessionPlan,
+  ): Promise<CandleSeries> {
+    const ratio = plan.targetMs / plan.baseMs;
+    const lookback = Math.ceil(Math.max(plan.targetMs, WEEK_MS) / plan.baseMs);
+    const wanted = Math.min(query.limit * ratio, MAX_BASE_ROWS);
+    const ascending = Boolean(query.from && !query.to);
+    const rows = await this.prisma.candle.findMany({
+      where: {
+        instrumentId: query.instrument,
+        resolution: plan.base,
+        time: {
+          ...(query.from
+            ? { gte: new Date(query.from.getTime() - lookback * plan.baseMs) }
+            : {}),
+          ...(query.to ? { lt: query.to } : {}),
+        },
+      },
+      orderBy: { time: ascending ? 'asc' : 'desc' },
+      take: wanted + lookback,
+    });
+    const base = (ascending ? rows : rows.toReversed()).map((row) =>
+      toChartCandle(row, query.price),
+    );
+    const forming =
+      rows.length < wanted + lookback
+        ? await this.formingBase(query, plan, base)
+        : undefined;
+    const bars = aggregateBySession(
+      forming ? [...base, forming] : base,
+      plan.baseMs,
+      plan.targetMs,
+    );
+    const from = query.from?.getTime();
+    const inRange =
+      from === undefined ? bars : bars.filter((bar) => bar.time >= from);
+    return {
+      instrument: query.instrument,
+      resolution: query.resolution,
+      price: query.price,
+      candles: ascending
+        ? inRange.slice(0, query.limit)
+        : inRange.slice(-query.limit),
+    };
+  }
+
+  private async formingBase(
+    query: CandleQuery,
+    plan: SessionPlan,
+    base: readonly ChartCandle[],
+  ): Promise<ChartCandle | undefined> {
+    if (query.to) return undefined;
+    const bucket = Math.floor(Date.now() / plan.baseMs) * plan.baseMs;
+    const last = base.at(-1);
+    if (last && last.time >= bucket) return undefined;
+    const finer = await this.prisma.candle.findMany({
+      where: {
+        instrumentId: query.instrument,
+        resolution: 'M1',
+        time: { gte: new Date(bucket) },
+      },
+      orderBy: { time: 'asc' },
+    });
+    return formingCandle(
+      finer.map((row) => toChartCandle(row, query.price)),
+      bucket,
+    );
   }
 
   private async forming(

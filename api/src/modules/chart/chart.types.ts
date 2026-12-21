@@ -7,6 +7,7 @@ export interface ChartCandle {
   low: number;
   close: number;
   volume: number;
+  end?: number;
 }
 
 export interface CandleSeries {
