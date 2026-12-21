@@ -85,10 +85,25 @@ const WATERMARK_COLOR = 'rgba(128, 128, 128, 0.18)'
 const WATERMARK_SIZE = 48
 const COUNTDOWN_PAD = 5
 
+const barAt = (bars: readonly Bar[], time: number): Bar | undefined => {
+	let low = 0
+	let high = bars.length - 1
+	while (low <= high) {
+		const mid = (low + high) >> 1
+		const bar = bars[mid]
+		if (!bar) return undefined
+		if (bar.time === time) return bar
+		if (bar.time < time) low = mid + 1
+		else high = mid - 1
+	}
+	return undefined
+}
+
 export class WorkbenchLayer {
 	private readonly chart: IChartApi
 	private main: MainSeries | undefined
 	private volume: ISeriesApi<'Histogram'> | undefined
+	private future: ISeriesApi<'Line'> | undefined
 	private bars: Bar[] = []
 	private compareInputs: CompareInput[] = []
 	private compareSeries = new Map<string, ISeriesApi<'Line'>>()
@@ -450,7 +465,7 @@ export class WorkbenchLayer {
 		const prepended =
 			previous[0] && first ? bars.findIndex((bar) => bar.time === previous[0]?.time) : 0
 		if (!this.main) this.rebuildMain()
-		else this.pushData()
+		else if (!this.appendTail(previous)) this.pushData()
 		if (this.pendingStart !== undefined && prepended > 0) {
 			this.applyPendingRange()
 		} else if (range && prepended > 0) {
@@ -790,12 +805,57 @@ export class WorkbenchLayer {
 	}
 
 	private pushData(): void {
-		this.main?.setData([
-			...mainSeriesData(this.type, this.bars, this.colors, this.candleStyle),
-			...futureSlots(this.bars, this.axis.step),
-		])
+		this.main?.setData(mainSeriesData(this.type, this.bars, this.colors, this.candleStyle))
+		this.pushFuture()
 		this.applyVolume()
 		this.syncIndicators()
+	}
+
+	private pushFuture(): void {
+		const series = this.future ?? this.createFuture()
+		series.setData(futureSlots(this.bars, this.axis.step))
+	}
+
+	private createFuture(): ISeriesApi<'Line'> {
+		const series = this.chart.addSeries(LineSeries, {
+			color: 'transparent',
+			lastValueVisible: false,
+			priceLineVisible: false,
+			crosshairMarkerVisible: false,
+			autoscaleInfoProvider: () => null,
+		})
+		this.future = series
+		return series
+	}
+
+	private appendTail(previous: readonly Bar[]): boolean {
+		const main = this.main
+		const bars = this.bars
+		const last = bars.at(-1)
+		const before = previous.at(-1)
+		if (!main || !last || !before || this.type === 'heikin') return false
+		const grew = bars.length - previous.length
+		if (grew !== 0 && grew !== 1) return false
+		if (bars[0]?.time !== previous[0]?.time) return false
+		if (grew === 0 ? last.time !== before.time : bars[bars.length - 2]?.time !== before.time)
+			return false
+		const point = mainSeriesData(this.type, bars.slice(-2), this.colors, this.candleStyle).at(
+			-1,
+		)
+		if (!point) return false
+		main.update(point)
+		if (this.volume && this.showVolume) {
+			const up = `${this.colors?.bodyUp ?? '#26a69a'}${FILL_ALPHA}`
+			const down = `${this.colors?.bodyDown ?? '#ef5350'}${FILL_ALPHA}`
+			this.volume.update({
+				time: asTime(last.time),
+				value: last.volume,
+				color: last.close >= last.open ? up : down,
+			})
+		}
+		if (grew === 1) this.pushFuture()
+		this.syncIndicators()
+		return true
 	}
 
 	private applyPrecision(): void {
@@ -892,7 +952,9 @@ export class WorkbenchLayer {
 
 	private handleCrosshair(parameter: MouseEventParams): void {
 		this.emitPriceHover(parameter)
-		this.hoverTime = typeof parameter.time === 'number' ? realTime(parameter.time) : undefined
+		const time = typeof parameter.time === 'number' ? realTime(parameter.time) : undefined
+		if (time === this.hoverTime) return
+		this.hoverTime = time
 		if (!this.syncing) this.hoverListener?.(this.hoverTime)
 		this.emit()
 	}
@@ -901,8 +963,7 @@ export class WorkbenchLayer {
 		const listener = this.crosshairListener
 		if (!listener) return
 		const time = this.hoverTime
-		const bar =
-			time === undefined ? this.bars.at(-1) : this.bars.find((item) => item.time === time)
+		const bar = time === undefined ? this.bars.at(-1) : barAt(this.bars, time)
 		listener({
 			time,
 			bar,
