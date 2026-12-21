@@ -170,7 +170,7 @@ export class WorkbenchLayer {
 		chart.timeScale().subscribeVisibleLogicalRangeChange(() => this.scheduleExtremes())
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
-			if (!range || !first || range.from > 40) return
+			if (!range || !first || range.from > 100) return
 			this.olderListener?.()
 		})
 	}
