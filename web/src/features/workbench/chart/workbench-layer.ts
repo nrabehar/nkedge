@@ -294,7 +294,7 @@ export class WorkbenchLayer {
 	private tickCountdown(): void {
 		const last = this.bars.at(-1)
 		const step = this.axis.step
-		if (!last || !(step > 0)) {
+		if (!last || !(step > 1)) {
 			this.countdown.set(undefined)
 			return
 		}

@@ -6,10 +6,11 @@ import type { Bar } from '../engine/bar'
 import { hasFixedLength } from '../engine/aggregate'
 import { applyTick, type LiveTick } from '../engine/live-tick'
 import { mergeBars } from '../engine/merge-bars'
-import { secondsOf } from '../engine/resolutions'
+import { secondsOf, tickCount } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
 import { useLiveBars } from './use-live-bars'
 import { useNativeResolutions } from './use-native-resolutions'
+import { useTickBars } from './use-tick-bars'
 import { useLiveQuotes } from './use-live-quotes'
 
 const INITIAL_LIMIT = 1500
@@ -51,6 +52,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 	const [slot, setSlot] = useState<Slot>(EMPTY)
 	const latest = useRef(slot)
 	const reconcileRef = useRef<(() => void) | undefined>(undefined)
+	const ticks = tickCount(resolution)
 	const fixed = hasFixedLength(resolution)
 	const step = secondsOf(resolution)
 
@@ -65,7 +67,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 	)
 
 	useEffect(() => {
-		if (!instrument) return undefined
+		if (!instrument || ticks !== undefined) return undefined
 		const target = keyOf(instrument, resolution, price, attempt, sources)
 		let active = true
 		fetchBars({ instrument, resolution, price, limit: INITIAL_LIMIT })
@@ -106,7 +108,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 			reconcileRef.current = undefined
 			window.clearInterval(timer)
 		}
-	}, [instrument, resolution, price, patch, attempt, fixed, sources])
+	}, [instrument, resolution, price, patch, attempt, fixed, sources, ticks])
 
 	const onBar = useCallback(
 		(bar: Bar) =>
@@ -125,7 +127,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 	const anchor = slot.key === key && slot.status === 'ready' ? slot.bars[0]?.time : undefined
 	useLiveBars(
 		{
-			instrument: fixed ? instrument : undefined,
+			instrument: fixed && ticks === undefined ? instrument : undefined,
 			step,
 			offset: anchor === undefined ? undefined : anchor % step,
 			price,
@@ -143,7 +145,14 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 			}),
 		[key, price, step],
 	)
-	useLiveQuotes(instrument && !fixed ? [instrument] : [], onTick)
+	useLiveQuotes(instrument && !fixed && ticks === undefined ? [instrument] : [], onTick)
+
+	const onSnapshot = useCallback(
+		(bars: Bar[]) =>
+			setSlot({ key, bars, status: 'ready', exhausted: true, loadingOlder: false }),
+		[key],
+	)
+	useTickBars({ instrument, count: ticks, price }, onSnapshot, onBar)
 
 	const loadOlder = useCallback(() => {
 		const current = latest.current

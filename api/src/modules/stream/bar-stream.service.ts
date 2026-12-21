@@ -6,6 +6,11 @@ import { formingCandle } from '#/chart/forming-candle';
 import { toChartCandle } from '#/chart/price-side';
 import { QuoteStreamService } from './quote-stream.service';
 import { SharedBars, type BarRequest } from './shared-bars';
+import {
+  SharedTickBars,
+  type TickBarRequest,
+  type TickEvent,
+} from './tick-bars';
 import { bucketOf, type LiveBar } from './bar-logic';
 
 const MINUTE_MS = 60_000;
@@ -13,11 +18,15 @@ const MINUTE_MS = 60_000;
 @Injectable()
 export class BarStreamService {
   private readonly shared: SharedBars;
+  private readonly sharedTicks: SharedTickBars;
 
   constructor(
     private readonly prisma: PrismaService,
     quotes: QuoteStreamService,
   ) {
+    this.sharedTicks = new SharedTickBars((instrument) =>
+      quotes.quotes([instrument]),
+    );
     const logger = new Logger(BarStreamService.name);
     this.shared = new SharedBars(
       (instrument) => quotes.quotes([instrument]),
@@ -28,6 +37,10 @@ export class BarStreamService {
 
   bars(request: BarRequest): Observable<LiveBar> {
     return this.shared.bars(request);
+  }
+
+  ticks(request: TickBarRequest): Observable<TickEvent> {
+    return this.sharedTicks.events(request);
   }
 
   private async seed(request: BarRequest): Promise<LiveBar | undefined> {

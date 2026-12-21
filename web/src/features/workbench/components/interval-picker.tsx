@@ -22,7 +22,7 @@ import { useWorkbenchCopy } from '../locales'
 import { useNativeResolutions } from '../hooks/use-native-resolutions'
 import { intervalFavoritesStore, useIntervalFavorites } from '../state/interval-favorites-store'
 
-const UNITS: readonly ResolutionUnit[] = ['S', 'M', 'H', 'D', 'W', 'MN']
+const UNITS: readonly ResolutionUnit[] = ['T', 'S', 'M', 'H', 'D', 'W', 'MN']
 
 type Props = { resolution: ResolutionCode; onResolution: (code: ResolutionCode) => void }
 
