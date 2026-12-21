@@ -6,7 +6,7 @@ import { useChartSettings } from '../state/chart-settings-store'
 import type { WorkbenchState } from '../state/workbench-state'
 
 export const useAlertForm = (state: WorkbenchState, symbol: string | undefined) => {
-	const [alertForm, setAlertForm] = useState<{ editing: AlertRule | undefined }>()
+	const [alertForm, setAlertForm] = useState<{ editing: AlertRule | undefined; price?: number }>()
 
 	const { lines, onlyActive } = useChartSettings().alerts
 

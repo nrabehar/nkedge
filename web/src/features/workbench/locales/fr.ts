@@ -265,6 +265,7 @@ export const fr: WorkbenchLocale = {
 		settings: 'Paramètres',
 		remove: 'Supprimer',
 		locked: 'Verrouillé',
+		addAlertAt: 'Ajouter une alerte à ce prix',
 		missing: 'Script introuvable',
 		failed: 'Erreur du script',
 		loadingOlder: 'Chargement de l’historique…',

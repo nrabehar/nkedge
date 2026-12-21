@@ -33,6 +33,8 @@ export type CrosshairSnapshot = {
 	indicators: { instanceId: string; pane: number; entries: LegendEntry[] }[]
 }
 
+export type PriceHover = { y: number; price: number; axisWidth: number }
+
 export type PriceMarker = { price: number; title: string }
 
 export type CompareInput = {

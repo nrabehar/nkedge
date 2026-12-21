@@ -261,6 +261,7 @@ export const en = {
 		settings: 'Settings',
 		remove: 'Remove',
 		locked: 'Locked',
+		addAlertAt: 'Add alert at this price',
 		missing: 'Script not found',
 		failed: 'Script error',
 		loadingOlder: 'Loading history…',

@@ -28,3 +28,12 @@ describe('format', () => {
 		expect(formatChange(1, undefined, 2)).toBeUndefined()
 	})
 })
+
+describe('grouped prices', () => {
+	it('separates thousands like the TradingView axis', () => {
+		expect(formatPrice(3648.5, 2)).toBe('3,648.50')
+		expect(formatPrice(1234567.891, 2)).toBe('1,234,567.89')
+		expect(formatPrice(1.08123, 5)).toBe('1.08123')
+		expect(formatChange(3650, 3600, 2)?.text).toBe('+50.00 (+1.39%)')
+	})
+})

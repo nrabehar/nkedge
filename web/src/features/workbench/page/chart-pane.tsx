@@ -40,6 +40,7 @@ export const ChartPane = ({ state, data, session, alerts, indicatorSettings }: P
 		<ChartView
 			bars={bars}
 			compare={data.compareLines}
+			onAlertAt={(price) => alerts.setAlertForm({ editing: undefined, price })}
 			onRemoveCompare={(id) => update((current) => removeCompare(current, id))}
 			step={data.step}
 			drawing={{
