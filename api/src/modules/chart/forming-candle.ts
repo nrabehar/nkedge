@@ -11,6 +11,15 @@ export const formingBucket = (
     ? Math.floor(now / resolutionMs) * resolutionMs
     : undefined;
 
+export const needsForming = (
+  bucket: number | undefined,
+  lastStored: number | undefined,
+  from: number | undefined,
+): bucket is number =>
+  bucket !== undefined &&
+  (lastStored === undefined || lastStored < bucket) &&
+  (from === undefined || from <= bucket);
+
 export const formingCandle = (
   finer: readonly ChartCandle[],
   bucket: number,
