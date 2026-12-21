@@ -12,8 +12,8 @@ export const chartOptions = ({
 	layout: {
 		background: { type: ColorType.Solid, color: background },
 		textColor: text,
-		fontFamily: 'JetBrains Mono Variable, monospace',
-		fontSize: 11,
+		fontFamily: 'Geist Variable, system-ui, sans-serif',
+		fontSize: 12,
 		attributionLogo: false,
 	},
 	grid: {

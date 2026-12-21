@@ -53,8 +53,8 @@ const MARKET_DOT = {
 const trendClass = { up: 'text-up', down: 'text-down', flat: 'text-muted-foreground' } as const
 
 const Value = ({ label, value }: { label: string; value: string }) => (
-	<span className="inline-flex gap-1">
-		<span className="text-muted-foreground">{label}</span>
+	<span className="inline-flex">
+		<span className="text-foreground">{label}</span>
 		<span>{value}</span>
 	</span>
 )

@@ -40,7 +40,10 @@ export const formatChange = (close: number, previous: number | undefined, digits
 	const percent = (delta / previous) * 100
 	const sign = delta > 0 ? '+' : ''
 	return {
-		text: `${sign}${groupedNumber(delta, digits)} (${sign}${percent.toFixed(2)}%)`,
+		text: `${sign}${groupedNumber(delta, digits)} (${sign}${percent.toFixed(2)}%)`.replaceAll(
+			'-',
+			'\u2212',
+		),
 		direction: delta > 0 ? ('up' as const) : delta < 0 ? ('down' as const) : ('flat' as const),
 	}
 }
