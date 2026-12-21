@@ -331,7 +331,7 @@ export class WorkbenchLayer {
 		}
 		this.countdown.set({
 			price: last.close,
-			text: formatCountdown(remaining),
+			text: formatCountdown(Math.ceil(remaining)),
 			color:
 				(last.close >= last.open ? this.colors?.bodyUp : this.colors?.bodyDown) ??
 				LEVEL_COLOR,
