@@ -50,6 +50,7 @@ export class WorkbenchLayer {
 	private compareSeries = new Map<string, ISeriesApi<'Line'>>()
 	private type: ChartType = 'candles'
 	private showVolume = true
+	private autoScale = true
 	private colors: ChartColors | undefined
 	private groups = new Map<string, IndicatorGroup>()
 	private inputs: IndicatorInput[] = []
@@ -220,6 +221,7 @@ export class WorkbenchLayer {
 				.setVisibleLogicalRange({ from: range.from + prepended, to: range.to + prepended })
 		} else if (previous.length === 0 || rewound) {
 			this.chart.timeScale().scrollToPosition(RIGHT_MARGIN, false)
+			this.restoreAutoScale()
 		}
 		this.emit()
 	}
@@ -331,6 +333,7 @@ export class WorkbenchLayer {
 	}
 
 	setScaleOptions(options: ScaleOptions): void {
+		this.autoScale = options.auto
 		this.chart
 			.priceScale('right')
 			.applyOptions({ autoScale: options.auto, invertScale: options.invert })
@@ -383,7 +386,12 @@ export class WorkbenchLayer {
 		}
 	}
 
+	private restoreAutoScale(): void {
+		this.chart.priceScale('right').applyOptions({ autoScale: this.autoScale })
+	}
+
 	fitContent(): void {
+		this.restoreAutoScale()
 		this.chart.timeScale().setVisibleLogicalRange({
 			from: -0.5,
 			to: Math.max(this.bars.length - 1, 0) + RIGHT_MARGIN,
@@ -391,6 +399,7 @@ export class WorkbenchLayer {
 	}
 
 	scrollToLatest(): void {
+		this.restoreAutoScale()
 		this.chart.timeScale().scrollToPosition(RIGHT_MARGIN, true)
 	}
 
