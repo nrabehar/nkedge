@@ -13,14 +13,26 @@ import { paramValueSchema } from './param-schema'
 import { newAccount, paperSchema } from './paper-schema'
 
 export const SCALE_MODES = ['normal', 'percent', 'indexed', 'log'] as const
+export const MAGNET_MODES = ['weak', 'strong'] as const
 const DEFAULT_DRAWING_OPTIONS = {
 	magnet: false,
+	magnetMode: 'weak' as const,
+	snapIndicators: false,
 	hidden: false,
 	stay: false,
 	locked: false,
 	favorites: true,
 }
-export const CURSORS = ['cross', 'dot', 'arrow', 'eraser'] as const
+export const CURSORS = [
+	'cross',
+	'horizontal',
+	'vertical',
+	'dot',
+	'arrow',
+	'demonstration',
+	'magic',
+	'eraser',
+] as const
 
 export const CHART_TYPES = [
 	'candles',
@@ -144,6 +156,8 @@ export const workbenchStateSchema = z.object({
 	drawingOptions: z
 		.object({
 			magnet: z.boolean(),
+			magnetMode: z.enum(MAGNET_MODES).default('weak'),
+			snapIndicators: z.boolean().default(false),
 			hidden: z.boolean(),
 			stay: z.boolean().default(false),
 			locked: z.boolean().default(false),

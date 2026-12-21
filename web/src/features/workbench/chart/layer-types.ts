@@ -6,7 +6,8 @@ export type ScaleMode = 'normal' | 'log' | 'percent' | 'indexed'
 
 export type ScaleOptions = { auto: boolean; invert: boolean }
 
-export type CursorMode = 'cross' | 'dot' | 'arrow' | 'eraser'
+export type CursorMode =
+	'cross' | 'horizontal' | 'vertical' | 'dot' | 'arrow' | 'demonstration' | 'magic' | 'eraser'
 
 export type ChartType =
 	| 'candles'

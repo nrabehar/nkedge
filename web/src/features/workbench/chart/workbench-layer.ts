@@ -24,6 +24,7 @@ import { DEFAULT_SETTINGS } from '../state/chart-settings'
 import type { ChartSettings } from '../state/chart-settings'
 
 import { CountdownPrimitive } from './countdown-primitive'
+import { CursorEffects } from './cursor-effects'
 import { DrawingController } from './drawing-controller'
 import type { Anchors, ControllerEvents, ToolSpec, ZoomBox } from './drawing-controller'
 import type { SavedView } from '../state/viewport-store'
@@ -41,6 +42,7 @@ import type {
 	ScaleMode,
 	ScaleOptions,
 } from './layer-types'
+import type { MagnetMode } from './magnet'
 import { applyMainColors, createMainSeries, FILL_ALPHA, mainSeriesData } from './main-series'
 import type { CandleStyle } from './main-series'
 import { chartOptionsFrom } from './settings-options'
@@ -49,12 +51,38 @@ import { asTime } from './time'
 import { toLogicalRange, toSavedView } from './view-range'
 import type { LogicalRange } from './view-range'
 
+const DOT_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
+	'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="3" fill="white" stroke="black" stroke-width="1"/></svg>',
+)}") 8 8, crosshair`
+
 const CURSOR_STYLES: Readonly<Record<CursorMode, string>> = {
 	cross: 'crosshair',
-	dot: 'crosshair',
+	horizontal: 'crosshair',
+	vertical: 'crosshair',
+	dot: DOT_CURSOR,
 	arrow: 'default',
+	demonstration: 'none',
+	magic: 'none',
 	eraser: 'cell',
 }
+
+const LINES: Readonly<Record<CursorMode, { vert: boolean; horz: boolean }>> = {
+	cross: { vert: true, horz: true },
+	horizontal: { vert: false, horz: true },
+	vertical: { vert: true, horz: false },
+	dot: { vert: false, horz: false },
+	arrow: { vert: false, horz: false },
+	demonstration: { vert: false, horz: false },
+	magic: { vert: false, horz: false },
+	eraser: { vert: false, horz: false },
+}
+
+const HIDDEN_CROSSHAIR: ReadonlySet<CursorMode> = new Set([
+	'arrow',
+	'demonstration',
+	'magic',
+	'eraser',
+])
 
 const RIGHT_MARGIN = 10
 const isSubMinute = (step: number): boolean => step < 60
@@ -108,12 +136,16 @@ export class WorkbenchLayer {
 	private watermark: ITextWatermarkPluginApi<Time> | undefined
 	private watermarkText: string | undefined
 	private readonly countdown = new CountdownPrimitive()
+	private readonly effects: CursorEffects
+	private snapIndicators = false
 	private countdownTimer: number | undefined
 	private extremesFrame: number | undefined
 
 	constructor(chart: IChartApi) {
 		this.chart = chart
 		this.controller = new DrawingController(chart)
+		this.effects = new CursorEffects(chart.chartElement())
+		this.controller.setSnapExtras((time) => this.indicatorLevels(time))
 		this.observer = new ResizeObserver(() => this.measure())
 		chart.applyOptions({ timeScale: { rightOffset: this.rightBars } })
 		chart.subscribeCrosshairMove((parameter) => this.handleCrosshair(parameter))
@@ -522,8 +554,20 @@ export class WorkbenchLayer {
 		this.controller.setTool(tool)
 	}
 
-	setMagnet(enabled: boolean): void {
-		this.controller.setMagnet(enabled)
+	setMagnet(mode: MagnetMode): void {
+		this.controller.setMagnet(mode)
+	}
+
+	setSnapIndicators(enabled: boolean): void {
+		this.snapIndicators = enabled
+	}
+
+	private indicatorLevels(time: number): number[] {
+		if (!this.snapIndicators) return []
+		return [...this.groups.values()]
+			.filter((group) => group.paneIndex() === 0)
+			.flatMap((group) => group.legend(time))
+			.flatMap((entry) => (entry.value === undefined ? [] : [entry.value]))
 	}
 
 	setStay(enabled: boolean): void {
@@ -546,13 +590,15 @@ export class WorkbenchLayer {
 	private applyCursor(): void {
 		const mode = this.cursorMode
 		this.controller.setEraser(mode === 'eraser')
-		const lines = mode === 'cross' && this.settings.canvas.cursorLines
-		const hidden = mode === 'arrow' || mode === 'eraser'
+		const allowed = this.settings.canvas.cursorLines
+		const lines = LINES[mode]
+		const hidden = HIDDEN_CROSSHAIR.has(mode)
+		this.effects.setMode(mode === 'demonstration' || mode === 'magic' ? mode : undefined)
 		this.chart.applyOptions({
 			crosshair: {
 				mode: hidden ? CrosshairMode.Hidden : CrosshairMode.Normal,
-				vertLine: { visible: lines },
-				horzLine: { visible: lines },
+				vertLine: { visible: lines.vert && allowed },
+				horzLine: { visible: lines.horz && allowed },
 			},
 		})
 		this.chart.chartElement().style.cursor = CURSOR_STYLES[mode]
@@ -806,6 +852,7 @@ export class WorkbenchLayer {
 	}
 
 	dispose(): void {
+		this.effects.dispose()
 		window.clearInterval(this.countdownTimer)
 		if (this.extremesFrame !== undefined) cancelAnimationFrame(this.extremesFrame)
 		this.observer.disconnect()
