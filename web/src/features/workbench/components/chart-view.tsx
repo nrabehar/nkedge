@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
 import type { ControllerEvents, ToolSpec, Anchors } from '../chart/drawing-controller'
 import type { ChartObject } from '../chart/drawing-primitive'
+import type { MagnetMode } from '../chart/magnet'
 import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
 import { timeFormatOf } from '../chart/settings-options'
@@ -48,7 +49,8 @@ export type DrawingLayerProps = {
 	tracked: ReadonlyMap<string, { anchors: Anchors; locked: boolean }>
 	tool: ToolSpec | undefined
 	toolName: string | undefined
-	magnet: boolean
+	magnet: MagnetMode
+	snapIndicators: boolean
 	stay: boolean
 	zoom: boolean
 	cursor: CursorMode
@@ -304,7 +306,8 @@ export const ChartView = ({
 		layer.current?.setViewport(viewport, viewport ? viewportStore.get(viewport) : undefined)
 	}, [layer, viewport])
 
-	const { events, objects, tracked, tool, magnet, stay, zoom, cursor, selected } = drawing
+	const { events, objects, tracked, tool, magnet, snapIndicators, stay, zoom, cursor, selected } =
+		drawing
 	const latestEvents = useRef(events)
 
 	useEffect(() => {
@@ -335,6 +338,10 @@ export const ChartView = ({
 	useEffect(() => {
 		layer.current?.setMagnet(magnet)
 	}, [layer, magnet])
+
+	useEffect(() => {
+		layer.current?.setSnapIndicators(snapIndicators)
+	}, [layer, snapIndicators])
 
 	useEffect(() => {
 		layer.current?.setStay(stay)

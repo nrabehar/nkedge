@@ -5,6 +5,8 @@ import type { TimeAxis } from '../drawings/time-axis'
 import type { Bar } from '../engine/bar'
 
 import type { DrawingsPrimitive } from './drawing-primitive'
+import { nearestLevel } from './magnet'
+import type { MagnetMode } from './magnet'
 
 export type Anchors = Record<string, [number, number]>
 
@@ -44,7 +46,6 @@ const NEW_DRAFT = 'draft'
 const DOUBLE_PRESS = 400
 const DRAG_THRESHOLD = 3
 const DRAW_THRESHOLD = 6
-const MAGNET_RANGE = 40
 const EDITABLE = 'input, textarea, select, [contenteditable="true"], .cm-editor'
 
 const NOOP: ControllerEvents = {
@@ -68,7 +69,8 @@ export class DrawingController {
 	private primitive: DrawingsPrimitive | undefined
 	private axis: TimeAxis = { times: [], step: 60 }
 	private bars: readonly Bar[] = []
-	private magnet = false
+	private magnet: MagnetMode = 'off'
+	private extras: (time: number) => readonly number[] = () => []
 	private stay = false
 	private eraser = false
 	private zoom = false
@@ -110,8 +112,12 @@ export class DrawingController {
 		this.bars = bars
 	}
 
-	setMagnet(enabled: boolean): void {
-		this.magnet = enabled
+	setMagnet(mode: MagnetMode): void {
+		this.magnet = mode
+	}
+
+	setSnapExtras(extras: (time: number) => readonly number[]): void {
+		this.extras = extras
 	}
 
 	setStay(enabled: boolean): void {
@@ -169,21 +175,17 @@ export class DrawingController {
 	}
 
 	private magnetize(logical: number, price: number, y: number): number {
-		if (!this.magnet || !this.series) return price
+		const series = this.series
+		if (this.magnet === 'off' || !series) return price
 		const bar = this.bars[Math.round(logical)]
 		if (!bar) return price
-		let best = price
-		let bestDistance = MAGNET_RANGE
-		for (const candidate of [bar.open, bar.high, bar.low, bar.close]) {
-			const coordinate = this.series.priceToCoordinate(candidate)
-			if (coordinate === null) continue
-			const distance = Math.abs(coordinate - y)
-			if (distance < bestDistance) {
-				best = candidate
-				bestDistance = distance
-			}
-		}
-		return best
+		return nearestLevel(
+			price,
+			y,
+			[bar.open, bar.high, bar.low, bar.close, ...this.extras(bar.time)],
+			(level) => series.priceToCoordinate(level),
+			this.magnet,
+		)
 	}
 
 	private anchorAt(x: number, y: number): [number, number] | undefined {

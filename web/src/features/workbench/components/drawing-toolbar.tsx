@@ -13,14 +13,23 @@ import {
 	IconZoomIn,
 } from '@tabler/icons-react'
 
+import { Fragment } from 'react'
+
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
-import { DropdownMenuItem, DropdownMenuLabel } from '@ui/dropdown-menu'
+import {
+	DropdownMenuCheckboxItem,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+} from '@ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
 import { toolLabel, TOOLBAR_BUTTONS } from '../library/builtin-tools'
 import { useWorkbenchCopy } from '../locales'
-import { CURSORS } from '../state/workbench-state'
+import { CURSORS, MAGNET_MODES } from '../state/workbench-state'
 import type { CursorMode } from '../state/workbench-state'
 
 import { RailButton } from './rail-button'
@@ -37,6 +46,8 @@ type DrawingToolbarProps = {
 	userTools: readonly UserTool[]
 	cursor: CursorMode
 	magnet: boolean
+	magnetMode: (typeof MAGNET_MODES)[number]
+	snapIndicators: boolean
 	hidden: boolean
 	stay: boolean
 	locked: boolean
@@ -46,6 +57,8 @@ type DrawingToolbarProps = {
 	onTool: (id: string | undefined) => void
 	onCursor: (cursor: CursorMode) => void
 	onMagnet: () => void
+	onMagnetMode: (mode: (typeof MAGNET_MODES)[number]) => void
+	onSnapIndicators: () => void
 	onHidden: () => void
 	onStay: () => void
 	onLocked: () => void
@@ -61,6 +74,8 @@ export const DrawingToolbar = ({
 	userTools,
 	cursor,
 	magnet,
+	magnetMode,
+	snapIndicators,
 	hidden,
 	stay,
 	locked,
@@ -70,6 +85,8 @@ export const DrawingToolbar = ({
 	onTool,
 	onCursor,
 	onMagnet,
+	onMagnetMode,
+	onSnapIndicators,
 	onHidden,
 	onStay,
 	onLocked,
@@ -96,16 +113,18 @@ export const DrawingToolbar = ({
 				{CURSORS.map((mode) => {
 					const Icon = CURSOR_ICONS[mode]
 					return (
-						<DropdownMenuItem
-							key={mode}
-							onSelect={() => {
-								onCursor(mode)
-								onTool(undefined)
-							}}
-						>
-							<Icon />
-							{copy.cursors[mode]}
-						</DropdownMenuItem>
+						<Fragment key={mode}>
+							{mode === 'eraser' && <DropdownMenuSeparator />}
+							<DropdownMenuItem
+								onSelect={() => {
+									onCursor(mode)
+									onTool(undefined)
+								}}
+							>
+								<Icon />
+								{copy.cursors[mode]}
+							</DropdownMenuItem>
+						</Fragment>
 					)
 				})}
 			</Flyout>
@@ -153,9 +172,33 @@ export const DrawingToolbar = ({
 				<IconZoomIn />
 			</RailButton>
 			<Separator />
-			<RailButton label={copy.magnet} side="right" active={magnet} onClick={onMagnet}>
-				<IconMagnet />
-			</RailButton>
+			<Flyout
+				label={copy.magnet}
+				more={copy.magnetMore}
+				icon={<IconMagnet />}
+				active={magnet}
+				onMain={onMagnet}
+			>
+				<DropdownMenuRadioGroup
+					value={magnetMode}
+					onValueChange={(mode) => {
+						const next = MAGNET_MODES.find((item) => item === mode)
+						if (next) onMagnetMode(next)
+					}}
+				>
+					<DropdownMenuRadioItem value="weak">{copy.magnetWeak}</DropdownMenuRadioItem>
+					<DropdownMenuRadioItem value="strong">
+						{copy.magnetStrong}
+					</DropdownMenuRadioItem>
+				</DropdownMenuRadioGroup>
+				<DropdownMenuSeparator />
+				<DropdownMenuCheckboxItem
+					checked={snapIndicators}
+					onCheckedChange={onSnapIndicators}
+				>
+					{copy.snapIndicators}
+				</DropdownMenuCheckboxItem>
+			</Flyout>
 			<RailButton label={copy.stay} side="right" active={stay} onClick={onStay}>
 				<IconPencilPlus />
 			</RailButton>

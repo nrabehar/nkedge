@@ -23,6 +23,8 @@ export const LeftBar = ({ state, session }: Props) => {
 			userTools={session.userTools}
 			cursor={state.cursor}
 			magnet={options.magnet}
+			magnetMode={options.magnetMode}
+			snapIndicators={options.snapIndicators}
 			hidden={options.hidden}
 			stay={options.stay}
 			locked={options.locked}
@@ -32,6 +34,15 @@ export const LeftBar = ({ state, session }: Props) => {
 			onTool={session.pickTool}
 			onCursor={(cursor) => update((current) => ({ ...current, cursor }))}
 			onMagnet={() => update((current) => toggleDrawingOption(current, 'magnet'))}
+			onMagnetMode={(magnetMode) =>
+				update((current) => ({
+					...current,
+					drawingOptions: { ...current.drawingOptions, magnetMode, magnet: true },
+				}))
+			}
+			onSnapIndicators={() =>
+				update((current) => toggleDrawingOption(current, 'snapIndicators'))
+			}
 			onHidden={() => update((current) => toggleDrawingOption(current, 'hidden'))}
 			onStay={() => update((current) => toggleDrawingOption(current, 'stay'))}
 			onLocked={() => update((current) => toggleDrawingOption(current, 'locked'))}

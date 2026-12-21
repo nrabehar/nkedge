@@ -2,7 +2,10 @@ import type { WorkbenchState } from './workbench-state'
 
 export type PanelName = keyof WorkbenchState['panels']
 type ScaleMode = WorkbenchState['scale']
-export type DrawingOption = keyof WorkbenchState['drawingOptions']
+type DrawingOptions = WorkbenchState['drawingOptions']
+export type DrawingOption = {
+	[Key in keyof DrawingOptions]: DrawingOptions[Key] extends boolean ? Key : never
+}[keyof DrawingOptions]
 
 export const togglePanel = (state: WorkbenchState, name: PanelName): WorkbenchState => ({
 	...state,

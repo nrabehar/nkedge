@@ -23,10 +23,13 @@ import {
 	IconPlus,
 	IconPointer,
 	IconPointFilled,
+	IconPresentation,
+	IconSeparatorHorizontal,
+	IconSeparatorVertical,
+	IconSparkles,
 	IconRectangle,
 	IconRepeat,
 	IconRuler2,
-	IconSeparatorVertical,
 	IconStack2,
 	IconTag,
 	IconTimeline,
@@ -106,7 +109,11 @@ export const TOOL_ICONS: Record<ToolIcon, TablerIcon> = {
 
 export const CURSOR_ICONS: Record<CursorMode, TablerIcon> = {
 	cross: IconCrosshair,
+	horizontal: IconSeparatorHorizontal,
+	vertical: IconSeparatorVertical,
 	dot: IconPointFilled,
 	arrow: IconPointer,
+	demonstration: IconPresentation,
+	magic: IconSparkles,
 	eraser: IconEraser,
 }
