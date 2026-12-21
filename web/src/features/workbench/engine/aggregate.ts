@@ -15,6 +15,8 @@ const bucketOf = (code: ResolutionCode, seconds: number, time: number): number =
 	return Math.floor(time / seconds) * seconds
 }
 
+export const hasFixedLength = (code: ResolutionCode): boolean => code !== 'MN1' && code !== 'MN3'
+
 export const isDerived = (code: ResolutionCode): boolean => infoOf(code)?.source !== undefined
 
 export const aggregateBars = (bars: readonly Bar[], code: ResolutionCode): Bar[] => {

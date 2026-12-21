@@ -3,16 +3,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchBars } from '../api/chart-api'
 import type { PriceSide } from '../api/chart-api'
 import type { Bar } from '../engine/bar'
+import { hasFixedLength } from '../engine/aggregate'
 import { applyTick, type LiveTick } from '../engine/live-tick'
 import { mergeBars } from '../engine/merge-bars'
 import { secondsOf } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
+import { useLiveBars } from './use-live-bars'
 import { useLiveQuotes } from './use-live-quotes'
 
 const INITIAL_LIMIT = 1500
 const OLDER_LIMIT = 1500
 const LIVE_LIMIT = 60
-const POLL_MS = 5000
+const RECONCILE_MS = 60_000
 
 export type BarsStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -44,6 +46,9 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 	const key = keyOf(instrument, resolution, price, attempt)
 	const [slot, setSlot] = useState<Slot>(EMPTY)
 	const latest = useRef(slot)
+	const reconcileRef = useRef<(() => void) | undefined>(undefined)
+	const fixed = hasFixedLength(resolution)
+	const step = secondsOf(resolution)
 
 	useEffect(() => {
 		latest.current = slot
@@ -73,27 +78,58 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 			.catch(() => {
 				if (active) setSlot({ ...EMPTY, key: target, status: 'error' })
 			})
-		const timer = window.setInterval(() => {
+		const reconcile = () => {
 			const last = latest.current.bars.at(-1)
 			if (!last || latest.current.key !== target || document.hidden) return
 			fetchBars({ instrument, resolution, price, from: last.time, limit: LIVE_LIMIT })
 				.then((incoming) => {
-					if (active && incoming.length > 0) {
-						patch(target, (current) => ({
-							...current,
-							bars: mergeBars(current.bars, incoming),
-						}))
-					}
+					if (!active) return
+					const settled = fixed
+						? incoming.filter((bar) => bar.time !== last.time)
+						: incoming
+					if (settled.length === 0) return
+					patch(target, (current) => ({
+						...current,
+						bars: mergeBars(current.bars, settled),
+					}))
 				})
 				.catch(() => undefined)
-		}, POLL_MS)
+		}
+		const timer = window.setInterval(reconcile, RECONCILE_MS)
+		reconcileRef.current = reconcile
 		return () => {
 			active = false
+			reconcileRef.current = undefined
 			window.clearInterval(timer)
 		}
-	}, [instrument, resolution, price, patch, attempt])
+	}, [instrument, resolution, price, patch, attempt, fixed])
 
-	const step = secondsOf(resolution)
+	const onBar = useCallback(
+		(bar: Bar) =>
+			setSlot((current) => {
+				if (current.key !== key || current.status !== 'ready') return current
+				const last = current.bars.at(-1)
+				if (last && bar.time < last.time) return current
+				if (last && bar.time === last.time) {
+					return { ...current, bars: [...current.bars.slice(0, -1), bar] }
+				}
+				return { ...current, bars: [...current.bars, bar] }
+			}),
+		[key],
+	)
+	const onReconnect = useCallback(() => reconcileRef.current?.(), [])
+	const anchor = slot.key === key && slot.status === 'ready' ? slot.bars[0]?.time : undefined
+	useLiveBars(
+		{
+			instrument: fixed ? instrument : undefined,
+			step,
+			offset: anchor === undefined ? undefined : anchor % step,
+			price,
+		},
+		onBar,
+		onReconnect,
+	)
+
 	const onTick = useCallback(
 		(_instrument: string, tick: LiveTick) =>
 			setSlot((current) => {
@@ -103,7 +139,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 			}),
 		[key, price, step],
 	)
-	useLiveQuotes(instrument ? [instrument] : [], onTick)
+	useLiveQuotes(instrument && !fixed ? [instrument] : [], onTick)
 
 	const loadOlder = useCallback(() => {
 		const current = latest.current

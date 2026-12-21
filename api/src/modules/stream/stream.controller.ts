@@ -2,15 +2,43 @@ import { Controller, Query, Sse, type MessageEvent } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Observable, interval, map, merge } from 'rxjs';
 
+import { BarStreamService } from './bar-stream.service';
 import { QuoteStreamService } from './quote-stream.service';
-import { quotesQuerySchema, type QuotesQuery } from './stream.schemas';
+import {
+  barsQuerySchema,
+  quotesQuerySchema,
+  type BarsQuery,
+  type QuotesQuery,
+} from './stream.schemas';
 
 const HEARTBEAT_MS = 15_000;
 
 @ApiTags('stream')
 @Controller('stream')
 export class StreamController {
-  constructor(private readonly stream: QuoteStreamService) {}
+  constructor(
+    private readonly stream: QuoteStreamService,
+    private readonly barStream: BarStreamService,
+  ) {}
+
+  @Sse('bars')
+  bars(
+    @Query({ schema: barsQuerySchema }) query: BarsQuery,
+  ): Observable<MessageEvent> {
+    return merge(
+      this.barStream
+        .bars({
+          instrument: query.instrument,
+          stepMs: query.step * 1000,
+          offsetMs: query.offset * 1000,
+          side: query.price,
+        })
+        .pipe(map((bar): MessageEvent => ({ type: 'bar', data: bar }))),
+      interval(HEARTBEAT_MS).pipe(
+        map((): MessageEvent => ({ type: 'ping', data: '' })),
+      ),
+    );
+  }
 
   @Sse('quotes')
   quotes(
