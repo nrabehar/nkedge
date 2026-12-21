@@ -14,6 +14,7 @@ import type { TimeAxis } from '../drawings/time-axis'
 
 import { DrawingController } from './drawing-controller'
 import type { Anchors, ControllerEvents, ToolSpec, ZoomBox } from './drawing-controller'
+import type { SavedView } from '../state/viewport-store'
 import { DrawingsPrimitive } from './drawing-primitive'
 import type { ChartObject } from './drawing-primitive'
 import { IndicatorGroup, signatureOf } from './indicator-group'
@@ -30,6 +31,8 @@ import type {
 import { applyMainColors, createMainSeries, FILL_ALPHA, mainSeriesData } from './main-series'
 import type { MainSeries } from './main-series'
 import { asTime } from './time'
+import { toLogicalRange, toSavedView } from './view-range'
+import type { LogicalRange } from './view-range'
 
 const CURSOR_STYLES: Readonly<Record<CursorMode, string>> = {
 	cross: 'crosshair',
@@ -39,6 +42,7 @@ const CURSOR_STYLES: Readonly<Record<CursorMode, string>> = {
 }
 
 const RIGHT_MARGIN = 10
+const VIEW_SAVE_MS = 300
 const MARKER_COLOR = '#f59e0b'
 
 export class WorkbenchLayer {
@@ -57,6 +61,10 @@ export class WorkbenchLayer {
 	private crosshairListener: ((snapshot: CrosshairSnapshot) => void) | undefined
 	private olderListener: (() => void) | undefined
 	private pendingStart: number | undefined
+	private viewKey: string | undefined
+	private pendingView: SavedView | undefined
+	private viewTimer: number | undefined
+	private viewListener: ((key: string, view: SavedView) => void) | undefined
 	private lastRequestedFor: number | undefined
 	private hoverTime: number | undefined
 	private hoverListener: ((time: number | undefined) => void) | undefined
@@ -82,6 +90,7 @@ export class WorkbenchLayer {
 			const time = parameter.time
 			this.clickListener?.(typeof time === 'number' ? time : undefined)
 		})
+		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => this.captureView(range))
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
 			if (!range || !first || range.from > 40 || this.lastRequestedFor === first.time) return
@@ -219,11 +228,49 @@ export class WorkbenchLayer {
 			this.chart
 				.timeScale()
 				.setVisibleLogicalRange({ from: range.from + prepended, to: range.to + prepended })
+		} else if (previous.length === 0 && this.restoreView()) {
+			this.restoreAutoScale()
 		} else if (previous.length === 0 || rewound) {
 			this.chart.timeScale().scrollToPosition(RIGHT_MARGIN, false)
 			this.restoreAutoScale()
 		}
 		this.emit()
+	}
+
+	setViewport(key: string | undefined, saved: SavedView | undefined): void {
+		window.clearTimeout(this.viewTimer)
+		this.viewKey = key
+		this.pendingView = saved
+		if (this.bars.length > 0) this.restoreView()
+	}
+
+	onViewport(listener: (key: string, view: SavedView) => void): void {
+		this.viewListener = listener
+	}
+
+	private restoreView(): boolean {
+		const saved = this.pendingView
+		this.pendingView = undefined
+		if (!saved) return false
+		const range = toLogicalRange(
+			saved,
+			this.bars.map((bar) => bar.time),
+		)
+		if (!range) return false
+		this.chart.timeScale().setVisibleLogicalRange(range)
+		return true
+	}
+
+	private captureView(range: LogicalRange | null): void {
+		const key = this.viewKey
+		if (!key || !range || this.pendingView || this.bars.length === 0) return
+		const view = toSavedView(
+			range,
+			this.bars.map((bar) => bar.time),
+		)
+		if (!view) return
+		window.clearTimeout(this.viewTimer)
+		this.viewTimer = window.setTimeout(() => this.viewListener?.(key, view), VIEW_SAVE_MS)
 	}
 
 	setAxis(axis: TimeAxis): void {
