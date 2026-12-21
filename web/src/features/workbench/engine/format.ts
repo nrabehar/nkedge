@@ -7,10 +7,24 @@ export const priceDigits = (reference: number | undefined): number => {
 	return 5
 }
 
+const grouped = new Map<number, Intl.NumberFormat>()
+
+export const groupedNumber = (value: number, digits: number): string => {
+	const cached = grouped.get(digits)
+	const format =
+		cached ??
+		new Intl.NumberFormat('en-US', {
+			minimumFractionDigits: digits,
+			maximumFractionDigits: digits,
+		})
+	if (!cached) grouped.set(digits, format)
+	return format.format(value)
+}
+
 export const formatLevel = (level: number): string => level.toFixed(priceDigits(level))
 
 export const formatPrice = (value: number | undefined, digits: number): string =>
-	value === undefined || !Number.isFinite(value) ? '—' : value.toFixed(digits)
+	value === undefined || !Number.isFinite(value) ? '—' : groupedNumber(value, digits)
 
 export const formatVolume = (value: number): string => {
 	const size = Math.abs(value)
@@ -26,7 +40,7 @@ export const formatChange = (close: number, previous: number | undefined, digits
 	const percent = (delta / previous) * 100
 	const sign = delta > 0 ? '+' : ''
 	return {
-		text: `${sign}${delta.toFixed(digits)} (${sign}${percent.toFixed(2)}%)`,
+		text: `${sign}${groupedNumber(delta, digits)} (${sign}${percent.toFixed(2)}%)`,
 		direction: delta > 0 ? ('up' as const) : delta < 0 ? ('down' as const) : ('flat' as const),
 	}
 }

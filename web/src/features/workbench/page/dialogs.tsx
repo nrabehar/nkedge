@@ -54,7 +54,7 @@ export const PageDialogs = ({
 				open={alerts.alertForm !== undefined}
 				editing={alerts.alertForm?.editing}
 				context={alerts.alertContext}
-				lastClose={data.bars.at(-1)?.close}
+				lastClose={alerts.alertForm?.price ?? data.bars.at(-1)?.close}
 				choices={alerts.alertChoices}
 				onSave={(alertDraft) => {
 					const editingId = alerts.alertForm?.editing?.id

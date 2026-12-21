@@ -20,6 +20,7 @@ import type { Bar } from '../engine/bar'
 
 import type { TimeAxis } from '../drawings/time-axis'
 import { marketClock } from '../engine/market-clock'
+import { groupedNumber } from '../engine/format'
 import { formatCountdown, zoneOffsetSeconds } from '../engine/time-format'
 import { DEFAULT_SETTINGS } from '../state/chart-settings'
 import type { ChartSettings } from '../state/chart-settings'
@@ -38,6 +39,7 @@ import type {
 	CompareInput,
 	PriceLevel,
 	CrosshairSnapshot,
+	PriceHover,
 	CursorMode,
 	PriceMarker,
 	ScaleMode,
@@ -81,7 +83,7 @@ const MARKER_COLOR = '#f59e0b'
 const LEVEL_COLOR = '#787b86'
 const WATERMARK_COLOR = 'rgba(128, 128, 128, 0.18)'
 const WATERMARK_SIZE = 48
-const COUNTDOWN_PAD = 9
+const COUNTDOWN_PAD = 5
 
 export class WorkbenchLayer {
 	private readonly chart: IChartApi
@@ -103,7 +105,6 @@ export class WorkbenchLayer {
 	private pendingView: SavedView | undefined
 	private viewTimer: number | undefined
 	private viewListener: ((key: string, view: SavedView) => void) | undefined
-	private lastRequestedFor: number | undefined
 	private hoverTime: number | undefined
 	private hoverListener: ((time: number | undefined) => void) | undefined
 	private syncing = false
@@ -129,6 +130,7 @@ export class WorkbenchLayer {
 	private readonly effects: CursorEffects
 	private snapIndicators = false
 	private countdownTimer: number | undefined
+	private priceHoverListener: ((hover: PriceHover | undefined) => void) | undefined
 	private extremesFrame: number | undefined
 
 	constructor(chart: IChartApi) {
@@ -147,8 +149,7 @@ export class WorkbenchLayer {
 		chart.timeScale().subscribeVisibleLogicalRangeChange(() => this.scheduleExtremes())
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
-			if (!range || !first || range.from > 40 || this.lastRequestedFor === first.time) return
-			this.lastRequestedFor = first.time
+			if (!range || !first || range.from > 40) return
 			this.olderListener?.()
 		})
 	}
@@ -438,9 +439,6 @@ export class WorkbenchLayer {
 		this.bars = bars
 		this.controller.setBars(bars)
 		const first = bars[0]
-		if (first && previous[0] && first.time !== previous[0].time) {
-			this.lastRequestedFor = undefined
-		}
 		const rewound = (bars.at(-1)?.time ?? 0) < (previous.at(-1)?.time ?? 0)
 		const range = this.chart.timeScale().getVisibleLogicalRange()
 		const prepended =
@@ -686,7 +684,6 @@ export class WorkbenchLayer {
 			to: this.bars.length - 1 + this.rightBars,
 		})
 		if (first.time > start) {
-			this.lastRequestedFor = undefined
 			this.olderListener?.()
 		} else {
 			this.pendingStart = undefined
@@ -774,7 +771,11 @@ export class WorkbenchLayer {
 		const digits = this.precision
 		if (digits === undefined) return
 		this.main?.applyOptions({
-			priceFormat: { type: 'price', precision: digits, minMove: 10 ** -digits },
+			priceFormat: {
+				type: 'custom',
+				formatter: (price: number) => groupedNumber(price, digits),
+				minMove: 10 ** -digits,
+			},
 		})
 	}
 
@@ -844,7 +845,22 @@ export class WorkbenchLayer {
 		})
 	}
 
+	onPriceHover(listener: (hover: PriceHover | undefined) => void): void {
+		this.priceHoverListener = listener
+	}
+
+	private emitPriceHover(parameter: MouseEventParams): void {
+		const y = parameter.point?.y
+		const price = y === undefined ? null : this.main?.coordinateToPrice(y)
+		this.priceHoverListener?.(
+			y === undefined || price === null || price === undefined
+				? undefined
+				: { y, price, axisWidth: this.chart.priceScale('right').width() },
+		)
+	}
+
 	private handleCrosshair(parameter: MouseEventParams): void {
+		this.emitPriceHover(parameter)
 		this.hoverTime = typeof parameter.time === 'number' ? realTime(parameter.time) : undefined
 		if (!this.syncing) this.hoverListener?.(this.hoverTime)
 		this.emit()
