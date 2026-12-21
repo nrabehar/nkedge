@@ -21,11 +21,44 @@ type Props = {
 	onChange: (code: string | undefined) => void
 }
 
+type ItemsProps = {
+	filter: string
+	current: string
+	native: string
+	onChange: (code: string | undefined) => void
+}
+
+const CurrencyItems = ({ filter, current, native, onChange }: ItemsProps) => {
+	const { unit: copy } = useWorkbenchCopy()
+	const items = CURRENCIES.filter((item) => matchesCurrency(item, filter))
+	return (
+		<>
+			{items.map((item) => (
+				<DropdownMenuItem
+					key={item.code}
+					onClick={() => onChange(item.code === native ? undefined : item.code)}
+					className={cn(item.code === current && 'bg-muted')}
+				>
+					<span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold">
+						{item.code.slice(0, 2)}
+					</span>
+					<span className="flex flex-col">
+						<span className="text-sm font-medium">{item.code}</span>
+						<span className="text-xs text-muted-foreground">{item.name}</span>
+					</span>
+				</DropdownMenuItem>
+			))}
+			{items.length === 0 && (
+				<p className="px-2 py-3 text-center text-sm text-muted-foreground">{copy.empty}</p>
+			)}
+		</>
+	)
+}
+
 export const CurrencyUnit = ({ native, value, pending, onChange }: Props) => {
 	const { unit: copy } = useWorkbenchCopy()
 	const [filter, setFilter] = useState('')
 	const current = value ?? native
-	const items = CURRENCIES.filter((item) => matchesCurrency(item, filter))
 	return (
 		<DropdownMenu onOpenChange={() => setFilter('')}>
 			<DropdownMenuTrigger
@@ -51,26 +84,12 @@ export const CurrencyUnit = ({ native, value, pending, onChange }: Props) => {
 						className="pl-8"
 					/>
 				</div>
-				{items.map((item) => (
-					<DropdownMenuItem
-						key={item.code}
-						onClick={() => onChange(item.code === native ? undefined : item.code)}
-						className={cn(item.code === current && 'bg-muted')}
-					>
-						<span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold">
-							{item.code.slice(0, 2)}
-						</span>
-						<span className="flex flex-col">
-							<span className="text-sm font-medium">{item.code}</span>
-							<span className="text-xs text-muted-foreground">{item.name}</span>
-						</span>
-					</DropdownMenuItem>
-				))}
-				{items.length === 0 && (
-					<p className="px-2 py-3 text-center text-sm text-muted-foreground">
-						{copy.empty}
-					</p>
-				)}
+				<CurrencyItems
+					filter={filter}
+					current={current}
+					native={native}
+					onChange={onChange}
+				/>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	)

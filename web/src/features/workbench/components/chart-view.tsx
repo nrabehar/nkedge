@@ -1,10 +1,4 @@
-import {
-	IconArrowBarToRight,
-	IconArrowsMaximize,
-	IconCamera,
-	IconPlus,
-	IconX,
-} from '@tabler/icons-react'
+import { IconArrowBarToRight, IconArrowsMaximize, IconCamera, IconX } from '@tabler/icons-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { IChartApi } from 'lightweight-charts'
 
@@ -21,7 +15,6 @@ import { timeFormatOf } from '../chart/settings-options'
 import type {
 	ChartType,
 	CrosshairSnapshot,
-	PriceHover,
 	CursorMode,
 	PriceLevel,
 	PriceMarker,
@@ -44,10 +37,12 @@ import { downloadBlob } from '../engine/download'
 import { useInstrumentDetails } from '../hooks/use-instruments'
 import { useWorkbenchCopy } from '../locales'
 import { useChartSettings } from '../state/chart-settings-store'
+import { createPriceHoverStore } from '../state/price-hover-store'
 import { crosshairStore } from '../state/crosshair-store'
 import { cursorSync, useSharedCursor } from '../state/cursor-sync'
 
 import { ChartLegend } from './chart-legend'
+import { PriceHoverButton } from './price-hover-button'
 import { RangeBar } from './range-bar'
 import { visibilityClass } from './visibility'
 
@@ -167,7 +162,7 @@ export const ChartView = ({
 	const [snapshot, setSnapshot] = useState<CrosshairSnapshot>()
 	const [tops, setTops] = useState<number[]>([])
 	const [zoomBox, setZoomBox] = useState<ZoomBox>()
-	const [priceHover, setPriceHover] = useState<PriceHover>()
+	const priceHover = useMemo(() => createPriceHoverStore(), [])
 	const needOlder = useRef(onNeedOlder)
 	const cursorId = useId()
 	const shared = useSharedCursor()
@@ -272,8 +267,8 @@ export const ChartView = ({
 	}, [layer, scaleOptions])
 
 	useEffect(() => {
-		layer.current?.onPriceHover(setPriceHover)
-	}, [layer])
+		layer.current?.onPriceHover(priceHover.set)
+	}, [layer, priceHover])
 
 	const viewport = symbol ? viewKey(symbol, resolution) : undefined
 	const scaleRef = useRef(scaleOptions)
@@ -430,17 +425,12 @@ export const ChartView = ({
 			<div className="relative min-h-0 flex-1">
 				<div ref={container} className="absolute inset-0 overflow-hidden" />
 				{drawing.overlay}
-				{onAlertAt && priceHover && !drawing.toolName && (
-					<button
-						type="button"
-						aria-label={legend.addAlertAt}
-						title={legend.addAlertAt}
-						onClick={() => onAlertAt(priceHover.price)}
-						className="absolute z-20 flex size-5 cursor-pointer items-center justify-center rounded-full border border-muted-foreground/60 bg-background text-muted-foreground hover:border-foreground hover:text-foreground"
-						style={{ top: priceHover.y - 10, right: priceHover.axisWidth + 4 }}
-					>
-						<IconPlus className="size-3.5" />
-					</button>
+				{onAlertAt && !drawing.toolName && (
+					<PriceHoverButton
+						store={priceHover}
+						label={legend.addAlertAt}
+						onAdd={onAlertAt}
+					/>
 				)}
 				{favorites}
 				{zoomBox && (

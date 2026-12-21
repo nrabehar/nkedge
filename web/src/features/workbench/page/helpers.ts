@@ -62,3 +62,11 @@ export const addScript = (current: WorkbenchState, scriptId: string): WorkbenchS
 		? { ...next, panels: { ...next.panels, tester: true } }
 		: next
 }
+
+export const sameShallow = (a: object, b: object): boolean => {
+	const left = Object.entries(a)
+	const right = new Map(Object.entries(b))
+	return (
+		left.length === right.size && left.every(([key, value]) => Object.is(value, right.get(key)))
+	)
+}
