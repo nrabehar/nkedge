@@ -5,6 +5,8 @@ import { formatCrosshairTime, formatTick } from '../engine/time-format'
 import type { TickKind, TimeFormat } from '../engine/time-format'
 import type { ChartSettings } from '../state/chart-settings'
 
+import { realTime } from './time'
+
 const TICK_KINDS: Readonly<Record<TickMarkType, TickKind>> = {
 	[TickMarkType.Year]: 'year',
 	[TickMarkType.Month]: 'month',
@@ -28,7 +30,7 @@ export const tickFormatter =
 		const value = seconds(time)
 		return value === undefined
 			? null
-			: formatTick(value, TICK_KINDS[type], timeFormatOf(settings))
+			: formatTick(realTime(value), TICK_KINDS[type], timeFormatOf(settings))
 	}
 
 export const crosshairFormatter =
@@ -37,7 +39,7 @@ export const crosshairFormatter =
 		const value = seconds(time)
 		return value === undefined
 			? ''
-			: formatCrosshairTime(value, timeFormatOf(settings), withSeconds)
+			: formatCrosshairTime(realTime(value), timeFormatOf(settings), withSeconds)
 	}
 
 export const chartOptionsFrom = (

@@ -123,6 +123,19 @@ export const formatTick = (seconds: number, kind: TickKind, format: TimeFormat):
 	}
 }
 
+export const zoneOffsetSeconds = (seconds: number, timezone: string): number => {
+	const fields = fieldsOf(seconds, timezone)
+	const local = Date.UTC(
+		Number(fields.year),
+		Number(fields.monthIndex) - 1,
+		Number(fields.day),
+		fields.hour,
+		Number(fields.minute),
+		Number(fields.second),
+	)
+	return Math.round(local / 1000 - Math.floor(seconds))
+}
+
 export const zoneLabel = (seconds: number, timezone: string): string => {
 	const zone = zoneOf(timezone)
 	try {
