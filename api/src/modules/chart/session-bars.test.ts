@@ -41,6 +41,23 @@ const goldWeek = (): ChartCandle[] => [
   ...hourly('2026-12-22T23:00:00Z', '2026-12-23T22:00:00Z'),
 ];
 
+const MINUTE = 60_000;
+
+const minutes = (from: string, to: string): ChartCandle[] => {
+  const candles: ChartCandle[] = [];
+  for (let time = at(from); time < at(to); time += MINUTE) {
+    candles.push({
+      time,
+      open: 1,
+      high: 2,
+      low: 0,
+      close: 1,
+      volume: 1,
+    });
+  }
+  return candles;
+};
+
 describe('aggregateBySession', () => {
   it('starts every 4h bar at the session open and cuts it at the close', () => {
     const bars = sessions(goldWeek(), 4 * HOUR);
@@ -119,5 +136,36 @@ describe('aggregateBySession', () => {
     const bars = sessions(week, 7 * DAY);
     expect(starts(bars)).toEqual(['12-21T09:30', '12-28T09:30']);
     expect(bars[0]?.volume).toBe(140);
+  });
+
+  it('opens hourly bars on the half hour of an exchange opening at 09:30', () => {
+    const bars = aggregateBySession(
+      [...lead, ...minutes('2026-12-21T09:30:00Z', '2026-12-21T12:00:00Z')],
+      MINUTE,
+      HOUR,
+    ).slice(1);
+    expect(starts(bars)).toEqual(['12-21T09:30', '12-21T10:30', '12-21T11:30']);
+    expect(bars[2]?.end).toBe(at('2026-12-21T12:30:00Z'));
+  });
+
+  it('ignores short holes in minute data but cuts on a closure of an hour', () => {
+    const data = [
+      ...minutes('2026-12-21T09:00:00Z', '2026-12-21T09:20:00Z'),
+      ...minutes('2026-12-21T09:23:00Z', '2026-12-21T10:30:00Z'),
+      ...minutes('2026-12-21T11:30:00Z', '2026-12-21T12:00:00Z'),
+    ];
+    const bars = aggregateBySession(
+      [...lead, ...data],
+      MINUTE,
+      5 * MINUTE,
+    ).slice(1);
+    expect(starts(bars).slice(0, 5)).toEqual([
+      '12-21T09:00',
+      '12-21T09:05',
+      '12-21T09:10',
+      '12-21T09:15',
+      '12-21T09:20',
+    ]);
+    expect(starts(bars).at(-6)).toBe('12-21T11:30');
   });
 });

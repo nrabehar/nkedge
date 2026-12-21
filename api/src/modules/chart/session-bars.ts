@@ -8,6 +8,7 @@ const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 const MONDAY_ORIGIN_MS = 4 * DAY_MS;
 const BREAK_SHARE = 4;
+const CLOSURE_MS = 3_600_000;
 
 export const gridStart = (time: number, targetMs: number): number => {
   const origin = targetMs % WEEK_MS === 0 ? MONDAY_ORIGIN_MS : 0;
@@ -19,7 +20,7 @@ export const aggregateBySession = (
   baseMs: number,
   targetMs: number,
 ): SessionBar[] => {
-  const threshold = Math.max(baseMs, targetMs / BREAK_SHARE);
+  const threshold = Math.max(baseMs, targetMs / BREAK_SHARE, CLOSURE_MS);
   const bars: SessionBar[] = [];
   let anchor = 0;
   let previousEnd: number | undefined;

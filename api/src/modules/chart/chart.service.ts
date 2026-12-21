@@ -19,7 +19,9 @@ import { aggregateBySession } from './session-bars';
 import { toChartCandle } from './price-side';
 
 const DETAILS_TTL_MS = 60_000;
+const DAY_MS = 86_400_000;
 const WEEK_MS = 604_800_000;
+const HOUR_MS = 3_600_000;
 const MAX_BASE_ROWS = 30_000;
 
 const toConfig = (value: unknown): Record<string, string> =>
@@ -160,7 +162,9 @@ export class ChartService {
     plan: SessionPlan,
   ): Promise<CandleSeries> {
     const ratio = plan.targetMs / plan.baseMs;
-    const lookback = Math.ceil(Math.max(plan.targetMs, WEEK_MS) / plan.baseMs);
+    const lookback = Math.ceil(
+      (plan.targetMs <= HOUR_MS ? DAY_MS : WEEK_MS) / plan.baseMs,
+    );
     const wanted = Math.min(query.limit * ratio, MAX_BASE_ROWS);
     const ascending = Boolean(query.from && !query.to);
     const rows = await this.prisma.candle.findMany({
