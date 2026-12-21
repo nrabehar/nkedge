@@ -6,6 +6,7 @@ import {
 	formatCrosshairTime,
 	formatTick,
 	zoneLabel,
+	zoneOffsetSeconds,
 } from './time-format'
 import type { TimeFormat } from './time-format'
 
@@ -86,5 +87,14 @@ describe('formatCountdown', () => {
 
 	it('never goes negative', () => {
 		expect(formatCountdown(-4)).toBe('00:00')
+	})
+})
+
+describe('zoneOffsetSeconds', () => {
+	it('gives the offset of a zone at an instant', () => {
+		expect(zoneOffsetSeconds(AT, 'UTC')).toBe(0)
+		expect(zoneOffsetSeconds(AT, 'Indian/Antananarivo')).toBe(10_800)
+		expect(zoneOffsetSeconds(AT, 'America/New_York')).toBe(-14_400)
+		expect(zoneOffsetSeconds(Date.UTC(2025, 0, 15) / 1000, 'America/New_York')).toBe(-18_000)
 	})
 })

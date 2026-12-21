@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { buildUrl } from '$api/http-client'
 
+import { marketClock } from '../engine/market-clock'
 import type { LiveTick } from '../engine/live-tick'
 
 const FLUSH_MS = 1000
@@ -39,6 +40,7 @@ export const useLiveQuotes = (
 		source.addEventListener('quote', (event) => {
 			const parsed = quoteSchema.safeParse(JSON.parse(String(event.data)))
 			if (!parsed.success) return
+			marketClock.observe(parsed.data.time)
 			const { instrument, ...tick } = parsed.data
 			pending.set(instrument, tick)
 			counts.set(instrument, (counts.get(instrument) ?? 0) + 1)

@@ -89,6 +89,17 @@ export const mainSeriesData = (
 	})
 }
 
+const FUTURE_BARS = 500
+const MAX_FUTURE_STEP = 86_400
+
+export const futureSlots = (bars: readonly Bar[], step: number) => {
+	const last = bars.at(-1)
+	if (!last || !(step > 0) || step >= MAX_FUTURE_STEP) return []
+	return Array.from({ length: FUTURE_BARS }, (_, index) => ({
+		time: asTime(last.time + step * (index + 1)),
+	}))
+}
+
 export const createMainSeries = (chart: IChartApi, type: ChartType): MainSeries => {
 	switch (type) {
 		case 'bars':
@@ -117,6 +128,7 @@ export const applyMainColors = (
 	type: ChartType,
 	colors: ChartColors,
 	bars: readonly Bar[],
+	step: number,
 	style: CandleStyle = DEFAULT_CANDLE_STYLE,
 ): void => {
 	switch (type) {
@@ -130,7 +142,7 @@ export const applyMainColors = (
 			return
 		case 'columns':
 		case 'highlow':
-			main.setData(mainSeriesData(type, bars, colors, style))
+			main.setData([...mainSeriesData(type, bars, colors, style), ...futureSlots(bars, step)])
 			return
 		case 'area':
 			main.applyOptions({

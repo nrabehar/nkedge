@@ -1,6 +1,6 @@
 import { Controller, Query, Sse, type MessageEvent } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Observable, interval, map, merge } from 'rxjs';
+import { Observable, interval, map, merge, throttleTime } from 'rxjs';
 
 import { BarStreamService } from './bar-stream.service';
 import { QuoteStreamService } from './quote-stream.service';
@@ -14,6 +14,7 @@ import {
 } from './stream.schemas';
 
 const HEARTBEAT_MS = 15_000;
+const CLOCK_MS = 1000;
 
 @ApiTags('stream')
 @Controller('stream')
@@ -36,6 +37,13 @@ export class StreamController {
           side: query.price,
         })
         .pipe(map((bar): MessageEvent => ({ type: 'bar', data: bar }))),
+      this.stream.quotes([query.instrument]).pipe(
+        throttleTime(CLOCK_MS),
+        map((quote): MessageEvent => ({
+          type: 'clock',
+          data: { at: quote.time },
+        })),
+      ),
       interval(HEARTBEAT_MS).pipe(
         map((): MessageEvent => ({ type: 'ping', data: '' })),
       ),

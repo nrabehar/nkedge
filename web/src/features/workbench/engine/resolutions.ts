@@ -29,7 +29,7 @@ const UNIT_LABELS: Readonly<Record<ResolutionUnit, string>> = {
 	T: 'T',
 	S: 's',
 	M: 'm',
-	H: 'H',
+	H: 'h',
 	D: 'D',
 	W: 'W',
 	MN: 'M',
@@ -98,6 +98,11 @@ const sourceFor = (
 		: { source: undefined, available: false }
 }
 
+const labelOf = (unit: ResolutionUnit, count: number): string =>
+	count === 1 && (unit === 'D' || unit === 'W' || unit === 'MN')
+		? UNIT_LABELS[unit]
+		: `${String(count)}${UNIT_LABELS[unit]}`
+
 export const infoOf = (code: ResolutionCode): ResolutionInfo | undefined => {
 	const parsed = parseResolution(code)
 	if (!parsed) return undefined
@@ -107,7 +112,7 @@ export const infoOf = (code: ResolutionCode): ResolutionInfo | undefined => {
 		unit: parsed.unit,
 		count: parsed.count,
 		seconds,
-		label: `${String(parsed.count)}${UNIT_LABELS[parsed.unit]}`,
+		label: labelOf(parsed.unit, parsed.count),
 		...sourceFor(parsed.unit, seconds, code),
 	}
 }
@@ -169,6 +174,7 @@ export const PRESET_CODES: readonly ResolutionCode[] = [
 
 export const DEFAULT_FAVORITES: readonly ResolutionCode[] = [
 	'M1',
+	'M3',
 	'M5',
 	'M15',
 	'M30',
@@ -176,7 +182,6 @@ export const DEFAULT_FAVORITES: readonly ResolutionCode[] = [
 	'H4',
 	'D1',
 	'W1',
-	'MN1',
 ]
 
 export const TICK_PRESETS: readonly ResolutionCode[] = ['T1', 'T10', 'T100', 'T1000']

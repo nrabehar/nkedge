@@ -10,6 +10,7 @@ import {
 	tickFormatter,
 	timeFormatOf,
 } from './settings-options'
+import { asTime, setTimeShift } from './time'
 
 const AT = Date.UTC(2025, 8, 29, 14, 5, 0) / 1000
 
@@ -51,5 +52,16 @@ describe('timeFormatOf', () => {
 			hours12: false,
 			weekday: false,
 		})
+	})
+
+	it('reads shifted chart times back as real instants', () => {
+		const settings = patchSettings(DEFAULT_SETTINGS, 'symbol', { timezone: 'UTC' })
+		setTimeShift(10_800)
+		try {
+			expect(tickFormatter(settings)(asTime(AT), TickMarkType.Time)).toBe('14:05')
+			expect(crosshairFormatter(settings)(asTime(AT))).toBe("Mon 29 Sep '25 14:05")
+		} finally {
+			setTimeShift(0)
+		}
 	})
 })

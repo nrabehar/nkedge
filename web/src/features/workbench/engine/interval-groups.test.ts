@@ -20,7 +20,7 @@ describe('infoOf', () => {
 
 	it('labels and measures intervals', () => {
 		expect(infoOf('M90')).toMatchObject({ label: '90m', seconds: 5400 })
-		expect(infoOf('MN1')).toMatchObject({ label: '1M', unit: 'MN' })
+		expect(infoOf('MN1')).toMatchObject({ label: 'M', unit: 'MN' })
 	})
 
 	it('rejects malformed codes', () => {

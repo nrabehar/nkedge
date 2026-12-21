@@ -19,7 +19,8 @@ import type { ChartColors } from '@/shared/charts'
 import type { Bar } from '../engine/bar'
 
 import type { TimeAxis } from '../drawings/time-axis'
-import { formatCountdown } from '../engine/time-format'
+import { marketClock } from '../engine/market-clock'
+import { formatCountdown, zoneOffsetSeconds } from '../engine/time-format'
 import { DEFAULT_SETTINGS } from '../state/chart-settings'
 import type { ChartSettings } from '../state/chart-settings'
 
@@ -43,47 +44,36 @@ import type {
 	ScaleOptions,
 } from './layer-types'
 import type { MagnetMode } from './magnet'
-import { applyMainColors, createMainSeries, FILL_ALPHA, mainSeriesData } from './main-series'
+import {
+	applyMainColors,
+	createMainSeries,
+	FILL_ALPHA,
+	futureSlots,
+	mainSeriesData,
+} from './main-series'
 import type { CandleStyle } from './main-series'
 import { chartOptionsFrom } from './settings-options'
 import type { MainSeries } from './main-series'
-import { asTime } from './time'
+import { CURSOR_ATTRIBUTE, installCursorStyles } from './cursor-styles'
+import { asTime, realTime, setTimeShift } from './time'
 import { toLogicalRange, toSavedView } from './view-range'
 import type { LogicalRange } from './view-range'
-
-const DOT_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
-	'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="3" fill="white" stroke="black" stroke-width="1"/></svg>',
-)}") 8 8, crosshair`
-
-const CURSOR_STYLES: Readonly<Record<CursorMode, string>> = {
-	cross: 'crosshair',
-	horizontal: 'crosshair',
-	vertical: 'crosshair',
-	dot: DOT_CURSOR,
-	arrow: 'default',
-	demonstration: 'none',
-	magic: 'none',
-	eraser: 'cell',
-}
 
 const LINES: Readonly<Record<CursorMode, { vert: boolean; horz: boolean }>> = {
 	cross: { vert: true, horz: true },
 	horizontal: { vert: false, horz: true },
 	vertical: { vert: true, horz: false },
-	dot: { vert: false, horz: false },
+	dot: { vert: true, horz: true },
 	arrow: { vert: false, horz: false },
-	demonstration: { vert: false, horz: false },
-	magic: { vert: false, horz: false },
-	eraser: { vert: false, horz: false },
+	demonstration: { vert: true, horz: true },
+	magic: { vert: true, horz: true },
+	eraser: { vert: true, horz: true },
 }
 
-const HIDDEN_CROSSHAIR: ReadonlySet<CursorMode> = new Set([
-	'arrow',
-	'demonstration',
-	'magic',
-	'eraser',
-])
+const HIDDEN_CROSSHAIR: ReadonlySet<CursorMode> = new Set(['arrow'])
 
+const COUNTDOWN_GRACE = 5
+const untilNextSecond = (): number => 1005 - (marketClock.now() % 1000)
 const RIGHT_MARGIN = 10
 const isSubMinute = (step: number): boolean => step < 60
 const VIEW_SAVE_MS = 300
@@ -151,7 +141,7 @@ export class WorkbenchLayer {
 		chart.subscribeCrosshairMove((parameter) => this.handleCrosshair(parameter))
 		chart.subscribeClick((parameter) => {
 			const time = parameter.time
-			this.clickListener?.(typeof time === 'number' ? time : undefined)
+			this.clickListener?.(typeof time === 'number' ? realTime(time) : undefined)
 		})
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => this.captureView(range))
 		chart.timeScale().subscribeVisibleLogicalRangeChange(() => this.scheduleExtremes())
@@ -183,10 +173,14 @@ export class WorkbenchLayer {
 		const previous = this.settings
 		this.settings = settings
 		this.rightBars = settings.canvas.marginRight
+		const shifted = setTimeShift(
+			zoneOffsetSeconds(marketClock.now() / 1000, settings.symbol.timezone),
+		)
 		this.applyChartSettings()
-		if (this.styleChanged(previous, settings)) {
+		if (shifted || this.styleChanged(previous, settings)) {
 			this.restyleMain()
 			this.pushData()
+			this.syncCompare()
 		}
 		this.applyMainLabels()
 		this.applyLevels()
@@ -313,14 +307,14 @@ export class WorkbenchLayer {
 	}
 
 	private syncCountdown(): void {
-		window.clearInterval(this.countdownTimer)
+		window.clearTimeout(this.countdownTimer)
 		this.countdownTimer = undefined
 		if (!this.settings.scales.countdown) {
 			this.countdown.set(undefined)
 			return
 		}
 		this.tickCountdown()
-		this.countdownTimer = window.setInterval(() => this.tickCountdown(), 1000)
+		this.countdownTimer = window.setTimeout(() => this.syncCountdown(), untilNextSecond())
 	}
 
 	private tickCountdown(): void {
@@ -330,8 +324,8 @@ export class WorkbenchLayer {
 			this.countdown.set(undefined)
 			return
 		}
-		const remaining = last.time + step - Date.now() / 1000
-		if (remaining <= 0 || remaining > step) {
+		const remaining = Math.min(last.time + step - marketClock.now() / 1000, step)
+		if (remaining < -COUNTDOWN_GRACE) {
 			this.countdown.set(undefined)
 			return
 		}
@@ -539,6 +533,7 @@ export class WorkbenchLayer {
 			const element = pane.getHTMLElement()
 			if (element) this.observer.observe(element)
 		}
+		this.paintCursor()
 		requestAnimationFrame(() => this.measure())
 	}
 
@@ -601,7 +596,14 @@ export class WorkbenchLayer {
 				horzLine: { visible: lines.horz && allowed },
 			},
 		})
-		this.chart.chartElement().style.cursor = CURSOR_STYLES[mode]
+		this.paintCursor()
+	}
+
+	private paintCursor(): void {
+		installCursorStyles()
+		for (const pane of this.chart.panes()) {
+			pane.getHTMLElement()?.setAttribute(CURSOR_ATTRIBUTE, this.cursorMode)
+		}
 	}
 
 	setSelected(id: string | undefined): void {
@@ -745,11 +747,21 @@ export class WorkbenchLayer {
 
 	private restyleMain(): void {
 		if (this.colors && this.main)
-			applyMainColors(this.main, this.type, this.colors, this.bars, this.candleStyle)
+			applyMainColors(
+				this.main,
+				this.type,
+				this.colors,
+				this.bars,
+				this.axis.step,
+				this.candleStyle,
+			)
 	}
 
 	private pushData(): void {
-		this.main?.setData(mainSeriesData(this.type, this.bars, this.colors, this.candleStyle))
+		this.main?.setData([
+			...mainSeriesData(this.type, this.bars, this.colors, this.candleStyle),
+			...futureSlots(this.bars, this.axis.step),
+		])
 		this.applyVolume()
 		this.syncIndicators()
 	}
@@ -829,7 +841,7 @@ export class WorkbenchLayer {
 	}
 
 	private handleCrosshair(parameter: MouseEventParams): void {
-		this.hoverTime = typeof parameter.time === 'number' ? parameter.time : undefined
+		this.hoverTime = typeof parameter.time === 'number' ? realTime(parameter.time) : undefined
 		if (!this.syncing) this.hoverListener?.(this.hoverTime)
 		this.emit()
 	}
@@ -853,7 +865,7 @@ export class WorkbenchLayer {
 
 	dispose(): void {
 		this.effects.dispose()
-		window.clearInterval(this.countdownTimer)
+		window.clearTimeout(this.countdownTimer)
 		if (this.extremesFrame !== undefined) cancelAnimationFrame(this.extremesFrame)
 		this.observer.disconnect()
 		this.controller.dispose()

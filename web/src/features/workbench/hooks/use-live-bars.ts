@@ -5,6 +5,7 @@ import { buildUrl } from '$api/http-client'
 
 import type { PriceSide } from '../api/chart-api'
 import type { Bar } from '../engine/bar'
+import { marketClock } from '../engine/market-clock'
 
 const barSchema = z.object({
 	time: z.number(),
@@ -14,6 +15,8 @@ const barSchema = z.object({
 	close: z.number(),
 	volume: z.number(),
 })
+
+const clockSchema = z.object({ at: z.number() })
 
 export type LiveBarsSource = {
 	instrument: string | undefined
@@ -46,6 +49,10 @@ export const useLiveBars = (
 			const parsed = barSchema.safeParse(JSON.parse(String(event.data)))
 			if (!parsed.success) return
 			handlers.current.onBar({ ...parsed.data, time: Math.floor(parsed.data.time / 1000) })
+		})
+		source.addEventListener('clock', (event) => {
+			const parsed = clockSchema.safeParse(JSON.parse(String(event.data)))
+			if (parsed.success) marketClock.observe(parsed.data.at)
 		})
 		return () => source.close()
 	}, [instrument, step, offset, price])
