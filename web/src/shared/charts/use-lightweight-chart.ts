@@ -30,16 +30,29 @@ export const useLightweightChart = <Layer extends ChartLayer>(
 		const created = createLayer(chart)
 		layer.current = created
 
+		const fit = () => {
+			const width = element.clientWidth
+			const height = element.clientHeight
+			if (width <= 0 || height <= 0) return
+			chart.applyOptions({ autoSize: false })
+			chart.resize(width, height)
+		}
 		const applyColors = () => {
 			const colors = resolveChartColors(readChartPalette(element), chartAppearanceStore.get())
 			chart.applyOptions(chartOptions(colors))
+			fit()
 			created.applyColors(colors)
 		}
 		applyColors()
+		const resizing = new ResizeObserver(fit)
+		resizing.observe(element)
+		window.addEventListener('resize', fit)
 		const stopWatchingTheme = watchThemeChanges(applyColors)
 		const stopWatchingAppearance = chartAppearanceStore.subscribe(applyColors)
 
 		return () => {
+			resizing.disconnect()
+			window.removeEventListener('resize', fit)
 			stopWatchingTheme()
 			stopWatchingAppearance()
 			layer.current = null
