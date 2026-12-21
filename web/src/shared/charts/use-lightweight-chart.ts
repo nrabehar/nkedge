@@ -13,6 +13,7 @@ import { readChartPalette } from './chart-palette'
 
 export type ChartLayer = {
 	applyColors: (colors: ChartColors) => void
+	dispose?: () => void
 }
 
 export const useLightweightChart = <Layer extends ChartLayer>(
@@ -42,6 +43,7 @@ export const useLightweightChart = <Layer extends ChartLayer>(
 			stopWatchingTheme()
 			stopWatchingAppearance()
 			layer.current = null
+			created.dispose?.()
 			chart.remove()
 		}
 	}, [container, createLayer])
