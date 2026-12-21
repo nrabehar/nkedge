@@ -41,6 +41,7 @@ const candleSchema = z.object({
 	low: z.number(),
 	close: z.number(),
 	volume: z.number(),
+	end: z.number().optional(),
 })
 
 const candleSeriesSchema = z.object({
@@ -59,9 +60,10 @@ export type CandleRequest = {
 	limit?: number
 }
 
-const toBar = (candle: z.infer<typeof candleSchema>): Bar => ({
+const toBar = ({ end, ...candle }: z.infer<typeof candleSchema>): Bar => ({
 	...candle,
 	time: Math.floor(candle.time / 1000),
+	...(end === undefined ? {} : { end: Math.floor(end / 1000) }),
 })
 
 const iso = (seconds: number | undefined) =>

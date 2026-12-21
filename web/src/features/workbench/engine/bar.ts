@@ -5,4 +5,5 @@ export type Bar = {
 	low: number
 	close: number
 	volume: number
+	end?: number
 }

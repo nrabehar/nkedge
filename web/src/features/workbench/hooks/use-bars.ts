@@ -77,7 +77,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 					key: target,
 					bars,
 					status: 'ready',
-					exhausted: bars.length < INITIAL_LIMIT,
+					exhausted: bars.length === 0,
 					loadingOlder: false,
 				})
 			})
@@ -166,7 +166,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 				patch(target, (state) => ({
 					...state,
 					bars: mergeBars(older, state.bars),
-					exhausted: older.length < OLDER_LIMIT,
+					exhausted: older.length === 0,
 					loadingOlder: false,
 				}))
 			})

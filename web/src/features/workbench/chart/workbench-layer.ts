@@ -346,7 +346,7 @@ export class WorkbenchLayer {
 			this.countdown.set(undefined)
 			return
 		}
-		const remaining = Math.min(last.time + step - marketClock.now() / 1000, step)
+		const remaining = Math.min((last.end ?? last.time + step) - marketClock.now() / 1000, step)
 		if (remaining < -COUNTDOWN_GRACE) {
 			this.countdown.set(undefined)
 			return

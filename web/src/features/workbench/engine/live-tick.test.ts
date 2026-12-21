@@ -38,6 +38,22 @@ describe('applyTick', () => {
 		expect(applyTick([], { time: 60_000, bid: 1, ask: 1 }, 'bid', 60)).toEqual([])
 	})
 
+	it('follows the end of a session bar and opens the next one on it', () => {
+		const bars = [{ ...bar(0), end: 240 }]
+		expect(applyTick(bars, { time: 239_000, bid: 11, ask: 11 }, 'bid', 240)).toHaveLength(1)
+		const next = applyTick(bars, { time: 241_000, bid: 11, ask: 11 }, 'bid', 240)
+		expect(next.map((item) => [item.time, item.end])).toEqual([
+			[0, 240],
+			[240, 480],
+		])
+	})
+
+	it('opens the bar on the first tick after a closed market', () => {
+		const bars = [{ ...bar(0), end: 240 }]
+		const next = applyTick(bars, { time: 100_000_000, bid: 11, ask: 11 }, 'bid', 240)
+		expect(next.at(-1)).toMatchObject({ time: 99_960, end: 100_200 })
+	})
+
 	it('picks the price side', () => {
 		const tick = { time: 0, bid: 10, ask: 12 }
 		expect(tickPrice(tick, 'bid')).toBe(10)

@@ -4,6 +4,8 @@ export type PriceSide = 'bid' | 'ask' | 'mid'
 
 export type LiveTick = { time: number; bid: number; ask: number; count?: number }
 
+const SESSION_OPEN_SNAP = 60
+
 export const tickPrice = (tick: LiveTick, side: PriceSide): number =>
 	side === 'bid' ? tick.bid : side === 'ask' ? tick.ask : (tick.bid + tick.ask) / 2
 
@@ -19,7 +21,8 @@ export const applyTick = (
 	if (seconds < last.time) return bars
 	const price = tickPrice(tick, side)
 	const count = tick.count ?? 0
-	if (seconds < last.time + step) {
+	const boundary = last.end ?? last.time + step
+	if (seconds < boundary) {
 		if (count === 0 && price === last.close && price <= last.high && price >= last.low)
 			return bars
 		const updated: Bar = {
@@ -31,6 +34,12 @@ export const applyTick = (
 		}
 		return [...bars.slice(0, -1), updated]
 	}
-	const time = last.time + Math.floor((seconds - last.time) / step) * step
-	return [...bars, { time, open: price, high: price, low: price, close: price, volume: count }]
+	const session = last.end !== undefined
+	const time = session
+		? seconds - boundary < step
+			? boundary
+			: Math.floor(seconds / SESSION_OPEN_SNAP) * SESSION_OPEN_SNAP
+		: last.time + Math.floor((seconds - last.time) / step) * step
+	const opened: Bar = { time, open: price, high: price, low: price, close: price, volume: count }
+	return [...bars, session ? { ...opened, end: time + step } : opened]
 }
