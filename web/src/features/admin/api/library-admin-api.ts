@@ -2,7 +2,6 @@ import { z } from 'zod'
 
 import { http } from '$api/http-client'
 
-const labelsSchema = z.record(z.string(), z.string())
 const seedSchema = z.record(z.string(), z.object({ bars: z.number(), price: z.number() }))
 
 const familySchema = z.object({
@@ -10,7 +9,6 @@ const familySchema = z.object({
 	slug: z.string(),
 	scriptKind: z.string(),
 	name: z.string(),
-	labels: labelsSchema,
 	icon: z.string().nullable(),
 	sortOrder: z.number(),
 	categoryCount: z.number(),
@@ -23,7 +21,6 @@ const categorySchema = z.object({
 	family: z.string(),
 	slug: z.string(),
 	name: z.string(),
-	labels: labelsSchema,
 	icon: z.string().nullable(),
 	sortOrder: z.number(),
 	entryCount: z.number(),
@@ -46,14 +43,12 @@ const entrySchema = z.object({
 })
 export type AdminEntry = z.infer<typeof entrySchema>
 
-export type Labels = Record<string, string>
 export type Seed = z.infer<typeof seedSchema>
 
 export interface FamilyInput {
 	slug: string
 	scriptKind: string
 	name: string
-	labels: Labels
 	icon: string | null
 	sortOrder: number
 }
@@ -62,7 +57,6 @@ export interface CategoryInput {
 	family: string
 	slug: string
 	name: string
-	labels: Labels
 	icon: string | null
 	sortOrder: number
 }

@@ -7,7 +7,7 @@ import { Button } from '@ui/button'
 import { equity, floating, freeMargin, marginUsed } from '../engine/paper'
 import type { Rejection } from '../engine/paper'
 import { formatMoney, formatSigned, trend } from '../engine/format-stats'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { Ticket } from '../page/use-paper-actions'
 import type { PaperAccount, PaperSettings } from '../state/paper-schema'
 
@@ -53,7 +53,7 @@ export const PaperPanel = ({
 	onReset,
 	onClose,
 }: PaperPanelProps) => {
-	const { paper: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.paper
 	const [tab, setTab] = useState<Tab>('trade')
 	const open = floating(account, prices)
 	const locked =

@@ -23,7 +23,7 @@ import type { ScriptSymbol } from '../engine/script-symbol'
 import type { OptimizeJob } from '../engine/optimize-run'
 import { useOptimizer } from '../hooks/use-optimizer'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type OptimizerPanelProps = {
 	report: InstanceReport
@@ -71,7 +71,7 @@ const NumberField = ({
 )
 
 const AxisRow = ({ axis, onChange }: { axis: Axis; onChange: (change: Partial<Axis>) => void }) => {
-	const { tester } = useWorkbenchCopy()
+	const tester = workbenchCopy.tester
 	const copy = tester.optimize
 	return (
 		<li className="flex flex-wrap items-center gap-3 py-1">
@@ -141,7 +141,7 @@ export const OptimizerPanel = ({
 	frames,
 	onApply,
 }: OptimizerPanelProps) => {
-	const { tester } = useWorkbenchCopy()
+	const tester = workbenchCopy.tester
 	const copy = tester.optimize
 	const definitions = report.analysis?.params
 	const initial = useMemo(

@@ -25,7 +25,7 @@ import {
 import { Input } from '@ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { LAYOUTS } from '../state/workbench-state'
 import type { LayoutId, SavedLayout, WorkbenchState } from '../state/workbench-state'
 
@@ -61,7 +61,7 @@ export const LayoutMenu = ({
 	onApply,
 	onRemove,
 }: LayoutMenuProps) => {
-	const { layout: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.layout
 	const [naming, setNaming] = useState(false)
 	const [name, setName] = useState('')
 

@@ -4,7 +4,7 @@ import type { Instrument } from '../api/chart-api'
 import { builtinScripts } from '../library/builtin-scripts'
 import { findScript, titleOf } from '../library/script-library'
 import type { ScriptEntry } from '../library/script-library'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { workbenchStore } from '../state/workbench-store'
 import { deleteScript, saveScript } from '../state/workbench-state'
 import type { UserScript, WorkbenchState } from '../state/workbench-state'
@@ -12,7 +12,7 @@ import type { UserScript, WorkbenchState } from '../state/workbench-state'
 const update = workbenchStore.update
 
 export const useScriptActions = (state: WorkbenchState) => {
-	const { editor: editorCopy } = useWorkbenchCopy()
+	const editorCopy = workbenchCopy.editor
 
 	const editing: ScriptEntry | undefined =
 		findScript(state.scripts, state.editing ?? state.scripts[0]?.id ?? '') ??

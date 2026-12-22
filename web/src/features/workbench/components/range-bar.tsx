@@ -9,7 +9,7 @@ import { RANGE_IDS } from '../engine/ranges'
 import type { RangeId } from '../engine/ranges'
 import type { TimeFormat } from '../engine/time-format'
 import { useClock } from '../hooks/use-clock'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { Visibility } from '../state/chart-settings'
 import type { ScaleOptions } from '../state/workbench-state'
 
@@ -38,7 +38,7 @@ export const RangeBar = ({
 	format,
 	scaleButtons,
 }: RangeBarProps) => {
-	const { rangeBar: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.rangeBar
 	const clock = useClock(format)
 	const [going, setGoing] = useState(false)
 	return (

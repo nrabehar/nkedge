@@ -16,7 +16,7 @@ import {
 	trend,
 } from '../engine/format-stats'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 import type { Value } from '@nkedge/script'
 
@@ -60,7 +60,7 @@ export const StrategyTester = ({
 	onProperties,
 	onClose,
 }: StrategyTesterProps) => {
-	const { tester: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.tester
 	const [tab, setTab] = useState<Tab>('overview')
 	const [chosen, setChosen] = useState<string>()
 	const report = strategies.find((item) => item.instanceId === chosen) ?? strategies[0]

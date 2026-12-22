@@ -12,7 +12,7 @@ import {
 import { Input } from '@ui/input'
 
 import { CURRENCIES, matchesCurrency } from '../engine/currencies'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type Props = {
 	native: string
@@ -29,7 +29,7 @@ type ItemsProps = {
 }
 
 const CurrencyItems = ({ filter, current, native, onChange }: ItemsProps) => {
-	const { unit: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.unit
 	const items = CURRENCIES.filter((item) => matchesCurrency(item, filter))
 	return (
 		<>
@@ -56,7 +56,7 @@ const CurrencyItems = ({ filter, current, native, onChange }: ItemsProps) => {
 }
 
 export const CurrencyUnit = ({ native, value, pending, onChange }: Props) => {
-	const { unit: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.unit
 	const [filter, setFilter] = useState('')
 	const current = value ?? native
 	return (

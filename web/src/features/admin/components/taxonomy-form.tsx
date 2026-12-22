@@ -5,11 +5,16 @@ import { Select } from '@ui/select'
 import { toast } from '@ui/toast-manager'
 
 import { libraryAdminApi } from '../api/library-admin-api'
-import type { AdminCategory, AdminFamily, FamilyInput, Labels } from '../api/library-admin-api'
-import { cleanLabels, isSlug, SCRIPT_KINDS, slugify } from '../engine/library-forms'
+import type {
+	AdminCategory,
+	AdminFamily,
+	FamilyInput,
+	TaxonomyPatch,
+} from '../api/library-admin-api'
+import { isSlug, SCRIPT_KINDS, slugify } from '../engine/library-forms'
 import { useAdminMutation } from '../hooks/use-admin'
-import { useAdminCopy } from '../locales'
-import { LabelFields, NumberField, TextField } from './library-fields'
+import { adminCopy as copy } from '../copy'
+import { NumberField, TextField } from './library-fields'
 
 type Existing = AdminFamily | AdminCategory
 
@@ -24,26 +29,24 @@ const initialKind = (existing: Existing | undefined): string =>
 	existing && 'scriptKind' in existing ? existing.scriptKind : (SCRIPT_KINDS[0] ?? 'indicator')
 
 export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormProps) => {
-	const copy = useAdminCopy()
 	const [name, setName] = useState(existing?.name ?? '')
 	const [slug, setSlug] = useState(existing?.slug ?? '')
-	const [labels, setLabels] = useState<Labels>(existing?.labels ?? {})
 	const [icon, setIcon] = useState(existing?.icon ?? '')
 	const [order, setOrder] = useState(existing?.sortOrder ?? 0)
 	const [scriptKind, setScriptKind] = useState(initialKind(existing))
 
 	const create = useAdminMutation(
-		(body: Omit<FamilyInput, 'scriptKind'>) =>
-			kind === 'family'
-				? libraryAdminApi.createFamily({ ...body, scriptKind })
-				: libraryAdminApi.createCategory({ ...body, family: family ?? '' }),
+		async (body: Omit<FamilyInput, 'scriptKind'>) => {
+			if (kind === 'family') await libraryAdminApi.createFamily({ ...body, scriptKind })
+			else await libraryAdminApi.createCategory({ ...body, family: family ?? '' })
+		},
 		{ success: () => copy.library.created },
 	)
 	const update = useAdminMutation(
-		(args: { id: string; body: Parameters<typeof libraryAdminApi.updateFamily>[1] }) =>
-			kind === 'family'
-				? libraryAdminApi.updateFamily(args.id, args.body)
-				: libraryAdminApi.updateCategory(args.id, args.body),
+		async (args: { id: string; body: TaxonomyPatch }) => {
+			if (kind === 'family') await libraryAdminApi.updateFamily(args.id, args.body)
+			else await libraryAdminApi.updateCategory(args.id, args.body)
+		},
 		{ success: () => copy.common.updated },
 	)
 
@@ -60,7 +63,6 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 		const body = {
 			slug: finalSlug,
 			name: name.trim(),
-			labels: cleanLabels(labels),
 			icon: icon.trim() === '' ? null : icon.trim(),
 			sortOrder: order,
 		}
@@ -81,7 +83,6 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 		>
 			<TextField label={copy.library.fields.name} value={name} onChange={setName} />
 			<TextField label={copy.library.fields.slug} value={slug} onChange={setSlug} />
-			<LabelFields labels={labels} onChange={setLabels} />
 			<TextField
 				label={copy.library.fields.icon}
 				value={icon}

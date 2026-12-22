@@ -14,13 +14,6 @@ const textSchema = z.string().trim().min(1).max(120);
 const iconSchema = z.string().trim().min(1).max(60);
 const orderSchema = z.number().int().min(0).max(100_000);
 
-const labelsSchema = z.record(
-  z
-    .string()
-    .regex(/^[a-z]{2}(?:-[A-Z]{2})?$/, 'a language code such as en or fr'),
-  textSchema,
-);
-
 const seedSchema = z.record(
   z.string().min(1),
   z.object({ bars: z.number().finite(), price: z.number().finite() }),
@@ -68,7 +61,6 @@ export const createFamilySchema = z.object({
   slug: slugSchema,
   scriptKind: scriptKindSchema,
   name: textSchema,
-  labels: labelsSchema.default({}),
   icon: iconSchema.nullable().default(null),
   sortOrder: orderSchema.default(0),
 });
@@ -78,7 +70,6 @@ export const updateFamilySchema = z
   .object({
     slug: slugSchema.optional(),
     name: textSchema.optional(),
-    labels: labelsSchema.optional(),
     icon: iconSchema.nullable().optional(),
     sortOrder: orderSchema.optional(),
   })
@@ -91,7 +82,6 @@ export const createCategorySchema = z.object({
   family: slugSchema,
   slug: slugSchema,
   name: textSchema,
-  labels: labelsSchema.default({}),
   icon: iconSchema.nullable().default(null),
   sortOrder: orderSchema.default(0),
 });
@@ -101,7 +91,6 @@ export const updateCategorySchema = z
   .object({
     slug: slugSchema.optional(),
     name: textSchema.optional(),
-    labels: labelsSchema.optional(),
     icon: iconSchema.nullable().optional(),
     sortOrder: orderSchema.optional(),
   })

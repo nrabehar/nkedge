@@ -5,7 +5,7 @@ import { Button } from '@ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 
 import { timezones } from '../engine/time-format'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import {
 	BROWSER_ZONE,
 	DATE_FORMATS,
@@ -53,7 +53,7 @@ const PRECISIONS = [
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 
 export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
-	const { chartSettings: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.chartSettings
 	const settings = useChartSettings()
 	const [tab, setTab] = useState<Tab>('symbol')
 	const { patch } = chartSettingsStore

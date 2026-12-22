@@ -14,7 +14,7 @@ import {
 import { Input } from '@ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { Template } from '../state/workbench-state'
 
 type TemplatesMenuProps = {
@@ -25,7 +25,7 @@ type TemplatesMenuProps = {
 }
 
 export const TemplatesMenu = ({ templates, onSave, onApply, onRemove }: TemplatesMenuProps) => {
-	const { templates: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.templates
 	const [naming, setNaming] = useState(false)
 	const [name, setName] = useState('')
 

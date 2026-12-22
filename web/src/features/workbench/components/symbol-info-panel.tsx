@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-import { useLanguage } from '@/shared/i18n'
 import { cn } from '$/cn'
 import { ProviderLogo } from '@ui/provider-logo'
 
@@ -11,7 +10,7 @@ import { hoursLines } from '../engine/trading-hours'
 import { useInstrumentDetails } from '../hooks/use-instruments'
 import { marketStatus, sessionKindOf } from '../engine/symbol-info'
 import type { SymbolStats } from '../engine/symbol-info'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type SymbolInfoPanelProps = {
 	instrument: Instrument | undefined
@@ -27,9 +26,8 @@ const Row = ({ label, value, tone }: { label: string; value: string; tone?: stri
 )
 
 export const SymbolInfoPanel = ({ instrument, stats, digits }: SymbolInfoPanelProps) => {
-	const { symbolInfo: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.symbolInfo
 	const [now, setNow] = useState(() => new Date())
-	const { current: locale } = useLanguage()
 	const details = useInstrumentDetails(instrument?.id).data
 
 	useEffect(() => {
@@ -48,7 +46,7 @@ export const SymbolInfoPanel = ({ instrument, stats, digits }: SymbolInfoPanelPr
 	const kind = sessionKindOf(instrument.type)
 	const status =
 		details && details.status !== 'unknown' ? details.status : marketStatus(kind, now)
-	const lines = details ? hoursLines(details.sessions, locale) : []
+	const lines = details ? hoursLines(details.sessions, 'en') : []
 	const tone =
 		stats === undefined || stats.change === 0
 			? undefined

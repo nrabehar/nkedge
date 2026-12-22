@@ -120,7 +120,6 @@ export class TaxonomyService {
           familyId: family.id,
           slug: input.slug,
           name: input.name,
-          labels: input.labels,
           icon: input.icon,
           sortOrder: input.sortOrder,
         },

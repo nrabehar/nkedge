@@ -2,7 +2,7 @@ import { cn } from '$/cn'
 
 import { formatBarTime, formatChange, formatPrice, formatVolume } from '../engine/format'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { useCrosshair } from '../state/crosshair-store'
 
 type DataWindowPanelProps = {
@@ -27,7 +27,7 @@ export const DataWindowPanel = ({
 	reports,
 	previousClose,
 }: DataWindowPanelProps) => {
-	const { dataWindow: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.dataWindow
 	const snapshot = useCrosshair()
 	const bar = snapshot?.bar
 	const change = bar ? formatChange(bar.close, previousClose(bar.time), digits) : undefined

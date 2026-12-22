@@ -4,7 +4,7 @@ import type { StrategySettings } from '@nkedge/script'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type StrategyPropertiesFormProps = {
 	values: StrategySettings
@@ -23,7 +23,7 @@ const NUMERIC: readonly { key: NumericKey; min: number; step: number | 'any' }[]
 ]
 
 export const StrategyPropertiesForm = ({ values, onChange }: StrategyPropertiesFormProps) => {
-	const { tester: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.tester
 	const labels = copy.settings
 	return (
 		<div className="grid gap-3">

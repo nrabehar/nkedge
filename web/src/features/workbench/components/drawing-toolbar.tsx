@@ -28,7 +28,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
 import { toolLabel, TOOLBAR_BUTTONS } from '../library/builtin-tools'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { CURSORS, MAGNET_MODES } from '../state/workbench-state'
 import type { CursorMode } from '../state/workbench-state'
 
@@ -98,7 +98,7 @@ export const DrawingToolbar = ({
 	onFavorite,
 	onClear,
 }: DrawingToolbarProps) => {
-	const { drawings: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.drawings
 	const custom = userTools.find((tool) => tool.id === activeTool)
 	const CursorIcon = CURSOR_ICONS[cursor]
 	return (

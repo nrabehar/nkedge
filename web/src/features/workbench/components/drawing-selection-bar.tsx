@@ -15,7 +15,7 @@ import { Button } from '@ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
 import type { DrawingReport } from '../hooks/use-drawings'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 import { RgbaInput } from './rgba-input'
 import { useDraggable } from './use-draggable'
@@ -58,7 +58,7 @@ export const DrawingSelectionBar = ({
 	onClone,
 	onRemove,
 }: DrawingSelectionBarProps) => {
-	const { drawings: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.drawings
 	const drag = useDraggable('selection')
 	const labels = copy.selected
 	const colors = (report.analysis?.params ?? [])

@@ -10,7 +10,7 @@ import { formatChange, formatPrice, formatVolume } from '../engine/format'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import type { Spread } from '../hooks/use-spread'
 import { infoOf } from '../engine/resolutions'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { ChartSettings } from '../state/chart-settings'
 import type { MarketStatus } from '../hooks/use-instruments'
 
@@ -74,7 +74,7 @@ export const ChartLegend = ({
 	onRemove,
 	locked,
 }: ChartLegendProps) => {
-	const { legend } = useWorkbenchCopy()
+	const legend = workbenchCopy.legend
 	const [collapsed, setCollapsed] = useState(false)
 	const timeframe = infoOf(resolution)?.label ?? resolution
 	const bar = snapshot?.bar

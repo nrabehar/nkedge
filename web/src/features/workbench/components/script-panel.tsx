@@ -32,7 +32,7 @@ import { builtinScripts } from '../library/builtin-scripts'
 import { builtinTools } from '../library/builtin-tools'
 import { titleOf } from '../library/script-library'
 import type { ScriptEntry } from '../library/script-library'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { UserScript } from '../state/workbench-state'
 
 type ScriptPanelProps = {
@@ -71,7 +71,7 @@ export const ScriptPanel = ({
 	onImport,
 	onClose,
 }: ScriptPanelProps) => {
-	const { editor: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.editor
 	const [draft, setDraft] = useState(entry.source)
 	const settledDraft = useDebounced(draft, COMMIT_DELAY)
 	const pending = useRef(draft)
@@ -257,7 +257,7 @@ export const ScriptPanel = ({
 						onClick={() => onAddToChart(entry.id)}
 					>
 						{compiled.tool ? <IconPencil /> : <IconChartLine />}{' '}
-						{compiled.tool ? copy.useTool : copy.addToChart}
+						{compiled.tool ? copy.placeTool : copy.addToChart}
 					</Button>
 					<Button
 						variant="ghost"

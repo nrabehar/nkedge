@@ -1,4 +1,4 @@
-export const en = {
+export const adminCopy = {
 	title: 'Data administration',
 	description: 'Manage market data sources, credentials and the instruments being collected.',
 	tabs: { sources: 'Sources', secrets: 'Secrets', targets: 'Collection', library: 'Library' },
@@ -76,7 +76,6 @@ export const en = {
 		fields: {
 			slug: 'Identifier',
 			name: 'Name',
-			label: 'Label in',
 			icon: 'Icon',
 			order: 'Order',
 			kind: 'Kind of script',
@@ -135,5 +134,3 @@ export const en = {
 		noInstruments: 'No instruments registered yet. Register some from the Sources tab.',
 	},
 }
-
-export type AdminLocale = typeof en

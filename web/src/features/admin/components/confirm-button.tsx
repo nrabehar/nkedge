@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { Button } from '@ui/button'
 
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 
 interface ConfirmButtonProps {
 	label: string
@@ -11,7 +11,6 @@ interface ConfirmButtonProps {
 }
 
 export const ConfirmButton = ({ label, disabled, onConfirm }: ConfirmButtonProps) => {
-	const copy = useAdminCopy()
 	const [asking, setAsking] = useState(false)
 
 	if (!asking) {

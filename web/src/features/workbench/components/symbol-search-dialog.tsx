@@ -15,7 +15,7 @@ import {
 } from '../engine/instrument-category'
 import { useDebounced } from '../hooks/use-debounced'
 import { useInstrumentSearch } from '../hooks/use-instruments'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type SymbolSearchDialogProps = {
 	open: boolean
@@ -34,7 +34,7 @@ export const SymbolSearchDialog = ({
 	onSelect,
 	onToggleWatch,
 }: SymbolSearchDialogProps) => {
-	const { symbolSearch: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.symbolSearch
 	const [query, setQuery] = useState('')
 	const search = useInstrumentSearch(useDebounced(query, 200))
 	const [category, setCategory] = useState<InstrumentCategory>('all')

@@ -10,7 +10,7 @@ import {
 	IconTableOptions,
 } from '@tabler/icons-react'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { WorkbenchState } from '../state/workbench-state'
 
 import { RailButton } from './rail-button'
@@ -25,7 +25,7 @@ type SideRailProps = {
 }
 
 export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProps) => {
-	const { toolbar, objectTree, dataWindow, symbolInfo, paper } = useWorkbenchCopy()
+	const { toolbar, objectTree, dataWindow, symbolInfo, paper } = workbenchCopy
 	return (
 		<nav
 			aria-label={toolbar.panels}

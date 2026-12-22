@@ -1,5 +1,3 @@
-import { i18n } from '@/shared/i18n/instance'
-
 const MAX_FRACTION_DIGITS = 8
 
 type DecimalFormatOptions = {
@@ -11,7 +9,7 @@ type DecimalFormatOptions = {
 type NumberFormat = { formatter: Intl.NumberFormat; suffix: string }
 
 const plainFormat = (maximumFractionDigits: number, suffix = ''): NumberFormat => ({
-	formatter: new Intl.NumberFormat(i18n.language, { maximumFractionDigits }),
+	formatter: new Intl.NumberFormat('en', { maximumFractionDigits }),
 	suffix,
 })
 
@@ -19,7 +17,7 @@ const formatFor = (currency: string | undefined, maximumFractionDigits: number):
 	if (!currency) return plainFormat(maximumFractionDigits)
 	try {
 		return {
-			formatter: new Intl.NumberFormat(i18n.language, {
+			formatter: new Intl.NumberFormat('en', {
 				style: 'currency',
 				currency,
 				maximumFractionDigits,

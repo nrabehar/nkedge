@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { cleanLabels, isSlug, parseSeed, seedText, slugify } from './library-forms'
+import { isSlug, parseSeed, seedText, slugify } from './library-forms'
 
 describe('library forms', () => {
 	it('turns a name into a slug', () => {
 		expect(slugify('  Éléments de Fibonacci! ')).toBe('elements-de-fibonacci')
 		expect(isSlug(slugify('Gann & Co'))).toBe(true)
 		expect(isSlug('Not A Slug')).toBe(false)
-	})
-
-	it('drops empty labels', () => {
-		expect(cleanLabels({ en: ' Lines ', fr: '  ' })).toEqual({ en: 'Lines' })
 	})
 
 	it('reads a seed written as json', () => {

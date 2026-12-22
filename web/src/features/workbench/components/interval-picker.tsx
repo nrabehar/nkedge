@@ -18,7 +18,7 @@ import { Select } from '@ui/select'
 import { barIntervals, customInterval, menuGroups } from '../engine/interval-groups'
 import { infoOf } from '../engine/resolutions'
 import type { ResolutionCode, ResolutionInfo, ResolutionUnit } from '../engine/resolutions'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { useNativeResolutions } from '../hooks/use-native-resolutions'
 import { intervalFavoritesStore, useIntervalFavorites } from '../state/interval-favorites-store'
 
@@ -35,7 +35,7 @@ const CustomDialog = ({
 	onOpenChange: (open: boolean) => void
 	onAdd: (code: ResolutionCode) => void
 }) => {
-	const { intervals: copy, chartSettings } = useWorkbenchCopy()
+	const { intervals: copy, chartSettings } = workbenchCopy
 	const [count, setCount] = useState('5')
 	const [unit, setUnit] = useState<ResolutionUnit>('M')
 	const code = customInterval(unit, Number(count))
@@ -111,7 +111,7 @@ const CustomDialog = ({
 }
 
 export const IntervalPicker = ({ resolution, onResolution }: Props) => {
-	const { toolbar, intervals: copy } = useWorkbenchCopy()
+	const { toolbar, intervals: copy } = workbenchCopy
 	const favorites = useIntervalFavorites()
 	useNativeResolutions()
 	const [adding, setAdding] = useState(false)

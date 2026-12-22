@@ -8,13 +8,12 @@ import { toast } from '@ui/toast-manager'
 import { adminApi } from '../api/admin-api'
 import { buildConfig, missingFields } from '../engine/provider-fields'
 import { useAdminMutation, useProviders, useSecrets } from '../hooks/use-admin'
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 import { ProviderLogo } from '@ui/provider-logo'
 
 const CUSTOM = '__custom__'
 
 export const SourceForm = () => {
-	const copy = useAdminCopy()
 	const providers = useProviders()
 	const secrets = useSecrets()
 	const [name, setName] = useState('')

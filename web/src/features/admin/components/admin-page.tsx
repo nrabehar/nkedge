@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 import { LibraryTab } from './library-tab'
 import { SecretsTab } from './secrets-tab'
 import { SourcesTab } from './sources-tab'
@@ -10,7 +10,6 @@ const TABS = ['sources', 'secrets', 'targets', 'library'] as const
 type Tab = (typeof TABS)[number]
 
 export const AdminPage = () => {
-	const copy = useAdminCopy()
 	const [tab, setTab] = useState<Tab>('sources')
 
 	return (

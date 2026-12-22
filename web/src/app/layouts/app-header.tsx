@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
-import { useAppCopy } from '@/app/locales'
-import { LanguageSwitcher } from '@/shared/i18n'
+import { appCopy } from '@/app/copy'
 import { env } from '$config/env'
 import { Button } from '@ui/button'
 import { Logo } from '@ui/logo'
@@ -9,7 +8,7 @@ import { Logo } from '@ui/logo'
 import { ThemeMenu } from './theme-menu'
 
 export const AppHeader = () => {
-	const { header } = useAppCopy()
+	const header = appCopy.header
 
 	return (
 		<header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
@@ -29,7 +28,6 @@ export const AppHeader = () => {
 					<Button asChild variant="ghost">
 						<Link to="/admin">{header.admin}</Link>
 					</Button>
-					<LanguageSwitcher />
 					<ThemeMenu />
 				</div>
 			</div>

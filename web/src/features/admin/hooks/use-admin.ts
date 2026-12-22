@@ -4,12 +4,12 @@ import { apiErrorCode } from '$api/api-error'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
-import { useAdminCopy } from '../locales'
+import { adminCopy } from '../copy'
 
 const ROOT = 'admin'
 
 export const useErrorMessage = () => {
-	const { errors } = useAdminCopy()
+	const errors = adminCopy.errors
 	return (error: unknown): string => {
 		const code = apiErrorCode(error)
 		const known = Object.entries(errors).find(([key]) => key === code)

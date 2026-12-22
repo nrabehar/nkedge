@@ -3,7 +3,7 @@ import type { Analysis, StrategySettings, Value } from '@nkedge/script'
 import { Button } from '@ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 import { ParamsForm } from './params-form'
 import { StrategyPropertiesForm } from './strategy-properties-form'
@@ -30,7 +30,7 @@ export const IndicatorSettingsDialog = ({
 	onProperties,
 	onReset,
 }: IndicatorSettingsDialogProps) => {
-	const { settings: copy, tester } = useWorkbenchCopy()
+	const { settings: copy, tester } = workbenchCopy
 	const definitions = report?.analysis?.params ?? []
 
 	return (

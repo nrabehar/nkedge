@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 
 import { SHORTCUTS, shortcutKeys } from '../engine/shortcuts'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type ShortcutsDialogProps = {
 	open: boolean
@@ -9,7 +9,7 @@ type ShortcutsDialogProps = {
 }
 
 const ShortcutList = () => {
-	const { shortcuts: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.shortcuts
 	return (
 		<ul className="flex flex-col gap-1">
 			{SHORTCUTS.map((shortcut) => (
@@ -32,7 +32,7 @@ const ShortcutList = () => {
 }
 
 export const ShortcutsDialog = ({ open, onClose }: ShortcutsDialogProps) => {
-	const { shortcuts: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.shortcuts
 	return (
 		<Dialog open={open} onOpenChange={(next) => !next && onClose()}>
 			<DialogContent closeLabel={copy.close} className="sm:max-w-md">

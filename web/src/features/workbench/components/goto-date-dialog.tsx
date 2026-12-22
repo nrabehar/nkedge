@@ -4,7 +4,7 @@ import { Button } from '@ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 import { Input } from '@ui/input'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type GotoDateDialogProps = {
 	open: boolean
@@ -13,7 +13,7 @@ type GotoDateDialogProps = {
 }
 
 export const GotoDateDialog = ({ open, onOpenChange, onGo }: GotoDateDialogProps) => {
-	const { rangeBar: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.rangeBar
 	const [value, setValue] = useState('')
 	const seconds = value === '' ? Number.NaN : Date.parse(`${value}T00:00:00Z`) / 1000
 	return (

@@ -10,14 +10,13 @@ import {
 	useLibraryEntries,
 	useLibraryFamilies,
 } from '../hooks/use-library-admin'
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 import { ConfirmButton } from './confirm-button'
 import { ScriptEditor } from './script-editor'
 
 const ALL = 'all'
 
 export const LibraryScriptsTab = () => {
-	const copy = useAdminCopy()
 	const families = useLibraryFamilies()
 	const categories = useLibraryCategories()
 	const entries = useLibraryEntries()

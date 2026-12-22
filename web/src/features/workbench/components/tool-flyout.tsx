@@ -13,12 +13,11 @@ import {
 } from '@ui/dropdown-menu'
 
 import { toolShortcutKeys } from '../engine/shortcuts'
-import { useLanguage } from '@/shared/i18n'
 import { useCatalog } from '../library/catalog'
 import { categoryLabel } from '../library/script-library'
 import { builtinTools, toolLabel } from '../library/builtin-tools'
 import type { BuiltinTool, ToolbarButton } from '../library/builtin-tools'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 import { RailButton } from './rail-button'
 import { TOOL_ICONS } from './tool-icons'
@@ -91,7 +90,7 @@ const ToolItem = ({
 	onPick: () => void
 	onFavorite: () => void
 }) => {
-	const { drawings: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.drawings
 	const Icon = TOOL_ICONS[tool.icon]
 	const keys = toolShortcutKeys(tool.id)
 	return (
@@ -142,8 +141,7 @@ export const ToolsButton = ({
 	onFavorite: (id: string) => void
 }) => {
 	useCatalog()
-	const { current: language } = useLanguage()
-	const { drawings: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.drawings
 	const [last, setLast] = useState<string>()
 	const tools = toolsOf(button)
 	const current = tools.find((tool) => tool.id === activeTool)
@@ -169,7 +167,7 @@ export const ToolsButton = ({
 					<div key={section}>
 						{index > 0 && <DropdownMenuSeparator />}
 						<DropdownMenuLabel>
-							{categoryLabel(copy.groups, section, language, TOOL_KINDS)}
+							{categoryLabel(copy.groups, section, TOOL_KINDS)}
 						</DropdownMenuLabel>
 						{members.map((tool) => (
 							<ToolItem

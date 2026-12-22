@@ -5,11 +5,10 @@ import { Input } from '@ui/input'
 
 import { adminApi } from '../api/admin-api'
 import { useAdminMutation, useSecrets } from '../hooks/use-admin'
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 import { ConfirmButton } from './confirm-button'
 
 export const SecretsTab = () => {
-	const copy = useAdminCopy()
 	const secrets = useSecrets()
 	const [name, setName] = useState('')
 	const [value, setValue] = useState('')

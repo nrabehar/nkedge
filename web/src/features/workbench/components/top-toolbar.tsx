@@ -32,7 +32,6 @@ import { Fragment } from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { ThemeMenu } from '@/app/layouts/theme-menu'
-import { LanguageSwitcher } from '@/shared/i18n'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import {
@@ -53,7 +52,7 @@ import { PRICE_SIDES } from '../api/chart-api'
 import type { PriceSide } from '../api/chart-api'
 import type { ResolutionCode } from '../engine/resolutions'
 import { IntervalPicker } from './interval-picker'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { useHistoryFlags } from '../state/workbench-store'
 import { CHART_GROUPS } from '../engine/chart-groups'
 import { CHART_TYPES } from '../state/workbench-state'
@@ -138,7 +137,7 @@ export const TopToolbar = ({
 	templates,
 	layout,
 }: TopToolbarProps) => {
-	const { toolbar, chartTypes, priceSides, chartSettings } = useWorkbenchCopy()
+	const { toolbar, chartTypes, priceSides, chartSettings } = workbenchCopy
 	const ChartIcon = CHART_ICONS[chartType]
 	const { canUndo, canRedo } = useHistoryFlags()
 
@@ -303,7 +302,6 @@ export const TopToolbar = ({
 					<TooltipContent>{toolbar.fullscreen}</TooltipContent>
 				</Tooltip>
 				<Separator />
-				<LanguageSwitcher />
 				<ThemeMenu />
 			</div>
 		</header>

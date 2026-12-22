@@ -12,7 +12,7 @@ import {
 	formatStamp,
 	trend,
 } from '../engine/format-stats'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type TradesTableProps = {
 	trades: readonly Trade[]
@@ -34,7 +34,7 @@ const Head = ({ children, right = false }: { children: string; right?: boolean }
 )
 
 export const TradesTable = ({ trades, openTrades, digits, onFocus }: TradesTableProps) => {
-	const { tester: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.tester
 	const [newestFirst, setNewestFirst] = useState(true)
 	const closed = newestFirst ? trades.toReversed() : trades
 	const price = (value: number) => formatPrice(value, digits)

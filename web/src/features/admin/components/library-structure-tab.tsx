@@ -6,12 +6,11 @@ import { libraryAdminApi } from '../api/library-admin-api'
 import type { AdminFamily } from '../api/library-admin-api'
 import { useAdminMutation } from '../hooks/use-admin'
 import { useLibraryCategories, useLibraryFamilies } from '../hooks/use-library-admin'
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 import { ConfirmButton } from './confirm-button'
 import { TaxonomyForm } from './taxonomy-form'
 
 const FamilyCard = ({ family }: { family: AdminFamily }) => {
-	const copy = useAdminCopy()
 	const categories = useLibraryCategories()
 	const [editing, setEditing] = useState(false)
 	const [adding, setAdding] = useState(false)
@@ -115,7 +114,6 @@ const FamilyCard = ({ family }: { family: AdminFamily }) => {
 }
 
 export const LibraryStructureTab = () => {
-	const copy = useAdminCopy()
 	const families = useLibraryFamilies()
 	const [adding, setAdding] = useState(false)
 	const sorted = (families.data ?? []).toSorted(

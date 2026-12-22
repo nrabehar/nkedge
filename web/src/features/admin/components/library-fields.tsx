@@ -1,34 +1,5 @@
 import { Input } from '@ui/input'
 
-import type { Labels } from '../api/library-admin-api'
-import { LABEL_LANGUAGES } from '../engine/library-forms'
-import { useAdminCopy } from '../locales'
-
-interface LabelFieldsProps {
-	labels: Labels
-	onChange: (labels: Labels) => void
-}
-
-export const LabelFields = ({ labels, onChange }: LabelFieldsProps) => {
-	const copy = useAdminCopy()
-	return (
-		<>
-			{LABEL_LANGUAGES.map((language) => (
-				<label key={language} className="flex flex-col gap-1 text-xs text-muted-foreground">
-					{`${copy.library.fields.label} ${language.toUpperCase()}`}
-					<Input
-						className="w-44"
-						value={labels[language] ?? ''}
-						onChange={(event) =>
-							onChange({ ...labels, [language]: event.target.value })
-						}
-					/>
-				</label>
-			))}
-		</>
-	)
-}
-
 interface FieldProps {
 	label: string
 	value: string

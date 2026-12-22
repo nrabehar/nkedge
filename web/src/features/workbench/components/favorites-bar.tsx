@@ -6,7 +6,7 @@ import { Button } from '@ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
 import { findBuiltinTool, toolLabel } from '../library/builtin-tools'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 import { TOOL_ICONS } from './tool-icons'
 import { useDraggable } from './use-draggable'
@@ -19,7 +19,7 @@ type FavoritesBarProps = {
 }
 
 export const FavoritesBar = ({ favorites, activeTool, onTool, onClose }: FavoritesBarProps) => {
-	const { drawings: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.drawings
 	const drag = useDraggable('favorites')
 	const tools = favorites.flatMap((id) => {
 		const found = findBuiltinTool(id)

@@ -2,12 +2,12 @@ import { useQueryErrorResetBoundary } from '@tanstack/react-query'
 import { useRouter, type ErrorComponentProps } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
-import { useCommonCopy } from '@/shared/i18n'
+import { commonCopy } from '@/shared/copy'
 import { Button } from '@ui/button'
 
 export const RouteError = ({ error }: ErrorComponentProps) => {
 	const router = useRouter()
-	const { error: copy } = useCommonCopy()
+	const copy = commonCopy.error
 	const { reset } = useQueryErrorResetBoundary()
 
 	useEffect(() => {
