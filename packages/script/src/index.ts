@@ -3,6 +3,7 @@ export { toPythonStyle } from './convert';
 export { detectStyle } from './syntax/lexer';
 export { run, type RunOptions, type RunResult } from './runtime/run';
 export { resolveParams } from './runtime/params';
+export { plainValue } from './runtime/value';
 export {
   backtest,
   type BacktestOptions,

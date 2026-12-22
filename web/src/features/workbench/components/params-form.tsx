@@ -1,4 +1,4 @@
-import { SOURCE_NAMES } from '@nkedge/script'
+import { plainValue, SOURCE_NAMES } from '@nkedge/script'
 import type { ParamDefinition, Value } from '@nkedge/script'
 import { Fragment, useState } from 'react'
 
@@ -113,12 +113,18 @@ const Control = ({
 				</span>
 			)
 		case 'session':
-			return <SessionInput id={id} value={String(value ?? '')} onChange={onChange} />
+			return (
+				<SessionInput id={id} value={String(plainValue(value) ?? '')} onChange={onChange} />
+			)
 		case 'source':
 		case 'choice': {
 			const options = definition.kind === 'source' ? SOURCE_NAMES : (definition.options ?? [])
 			return (
-				<Select id={id} value={String(value)} onValueChange={(next) => onChange(next)}>
+				<Select
+					id={id}
+					value={String(plainValue(value) ?? '')}
+					onValueChange={(next) => onChange(next)}
+				>
 					{options.map((option) => (
 						<option key={option} value={option}>
 							{option}
@@ -131,7 +137,7 @@ const Control = ({
 			return (
 				<Input
 					id={id}
-					value={String(value ?? '')}
+					value={String(plainValue(value) ?? '')}
 					onChange={(event) => onChange(event.target.value)}
 				/>
 			)

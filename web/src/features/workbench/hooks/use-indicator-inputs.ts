@@ -1,4 +1,4 @@
-import { resolveParams } from '@nkedge/script'
+import { plainValue, resolveParams } from '@nkedge/script'
 import type { Analysis, BacktestResult, Diagnostic, StrategySettings, Value } from '@nkedge/script'
 import { useMemo, useState } from 'react'
 
@@ -35,7 +35,7 @@ export type InstanceReport = {
 const summarize = (analysis: Analysis, values: Record<string, Value>): string =>
 	analysis.params
 		.filter((param) => param.kind !== 'color' && param.kind !== 'bool' && param.kind !== 'text')
-		.map((param) => String(values[param.name] ?? param.defaultValue))
+		.map((param) => String(plainValue(values[param.name] ?? param.defaultValue)))
 		.join(', ')
 
 const baseReport = (instance: IndicatorInstance): InstanceReport => ({

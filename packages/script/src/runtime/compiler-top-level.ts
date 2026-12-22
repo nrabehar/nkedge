@@ -25,6 +25,13 @@ export abstract class TopLevelCompiler extends StatementCompiler {
         return this.compileParam(statement.id, statement.name.name);
       case 'declaration':
         return this.compileDeclaration(statement, unit, true);
+      case 'assignment':
+      case 'expressionStatement': {
+        const run = this.statement(statement, unit);
+        return (frame) => {
+          run(frame);
+        };
+      }
       case 'anchor':
         return this.compileAnchor(statement.id, statement.name.name);
       case 'output': {

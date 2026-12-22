@@ -1,5 +1,5 @@
 import type { Assignment, Statement } from '../syntax/ast';
-import { toNumber, type Value } from './value';
+import { RecordValue, toNumber, type Value } from './value';
 import {
   NORMAL,
   BREAK,
@@ -70,6 +70,17 @@ export abstract class StatementCompiler extends CallCompiler {
       const slot = this.slotOf(resolution.symbol, unit);
       return (frame) => {
         frame.slots[slot] = combine(frame.slots[slot], value(frame));
+        return undefined;
+      };
+    }
+    if (target.kind === 'member') {
+      const index = this.analysis.fields.get(target.id);
+      const object = this.expression(target.object, unit);
+      return (frame) => {
+        const record = object(frame);
+        if (record instanceof RecordValue && index !== undefined) {
+          record.fields[index] = combine(record.fields[index], value(frame));
+        }
         return undefined;
       };
     }

@@ -43,7 +43,20 @@ export interface FunctionSymbol {
   state: 'pending' | 'checking' | 'done';
 }
 
+interface RecordField {
+  name: string;
+  type: Type;
+  defaultValue: Expression | undefined;
+}
+
+export interface RecordSymbol {
+  kind: 'record';
+  name: string;
+  fields: RecordField[];
+}
+
 export type Resolution =
+  | { kind: 'record'; symbol: RecordSymbol }
   | { kind: 'variable'; symbol: VariableSymbol }
   | { kind: 'value'; spec: ValueSpec }
   | { kind: 'function'; symbol: FunctionSymbol }
@@ -114,6 +127,7 @@ export interface Analysis {
   calls: ReadonlyMap<number, CallInfo>;
   declarations: ReadonlyMap<number, readonly VariableSymbol[]>;
   functions: ReadonlyMap<number, FunctionSymbol>;
+  fields: ReadonlyMap<number, number>;
   params: readonly ParamDefinition[];
   outputs: readonly OutputPlan[];
   anchors: readonly string[];

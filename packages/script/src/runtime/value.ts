@@ -1,4 +1,26 @@
-export type Value = number | boolean | string | null | undefined | Value[];
+export class RecordValue {
+  readonly name: string;
+  readonly fields: Value[];
+
+  constructor(name: string, fields: Value[]) {
+    this.name = name;
+    this.fields = fields;
+  }
+}
+
+export type Value =
+  | number
+  | boolean
+  | string
+  | null
+  | undefined
+  | RecordValue
+  | Value[];
+
+export const plainValue = (
+  value: Value,
+): string | number | boolean | null | undefined =>
+  value instanceof RecordValue || Array.isArray(value) ? undefined : value;
 
 export const MISSING = Number.NaN;
 

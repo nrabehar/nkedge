@@ -5,6 +5,7 @@ import {
   toNumber,
   type Value,
 } from '../runtime/value';
+import { formatValue } from '../stdlib/text';
 import type { CallExpression, Expression } from '../syntax/ast';
 import type { CallInfo, Resolution } from './symbols';
 
@@ -38,7 +39,7 @@ const binary = (operator: string, left: Value, right: Value): Value => {
     operator === '+' &&
     (typeof left === 'string' || typeof right === 'string')
   ) {
-    return String(left) + String(right);
+    return formatValue(left) + formatValue(right);
   }
   const a = toNumber(left);
   const b = toNumber(right);

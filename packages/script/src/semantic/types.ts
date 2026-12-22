@@ -12,6 +12,7 @@ export type Type =
   | { kind: 'primitive'; name: PrimitiveName }
   | { kind: 'list'; element: Type }
   | { kind: 'tuple'; elements: readonly Type[] }
+  | { kind: 'record'; name: string }
   | { kind: 'none' }
   | { kind: 'any' };
 
@@ -27,6 +28,7 @@ export const NONE: Type = { kind: 'none' };
 export const ANY: Type = { kind: 'any' };
 
 export const listOf = (element: Type): Type => ({ kind: 'list', element });
+export const recordOf = (name: string): Type => ({ kind: 'record', name });
 export const tupleOf = (elements: readonly Type[]): Type => ({
   kind: 'tuple',
   elements,
@@ -48,6 +50,8 @@ export const typeToString = (type: Type): string => {
       return `list<${typeToString(type.element)}>`;
     case 'tuple':
       return `(${type.elements.map(typeToString).join(', ')})`;
+    case 'record':
+      return type.name;
     case 'none':
       return 'none';
     default:
@@ -92,14 +96,19 @@ export const unify = (a: Type, b: Type): Type | undefined => {
   return undefined;
 };
 
-export const resolveTypeNode = (node: TypeNode): Type | undefined => {
+export const resolveTypeNode = (
+  node: TypeNode,
+  records: ReadonlySet<string> = new Set(),
+): Type | undefined => {
   let base: Type | undefined;
   if (node.name === 'list' && node.typeArgs.length === 1) {
     const argument = node.typeArgs[0];
-    const element = argument ? resolveTypeNode(argument) : undefined;
+    const element = argument ? resolveTypeNode(argument, records) : undefined;
     base = element ? listOf(element) : undefined;
   } else {
-    base = NAMED[node.name];
+    base =
+      NAMED[node.name] ??
+      (records.has(node.name) ? recordOf(node.name) : undefined);
   }
   for (let depth = 0; base && depth < node.arrayDepth; depth += 1)
     base = listOf(base);
