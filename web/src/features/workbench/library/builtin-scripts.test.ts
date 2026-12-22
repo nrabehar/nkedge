@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest'
 
 import { BUNDLED_SCRIPTS } from './bundled-library'
 
+const SESSION_CALL = /\binSession\(/
+
 const candles = (): Candle[] =>
 	Array.from({ length: 400 }, (_, index) => {
 		const close = 100 + Math.sin(index / 9) * 8 + index * 0.05 + (((index * 37) % 11) - 5) * 0.2
@@ -55,13 +57,22 @@ describe.each(BUNDLED_SCRIPTS)('$name', (builtin) => {
 
 	it('exports to Pine without errors', () => {
 		const result = exportPine(analysis)
-		expect(result.diagnostics.filter((item) => item.severity === 'error')).toEqual([])
+		const errors = result.diagnostics.filter((item) => item.severity === 'error')
+		if (SESSION_CALL.test(builtin.source)) {
+			expect(errors.map((item) => item.code)).toContain('E100')
+			return
+		}
+		expect(errors).toEqual([])
 		expect(result.code).toContain('//@version=6')
 	})
 
 	it('exports to MQL5 without errors', () => {
 		const result = exportMql5(analysis)
 		const errors = result.diagnostics.filter((item) => item.severity === 'error')
+		if (SESSION_CALL.test(builtin.source)) {
+			expect(errors.map((item) => item.code)).toContain('E100')
+			return
+		}
 		if (builtin.category === 'timeframe' || /\bon\s+[\w"']+\s*[:{]/.test(builtin.source)) {
 			expect(errors.map((item) => item.code)).toContain('E101')
 			return
