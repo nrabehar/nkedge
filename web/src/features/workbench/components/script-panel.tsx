@@ -1,4 +1,4 @@
-import { detectStyle, exportMql5, exportPine, toPythonStyle } from '@nkedge/script'
+import { detectStyle, exportMql5, exportPine, importPine, toPythonStyle } from '@nkedge/script'
 import type { ExportResult } from '@nkedge/script'
 import {
 	IconBrandPython,
@@ -50,6 +50,9 @@ type ScriptPanelProps = {
 }
 
 const COMMIT_DELAY = 300
+
+const isPine = (name: string, source: string) =>
+	name.toLowerCase().endsWith('.pine') || /^\s*\/\/@version/m.test(source)
 
 const exportTargets = [
 	{ key: 'exportPine', run: exportPine, extension: 'pine' },
@@ -124,6 +127,17 @@ export const ScriptPanel = ({
 				copy.importFailed,
 				result.problem === 'empty' ? copy.importEmpty : copy.importTooLarge,
 			)
+			return
+		}
+		if (isPine(file.name, result.source)) {
+			const converted = importPine(result.source)
+			onImport(converted.script)
+			const count = converted.warnings.length + converted.diagnostics.length
+			if (count > 0) {
+				toast.info(copy.importedPine(file.name), copy.importedPineNotes(count))
+			} else {
+				toast.success(copy.imported(file.name))
+			}
 			return
 		}
 		onImport(result.source)
@@ -209,7 +223,7 @@ export const ScriptPanel = ({
 					<input
 						ref={picker}
 						type="file"
-						accept=".nks,.txt,.py,text/plain"
+						accept=".nks,.txt,.py,.pine,text/plain"
 						className="hidden"
 						aria-label={copy.import}
 						onChange={(event) => {
