@@ -4,7 +4,7 @@ import { logicalToTime, snapToBar, timeToLogical } from '../drawings/time-axis'
 import type { TimeAxis } from '../drawings/time-axis'
 import type { Bar } from '../engine/bar'
 
-import type { DrawingsPrimitive } from './drawing-primitive'
+import type { DrawingsPrimitive, ObjectHit } from './drawing-primitive'
 import { nearestLevel } from './magnet'
 import type { MagnetMode } from './magnet'
 import { PricePan } from './price-pan'
@@ -41,8 +41,12 @@ type Drag = {
 	startPrice: number
 	origin: Anchors
 	started: boolean
+	hit: ObjectHit
 }
 
+type HoverState = 'pointer' | 'move' | 'grabbing'
+
+const HOVER_ATTRIBUTE = 'data-nk-hover'
 const NEW_DRAFT = 'draft'
 const DOUBLE_PRESS = 400
 const DRAG_THRESHOLD = 3
@@ -81,6 +85,7 @@ export class DrawingController {
 	private placed: [number, number][] = []
 	private gesture: Gesture | undefined
 	private drag: Drag | undefined
+	private hoverState: HoverState | undefined
 	private lastPress: { id: string; at: number } | undefined
 	private tracked = new Map<string, Tracked>()
 	private selected: string | undefined
@@ -96,6 +101,7 @@ export class DrawingController {
 		this.element.addEventListener('pointermove', this.onMove)
 		this.element.addEventListener('pointerup', this.onUp)
 		this.element.addEventListener('pointercancel', this.onCancel)
+		this.element.addEventListener('pointerleave', this.onLeave)
 		window.addEventListener('keydown', this.onKey)
 	}
 
@@ -162,6 +168,7 @@ export class DrawingController {
 		this.element.removeEventListener('pointermove', this.onMove)
 		this.element.removeEventListener('pointerup', this.onUp)
 		this.element.removeEventListener('pointercancel', this.onCancel)
+		this.element.removeEventListener('pointerleave', this.onLeave)
 		window.removeEventListener('keydown', this.onKey)
 		this.pan.dispose()
 	}
@@ -296,6 +303,7 @@ export class DrawingController {
 			startPrice: price,
 			origin: copy(found.anchors),
 			started: false,
+			hit,
 		}
 	}
 
@@ -340,6 +348,33 @@ export class DrawingController {
 		this.events.finish()
 	}
 
+	private setHover(state: HoverState | undefined, hit?: ObjectHit): void {
+		this.primitive?.setHovered(hit)
+		if (this.hoverState === state) return
+		this.hoverState = state
+		const row = this.element.querySelector('[data-nk-cursor]')
+		if (!row) return
+		if (state) row.setAttribute(HOVER_ATTRIBUTE, state)
+		else row.removeAttribute(HOVER_ATTRIBUTE)
+	}
+
+	private hover(at: { x: number; y: number } | undefined): void {
+		if (!at || this.tool || this.zoom || this.eraser) {
+			this.setHover(undefined)
+			return
+		}
+		const hit = this.primitive?.hit(at.x, at.y)
+		if (!hit) {
+			this.setHover(undefined)
+			return
+		}
+		this.setHover(hit.anchor === undefined ? 'pointer' : 'move', hit)
+	}
+
+	private readonly onLeave = (): void => {
+		if (!this.drag) this.setHover(undefined)
+	}
+
 	private readonly onMove = (event: PointerEvent): void => {
 		if (this.zoomStart) {
 			this.zoomListener?.(this.zoomBoxTo(this.clamped(event)))
@@ -347,9 +382,11 @@ export class DrawingController {
 		}
 		const at = this.locate(event)
 		if (this.drag) {
+			if (this.drag.started) this.setHover('grabbing', this.drag.hit)
 			this.moveDrag(event)
 			return
 		}
+		this.hover(at)
 		if (!at || !this.tool || this.placed.length === 0) return
 		this.events.draft(this.draftFrom(this.anchorAt(at.x, at.y)))
 	}
@@ -403,6 +440,7 @@ export class DrawingController {
 				if (next) this.events.change(drag.id, next)
 			}
 			this.events.draft(undefined)
+			this.hover(this.locate(event))
 			return
 		}
 		const gesture = this.gesture
@@ -416,6 +454,7 @@ export class DrawingController {
 
 	private readonly onCancel = (): void => {
 		this.drag = undefined
+		this.setHover(undefined)
 		this.gesture = undefined
 		this.events.draft(undefined)
 	}
