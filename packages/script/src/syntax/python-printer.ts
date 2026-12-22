@@ -267,6 +267,11 @@ class Printer {
       case 'typeDeclaration':
         this.typeDeclaration(statement);
         return;
+      case 'import':
+        this.emit(
+          `import ${JSON.stringify(statement.library)} as ${statement.alias.name}`,
+        );
+        return;
     }
   }
 
@@ -316,7 +321,7 @@ class Printer {
     statement: Extract<Statement, { kind: 'declaration' }>,
   ): void {
     const target = this.pattern(statement.pattern);
-    const prefix = `${statement.persistent ? 'varip ' : ''}${target}${this.annotation(statement.typeAnnotation)} = `;
+    const prefix = `${statement.exported ? 'export ' : ''}${statement.persistent ? 'varip ' : ''}${target}${this.annotation(statement.typeAnnotation)} = `;
     const value = statement.initializer;
     if (statement.recurrence) {
       this.emit(

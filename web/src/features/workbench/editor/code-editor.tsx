@@ -12,15 +12,19 @@ import {
 	keymap,
 	lineNumbers,
 } from '@codemirror/view'
+import { suggestNames, unknownName } from '@nkedge/script'
 import type { Diagnostic } from '@nkedge/script'
 import { useEffect, useRef, useState } from 'react'
 
 import { cn } from '$/cn'
 
+import { compileCached } from '../engine/compile-cache'
+
 import { colorSwatches } from './color-swatches'
 import { toEditorDiagnostics } from './diagnostics'
 import { editorTheme } from './editor-theme'
 import { nkscriptCompletion } from './nkscript-complete'
+import { nkscriptIntel } from './nkscript-intel'
 import { nkscriptHighlight } from './nkscript-highlight'
 import { indentAfterColon, pythonIndentUnit } from './python-indent'
 
@@ -70,6 +74,7 @@ export const CodeEditor = ({
 					lintGutter(),
 					nkscriptHighlight,
 					nkscriptCompletion,
+					nkscriptIntel,
 					colorSwatches,
 					editorTheme,
 					EditorView.contentAttributes.of({ 'aria-label': initial.label }),
@@ -119,7 +124,15 @@ export const CodeEditor = ({
 		current.dispatch(
 			setDiagnostics(
 				current.state,
-				toEditorDiagnostics(diagnostics, current.state.doc.length),
+				toEditorDiagnostics(diagnostics, current.state.doc.length, (item) => {
+					const unknown = unknownName(item.message)
+					return unknown
+						? suggestNames(
+								compileCached(current.state.doc.toString()).analysis,
+								unknown,
+							)
+						: []
+				}),
 			),
 		)
 	}, [diagnostics])

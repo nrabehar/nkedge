@@ -9,6 +9,7 @@ import { toCandles } from './run-script'
 
 export type OptimizeJob = {
 	source: string
+	libraries?: Readonly<Record<string, string>>
 	bars: readonly Bar[]
 	step: number
 	symbol: ScriptSymbol
@@ -25,7 +26,7 @@ export const runOptimization = (
 	job: OptimizeJob,
 	onProgress?: (done: number, total: number) => void,
 ): Optimization => {
-	const analysis = analyze(job.source)
+	const analysis = analyze(job.source, (name) => job.libraries?.[name])
 	if (hasErrors(analysis)) throw new OptimizeError('invalid-script', 'The script has errors')
 	return optimize(
 		analysis,

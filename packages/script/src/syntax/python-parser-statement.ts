@@ -73,6 +73,11 @@ export abstract class PythonStatementParser extends PythonHeaderParser {
     if (this.isKeyword('def')) return this.parseDef(true);
     if (this.isKeyword('class')) return this.parseClass(true);
     if (this.isKeyword('enum')) return this.parseEnum(true);
+    if (this.current.kind === 'identifier') {
+      const declaration = this.parseBinding();
+      if (declaration.kind === 'declaration') declaration.exported = true;
+      return declaration;
+    }
     return this.fail(
       'P004',
       "Expected 'def', 'class' or 'enum' after 'export'",
