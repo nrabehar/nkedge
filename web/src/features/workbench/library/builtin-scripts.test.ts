@@ -44,7 +44,9 @@ describe.each(BUNDLED_SCRIPTS)('$name', (builtin) => {
 	})
 
 	it.runIf(builtin.category === 'strategy')('trades on candles', () => {
-		const { backtest: result, run: scriptRun } = backtest(analysis, candles(), { deriveFrames: true })
+		const { backtest: result, run: scriptRun } = backtest(analysis, candles(), {
+			deriveFrames: true,
+		})
 		expect(scriptRun.error).toBeUndefined()
 		expect(result.trades.length + result.openTrades.length).toBeGreaterThan(0)
 		expect(result.equity).toHaveLength(400)
