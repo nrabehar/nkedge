@@ -1,3 +1,5 @@
+import { constrainAnchors } from '@nkedge/script'
+import type { AnchorLock } from '@nkedge/script'
 import type { IChartApi, ISeriesApi, Logical, SeriesType } from 'lightweight-charts'
 
 import { logicalToTime, snapToBar, timeToLogical } from '../drawings/time-axis'
@@ -13,7 +15,14 @@ export type Anchors = Record<string, [number, number]>
 
 export type ToolSeed = Readonly<Record<string, { bars: number; price: number }>>
 
-export type ToolSpec = { scriptId: string; anchors: readonly string[]; seed?: ToolSeed }
+export type Locks = Readonly<Record<string, AnchorLock>>
+
+export type ToolSpec = {
+	scriptId: string
+	anchors: readonly string[]
+	locks?: Locks
+	seed?: ToolSeed
+}
 
 export type Draft = { id: string; scriptId: string; anchors: Anchors }
 
@@ -30,7 +39,7 @@ export type ControllerEvents = {
 
 export type ZoomBox = { left: number; top: number; width: number; height: number }
 
-type Tracked = { anchors: Anchors; locked: boolean }
+type Tracked = { anchors: Anchors; locks: Locks; locked: boolean }
 
 type Gesture = { x: number; y: number; placedFirst: boolean }
 
@@ -42,11 +51,12 @@ type Drag = {
 	startLogical: number
 	startPrice: number
 	origin: Anchors
+	locks: Locks
 	started: boolean
 	hit: ObjectHit
 }
 
-type HoverState = 'pointer' | 'move' | 'grabbing'
+type HoverState = 'pointer' | 'move' | 'grabbing' | 'ns-resize' | 'ew-resize'
 
 const HOVER_ATTRIBUTE = 'data-nk-hover'
 const NEW_DRAFT = 'draft'
@@ -250,7 +260,7 @@ export class DrawingController {
 			const time = logicalToTime(this.axis, Math.round(originLogical + offset.bars * span))
 			anchors[name] = [(time ?? origin[0] / 1000) * 1000, origin[1] + offset.price * height]
 		})
-		this.events.create(tool.scriptId, anchors)
+		this.events.create(tool.scriptId, constrainAnchors(anchors, tool.locks ?? {}))
 		this.events.draft(undefined)
 		if (!this.stay) this.events.finish()
 	}
@@ -364,6 +374,7 @@ export class DrawingController {
 			startLogical: logical,
 			startPrice: price,
 			origin: copy(found.anchors),
+			locks: found.locks,
 			started: false,
 			hit,
 		}
@@ -430,7 +441,13 @@ export class DrawingController {
 			this.setHover(undefined)
 			return
 		}
-		this.setHover(hit.anchor === undefined ? 'pointer' : 'move', hit)
+		this.setHover(this.hoverOf(hit), hit)
+	}
+
+	private hoverOf(hit: ObjectHit): HoverState {
+		if (hit.anchor === undefined) return 'pointer'
+		const axis = this.tracked.get(hit.id)?.locks[hit.anchor]?.axis
+		return axis === 'price' ? 'ns-resize' : axis === 'time' ? 'ew-resize' : 'move'
 	}
 
 	private readonly onLeave = (): void => {
@@ -468,7 +485,9 @@ export class DrawingController {
 	private dragged(drag: Drag, x: number, y: number): Anchors | undefined {
 		if (drag.anchor !== undefined) {
 			const point = this.anchorAt(x, y)
-			return point ? { ...copy(drag.origin), [drag.anchor]: point } : undefined
+			return point
+				? constrainAnchors({ ...copy(drag.origin), [drag.anchor]: point }, drag.locks)
+				: undefined
 		}
 		const logical = this.logicalAt(x)
 		const price = this.series?.coordinateToPrice(y)
@@ -482,7 +501,7 @@ export class DrawingController {
 				origin === undefined ? undefined : logicalToTime(this.axis, origin + shift)
 			moved[name] = [target === undefined ? time : target * 1000, value + delta]
 		}
-		return moved
+		return constrainAnchors(moved, drag.locks)
 	}
 
 	private readonly onUp = (event: PointerEvent): void => {

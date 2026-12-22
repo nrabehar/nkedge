@@ -166,6 +166,31 @@ describe('anchors', () => {
     );
     expect(note?.items[0]).toMatchObject({ x1: 10, y1: 20 });
   });
+
+  it('can be tied to another anchor on one axis', () => {
+    const source =
+      'tool "T"\nanchor base\nanchor stop { axis: "price", along: "base" }\nanchor span { axis: "time", along: "base" }\nlet (t, p) = stop\nlet (e, q) = span\ndraw line (t, p) to (e, q)';
+    expect(analyze(source).locks).toEqual({
+      stop: { axis: 'price', along: 'base' },
+      span: { axis: 'time', along: 'base' },
+    });
+    const result = execute(source, CLOSES, {
+      anchors: { base: [100, 10], stop: [999, 12], span: [300, 999] },
+    });
+    const line = result.outputs.find(
+      (output): output is DrawOutput => output.kind === 'draw',
+    );
+    expect(line?.items[0]).toMatchObject({ x1: 100, y1: 12, x2: 300, y2: 10 });
+  });
+
+  it('rejects a tie to an unknown anchor or axis', () => {
+    expect(
+      diagnose('tool "T"\nanchor a { axis: "price", along: "zz" }'),
+    ).toContain('error:S054');
+    expect(
+      diagnose('tool "T"\nanchor a\nanchor b { axis: "depth", along: "a" }'),
+    ).toContain('error:S047');
+  });
 });
 
 describe('parameter-driven styles', () => {

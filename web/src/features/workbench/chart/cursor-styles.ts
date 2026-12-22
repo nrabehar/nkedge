@@ -122,7 +122,7 @@ export const installCursorStyles = (): void => {
 		)
 		.concat(`[${CURSOR_ATTRIBUTE}] > td:nth-child(3) canvas { cursor: ns-resize; }`)
 		.concat(
-			['pointer', 'move', 'grabbing'].map(
+			['pointer', 'move', 'grabbing', 'ns-resize', 'ew-resize'].map(
 				(state) =>
 					`[${CURSOR_ATTRIBUTE}][${HOVER_ATTRIBUTE}="${state}"] > td:nth-child(2) canvas { cursor: ${state}; }`,
 			),

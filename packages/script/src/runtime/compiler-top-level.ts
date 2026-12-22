@@ -1,3 +1,4 @@
+import { constrainAnchors } from '../semantic/anchor-locks';
 import type { OutputPlan } from '../semantic/symbols';
 import { readSource } from '../stdlib/market';
 import type { Statement } from '../syntax/ast';
@@ -6,6 +7,16 @@ import type { Frame, Eval, Unit } from './compiler-support';
 import { StatementCompiler } from './compiler-statement';
 
 export abstract class TopLevelCompiler extends StatementCompiler {
+  private lockedAnchors: Record<string, [number, number]> | undefined;
+
+  protected get anchorPoints(): Record<string, [number, number]> {
+    this.lockedAnchors ??= constrainAnchors(
+      this.runtime.anchors,
+      this.analysis.locks,
+    );
+    return this.lockedAnchors;
+  }
+
   protected compileTopLevel(): ((frame: Frame) => void)[] {
     const steps: ((frame: Frame) => void)[] = [];
     const body = this.inner?.statements ?? this.analysis.program.body;
@@ -72,7 +83,7 @@ export abstract class TopLevelCompiler extends StatementCompiler {
     const slot = this.slotOf(symbol, this.globalUnit);
     this.trackHistory(symbol, slot);
     return (frame) => {
-      const point = this.runtime.anchors[name];
+      const point = this.anchorPoints[name];
       frame.slots[slot] = point ? [point[0], point[1]] : [MISSING, MISSING];
     };
   }

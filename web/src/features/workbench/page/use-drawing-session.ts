@@ -48,6 +48,7 @@ export const useDrawingSession = (state: WorkbenchState, data: ChartData) => {
 		return {
 			scriptId: tool,
 			anchors: compiled.analysis.anchors,
+			locks: compiled.analysis.locks,
 			seed: findBuiltinTool(tool)?.seed,
 			name: toolLabel(drawingCopy.tools, tool, compiled.analysis.script.title),
 		}
@@ -71,7 +72,7 @@ export const useDrawingSession = (state: WorkbenchState, data: ChartData) => {
 			.map((item) => ({
 				id: item.drawing.id,
 				models: item.models,
-				anchors: toAnchorList(item.drawing.anchors),
+				anchors: toAnchorList(item.drawing.anchors, item.analysis?.locks ?? {}),
 				selected: item.drawing.id === selection,
 			}))
 		const known = new Map(
@@ -81,6 +82,7 @@ export const useDrawingSession = (state: WorkbenchState, data: ChartData) => {
 					item.drawing.id,
 					{
 						anchors: item.drawing.anchors,
+						locks: item.analysis?.locks ?? {},
 						locked: item.drawing.locked || lockAll,
 					},
 				]),

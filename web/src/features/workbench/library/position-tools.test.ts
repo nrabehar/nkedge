@@ -25,6 +25,7 @@ const play = (id: string, closes: readonly number[], levels: [number, number]) =
 			entry: [START + 2 * HOUR, 100],
 			target: [START + 30 * HOUR, levels[0]],
 			stop: [START + 30 * HOUR, levels[1]],
+			span: [START + 30 * HOUR, 100],
 		},
 	})
 	const draws = result.outputs.flatMap((output) => (output.kind === 'draw' ? [output] : []))
