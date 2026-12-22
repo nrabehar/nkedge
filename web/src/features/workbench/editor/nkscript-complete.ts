@@ -2,6 +2,7 @@ import {
 	detectStyle,
 	KEYWORDS,
 	listFunctions,
+	listProperties,
 	listValues,
 	PYTHON_KEYWORDS,
 	tokenize,
@@ -73,7 +74,107 @@ export const declaredNames = (text: string): string[] => {
 	return [...names]
 }
 
+export type PropertyContext =
+	| { kind: 'name'; scope: string; prefix: string }
+	| { kind: 'value'; scope: string; property: string }
+
+const unmatchedBrace = (text: string): number => {
+	const open: number[] = []
+	for (let index = 0; index < text.length; index++) {
+		const char = text[index]
+		if (char === '{') open.push(index)
+		else if (char === '}') open.pop()
+	}
+	return open.at(-1) ?? -1
+}
+
+const scopeOf = (head: string): string | undefined => {
+	const line = head.trim()
+	const header = /^(tool|indicator|strategy|library)\b/.exec(line)
+	if (header) return `header:${header[1] ?? ''}`
+	const param = /^param\s+\w+\s*:\s*(\w+)/.exec(line)
+	if (param) return `param:${param[1] ?? ''}`
+	const draw = /^draw\s+(line|box|ellipse|note)\b/.exec(line)
+	if (draw) return `draw:${draw[1] ?? ''}`
+	return /^(show|level|fill|shade|mark|alert|enter|exit|cancel)\b/.exec(line)?.[1]
+}
+
+export const propertyContext = (before: string): PropertyContext | undefined => {
+	const brace = unmatchedBrace(before)
+	if (brace < 0) return undefined
+	const scope = scopeOf(before.slice(0, brace))
+	if (!scope) return undefined
+	const segment =
+		before
+			.slice(brace + 1)
+			.split(',')
+			.at(-1) ?? ''
+	const value = /^\s*(\w+)\s*:\s*\w*$/.exec(segment)
+	if (value) return { kind: 'value', scope, property: value[1] ?? '' }
+	const name = /^\s*(\w*)$/.exec(segment)
+	return name ? { kind: 'name', scope, prefix: name[1] ?? '' } : undefined
+}
+
+export const memberNames = (text: string): string[] => {
+	const names = new Set<string>(['prev'])
+	for (const block of text.matchAll(/\btype\s+\w+\s*\{([^}]*)\}/g)) {
+		for (const field of (block[1] ?? '').matchAll(/(\w+)\s*:/g)) names.add(field[1] ?? '')
+	}
+	for (const method of text.matchAll(/\bfn\s+\w+\.(\w+)/g)) names.add(method[1] ?? '')
+	return [...names]
+}
+
+const lineBefore = (context: CompletionContext): string => {
+	const line = context.state.doc.lineAt(context.pos)
+	return context.state.sliceDoc(line.from, context.pos)
+}
+
+const propertyResult = (
+	context: CompletionContext,
+	found: PropertyContext,
+): CompletionResult | null => {
+	const word = context.matchBefore(/\w*/)
+	if (!word) return null
+	const properties = listProperties(found.scope)
+	if (found.kind === 'value') {
+		const values = properties.find((item) => item.name === found.property)?.values ?? []
+		if (values.length === 0) return null
+		return {
+			from: word.from,
+			options: values.map((value): Completion => ({ label: value, type: 'enum' })),
+			validFor: /^\w*$/,
+		}
+	}
+	return {
+		from: word.from,
+		options: properties.map((item): Completion => ({
+			label: item.name,
+			type: 'property',
+			detail: item.type,
+			apply: `${item.name}: `,
+		})),
+		validFor: /^\w*$/,
+	}
+}
+
+const memberResult = (context: CompletionContext): CompletionResult | null => {
+	const word = context.matchBefore(/\.\w*/)
+	if (!word) return null
+	return {
+		from: word.from + 1,
+		options: memberNames(context.state.doc.toString()).map((name): Completion => ({
+			label: name,
+			type: 'property',
+		})),
+		validFor: /^\w*$/,
+	}
+}
+
 const source = (context: CompletionContext): CompletionResult | null => {
+	const member = memberResult(context)
+	if (member) return member
+	const found = propertyContext(lineBefore(context))
+	if (found) return propertyResult(context, found)
 	const word = context.matchBefore(/[A-Za-z_][A-Za-z0-9_]*/)
 	if (!word || (word.from === word.to && !context.explicit)) return null
 	const local = declaredNames(context.state.doc.toString()).map((name): Completion => ({
@@ -89,4 +190,4 @@ const source = (context: CompletionContext): CompletionResult | null => {
 	}
 }
 
-export const nkscriptCompletion = autocompletion({ override: [source], icons: false })
+export const nkscriptCompletion = autocompletion({ override: [source] })

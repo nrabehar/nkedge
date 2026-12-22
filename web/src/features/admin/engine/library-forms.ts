@@ -14,24 +14,14 @@ export const slugify = (text: string): string =>
 
 export const isSlug = (value: string): boolean => SLUG.test(value)
 
-export const parseSeed = (text: string): Seed | null | undefined => {
-	if (text.trim() === '') return null
-	try {
-		const parsed: unknown = JSON.parse(text)
-		if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return undefined
-		const seed: Seed = {}
-		for (const [name, value] of Object.entries(parsed)) {
-			if (typeof value !== 'object' || value === null) return undefined
-			const bars: unknown = Reflect.get(value, 'bars')
-			const price: unknown = Reflect.get(value, 'price')
-			if (typeof bars !== 'number' || typeof price !== 'number') return undefined
-			seed[name] = { bars, price }
-		}
-		return seed
-	} catch {
-		return undefined
-	}
+export const withOffset = (seed: Seed, name: string, offset: Seed[string]): Seed => {
+	const { [name]: _removed, ...rest } = seed
+	return offset.bars === 0 && offset.price === 0 ? rest : { ...rest, [name]: offset }
 }
 
-export const seedText = (seed: Seed | null): string =>
-	seed === null ? '' : JSON.stringify(seed, null, 2)
+export const seedFor = (seed: Seed, anchors: readonly string[]): Seed | null => {
+	const kept = Object.fromEntries(
+		Object.entries(seed).filter(([name]) => anchors.slice(1).includes(name)),
+	)
+	return Object.keys(kept).length === 0 ? null : kept
+}

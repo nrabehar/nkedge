@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { listProperties } from '../semantic/property-catalog';
 import { diagnose, execute, failing, seriesOf, values } from './helpers';
 
 const HEADER = 'indicator "T"\n';
@@ -400,5 +401,24 @@ describe('runtime safety', () => {
     `;
     const result = execute(HEADER + source, [1], { maxLoopIterations: 1000 });
     expect(result.error?.code).toBe('R001');
+  });
+});
+
+const names = (scope: string) => listProperties(scope).map((item) => item.name);
+
+describe('property catalog', () => {
+  it('lists the properties each statement accepts', () => {
+    expect(names('draw:note')).toEqual(
+      expect.arrayContaining(['text', 'fill', 'border', 'detail', 'place']),
+    );
+    expect(names('enter')).toEqual(
+      expect.arrayContaining(['stop', 'risk', 'breakeven', 'hold']),
+    );
+    expect(names('header:strategy')).toContain('pyramiding');
+    expect(names('param:int')).toContain('min');
+    expect(names('nonsense')).toEqual([]);
+    expect(
+      listProperties('draw:note').find((item) => item.name === 'place')?.values,
+    ).toContain('above');
   });
 });

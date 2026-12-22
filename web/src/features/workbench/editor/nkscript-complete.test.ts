@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { declaredNames } from './nkscript-complete'
+import { declaredNames, memberNames, propertyContext } from './nkscript-complete'
 
 describe('declaredNames', () => {
 	it('reads Python style declarations, tuples, functions and loops', () => {
@@ -21,5 +21,33 @@ describe('declaredNames', () => {
 		const text =
 			'param length: int = 5\nlet mut total = 0\nlet fast = sma(close, length)\nfn twice(x: number) -> number { x * 2 }\nlet fast = 1'
 		expect(declaredNames(text).toSorted()).toEqual(['fast', 'length', 'total', 'twice'])
+	})
+})
+
+describe('contextual completion', () => {
+	it('knows which statement a property list belongs to', () => {
+		expect(propertyContext('draw note (a, b) { te')).toEqual({
+			kind: 'name',
+			scope: 'draw:note',
+			prefix: 'te',
+		})
+		expect(propertyContext('enter long when x { stop: close, ')).toEqual({
+			kind: 'name',
+			scope: 'enter',
+			prefix: '',
+		})
+		expect(propertyContext('draw box (a, b) to (c, d) { style: da')).toEqual({
+			kind: 'value',
+			scope: 'draw:box',
+			property: 'style',
+		})
+		expect(propertyContext('param n: int = 3 { mi')).toMatchObject({ scope: 'param:int' })
+		expect(propertyContext('let x = 1')).toBeUndefined()
+		expect(propertyContext('draw note (a, b) { text: "x" } ')).toBeUndefined()
+	})
+
+	it('lists the fields and methods declared in the script', () => {
+		const text = 'type P { x: number  y: number = 2 }\nfn P.grow(self) { self.x }'
+		expect(memberNames(text).toSorted()).toEqual(['grow', 'prev', 'x', 'y'])
 	})
 })

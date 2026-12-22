@@ -24,6 +24,8 @@ export type {
   Sizing,
   Fill,
 } from './semantic/strategy-settings';
+export { listProperties } from './semantic/property-catalog';
+export type { PropertyInfo } from './semantic/property-catalog';
 export { constrainAnchors } from './semantic/anchor-locks';
 export { requiredFrames } from './runtime/requirements';
 export { frameKey, parseTimeframe, type Timeframe } from './runtime/timeframe';
