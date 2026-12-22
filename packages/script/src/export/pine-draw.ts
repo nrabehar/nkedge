@@ -22,6 +22,14 @@ export abstract class PineDrawEmitter extends PineParamEmitter {
   protected emitDraw(plan: OutputPlan): void {
     const statement = plan.statement;
     const shape = statement.shape ?? 'line';
+    if (shape === 'path' || shape === 'cell') {
+      this.warn(
+        'W100',
+        `Pine needs an explicit ${shape === 'path' ? 'polyline' : 'table'} setup; the ${shape} is skipped`,
+        statement.span,
+      );
+      return;
+    }
     const [x1, y1] = statement.subject
       ? this.point(statement.subject)
       : ['na', 'na'];

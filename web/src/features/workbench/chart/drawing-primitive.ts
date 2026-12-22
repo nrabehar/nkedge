@@ -16,7 +16,7 @@ import {
 	noteLineHeight,
 	noteLines,
 	noteRect,
-	projectModel,
+	projectModels,
 } from '../drawings/geometry'
 import type { ArrowHead, Point, Projection, Shape } from '../drawings/geometry'
 import { timeToLogical } from '../drawings/time-axis'
@@ -144,9 +144,10 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 
 	private shapesOf(object: ChartObject, projection: Projection): Shape[] {
 		const revealed = object.selected || object.id === this.hovered?.id
-		return object.models
-			.filter((model) => revealed || !model.detail)
-			.flatMap((model) => projectModel(model, projection))
+		return projectModels(
+			object.models.filter((model) => revealed || !model.detail),
+			projection,
+		)
 	}
 
 	private projection(): Projection | undefined {
@@ -154,7 +155,9 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 		if (!attached || this.axis.times.length === 0) return undefined
 		const { chart, series } = attached
 		const timeScale = chart.timeScale()
+		const pane = series.getPane()
 		return {
+			viewport: { width: timeScale.width(), height: pane.getHeight() },
 			x: (time) => {
 				const logical = timeToLogical(this.axis, time)
 				if (logical === undefined) return undefined
@@ -265,6 +268,48 @@ const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
 				shape.bottom - shape.top,
 			)
 			break
+		case 'path': {
+			const [first, ...rest] = shape.points
+			if (!first) break
+			context.beginPath()
+			context.moveTo(first.x, first.y)
+			for (const next of rest) context.lineTo(next.x, next.y)
+			if (shape.closed) context.closePath()
+			context.fillStyle = shape.fill
+			context.fill()
+			context.strokeStyle = shape.color
+			context.lineWidth = shape.width
+			context.setLineDash(DASHES[shape.style] ?? [])
+			context.lineJoin = 'round'
+			context.stroke()
+			break
+		}
+		case 'cell': {
+			const { rect } = shape
+			context.fillStyle = shape.fill
+			context.fillRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
+			if (shape.border !== 'rgba(0, 0, 0, 0)') {
+				context.strokeStyle = shape.border
+				context.lineWidth = 1
+				context.strokeRect(
+					rect.left,
+					rect.top,
+					rect.right - rect.left,
+					rect.bottom - rect.top,
+				)
+			}
+			context.font = `500 ${shape.size}px sans-serif`
+			context.textBaseline = 'middle'
+			context.textAlign = 'center'
+			context.fillStyle = shape.color
+			const lines = noteLines(shape.text)
+			const step = noteLineHeight(shape.size)
+			const first = (rect.top + rect.bottom) / 2 - (step * (lines.length - 1)) / 2
+			lines.forEach((line, index) =>
+				context.fillText(line, (rect.left + rect.right) / 2, first + index * step),
+			)
+			break
+		}
 		default: {
 			context.font = `500 ${shape.size}px sans-serif`
 			context.textBaseline = 'middle'

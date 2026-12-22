@@ -4,7 +4,10 @@ import type { DrawItemModel, DrawModel } from '../engine/render-model'
 
 export type Point = { x: number; y: number }
 
+export type Viewport = { width: number; height: number }
+
 export type Projection = {
+	viewport: Viewport | undefined
 	x: (time: number) => number | undefined
 	y: (price: number) => number | undefined
 }
@@ -46,7 +49,27 @@ export type NoteShape = {
 	place: NotePlace
 }
 
-export type Shape = LineShape | BoxShape | EllipseShape | NoteShape
+export type PathShape = {
+	kind: 'path'
+	points: Point[]
+	closed: boolean
+	color: string
+	fill: string
+	width: number
+	style: LineStyle
+}
+
+export type CellShape = {
+	kind: 'cell'
+	rect: Rect
+	text: string
+	color: string
+	fill: string
+	border: string
+	size: number
+}
+
+export type Shape = LineShape | BoxShape | EllipseShape | NoteShape | PathShape | CellShape
 
 export type Rect = { left: number; top: number; right: number; bottom: number }
 
@@ -178,11 +201,120 @@ export const projectItem = (
 	}
 }
 
-export const projectModel = (model: DrawModel, projection: Projection): Shape[] =>
-	model.items.flatMap((item) => {
+const projectPath = (model: DrawModel, projection: Projection): Shape[] => {
+	const points = model.items.flatMap((item) => {
+		const x = projection.x(item.time1)
+		const y = projection.y(item.price1)
+		return x === undefined || y === undefined ? [] : [{ x, y }]
+	})
+	const first = model.items[0]
+	if (points.length < 2 || !first) return []
+	return [
+		{
+			kind: 'path',
+			points,
+			closed: model.closed,
+			color: first.color,
+			fill: first.fill,
+			width: model.width,
+			style: model.style,
+		},
+	]
+}
+
+export const projectModel = (model: DrawModel, projection: Projection): Shape[] => {
+	if (model.shape === 'path') return projectPath(model, projection)
+	return model.items.flatMap((item) => {
 		const shape = projectItem(model, item, projection)
 		return shape ? [shape] : []
 	})
+}
+
+const CELL_MARGIN = 8
+const CELL_PADDING = 6
+
+type Cell = { column: number; row: number; model: DrawModel; item: DrawItemModel }
+
+const total = (sizes: Map<number, number>): number => [...sizes.values()].reduce((a, b) => a + b, 0)
+
+const offset = (keys: number[], sizes: Map<number, number>, key: number): number =>
+	keys.slice(0, keys.indexOf(key)).reduce((sum, item) => sum + (sizes.get(item) ?? 0), 0)
+
+const layoutCorner = (cells: readonly Cell[], viewport: Viewport): CellShape[] => {
+	const corner = cells[0]?.model.corner ?? 'topRight'
+	const columns = [...new Set(cells.map((cell) => cell.column))].toSorted((a, b) => a - b)
+	const rows = [...new Set(cells.map((cell) => cell.row))].toSorted((a, b) => a - b)
+	const widths = new Map(columns.map((column) => [column, 0]))
+	const heights = new Map(rows.map((row) => [row, 0]))
+	for (const { column, row, model, item } of cells) {
+		const size = FONT_SIZES[model.size]
+		widths.set(
+			column,
+			Math.max(
+				widths.get(column) ?? 0,
+				estimateTextWidth(item.text, size) + CELL_PADDING * 2,
+			),
+		)
+		heights.set(
+			row,
+			Math.max(
+				heights.get(row) ?? 0,
+				noteLineHeight(size) * noteLines(item.text).length + CELL_PADDING,
+			),
+		)
+	}
+	const width = total(widths)
+	const height = total(heights)
+	const left = corner.endsWith('Left')
+		? CELL_MARGIN
+		: corner.endsWith('Right')
+			? viewport.width - CELL_MARGIN - width
+			: (viewport.width - width) / 2
+	const top = corner.startsWith('top')
+		? CELL_MARGIN
+		: corner.startsWith('bottom')
+			? viewport.height - CELL_MARGIN - height
+			: (viewport.height - height) / 2
+	return cells.map(({ column, row, model, item }) => {
+		const x = left + offset(columns, widths, column)
+		const y = top + offset(rows, heights, row)
+		return {
+			kind: 'cell',
+			rect: {
+				left: x,
+				top: y,
+				right: x + (widths.get(column) ?? 0),
+				bottom: y + (heights.get(row) ?? 0),
+			},
+			text: item.text,
+			color: item.color,
+			fill: item.fill,
+			border: model.border,
+			size: FONT_SIZES[model.size],
+		}
+	})
+}
+
+export const projectModels = (models: readonly DrawModel[], projection: Projection): Shape[] => {
+	const corners = new Map<string, Cell[]>()
+	const shapes: Shape[] = []
+	for (const model of models) {
+		if (model.shape !== 'cell') {
+			shapes.push(...projectModel(model, projection))
+			continue
+		}
+		for (const item of model.items) {
+			const bucket = corners.get(model.corner) ?? []
+			bucket.push({ column: item.time1, row: item.price1, model, item })
+			corners.set(model.corner, bucket)
+		}
+	}
+	if (projection.viewport) {
+		for (const cells of corners.values())
+			shapes.push(...layoutCorner(cells, projection.viewport))
+	}
+	return shapes
+}
 
 export const noteLines = (text: string): string[] => text.split('\n')
 
@@ -284,6 +416,14 @@ export const hitShape = (shape: Shape, point: Point, tolerance: number): boolean
 			const iy = (point.y - (shape.top + shape.bottom) / 2) / Math.max(ry - tolerance, 1)
 			return ix * ix + iy * iy >= 1
 		}
+		case 'path':
+			return shape.points.some(
+				(from, index) =>
+					distanceToSegment(point, from, shape.points[index + 1] ?? from) <=
+					tolerance + shape.width / 2,
+			)
+		case 'cell':
+			return inside(shape.rect, point)
 		default:
 			return inside(noteRect(shape, estimateTextWidth(shape.text, shape.size)), point, 2)
 	}

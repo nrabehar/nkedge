@@ -9,6 +9,7 @@ import type {
 	NotePlace,
 	Output,
 	SeriesStyle,
+	TableCorner,
 } from '@nkedge/script'
 
 import { rgbaToCss } from './colors'
@@ -101,6 +102,8 @@ export type DrawModel = {
 	arrow: DrawArrow
 	size: MarkSize
 	place: NotePlace
+	corner: TableCorner
+	closed: boolean
 	items: DrawItemModel[]
 }
 
@@ -243,6 +246,7 @@ const markModel = (
 const drawModel = (output: Extract<Output, { kind: 'draw' }>): DrawModel => {
 	const base = rgbaToCss(output.color)
 	const fill = rgbaToCss(output.fill)
+	const grid = output.shape === 'cell'
 	return {
 		kind: 'draw',
 		id: output.id,
@@ -256,10 +260,12 @@ const drawModel = (output: Extract<Output, { kind: 'draw' }>): DrawModel => {
 		arrow: output.arrow,
 		size: output.size,
 		place: output.place,
+		corner: output.corner,
+		closed: output.closed,
 		items: output.items.map((item) => ({
-			time1: item.x1 / 1000,
+			time1: grid ? item.x1 : item.x1 / 1000,
 			price1: item.y1,
-			time2: item.x2 / 1000,
+			time2: grid ? item.x2 : item.x2 / 1000,
 			price2: item.y2,
 			color: item.color === undefined ? base : rgbaToCss(item.color),
 			fill: item.fill === undefined ? fill : rgbaToCss(item.fill),

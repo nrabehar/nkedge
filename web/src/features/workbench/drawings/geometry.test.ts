@@ -2,10 +2,18 @@ import { describe, expect, it } from 'vitest'
 
 import type { DrawModel } from '../engine/render-model'
 
-import { distanceToSegment, hitShape, noteRect, projectItem, projectModel } from './geometry'
+import {
+	distanceToSegment,
+	hitShape,
+	noteRect,
+	projectItem,
+	projectModel,
+	projectModels,
+} from './geometry'
 import type { Projection, Shape } from './geometry'
 
 const PROJECTION: Projection = {
+	viewport: { width: 800, height: 600 },
 	x: (time) => (time >= 0 ? time : undefined),
 	y: (price) => 1000 - price,
 }
@@ -23,6 +31,8 @@ const model = (overrides: Partial<DrawModel>): DrawModel => ({
 	arrow: 'none',
 	size: 'normal',
 	place: 'right',
+	corner: 'topRight',
+	closed: false,
 	items: [
 		{
 			time1: 100,
@@ -256,5 +266,52 @@ describe('hit testing', () => {
 		expect(rect.left).toBeLessThan(note.at.x)
 		expect(rect.right).toBeGreaterThan(note.at.x)
 		expect(hitShape(note, { x: note.at.x, y: rect.top + 2 }, 4)).toBe(true)
+	})
+})
+
+const item = (time: number, price: number, text = '') => ({
+	time1: time,
+	price1: price,
+	time2: time,
+	price2: price,
+	color: 'red',
+	fill: 'blue',
+	text,
+})
+
+describe('paths and cells', () => {
+	it('joins the vertices of a path into one shape', () => {
+		const path = model({
+			shape: 'path',
+			closed: true,
+			items: [item(10, 900), item(50, 800), item(90, 850)],
+		})
+		const [shape] = projectModel(path, PROJECTION)
+		expect(shape).toMatchObject({ kind: 'path', closed: true })
+		expect(shape?.kind === 'path' ? shape.points : []).toHaveLength(3)
+		expect(shape && hitShape(shape, { x: 30, y: 150 }, 3)).toBe(true)
+	})
+
+	it('lays cells out as a grid pinned to a corner', () => {
+		const cells = model({
+			shape: 'cell',
+			corner: 'topLeft',
+			items: [item(0, 0, 'A'), item(1, 0, 'B'), item(0, 1, 'C')],
+		})
+		const shapes = projectModels([cells], PROJECTION)
+		const rects = shapes.flatMap((shape) => (shape.kind === 'cell' ? [shape.rect] : []))
+		expect(rects).toHaveLength(3)
+		expect(rects[0]?.left).toBe(8)
+		expect(rects[0]?.top).toBe(8)
+		expect(rects[1]?.left).toBe(rects[0]?.right)
+		expect(rects[2]?.top).toBe(rects[0]?.bottom)
+	})
+
+	it('pins a bottom-right table to the far corner', () => {
+		const cells = model({ shape: 'cell', corner: 'bottomRight', items: [item(0, 0, 'A')] })
+		const [shape] = projectModels([cells], PROJECTION)
+		expect(shape?.kind === 'cell' ? [shape.rect.right, shape.rect.bottom] : []).toEqual([
+			792, 592,
+		])
 	})
 })

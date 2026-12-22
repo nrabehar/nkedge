@@ -88,6 +88,18 @@ export const NOTE_PLACES = [
   'center',
 ] as const;
 
+export const CORNERS = [
+  'topLeft',
+  'topCenter',
+  'topRight',
+  'middleLeft',
+  'middleCenter',
+  'middleRight',
+  'bottomLeft',
+  'bottomCenter',
+  'bottomRight',
+] as const;
+
 export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
   show: {
     color: color(0x2962ffff),
@@ -167,6 +179,23 @@ export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {
     detail: { type: 'bool', needs: 'const', fallback: false },
     size: enumeration(MARK_SIZES, 'normal'),
     place: enumeration(NOTE_PLACES, 'right'),
+  },
+  path: {
+    ...IDENTITY,
+    color: color(0x2962ffff),
+    fill: color(0x00000000),
+    width: integer(2),
+    style: enumeration(LINE_STYLES, 'solid'),
+    closed: { type: 'bool', needs: 'const', fallback: false },
+  },
+  cell: {
+    ...IDENTITY,
+    text: { type: 'text', needs: 'bar', fallback: '' },
+    color: color(0xd1d4dcff),
+    fill: color(0x00000000),
+    border: color(0x00000000),
+    size: enumeration(MARK_SIZES, 'normal'),
+    corner: enumeration(CORNERS, 'topRight'),
   },
 };
 

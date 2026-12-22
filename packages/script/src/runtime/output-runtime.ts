@@ -1,6 +1,7 @@
 import type { OutputPlan } from '../semantic/symbols';
 import {
   ARROWS,
+  CORNERS,
   EXTENDS,
   LINE_STYLES,
   MARK_PLACES,
@@ -265,12 +266,16 @@ const drawHandle = (
   const props = plan.props;
   const shape = plan.statement.shape ?? 'line';
   const fallbackText = plan.statement.title ? plan.title : '';
+  const single = shape === 'note' || shape === 'path' || shape === 'cell';
   const output = {
     kind: 'draw' as const,
     id: plan.id,
     title: plan.title,
     shape,
-    color: numberOr(props['color'], shape === 'note' ? 0xd1d4dcff : 0x2962ffff),
+    color: numberOr(
+      props['color'],
+      shape === 'note' || shape === 'cell' ? 0xd1d4dcff : 0x2962ffff,
+    ),
     fill: numberOr(
       props['fill'],
       shape === 'box' || shape === 'ellipse' ? 0x2962ff26 : 0x00000000,
@@ -286,6 +291,8 @@ const drawHandle = (
     arrow: pick(ARROWS, props['arrow'], 'none'),
     size: pick(MARK_SIZES, props['size'], 'normal'),
     place: pick(NOTE_PLACES, props['place'], 'right'),
+    corner: pick(CORNERS, props['corner'], 'topRight'),
+    closed: props['closed'] === true,
     items: [] as DrawItem[],
   };
   outputs.push(output);
@@ -313,8 +320,9 @@ const drawHandle = (
       output.arrow = pick(ARROWS, setting('arrow'), output.arrow);
       output.size = pick(MARK_SIZES, setting('size'), output.size);
       output.place = pick(NOTE_PLACES, setting('place'), output.place);
+      output.corner = pick(CORNERS, setting('corner'), output.corner);
       const from = point(subject);
-      const to = shape === 'note' ? from : point(target);
+      const to = single ? from : point(target);
       if (!from || !to) return;
       const text = setting('text');
       const item: DrawItem = {

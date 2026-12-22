@@ -166,7 +166,11 @@ export abstract class OutputChecker extends DeclarationChecker {
             ? 'Ellipse'
             : statement.shape === 'note'
               ? 'Note'
-              : 'Line';
+              : statement.shape === 'path'
+                ? 'Path'
+                : statement.shape === 'cell'
+                  ? 'Cell'
+                  : 'Line';
       default:
         return 'Alert';
     }

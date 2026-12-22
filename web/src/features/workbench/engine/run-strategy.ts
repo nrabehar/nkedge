@@ -83,6 +83,8 @@ const tradeLines = (result: BacktestResult, id: number): Output => {
 		arrow: 'none',
 		size: 'normal',
 		place: 'right',
+		corner: 'topRight',
+		closed: false,
 		items,
 	}
 }
@@ -127,6 +129,8 @@ const orderLines = (
 		arrow: 'none',
 		size: 'normal',
 		place: 'right',
+		corner: 'topRight',
+		closed: false,
 		items,
 	}
 }

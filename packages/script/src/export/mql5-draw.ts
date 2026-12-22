@@ -122,6 +122,14 @@ export abstract class Mql5DrawEmitter extends Mql5OutputEmitter {
   protected emitDraw(plan: OutputPlan): void {
     const statement = plan.statement;
     const shape = statement.shape ?? 'line';
+    if (shape === 'path' || shape === 'cell') {
+      this.warn(
+        'W100',
+        `MQL5 has no ${shape === 'path' ? 'polyline' : 'table'}; the ${shape} is skipped`,
+        statement.span,
+      );
+      return;
+    }
     const [t1, p1] = this.drawPoint(statement.subject, statement.span);
     const [t2, p2] =
       shape === 'note'
