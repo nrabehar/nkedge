@@ -1,4 +1,4 @@
-import { FILLS, SIZINGS } from '@nkedge/script'
+import { ALLOWS, FILLS, SIZINGS } from '@nkedge/script'
 import type { StrategySettings } from '@nkedge/script'
 
 import { Input } from '@ui/input'
@@ -11,7 +11,20 @@ type StrategyPropertiesFormProps = {
 	onChange: (change: Partial<StrategySettings>) => void
 }
 
-type NumericKey = 'capital' | 'commission' | 'slippage' | 'size' | 'pyramiding' | 'leverage'
+type NumericKey =
+	| 'capital'
+	| 'commission'
+	| 'slippage'
+	| 'size'
+	| 'pyramiding'
+	| 'leverage'
+	| 'maxDrawdown'
+	| 'maxDailyLoss'
+	| 'maxLossStreak'
+	| 'maxDailyOrders'
+	| 'maintenance'
+
+const WHOLE: ReadonlySet<NumericKey> = new Set(['pyramiding', 'maxLossStreak', 'maxDailyOrders'])
 
 const NUMERIC: readonly { key: NumericKey; min: number; step: number | 'any' }[] = [
 	{ key: 'capital', min: 1, step: 'any' },
@@ -20,6 +33,11 @@ const NUMERIC: readonly { key: NumericKey; min: number; step: number | 'any' }[]
 	{ key: 'size', min: 0, step: 'any' },
 	{ key: 'pyramiding', min: 1, step: 1 },
 	{ key: 'leverage', min: 0.01, step: 'any' },
+	{ key: 'maxDrawdown', min: 0, step: 'any' },
+	{ key: 'maxDailyLoss', min: 0, step: 'any' },
+	{ key: 'maxLossStreak', min: 0, step: 1 },
+	{ key: 'maxDailyOrders', min: 0, step: 1 },
+	{ key: 'maintenance', min: 0, step: 'any' },
 ]
 
 export const StrategyPropertiesForm = ({ values, onChange }: StrategyPropertiesFormProps) => {
@@ -41,7 +59,7 @@ export const StrategyPropertiesForm = ({ values, onChange }: StrategyPropertiesF
 						onChange={(event) => {
 							const next = event.target.valueAsNumber
 							if (!Number.isNaN(next) && next >= min) {
-								onChange({ [key]: key === 'pyramiding' ? Math.trunc(next) : next })
+								onChange({ [key]: WHOLE.has(key) ? Math.trunc(next) : next })
 							}
 						}}
 					/>
@@ -81,6 +99,25 @@ export const StrategyPropertiesForm = ({ values, onChange }: StrategyPropertiesF
 					{FILLS.map((item) => (
 						<option key={item} value={item}>
 							{labels.fills[item]}
+						</option>
+					))}
+				</Select>
+			</div>
+			<div className="grid grid-cols-[1fr_9rem] items-center gap-3">
+				<label htmlFor="property-allow" className="truncate text-sm">
+					{labels.allow}
+				</label>
+				<Select
+					id="property-allow"
+					value={values.allow}
+					onValueChange={(value) => {
+						const next = ALLOWS.find((item) => item === value)
+						if (next) onChange({ allow: next })
+					}}
+				>
+					{ALLOWS.map((item) => (
+						<option key={item} value={item}>
+							{labels.allows[item]}
 						</option>
 					))}
 				</Select>

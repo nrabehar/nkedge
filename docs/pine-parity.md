@@ -7,11 +7,11 @@ Status of NkScript against Pine Script v6. NkScript keeps its own vocabulary (no
 - Data analysis: variance, stdev, median, mode, percentile, percentRank, correlation, covariance, beta, autocorrelation, skewness, kurtosis, zscore, slope, intercept, rsquared, momentum, roc, logReturn, range, normalize, sharpe, maxDrawdown, valueWhen.
 - Language: user functions, records and methods, lists, maps, matrices, `let ... then` recurrences, multi-timeframe, sessions, calendar, text and color helpers.
 - Outputs: series, levels, fills, background shading, bar coloring (`paintbar when cond { color }`), candle and bar plots (`candle (o, h, l, c)`), gradient fills (`fade`), marks, alerts, drawings (line, box, ellipse, note, `path` polylines, `cell` tables pinned to a corner), anchors with locks.
-- Strategies: lockstep simulator, enter/exit/cancel, stop, target, trailing, breakeven, risk sizing, time exit, named exits, position and account values.
+- Strategies: lockstep simulator, enter/exit/cancel, stop, target, trailing, breakeven, risk sizing, time exit, named exits, limit and trigger orders, pyramiding, leverage, position and account values, risk limits (allowed direction, drawdown, daily loss, loss streak, daily entries, margin call).
 
 ## Missing (to do, in order)
 1. Outputs: bar plots with their own colors, line fills between drawn lines, log output.
-2. Strategy: stop and limit order types, pyramiding, margin, strategy-level risk limits, order cancellation by id.
+2. Strategy: stop-limit orders, order groups (one cancels the other).
 3. External data: `request` for financial, earnings, dividends, splits, economic series and HTTP (allow-listed, consented).
 4. Alternative chart types: Heikin Ashi, Renko, Kagi, Line Break, Range tickers.
 5. Language: `for ... in`, `switch`, enums, libraries import/export, `varip`.

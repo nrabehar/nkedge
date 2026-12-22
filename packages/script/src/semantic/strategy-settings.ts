@@ -1,7 +1,9 @@
 export const SIZINGS = ['percent', 'units', 'cash'] as const;
+export const ALLOWS = ['both', 'long', 'short'] as const;
 export const FILLS = ['nextOpen', 'close'] as const;
 
 export type Sizing = (typeof SIZINGS)[number];
+type Allow = (typeof ALLOWS)[number];
 export type Fill = (typeof FILLS)[number];
 
 export interface StrategySettings {
@@ -13,6 +15,12 @@ export interface StrategySettings {
   pyramiding: number;
   leverage: number;
   fill: Fill;
+  allow: Allow;
+  maxDrawdown: number;
+  maxDailyLoss: number;
+  maxLossStreak: number;
+  maxDailyOrders: number;
+  maintenance: number;
 }
 
 export const DEFAULT_STRATEGY: StrategySettings = {
@@ -24,4 +32,10 @@ export const DEFAULT_STRATEGY: StrategySettings = {
   pyramiding: 1,
   leverage: 1,
   fill: 'nextOpen',
+  allow: 'both',
+  maxDrawdown: 0,
+  maxDailyLoss: 0,
+  maxLossStreak: 0,
+  maxDailyOrders: 0,
+  maintenance: 0,
 };

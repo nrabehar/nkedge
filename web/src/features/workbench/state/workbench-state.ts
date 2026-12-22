@@ -63,6 +63,12 @@ const strategyPropertiesSchema = z.object({
 	pyramiding: z.number(),
 	leverage: z.number(),
 	fill: z.enum(['nextOpen', 'close']),
+	allow: z.enum(['both', 'long', 'short']),
+	maxDrawdown: z.number(),
+	maxDailyLoss: z.number(),
+	maxLossStreak: z.number(),
+	maxDailyOrders: z.number(),
+	maintenance: z.number(),
 })
 
 const indicatorSchema = z.object({

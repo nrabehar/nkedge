@@ -18,6 +18,24 @@ describe('strategy export', () => {
     );
   });
 
+  it('declares the risk limits', () => {
+    const header =
+      'strategy "R" { allow: long, maxDrawdown: 25, maxDailyLoss: 4, maxDailyOrders: 6 }\n';
+    const { code } = exportPine(
+      analyze(header + 'enter long when close > open'),
+    );
+    expect(code).toContain(
+      'strategy.risk.allow_entry_in(strategy.direction.long)',
+    );
+    expect(code).toContain(
+      'strategy.risk.max_drawdown(25.0, strategy.percent_of_equity)',
+    );
+    expect(code).toContain(
+      'strategy.risk.max_intraday_loss(4.0, strategy.percent_of_equity)',
+    );
+    expect(code).toContain('strategy.risk.max_intraday_filled_orders(6)');
+  });
+
   it('turns orders into strategy calls placed once, at signal time', () => {
     const { code, diagnostics } = pine(
       [

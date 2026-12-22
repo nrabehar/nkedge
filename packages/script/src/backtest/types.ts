@@ -8,7 +8,9 @@ export type ExitReason =
   | 'target'
   | 'trail'
   | 'reverse'
-  | 'time';
+  | 'time'
+  | 'halt'
+  | 'margin';
 
 export interface Trade {
   id: number;

@@ -11,6 +11,8 @@ import type {
   TradeSide,
 } from './types';
 
+const DAY = 86_400_000;
+
 interface Position {
   id: number;
   side: TradeSide;
@@ -144,6 +146,12 @@ export const createSimulator = (input: SimulatorInput): Simulator => {
   let losses = 0;
   let lastProfit = 0;
   let peak = settings.capital;
+  let day = Number.NaN;
+  let dayStart = settings.capital;
+  let dayOrders = 0;
+  let streak = 0;
+  let haltedForDay = false;
+  let halted = false;
 
   const unrealized = (price: number): number =>
     positions.reduce(
@@ -198,6 +206,10 @@ export const createSimulator = (input: SimulatorInput): Simulator => {
     if (pnl > 0) wins += 1;
     else if (pnl < 0) losses += 1;
     lastProfit = pnl;
+    streak = pnl < 0 ? streak + 1 : pnl > 0 ? 0 : streak;
+    if (settings.maxLossStreak > 0 && streak >= settings.maxLossStreak) {
+      haltedForDay = true;
+    }
     position.qty -= portion;
     if (position.qty <= 1e-12) {
       positions = positions.filter((item) => item !== position);
@@ -212,6 +224,11 @@ export const createSimulator = (input: SimulatorInput): Simulator => {
   ): Position | undefined => {
     const side = order.side;
     if (!side) return undefined;
+    if (halted || haltedForDay) return undefined;
+    if (settings.allow !== 'both' && settings.allow !== side) return undefined;
+    if (settings.maxDailyOrders > 0 && dayOrders >= settings.maxDailyOrders) {
+      return undefined;
+    }
     if (equityAt(price) <= 0) return undefined;
     for (const opposite of positions.filter((item) => item.side !== side)) {
       close(
@@ -274,6 +291,7 @@ export const createSimulator = (input: SimulatorInput): Simulator => {
       adverse: 0,
     };
     positions.push(position);
+    dayOrders += 1;
     return position;
   };
 
@@ -427,9 +445,30 @@ export const createSimulator = (input: SimulatorInput): Simulator => {
     resting = resting.filter((item) => item.lastBar > bar);
   };
 
+  const flatten = (price: number, bar: number, reason: ExitReason): void => {
+    for (const position of positions) {
+      close(
+        position,
+        position.qty,
+        exitPrice(position.side, price),
+        bar,
+        reason,
+      );
+    }
+    resting = [];
+  };
+
   const beginBar = (bar: number): void => {
     const candle = candles[bar];
     if (!candle) return;
+    const today = Math.floor(candle.time / DAY);
+    if (today !== day) {
+      day = today;
+      dayStart = equityAt(candle.open);
+      dayOrders = 0;
+      streak = 0;
+      haltedForDay = false;
+    }
     if (settings.fill === 'nextOpen') {
       const previous = byBar.get(bar - 1);
       if (previous) execute(previous, candle.open, bar, bar);
@@ -454,6 +493,22 @@ export const createSimulator = (input: SimulatorInput): Simulator => {
     for (const position of positions)
       survive(position, candle.high, candle.low);
     fillResting(candle, bar);
+    if (settings.maintenance > 0 && positions.length > 0) {
+      const used = positions.reduce(
+        (total, item) => total + item.qty * item.entryPrice,
+        0,
+      );
+      const worst = positions.reduce((total, item) => {
+        const price = item.side === 'long' ? candle.low : candle.high;
+        return (
+          total + direction(item.side) * (price - item.entryPrice) * item.qty
+        );
+      }, cash);
+      if (worst < (used * settings.maintenance) / 100) {
+        const price = positions[0]?.side === 'long' ? candle.low : candle.high;
+        flatten(price, bar, 'margin');
+      }
+    }
   };
 
   const finishBar = (bar: number, signals: readonly OrderSignal[]): void => {
@@ -464,7 +519,27 @@ export const createSimulator = (input: SimulatorInput): Simulator => {
       execute(signals, candle.close, bar, bar + 1);
     }
     if (positions.length > 0) exposureBars += 1;
-    const value = equityAt(candle.close);
+    let value = equityAt(candle.close);
+    if (
+      !halted &&
+      settings.maxDrawdown > 0 &&
+      peak > 0 &&
+      ((peak - value) / peak) * 100 >= settings.maxDrawdown
+    ) {
+      halted = true;
+      flatten(candle.close, bar, 'halt');
+      value = equityAt(candle.close);
+    }
+    if (
+      !haltedForDay &&
+      settings.maxDailyLoss > 0 &&
+      dayStart > 0 &&
+      ((dayStart - value) / dayStart) * 100 >= settings.maxDailyLoss
+    ) {
+      haltedForDay = true;
+      flatten(candle.close, bar, 'halt');
+      value = equityAt(candle.close);
+    }
     peak = Math.max(peak, value);
     equity.push(value);
   };

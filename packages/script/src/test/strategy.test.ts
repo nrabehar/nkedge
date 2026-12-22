@@ -93,7 +93,7 @@ describe('strategy statements', () => {
 
   it('reads the strategy properties from the header', () => {
     const analysis = analyze(
-      'strategy "S" { capital: 5000, commission: 0.1, slippage: 2, size: 25, sizing: "cash", pyramiding: 3, leverage: 2, fill: "close" }\n',
+      'strategy "S" { capital: 5000, commission: 0.1, slippage: 2, size: 25, sizing: "cash", pyramiding: 3, leverage: 2, fill: "close", allow: long, maxDrawdown: 30, maxDailyLoss: 5, maxLossStreak: 3, maxDailyOrders: 4, maintenance: 20 }\n',
     );
     expect(analysis.script.strategy).toEqual({
       capital: 5000,
@@ -104,6 +104,12 @@ describe('strategy statements', () => {
       pyramiding: 3,
       leverage: 2,
       fill: 'close',
+      allow: 'long',
+      maxDrawdown: 30,
+      maxDailyLoss: 5,
+      maxLossStreak: 3,
+      maxDailyOrders: 4,
+      maintenance: 20,
     });
   });
 

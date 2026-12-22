@@ -3,6 +3,7 @@ import { SOURCE_NAMES } from '../stdlib/market';
 import type { Expression, Qualifier } from '../syntax/ast';
 import {
   DEFAULT_STRATEGY,
+  ALLOWS,
   FILLS,
   SIZINGS,
   type StrategySettings,
@@ -101,6 +102,7 @@ export const strategySettings = (
   };
   const sizing = SIZINGS.find((item) => item === props['sizing']);
   const fill = FILLS.find((item) => item === props['fill']);
+  const allow = ALLOWS.find((item) => item === props['allow']);
   return {
     capital: pickNumber('capital', DEFAULT_STRATEGY.capital, 1),
     commission: pickNumber('commission', DEFAULT_STRATEGY.commission, 0),
@@ -112,6 +114,16 @@ export const strategySettings = (
     ),
     leverage: pickNumber('leverage', DEFAULT_STRATEGY.leverage, 0.01),
     fill: fill ?? DEFAULT_STRATEGY.fill,
+    allow: allow ?? DEFAULT_STRATEGY.allow,
+    maxDrawdown: pickNumber('maxDrawdown', DEFAULT_STRATEGY.maxDrawdown, 0),
+    maxDailyLoss: pickNumber('maxDailyLoss', DEFAULT_STRATEGY.maxDailyLoss, 0),
+    maxLossStreak: Math.trunc(
+      pickNumber('maxLossStreak', DEFAULT_STRATEGY.maxLossStreak, 0),
+    ),
+    maxDailyOrders: Math.trunc(
+      pickNumber('maxDailyOrders', DEFAULT_STRATEGY.maxDailyOrders, 0),
+    ),
+    maintenance: pickNumber('maintenance', DEFAULT_STRATEGY.maintenance, 0),
   };
 };
 

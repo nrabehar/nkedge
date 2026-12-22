@@ -1,5 +1,6 @@
 import type { Candle, SymbolInfo, Value } from '../runtime/value';
 import {
+  ALLOWS,
   FILLS,
   SIZINGS,
   type StrategySettings,
@@ -142,6 +143,11 @@ const STRATEGY_NUMBERS = [
   'size',
   'pyramiding',
   'leverage',
+  'maxDrawdown',
+  'maxDailyLoss',
+  'maxLossStreak',
+  'maxDailyOrders',
+  'maintenance',
 ] as const;
 
 const choice = <T extends string>(
@@ -155,7 +161,12 @@ const choice = <T extends string>(
 const strategy = (value: unknown): Partial<StrategySettings> => {
   if (value === undefined) return {};
   const item = dictionary(value, 'strategy');
-  const known = new Set<string>([...STRATEGY_NUMBERS, 'sizing', 'fill']);
+  const known = new Set<string>([
+    ...STRATEGY_NUMBERS,
+    'sizing',
+    'fill',
+    'allow',
+  ]);
   for (const key of Object.keys(item)) {
     if (!known.has(key)) fail(`strategy.${key}`, 'a known strategy property');
   }
@@ -169,6 +180,9 @@ const strategy = (value: unknown): Partial<StrategySettings> => {
   }
   if (item.fill !== undefined) {
     result.fill = choice(FILLS, item.fill, 'strategy.fill');
+  }
+  if (item.allow !== undefined) {
+    result.allow = choice(ALLOWS, item.allow, 'strategy.allow');
   }
   return result;
 };

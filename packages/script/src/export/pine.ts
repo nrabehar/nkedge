@@ -7,6 +7,7 @@ class PineEmitter extends PineOutputEmitter {
   run(): ExportResult {
     this.scope.lines.push('//@version=6');
     this.scope.lines.push(this.header());
+    this.scope.lines.push(...this.riskLines());
     this.scope.lines.push('');
     for (const statement of this.analysis.program.body) {
       this.emitTopLevel(statement);
@@ -77,6 +78,33 @@ class PineEmitter extends PineOutputEmitter {
     }
     if (settings.fill === 'close') options.push('process_orders_on_close=true');
     return options;
+  }
+
+  protected riskLines(): string[] {
+    const settings = this.analysis.script.strategy;
+    if (!settings) return [];
+    const lines: string[] = [];
+    if (settings.allow !== 'both') {
+      lines.push(
+        `strategy.risk.allow_entry_in(strategy.direction.${settings.allow})`,
+      );
+    }
+    if (settings.maxDrawdown > 0) {
+      lines.push(
+        `strategy.risk.max_drawdown(${numberText(settings.maxDrawdown)}, strategy.percent_of_equity)`,
+      );
+    }
+    if (settings.maxDailyLoss > 0) {
+      lines.push(
+        `strategy.risk.max_intraday_loss(${numberText(settings.maxDailyLoss)}, strategy.percent_of_equity)`,
+      );
+    }
+    if (settings.maxDailyOrders > 0) {
+      lines.push(
+        `strategy.risk.max_intraday_filled_orders(${String(settings.maxDailyOrders)})`,
+      );
+    }
+    return lines;
   }
 
   protected drawsShape(shape: string): boolean {
