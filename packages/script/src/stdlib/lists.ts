@@ -1,5 +1,14 @@
 import { MISSING, toNumber, type Value } from '../runtime/value';
-import { ANY, BOOL, INT, VOID, listOf, type Type } from '../semantic/types';
+import {
+  ANY,
+  BOOL,
+  INT,
+  NUMBER,
+  VOID,
+  listOf,
+  type Type,
+} from '../semantic/types';
+import { formatValue } from './text';
 import { optional, pure, required, type FunctionSpec } from './spec';
 
 const LIST = listOf(ANY);
@@ -11,6 +20,11 @@ const elementOf = (types: readonly Type[]): Type => {
 
 const listOfValues = (value: Value): Value[] | undefined =>
   Array.isArray(value) ? value : undefined;
+
+const numbersOf = (list: readonly Value[]): number[] =>
+  list.flatMap((item) =>
+    typeof item === 'number' && !Number.isNaN(item) ? [item] : [],
+  );
 
 const define = (
   name: string,
@@ -78,17 +92,6 @@ export const listFunctions: FunctionSpec[] = [
         : MISSING;
     },
   ),
-  define('clear', 'Empty a list', [required('list', LIST)], VOID, (list) => {
-    list.length = 0;
-    return undefined;
-  }),
-  define(
-    'size',
-    'Number of values in a list',
-    [required('list', LIST)],
-    INT,
-    (list) => list.length,
-  ),
   define(
     'first',
     'First value of a list, or none',
@@ -104,13 +107,6 @@ export const listFunctions: FunctionSpec[] = [
     (list) => list[list.length - 1] ?? MISSING,
   ),
   define(
-    'has',
-    'True when a list holds a value',
-    [required('list', LIST), required('value', ANY)],
-    BOOL,
-    (list, args) => list.includes(args[1]),
-  ),
-  define(
     'indexOf',
     'Position of a value in a list, or none',
     [
@@ -122,6 +118,108 @@ export const listFunctions: FunctionSpec[] = [
     (list, args) => {
       const found = list.indexOf(args[1], toNumber(args[2]) || 0);
       return found < 0 ? MISSING : found;
+    },
+  ),
+];
+
+const numberList = (
+  name: string,
+  summary: string,
+  impl: (values: number[]) => number,
+): FunctionSpec =>
+  define(name, summary, [required('list', listOf(NUMBER))], NUMBER, (list) => {
+    const values = numbersOf(list);
+    return values.length === 0 ? MISSING : impl(values);
+  });
+
+const middle = (values: number[]): number => {
+  const sorted = values.toSorted((a, b) => a - b);
+  const half = Math.floor(sorted.length / 2);
+  const low = sorted[half] ?? MISSING;
+  const before = sorted[half - 1] ?? low;
+  return sorted.length % 2 === 0 ? (before + low) / 2 : low;
+};
+
+const comparable = (a: Value, b: Value): number => {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return formatValue(a).localeCompare(formatValue(b));
+};
+
+export const listToolkit: FunctionSpec[] = [
+  define(
+    'sort',
+    'Sort a list in place, smallest first unless descending is true',
+    [required('list', LIST), optional('descending', BOOL, 'param')],
+    VOID,
+    (list, args) => {
+      list.sort((a, b) => comparable(a, b));
+      if (args[1] === true) list.reverse();
+      return undefined;
+    },
+  ),
+  define(
+    'reverse',
+    'Reverse a list in place',
+    [required('list', LIST)],
+    VOID,
+    (list) => {
+      list.reverse();
+      return undefined;
+    },
+  ),
+  define(
+    'sublist',
+    'A new list holding the values from a position up to, not including, another',
+    [required('list', LIST), required('from', INT), optional('to', INT)],
+    (types) => types[0] ?? LIST,
+    (list, args) => {
+      const from = toNumber(args[1]);
+      const to = toNumber(args[2]);
+      return list.slice(
+        Number.isNaN(from) ? 0 : from,
+        Number.isNaN(to) ? undefined : to,
+      );
+    },
+  ),
+  define(
+    'concat',
+    'A new list holding the values of two lists',
+    [required('list', LIST), required('other', LIST)],
+    (types) => types[0] ?? LIST,
+    (list, args) => [...list, ...(Array.isArray(args[1]) ? args[1] : [])],
+  ),
+  define(
+    'copy',
+    'A new list with the same values',
+    [required('list', LIST)],
+    (types) => types[0] ?? LIST,
+    (list) => [...list],
+  ),
+  numberList('total', 'Sum of the numbers of a list', (values) =>
+    values.reduce((sum, value) => sum + value, 0),
+  ),
+  numberList(
+    'mean',
+    'Average of the numbers of a list',
+    (values) => values.reduce((sum, value) => sum + value, 0) / values.length,
+  ),
+  numberList('median', 'Middle value of the numbers of a list', middle),
+  numberList('smallest', 'Smallest number of a list', (values) =>
+    Math.min(...values),
+  ),
+  numberList('largest', 'Largest number of a list', (values) =>
+    Math.max(...values),
+  ),
+  numberList(
+    'deviation',
+    'Standard deviation of the numbers of a list',
+    (values) => {
+      const average =
+        values.reduce((sum, value) => sum + value, 0) / values.length;
+      return Math.sqrt(
+        values.reduce((sum, value) => sum + (value - average) ** 2, 0) /
+          values.length,
+      );
     },
   ),
 ];

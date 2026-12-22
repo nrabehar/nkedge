@@ -13,6 +13,7 @@ export type Type =
   | { kind: 'list'; element: Type }
   | { kind: 'tuple'; elements: readonly Type[] }
   | { kind: 'record'; name: string }
+  | { kind: 'map'; key: Type; value: Type }
   | { kind: 'none' }
   | { kind: 'any' };
 
@@ -28,6 +29,11 @@ export const NONE: Type = { kind: 'none' };
 export const ANY: Type = { kind: 'any' };
 
 export const listOf = (element: Type): Type => ({ kind: 'list', element });
+export const mapOf = (key: Type, value: Type): Type => ({
+  kind: 'map',
+  key,
+  value,
+});
 export const recordOf = (name: string): Type => ({ kind: 'record', name });
 export const tupleOf = (elements: readonly Type[]): Type => ({
   kind: 'tuple',
@@ -52,6 +58,8 @@ export const typeToString = (type: Type): string => {
       return `(${type.elements.map(typeToString).join(', ')})`;
     case 'record':
       return type.name;
+    case 'map':
+      return `map<${typeToString(type.key)}, ${typeToString(type.value)}>`;
     case 'none':
       return 'none';
     default:
@@ -74,6 +82,9 @@ export const isAssignable = (to: Type, from: Type): boolean => {
   if (isPrimitive(to, 'number') && isPrimitive(from, 'int')) return true;
   if (to.kind === 'list' && from.kind === 'list')
     return isAssignable(to.element, from.element);
+  if (to.kind === 'map' && from.kind === 'map') {
+    return isAssignable(to.key, from.key) && isAssignable(to.value, from.value);
+  }
   if (to.kind === 'tuple' && from.kind === 'tuple') {
     return (
       to.elements.length === from.elements.length &&
@@ -105,6 +116,13 @@ export const resolveTypeNode = (
     const argument = node.typeArgs[0];
     const element = argument ? resolveTypeNode(argument, records) : undefined;
     base = element ? listOf(element) : undefined;
+  } else if (node.name === 'map' && node.typeArgs.length === 2) {
+    const [keyNode, valueNode] = node.typeArgs;
+    const key = keyNode ? resolveTypeNode(keyNode, records) : undefined;
+    const value = valueNode ? resolveTypeNode(valueNode, records) : undefined;
+    base = key && value ? mapOf(key, value) : undefined;
+  } else if (node.name === 'matrix' && node.typeArgs.length === 0) {
+    base = listOf(listOf(NUMBER));
   } else {
     base =
       NAMED[node.name] ??
