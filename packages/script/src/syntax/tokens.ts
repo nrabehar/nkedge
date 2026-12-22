@@ -43,6 +43,7 @@ export const KEYWORDS: ReadonlySet<string> = new Set([
   'level',
   'fill',
   'shade',
+  'candle',
   'paintbar',
   'mark',
   'alert',

@@ -1,6 +1,8 @@
 import type { OutputStatement } from '../syntax/ast';
 import { DRAW_SCHEMAS, OUTPUT_SCHEMAS } from './schemas';
-import { BOOL, NUMBER, isPrimitive } from './types';
+import { BOOL, NUMBER, isPrimitive, tupleOf } from './types';
+
+const CANDLE_VALUES = tupleOf([NUMBER, NUMBER, NUMBER, NUMBER]);
 import { dottedName } from './check-support';
 import { DeclarationChecker } from './declaration-checker';
 
@@ -73,10 +75,12 @@ export abstract class OutputChecker extends DeclarationChecker {
       : undefined;
     if (statement.subject && subject) {
       this.expect(
-        NUMBER,
+        statement.output === 'candle' ? CANDLE_VALUES : NUMBER,
         subject.type,
         statement.subject.span,
-        `The value of '${statement.output}'`,
+        statement.output === 'candle'
+          ? "The value of 'candle' (open, high, low, close)"
+          : `The value of '${statement.output}'`,
       );
     }
     if (statement.target && target) {
@@ -149,6 +153,8 @@ export abstract class OutputChecker extends DeclarationChecker {
         return subject ?? 'Band';
       case 'shade':
         return 'Shade';
+      case 'candle':
+        return subject ?? 'Candles';
       case 'paintbar':
         return 'Paintbar';
       case 'mark':

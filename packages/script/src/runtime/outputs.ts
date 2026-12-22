@@ -59,8 +59,11 @@ export interface LevelOutput {
   width: number;
 }
 
+export type BandFade = 'none' | 'down' | 'up';
+
 export interface BandOutput {
   kind: 'band';
+  fade: BandFade;
   id: number;
   title: string;
   color: number;
@@ -85,6 +88,25 @@ export interface PaintbarOutput {
   color: number;
   colors: (number | undefined)[];
   active: boolean[];
+}
+
+export type CandleStyle = 'candles' | 'bars' | 'hollow';
+
+export interface CandleOutput {
+  kind: 'candle';
+  id: number;
+  title: string;
+  style: CandleStyle;
+  color: number;
+  wick: number;
+  border: number;
+  colors: (number | undefined)[];
+  wicks: (number | undefined)[];
+  borders: (number | undefined)[];
+  open: number[];
+  high: number[];
+  low: number[];
+  close: number[];
 }
 
 export interface MarkOutput {
@@ -138,6 +160,7 @@ export type Output =
   | BandOutput
   | ShadeOutput
   | PaintbarOutput
+  | CandleOutput
   | MarkOutput
   | DrawOutput;
 
