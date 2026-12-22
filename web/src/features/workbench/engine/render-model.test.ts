@@ -121,6 +121,7 @@ describe('buildRenderModels', () => {
 			color: 0xff0000ff,
 			fill: 0x00000000,
 			border: 0x00000000,
+			detail: false,
 			width: 2,
 			style: 'dashed',
 			extend: 'right',

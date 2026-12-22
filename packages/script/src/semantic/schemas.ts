@@ -163,6 +163,7 @@ export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {
     color: color(0xd1d4dcff),
     fill: color(0x00000000),
     border: color(0x00000000),
+    detail: { type: 'bool', needs: 'const', fallback: false },
     size: enumeration(MARK_SIZES, 'normal'),
     place: enumeration(NOTE_PLACES, 'right'),
   },

@@ -143,10 +143,9 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 	}
 
 	private shapesOf(object: ChartObject, projection: Projection): Shape[] {
-		const labelled = object.models.some((model) => model.shape !== 'note')
 		const revealed = object.selected || object.id === this.hovered?.id
 		return object.models
-			.filter((model) => revealed || !labelled || model.shape !== 'note')
+			.filter((model) => revealed || !model.detail)
 			.flatMap((model) => projectModel(model, projection))
 	}
 

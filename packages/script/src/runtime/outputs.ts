@@ -101,6 +101,7 @@ export interface DrawOutput {
   color: number;
   fill: number;
   border: number;
+  detail: boolean;
   width: number;
   style: LineStyle;
   extend: DrawExtend;
