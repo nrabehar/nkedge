@@ -6,7 +6,7 @@ import {
   toNumber,
   type Value,
 } from '../runtime/value';
-import { ANY, BOOL, INT, NUMBER, TEXT } from '../semantic/types';
+import { ANY, BOOL, INT, NUMBER, TEXT, listOf } from '../semantic/types';
 import { optional, pure, required, type FunctionSpec } from './spec';
 
 export const formatValue = (value: Value, pattern?: string): string => {
@@ -41,7 +41,71 @@ const define = (
   create: pure(impl),
 });
 
+const lines = (value: Value): string[] =>
+  Array.isArray(value) ? value.map((item) => formatValue(item)) : [];
+
 export const textFunctions: FunctionSpec[] = [
+  define(
+    'split',
+    'Cut a text into a list at every separator',
+    [required('value', TEXT), required('separator', TEXT)],
+    listOf(TEXT),
+    (args) => text(args[0]).split(text(args[1])),
+  ),
+  define(
+    'join',
+    'Glue the values of a list into one text with a separator between them',
+    [required('values', listOf(ANY)), optional('separator', TEXT, 'param')],
+    TEXT,
+    (args) => lines(args[0]).join(typeof args[1] === 'string' ? args[1] : ''),
+  ),
+  define(
+    'repeat',
+    'Repeat a text several times',
+    [required('value', TEXT), required('times', INT)],
+    TEXT,
+    (args) => text(args[0]).repeat(Math.max(0, toNumber(args[1]) || 0)),
+  ),
+  define(
+    'padLeft',
+    'Add characters on the left until the text reaches a length',
+    [
+      required('value', TEXT),
+      required('length', INT),
+      optional('fill', TEXT, 'param'),
+    ],
+    TEXT,
+    (args) =>
+      text(args[0]).padStart(
+        toNumber(args[1]),
+        typeof args[2] === 'string' && args[2] !== '' ? args[2] : ' ',
+      ),
+  ),
+  define(
+    'padRight',
+    'Add characters on the right until the text reaches a length',
+    [
+      required('value', TEXT),
+      required('length', INT),
+      optional('fill', TEXT, 'param'),
+    ],
+    TEXT,
+    (args) =>
+      text(args[0]).padEnd(
+        toNumber(args[1]),
+        typeof args[2] === 'string' && args[2] !== '' ? args[2] : ' ',
+      ),
+  ),
+  define(
+    'position',
+    'Position of a text inside another, or none',
+    [required('value', TEXT), required('part', TEXT)],
+    INT,
+    (args) => {
+      const found = text(args[0]).indexOf(text(args[1]));
+      return found < 0 ? MISSING : found;
+    },
+  ),
   define(
     'fmt',
     'Turn a value into text, with an optional pattern such as 0.00',

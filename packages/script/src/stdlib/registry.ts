@@ -1,5 +1,7 @@
+import { calendarFunctions } from './calendar';
 import { colorFunctions, colorValues } from './color';
 import { indicatorFunctions, indicatorValues } from './indicators';
+import { moreIndicatorFunctions } from './indicators-more';
 import { listFunctions as listSpecs, listToolkit } from './lists';
 import { containerFunctions, mapFunctions } from './maps';
 import { matrixFunctions } from './matrices';
@@ -16,9 +18,11 @@ const index = <T extends { name: string }>(
 const allFunctions: readonly FunctionSpec[] = [
   ...mathFunctions,
   ...indicatorFunctions,
+  ...moreIndicatorFunctions,
   ...colorFunctions,
   ...textFunctions,
   ...sessionFunctions,
+  ...calendarFunctions,
   ...listSpecs,
   ...listToolkit,
   ...mapFunctions,

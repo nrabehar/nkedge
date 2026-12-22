@@ -23,10 +23,10 @@ import {
   type ValueSpec,
 } from './spec';
 
-const num = (args: readonly Value[], index: number): number =>
+export const num = (args: readonly Value[], index: number): number =>
   toNumber(args[index]);
 
-const trueRange = (context: CallContext): number => {
+export const trueRange = (context: CallContext): number => {
   const candles = context.runtime.candles;
   const current = candles[context.bar];
   if (!current) return MISSING;

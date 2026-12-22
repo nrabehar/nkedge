@@ -91,6 +91,71 @@ export const mathFunctions: FunctionSpec[] = [
   unary('asin', 'Arc sine', Math.asin),
   unary('acos', 'Arc cosine', Math.acos),
   unary('atan', 'Arc tangent', Math.atan),
+  unary(
+    'trunc',
+    'Integer part of the value, dropping the decimals',
+    Math.trunc,
+    INT,
+  ),
+  unary('cbrt', 'Cube root', Math.cbrt),
+  unary('log2', 'Base-2 logarithm', Math.log2),
+  unary(
+    'degrees',
+    'Convert radians to degrees',
+    (value) => (value * 180) / Math.PI,
+  ),
+  unary(
+    'radians',
+    'Convert degrees to radians',
+    (value) => (value * Math.PI) / 180,
+  ),
+  define(
+    'atan2',
+    'Angle of the point (x, y) in radians',
+    [required('y', NUMBER), required('x', NUMBER)],
+    NUMBER,
+    (args) => Math.atan2(toNumber(args[0]), toNumber(args[1])),
+  ),
+  define(
+    'hypot',
+    'Length of the hypotenuse of a right triangle with two sides',
+    [required('first', NUMBER), required('second', NUMBER)],
+    NUMBER,
+    (args) => Math.hypot(toNumber(args[0]), toNumber(args[1])),
+  ),
+  define(
+    'lerp',
+    'The value a fraction of the way from one number to another',
+    [
+      required('from', NUMBER),
+      required('to', NUMBER),
+      required('fraction', NUMBER),
+    ],
+    NUMBER,
+    (args) =>
+      toNumber(args[0]) +
+      (toNumber(args[1]) - toNumber(args[0])) * toNumber(args[2]),
+  ),
+  {
+    name: 'random',
+    category: 'math',
+    summary:
+      'A repeatable pseudo-random number from 0 up to 1; the same seed always gives the same sequence',
+    params: [optional('seed', INT, 'param')],
+    returns: NUMBER,
+    result: 'bar',
+    stateful: true,
+    create: () => {
+      let state: number | undefined;
+      return (args) => {
+        state ??= (isMissing(args[0]) ? 1 : toNumber(args[0])) >>> 0;
+        state = (state + 0x6d2b79f5) >>> 0;
+        let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+        mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+        return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
+      };
+    },
+  },
   unary('sign', 'Sign: -1, 0 or 1', (value) => Math.sign(value), INT),
   define(
     'round',
