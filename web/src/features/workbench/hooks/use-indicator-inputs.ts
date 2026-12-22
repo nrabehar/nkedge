@@ -6,6 +6,7 @@ import type { IndicatorInput } from '../chart/indicator-group'
 import type { Bar } from '../engine/bar'
 import { compileCached } from '../engine/compile-cache'
 import { requestFeeds, useFeedRows } from '../engine/feed-store'
+import { createTickCounter } from '../engine/live-ticks'
 import { frameCodes, NO_FRAMES } from '../engine/frames'
 import type { FrameSet } from '../engine/frames'
 import type { ResolutionCode } from '../engine/resolutions'
@@ -13,6 +14,7 @@ import { executeStrategy, strategySettings } from '../engine/run-strategy'
 import type { StrategyRun } from '../engine/run-strategy'
 import type { ScriptSymbol } from '../engine/script-symbol'
 import { executeScript } from '../engine/run-script'
+import type { LogLine } from '../engine/run-script'
 import { findScript } from '../library/script-library'
 import type { IndicatorInstance, UserScript } from '../state/workbench-state'
 
@@ -31,6 +33,7 @@ export type InstanceReport = {
 	source: string | undefined
 	result: BacktestResult | undefined
 	properties: StrategySettings | undefined
+	traces: readonly LogLine[]
 }
 
 const summarize = (analysis: Analysis, values: Record<string, Value>): string =>
@@ -54,6 +57,7 @@ const baseReport = (instance: IndicatorInstance): InstanceReport => ({
 	source: undefined,
 	result: undefined,
 	properties: undefined,
+	traces: [],
 })
 
 export const useIndicatorInputs = (
@@ -65,6 +69,8 @@ export const useIndicatorInputs = (
 	frames: FrameSet = NO_FRAMES,
 ): { inputs: IndicatorInput[]; reports: InstanceReport[] } => {
 	const feeds = useFeedRows()
+	const [countTicks] = useState(createTickCounter)
+	const executions = countTicks(bars)
 	const computed = useMemo(() => {
 		const wanted = new Set<string>()
 		const inputs: IndicatorInput[] = []
@@ -101,6 +107,7 @@ export const useIndicatorInputs = (
 						instance.properties,
 						frames,
 						feeds,
+						executions,
 					)
 				: {
 						...executeScript(
@@ -112,6 +119,7 @@ export const useIndicatorInputs = (
 							{},
 							frames,
 							feeds,
+							executions,
 						),
 						result: undefined,
 					}
@@ -121,6 +129,7 @@ export const useIndicatorInputs = (
 				report.properties = strategySettings(compiled.analysis, instance.properties)
 				report.result = result.result
 			}
+			report.traces = result.traces ?? []
 			report.status = result.error ? 'failed' : 'ok'
 			report.message = result.error?.message
 			reports.push(report)
@@ -134,7 +143,7 @@ export const useIndicatorInputs = (
 			}
 		}
 		return { inputs, reports, wanted: [...wanted] }
-	}, [indicators, scripts, bars, step, symbol, frames, feeds])
+	}, [indicators, scripts, bars, step, symbol, frames, feeds, executions])
 	useEffect(() => {
 		requestFeeds(computed.wanted)
 	}, [computed.wanted])

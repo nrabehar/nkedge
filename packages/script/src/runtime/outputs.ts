@@ -183,6 +183,13 @@ export interface OrderSignal {
   group: string;
 }
 
+export interface TraceEvent {
+  bar: number;
+  title: string;
+  message: string;
+  level: 'info' | 'warn' | 'error';
+}
+
 export interface AlertEvent {
   bar: number;
   title: string;

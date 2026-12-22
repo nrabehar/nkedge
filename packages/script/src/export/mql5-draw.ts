@@ -222,6 +222,25 @@ export abstract class Mql5DrawEmitter extends Mql5OutputEmitter {
     this.line('}');
   }
 
+  protected emitTrace(plan: OutputPlan): void {
+    const condition = plan.statement.condition;
+    if (!condition) return;
+    const test = this.expression(condition);
+    this.line(`if(${wrap(test, AND + 1)} && bar == rates_total - 1)`);
+    this.line('{');
+    this.scope.indent += 1;
+    const dynamic = plan.dynamic['message'];
+    const written = plan.props['message'];
+    const message = dynamic
+      ? this.expression(dynamic).text
+      : quote(
+          typeof written === 'string' && written !== '' ? written : plan.title,
+        );
+    this.line(`Print(${message});`);
+    this.scope.indent -= 1;
+    this.line('}');
+  }
+
   protected emitAlert(plan: OutputPlan): void {
     const condition = plan.statement.condition;
     if (!condition) return;

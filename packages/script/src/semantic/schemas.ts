@@ -77,6 +77,7 @@ export const MARK_SHAPES = [
   'labelDown',
 ] as const;
 export const MARK_PLACES = ['above', 'below', 'top', 'bottom'] as const;
+export const TRACE_LEVELS = ['info', 'warn', 'error'] as const;
 export const MARK_SIZES = ['tiny', 'small', 'normal', 'large', 'huge'] as const;
 export const EXTENDS = ['none', 'left', 'right', 'both'] as const;
 export const ARROWS = ['none', 'start', 'end', 'both'] as const;
@@ -132,6 +133,10 @@ export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
     size: enumeration(MARK_SIZES, 'small'),
   },
   alert: { message: { type: 'text', needs: 'bar', fallback: '' } },
+  trace: {
+    message: { type: 'text', needs: 'bar', fallback: '' },
+    level: enumeration(TRACE_LEVELS, 'info'),
+  },
   draw: {},
   enter: {
     size: number(NaN),

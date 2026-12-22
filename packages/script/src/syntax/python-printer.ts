@@ -316,7 +316,7 @@ class Printer {
     statement: Extract<Statement, { kind: 'declaration' }>,
   ): void {
     const target = this.pattern(statement.pattern);
-    const prefix = `${target}${this.annotation(statement.typeAnnotation)} = `;
+    const prefix = `${statement.persistent ? 'varip ' : ''}${target}${this.annotation(statement.typeAnnotation)} = `;
     const value = statement.initializer;
     if (statement.recurrence) {
       this.emit(

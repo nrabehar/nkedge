@@ -161,6 +161,15 @@ export abstract class PineParamEmitter extends PineStatementEmitter {
     const initial = this.expression(statement.initializer);
     const next = this.expression(statement.recurrence);
     this.conditional -= 1;
+    if (statement.persistent) {
+      const started = `nk_started_${names[0] ?? '_'}`;
+      this.line(`varip ${started} = false`);
+      this.line(`varip ${target} = ${initial.text}`);
+      this.line(`if ${started}`);
+      this.line(`    ${target} := ${next.text}`);
+      this.line(`${started} := true`);
+      return;
+    }
     this.line(
       `${target} = bar_index == 0 ? ${wrap(initial, TERNARY + 1)} : ${wrap(next, TERNARY + 1)}`,
     );

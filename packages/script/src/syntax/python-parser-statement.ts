@@ -49,6 +49,12 @@ export abstract class PythonStatementParser extends PythonHeaderParser {
           return this.parseClass(false);
         case 'enum':
           return this.parseEnum(false);
+        case 'varip': {
+          this.advance();
+          const declaration = this.parseBinding();
+          if (declaration.kind === 'declaration') declaration.persistent = true;
+          return declaration;
+        }
         case 'export':
           return this.parseExport();
         default:

@@ -152,4 +152,6 @@ export abstract class Mql5EmitterBase {
   protected abstract emitDraw(plan: OutputPlan): void;
 
   protected abstract emitAlert(plan: OutputPlan): void;
+
+  protected abstract emitTrace(plan: OutputPlan): void;
 }

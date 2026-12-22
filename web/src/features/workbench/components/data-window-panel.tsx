@@ -21,6 +21,34 @@ const Row = ({ label, value, color }: { label: string; value: string; color?: st
 	</div>
 )
 
+const LOG_LINES = 30
+
+const LogList = ({ reports }: { reports: readonly InstanceReport[] }) => {
+	const copy = workbenchCopy.dataWindow
+	const lines = reports
+		.flatMap((report) => report.traces.map((line) => ({ ...line, key: report.instanceId })))
+		.toSorted((a, b) => a.time - b.time)
+		.slice(-LOG_LINES)
+	if (lines.length === 0) return null
+	return (
+		<div className="max-h-48 overflow-y-auto border-b px-3 py-2 text-xs">
+			<div className="pb-1 text-sm font-semibold">{copy.log}</div>
+			{lines.map((line, index) => (
+				<div
+					key={`${line.key}-${line.time}-${index}`}
+					className={cn(
+						'font-mono',
+						line.level === 'error' && 'text-destructive',
+						line.level === 'warn' && 'text-amber-500',
+					)}
+				>
+					{formatBarTime(line.time)} {line.title}: {line.message}
+				</div>
+			))}
+		</div>
+	)
+}
+
 export const DataWindowPanel = ({
 	symbol,
 	digits,
@@ -34,6 +62,7 @@ export const DataWindowPanel = ({
 	return (
 		<aside aria-label={copy.title} className="flex h-full w-72 shrink-0 flex-col border-l">
 			<h2 className="border-b px-3 py-2 text-sm font-semibold">{copy.title}</h2>
+			<LogList reports={reports} />
 			{!bar ? (
 				<p className="p-4 text-sm text-muted-foreground">{copy.empty}</p>
 			) : (

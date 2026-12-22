@@ -215,6 +215,27 @@ export abstract class PineOutputEmitter extends PineDrawEmitter {
         );
         return;
       }
+      case 'trace': {
+        const dynamic = plan.dynamic['message'];
+        const written = plan.props['message'];
+        const message = dynamic
+          ? this.expression(dynamic).text
+          : typeof written === 'string' && written !== ''
+            ? quote(written)
+            : title;
+        const level = plan.props['level'];
+        const call =
+          level === 'error'
+            ? 'log.error'
+            : level === 'warn'
+              ? 'log.warning'
+              : 'log.info';
+        this.line(`if ${wrapArg(condition)}`);
+        this.scope.indent += 1;
+        this.line(`${call}(${message})`);
+        this.scope.indent -= 1;
+        return;
+      }
       case 'mark': {
         add('title', title);
         add('style', this.mapped(PINE_SHAPES, plan, 'shape') ?? 'shape.circle');

@@ -46,6 +46,25 @@ describe('contextual completion', () => {
 		expect(propertyContext('draw note (a, b) { text: "x" } ')).toBeUndefined()
 	})
 
+	it('reads Python style keyword arguments', () => {
+		expect(propertyContext('level 0, color=gray, style=')).toEqual({
+			kind: 'value',
+			scope: 'level',
+			property: 'style',
+		})
+		expect(propertyContext('show fast, wi')).toEqual({
+			kind: 'name',
+			scope: 'show',
+			prefix: 'wi',
+		})
+		expect(propertyContext('show fast')).toBeUndefined()
+		expect(propertyContext('indicator("T", ov')).toEqual({
+			kind: 'name',
+			scope: 'header:indicator',
+			prefix: 'ov',
+		})
+	})
+
 	it('lists the fields and methods declared in the script', () => {
 		const text = 'type P { x: number  y: number = 2 }\nfn P.grow(self) { self.x }'
 		expect(memberNames(text).toSorted()).toEqual(['grow', 'prev', 'x', 'y'])

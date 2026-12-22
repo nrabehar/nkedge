@@ -161,6 +161,7 @@ export interface TuplePattern extends NodeBase {
 export interface VariableDeclaration extends NodeBase {
   kind: 'declaration';
   mutable: boolean;
+  persistent?: boolean;
   pattern: Pattern;
   typeAnnotation?: TypeNode;
   initializer: Expression;
@@ -190,6 +191,7 @@ export type OutputKind =
   | 'paintbar'
   | 'mark'
   | 'alert'
+  | 'trace'
   | 'draw'
   | 'enter'
   | 'exit'

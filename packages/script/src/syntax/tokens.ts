@@ -20,6 +20,7 @@ export interface Token {
 export const KEYWORDS: ReadonlySet<string> = new Set([
   'let',
   'mut',
+  'varip',
   'fn',
   'type',
   'enum',
@@ -49,6 +50,7 @@ export const KEYWORDS: ReadonlySet<string> = new Set([
   'paintbar',
   'mark',
   'alert',
+  'trace',
   'draw',
   'anchor',
   'enter',
