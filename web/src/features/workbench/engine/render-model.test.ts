@@ -47,6 +47,7 @@ describe('buildRenderModels', () => {
 	it('keeps only the bars of a band where both edges exist', () => {
 		const output: Output = {
 			kind: 'band',
+			fade: 'none',
 			id: 2,
 			title: 'b',
 			color: 0x2962ff1a,
@@ -180,5 +181,30 @@ describe('buildRenderModels', () => {
 				text: 'x',
 			},
 		])
+	})
+
+	it('turns candle outputs into points with per-bar colors and skips gaps', () => {
+		const output: Output = {
+			kind: 'candle',
+			id: 9,
+			title: 'C',
+			style: 'candles',
+			color: 0xff0000ff,
+			wick: 0x00ff00ff,
+			border: 0x00000000,
+			colors: [undefined, 0x0000ffff],
+			wicks: [],
+			borders: [],
+			open: [1, 2, Number.NaN],
+			high: [3, 4, 5],
+			low: [0, 1, 2],
+			close: [2, 3, 4],
+		}
+		const [model] = buildRenderModels([output], [100, 160, 220], 60)
+		expect(model).toMatchObject({ kind: 'candle', style: 'candles' })
+		const points = model?.kind === 'candle' ? model.points : []
+		expect(points).toHaveLength(2)
+		expect(points[0]).toMatchObject({ color: 'rgb(255, 0, 0)', wick: 'rgb(0, 255, 0)' })
+		expect(points[1]?.color).toBe('rgb(0, 0, 255)')
 	})
 })

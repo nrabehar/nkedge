@@ -109,3 +109,36 @@ describe('paths and cells', () => {
     ).toEqual([[0, 1, '3.0']]);
   });
 });
+
+describe('candle output', () => {
+  it('records the four values of every bar', () => {
+    const result = execute(
+      'indicator "T"\ncandle (open, high, low, close) as "Copy" { style: hollow, color: if close > open { green } else { red } }',
+      [1, 2, 3],
+    );
+    const [candle] = result.outputs;
+    expect(candle).toMatchObject({
+      kind: 'candle',
+      title: 'Copy',
+      style: 'hollow',
+    });
+    expect(candle?.kind === 'candle' ? candle.close : []).toEqual([1, 2, 3]);
+    expect(candle?.kind === 'candle' ? candle.colors.length : 0).toBe(3);
+  });
+
+  it('refuses a candle that is not four numbers', () => {
+    expect(() => execute('indicator "T"\ncandle (open, high)', [1])).toThrow(
+      'S020',
+    );
+  });
+});
+
+describe('gradient fill', () => {
+  it('fades a band toward its lower edge', () => {
+    const result = execute(
+      'indicator "T"\nfill high to low { color: blue.alpha(0.4), fade: down }',
+      [1, 2, 3],
+    );
+    expect(result.outputs[0]).toMatchObject({ kind: 'band', fade: 'down' });
+  });
+});

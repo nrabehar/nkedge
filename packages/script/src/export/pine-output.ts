@@ -182,6 +182,29 @@ export abstract class PineOutputEmitter extends PineDrawEmitter {
         );
         return;
       }
+      case 'candle': {
+        const elements =
+          statement.subject?.kind === 'tuple' ? statement.subject.elements : [];
+        if (elements.length !== 4) {
+          this.warn(
+            'W100',
+            'Pine plots candles from four values; a candle built from a variable is skipped',
+            statement.span,
+          );
+          return;
+        }
+        const [open, high, low, close] = elements.map(
+          (element) => this.expression(element).text,
+        );
+        add('title', title);
+        add('color', color);
+        add('wickcolor', this.colorOption(plan, 'wick'));
+        add('bordercolor', this.colorOption(plan, 'border'));
+        this.line(
+          `plotcandle(${open}, ${high}, ${low}, ${close}${tail(options)})`,
+        );
+        return;
+      }
       case 'paintbar': {
         const fallback = colorLiteral(0x787b86ff);
         this.line(

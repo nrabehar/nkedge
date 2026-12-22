@@ -39,6 +39,13 @@ export abstract class Mql5OutputEmitter extends Mql5ParamEmitter {
           plan.statement.span,
         );
         return;
+      case 'candle':
+        this.warn(
+          'W101',
+          'MQL5 candle plots need a dedicated buffer set; the candle output is skipped',
+          plan.statement.span,
+        );
+        return;
       case 'paintbar':
         this.warn(
           'W101',

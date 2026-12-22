@@ -88,6 +88,8 @@ export const NOTE_PLACES = [
   'center',
 ] as const;
 
+export const FADES = ['none', 'down', 'up'] as const;
+export const CANDLE_STYLES = ['candles', 'bars', 'hollow'] as const;
 export const CORNERS = [
   'topLeft',
   'topCenter',
@@ -112,8 +114,14 @@ export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
     width: integer(1),
     style: enumeration(LINE_STYLES, 'dashed'),
   },
-  fill: { color: color(0x2962ff33) },
+  fill: { color: color(0x2962ff33), fade: enumeration(FADES, 'none') },
   shade: { color: color(0x787b8626) },
+  candle: {
+    color: color(0x2962ffff),
+    wick: color(0x787b86ff),
+    border: color(0x00000000),
+    style: enumeration(CANDLE_STYLES, 'candles'),
+  },
   paintbar: { color: color(0x787b86ff) },
   mark: {
     shape: enumeration(MARK_SHAPES, 'circle'),

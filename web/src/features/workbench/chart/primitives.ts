@@ -64,6 +64,24 @@ abstract class BasePrimitive<Data> implements ISeriesPrimitive {
 	}
 }
 
+const clear = (color: string): string => color.replace(/,\s*[\d.]+\)$/, ', 0)')
+
+const fadeGradient = (
+	context: CanvasRenderingContext2D,
+	color: string,
+	fade: 'down' | 'up',
+	uppers: readonly (number | undefined)[],
+	lowers: readonly (number | undefined)[],
+	ratio: number,
+): CanvasGradient => {
+	const top = Math.min(...uppers.map((value) => value ?? 0)) * ratio
+	const bottom = Math.max(...lowers.map((value) => value ?? 0)) * ratio
+	const gradient = context.createLinearGradient(0, top, 0, bottom)
+	gradient.addColorStop(0, fade === 'down' ? color : clear(color))
+	gradient.addColorStop(1, fade === 'down' ? clear(color) : color)
+	return gradient
+}
+
 export class BandPrimitive extends BasePrimitive<BandSegment[]> {
 	autoscaleInfo(): AutoscaleInfo | null {
 		if (this.data.length === 0) return null
@@ -83,6 +101,7 @@ export class BandPrimitive extends BasePrimitive<BandSegment[]> {
 			upper: series.priceToCoordinate(segment.upper),
 			lower: series.priceToCoordinate(segment.lower),
 			color: segment.color,
+			fade: segment.fade,
 		}))
 		target.useBitmapCoordinateSpace(({ context, horizontalPixelRatio, verticalPixelRatio }) => {
 			for (let index = 1; index < points.length; index += 1) {
@@ -98,7 +117,17 @@ export class BandPrimitive extends BasePrimitive<BandSegment[]> {
 				context.lineTo((x2 ?? 0) * horizontalPixelRatio, (l2 ?? 0) * verticalPixelRatio)
 				context.lineTo((x1 ?? 0) * horizontalPixelRatio, (l1 ?? 0) * verticalPixelRatio)
 				context.closePath()
-				context.fillStyle = to.color
+				context.fillStyle =
+					to.fade === 'none'
+						? to.color
+						: fadeGradient(
+								context,
+								to.color,
+								to.fade,
+								[u1, u2],
+								[l1, l2],
+								verticalPixelRatio,
+							)
 				context.fill()
 			}
 		})

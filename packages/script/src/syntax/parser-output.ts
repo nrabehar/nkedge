@@ -80,7 +80,12 @@ export abstract class OutputParser extends StatementParser {
       }
       this.expectKeyword('when');
       statement.condition = this.parseExpression();
-    } else if (output === 'show' || output === 'level' || output === 'fill') {
+    } else if (
+      output === 'show' ||
+      output === 'level' ||
+      output === 'fill' ||
+      output === 'candle'
+    ) {
       statement.subject = this.parseExpression();
       if (output === 'fill') {
         this.expectKeyword('to');

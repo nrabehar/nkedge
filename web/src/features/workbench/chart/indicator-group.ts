@@ -1,5 +1,7 @@
 import {
 	AreaSeries,
+	BarSeries,
+	CandlestickSeries,
 	createSeriesMarkers,
 	HistogramSeries,
 	LineSeries,
@@ -16,7 +18,7 @@ import type {
 } from 'lightweight-charts'
 
 import type { TimeAxis } from '../drawings/time-axis'
-import type { LineModel, RenderModel } from '../engine/render-model'
+import type { CandleModel, LineModel, RenderModel } from '../engine/render-model'
 
 import { DrawingsPrimitive } from './drawing-primitive'
 import { toSeriesMarkers } from './marker-map'
@@ -40,6 +42,7 @@ type Visual =
 	| { kind: 'shade'; primitive: ShadePrimitive }
 	| { kind: 'mark'; plugin: ISeriesMarkersPluginApi<Time> }
 	| { kind: 'level' }
+	| { kind: 'candle'; series: ISeriesApi<SeriesType> }
 	| { kind: 'draw'; primitive: DrawingsPrimitive }
 
 const LINE_STYLES = {
@@ -157,6 +160,12 @@ export class IndicatorGroup {
 				this.visuals.set(model.id, { kind: 'draw', primitive })
 				return
 			}
+			case 'candle':
+				this.visuals.set(model.id, {
+					kind: 'candle',
+					series: this.createCandles(model, pane, precision),
+				})
+				return
 			case 'paintbar':
 				return
 			case 'level':
@@ -172,6 +181,31 @@ export class IndicatorGroup {
 				)
 				this.visuals.set(model.id, { kind: 'level' })
 		}
+	}
+
+	private createCandles(
+		model: CandleModel,
+		pane: number,
+		precision: number | undefined,
+	): ISeriesApi<SeriesType> {
+		const common = {
+			title: model.title,
+			priceFormat: priceFormat(precision),
+			lastValueVisible: false,
+			priceLineVisible: false,
+		}
+		if (model.style === 'bars') {
+			return this.track(
+				this.chart.addSeries(BarSeries, { ...common, upColor: model.color }, pane),
+			)
+		}
+		return this.track(
+			this.chart.addSeries(
+				CandlestickSeries,
+				{ ...common, borderVisible: true, wickVisible: true },
+				pane,
+			),
+		)
 	}
 
 	private createLine(
@@ -253,6 +287,23 @@ export class IndicatorGroup {
 									...(point.color ? { color: point.color } : {}),
 								},
 					),
+				)
+			} else if (visual.kind === 'candle' && model.kind === 'candle') {
+				visual.series.setData(
+					model.points.map((point) => ({
+						time: asTime(point.time),
+						open: point.open,
+						high: point.high,
+						low: point.low,
+						close: point.close,
+						color:
+							model.style === 'hollow' && point.close >= point.open
+								? 'transparent'
+								: point.color,
+						wickColor: point.wick,
+						borderColor:
+							point.border === 'rgba(0, 0, 0, 0)' ? point.color : point.border,
+					})),
 				)
 			} else if (visual.kind === 'band' && model.kind === 'band') {
 				visual.primitive.setData(model.segments)

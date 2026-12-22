@@ -1,8 +1,10 @@
 import type { OutputPlan } from '../semantic/symbols';
 import {
   ARROWS,
+  CANDLE_STYLES,
   CORNERS,
   EXTENDS,
+  FADES,
   LINE_STYLES,
   MARK_PLACES,
   MARK_SHAPES,
@@ -123,6 +125,7 @@ const build = (
     case 'fill': {
       const output = {
         kind: 'band' as const,
+        fade: pick(FADES, props['fade'], 'none'),
         id: plan.id,
         title: plan.title,
         color: baseColor(0x2962ff33),
@@ -170,6 +173,37 @@ const build = (
         step: ({ bar, condition, color }) => {
           output.active[bar] = condition === true;
           output.colors[bar] = colorAt(color);
+        },
+      };
+    }
+    case 'candle': {
+      const output = {
+        kind: 'candle' as const,
+        id: plan.id,
+        title: plan.title,
+        style: pick(CANDLE_STYLES, props['style'], 'candles'),
+        color: baseColor(0x2962ffff),
+        wick: numberOr(props['wick'], 0x787b86ff),
+        border: numberOr(props['border'], 0x00000000),
+        colors: [] as (number | undefined)[],
+        wicks: [] as (number | undefined)[],
+        borders: [] as (number | undefined)[],
+        open: blank(length),
+        high: blank(length),
+        low: blank(length),
+        close: blank(length),
+      };
+      outputs.push(output);
+      return {
+        step: ({ bar, subject, color, extra }) => {
+          const values = Array.isArray(subject) ? subject : [];
+          output.open[bar] = toNumber(values[0]);
+          output.high[bar] = toNumber(values[1]);
+          output.low[bar] = toNumber(values[2]);
+          output.close[bar] = toNumber(values[3]);
+          output.colors[bar] = colorAt(color);
+          output.wicks[bar] = colorAt(extra['wick']);
+          output.borders[bar] = colorAt(extra['border']);
         },
       };
     }

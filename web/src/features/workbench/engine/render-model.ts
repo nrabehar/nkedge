@@ -10,6 +10,7 @@ import type {
 	Output,
 	SeriesStyle,
 	TableCorner,
+	CandleStyle,
 } from '@nkedge/script'
 
 import { rgbaToCss } from './colors'
@@ -36,7 +37,15 @@ export type LevelModel = {
 	width: number
 }
 
-export type BandSegment = { time: number; upper: number; lower: number; color: string }
+export type BandFade = 'none' | 'down' | 'up'
+
+export type BandSegment = {
+	time: number
+	upper: number
+	lower: number
+	color: string
+	fade: BandFade
+}
 
 export type BandModel = {
 	kind: 'band'
@@ -53,6 +62,26 @@ export type ShadeModel = {
 	id: number
 	title: string
 	ranges: ShadeRange[]
+}
+
+export type CandlePoint = {
+	time: number
+	open: number
+	high: number
+	low: number
+	close: number
+	color: string
+	wick: string
+	border: string
+}
+
+export type CandleModel = {
+	kind: 'candle'
+	id: number
+	title: string
+	style: CandleStyle
+	color: string
+	points: CandlePoint[]
 }
 
 export type PaintbarModel = {
@@ -108,7 +137,14 @@ export type DrawModel = {
 }
 
 export type RenderModel =
-	LineModel | LevelModel | BandModel | ShadeModel | PaintbarModel | MarkModel | DrawModel
+	| LineModel
+	| LevelModel
+	| BandModel
+	| ShadeModel
+	| CandleModel
+	| PaintbarModel
+	| MarkModel
+	| DrawModel
 
 export const timeAt = (
 	times: readonly number[],
@@ -171,6 +207,7 @@ const bandModel = (
 			upper,
 			lower,
 			color: colorValue === undefined ? base : rgbaToCss(colorValue),
+			fade: output.fade,
 		})
 	})
 	return { kind: 'band', id: output.id, title: output.title, color: base, segments }
@@ -204,6 +241,44 @@ const shadeModel = (
 	})
 	close()
 	return { kind: 'shade', id: output.id, title: output.title, ranges }
+}
+
+const candleModel = (
+	output: Extract<Output, { kind: 'candle' }>,
+	times: readonly number[],
+): CandleModel => {
+	const base = rgbaToCss(output.color)
+	const wick = rgbaToCss(output.wick)
+	const border = rgbaToCss(output.border)
+	const points: CandlePoint[] = []
+	times.forEach((time, index) => {
+		const open = output.open[index]
+		const high = output.high[index]
+		const low = output.low[index]
+		const close = output.close[index]
+		if (!finite(open) || !finite(high) || !finite(low) || !finite(close)) return
+		const color = output.colors[index]
+		const wickColor = output.wicks[index]
+		const borderColor = output.borders[index]
+		points.push({
+			time,
+			open,
+			high,
+			low,
+			close,
+			color: color === undefined ? base : rgbaToCss(color),
+			wick: wickColor === undefined ? wick : rgbaToCss(wickColor),
+			border: borderColor === undefined ? border : rgbaToCss(borderColor),
+		})
+	})
+	return {
+		kind: 'candle',
+		id: output.id,
+		title: output.title,
+		style: output.style,
+		color: base,
+		points,
+	}
 }
 
 const paintbarModel = (
@@ -297,6 +372,8 @@ export const buildRenderModels = (
 				return bandModel(output, times)
 			case 'shade':
 				return shadeModel(output, times)
+			case 'candle':
+				return candleModel(output, times)
 			case 'paintbar':
 				return paintbarModel(output, times)
 			case 'draw':
