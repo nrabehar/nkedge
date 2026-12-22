@@ -430,6 +430,9 @@ export const fr: WorkbenchLocale = {
 		reset: 'Valeurs par défaut',
 		close: 'Fermer',
 		none: 'Ce script n’a aucune entrée.',
+		tabs: { inputs: 'Entrées', style: 'Style' },
+		sessionFrom: 'Début de session',
+		sessionTo: 'Fin de session',
 	},
 	watchlist: {
 		title: 'Liste de suivi',

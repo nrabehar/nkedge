@@ -104,6 +104,7 @@ export abstract class PineParamEmitter extends PineStatementEmitter {
         add('step', number(definition.step));
         break;
       case 'number':
+      case 'percent':
         base = `input.float(${numberLiteral(Number(fallback), false)}, ${label}`;
         add('minval', number(definition.min));
         add('maxval', number(definition.max));

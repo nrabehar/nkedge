@@ -1,5 +1,6 @@
 import type { ParamDefinition } from '../semantic/symbols';
 import { SOURCE_NAMES } from '../stdlib/market';
+import { isSession } from '../stdlib/session';
 import { toNumber, type Value } from './value';
 
 const clamp = (value: number, definition: ParamDefinition): number => {
@@ -15,7 +16,8 @@ const coerce = (definition: ParamDefinition, raw: Value): Value => {
   const fallback = definition.defaultValue;
   switch (definition.kind) {
     case 'int':
-    case 'number': {
+    case 'number':
+    case 'percent': {
       const value = toNumber(raw ?? fallback);
       if (Number.isNaN(value)) return toNumber(fallback);
       const bounded = clamp(value, definition);
@@ -30,6 +32,8 @@ const coerce = (definition: ParamDefinition, raw: Value): Value => {
         SOURCE_NAMES.some((name) => name === raw)
         ? raw
         : fallback;
+    case 'session':
+      return typeof raw === 'string' && isSession(raw) ? raw : fallback;
     case 'choice':
       return typeof raw === 'string' && definition.options?.includes(raw)
         ? raw

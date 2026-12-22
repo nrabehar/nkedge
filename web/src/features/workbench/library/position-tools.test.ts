@@ -46,23 +46,19 @@ describe('position tools', () => {
 	it('closes a long on its target with a positive result', () => {
 		const { texts, zone } = play('long', [...flat.slice(0, 8), 105, 111, 111, 111], [110, 95])
 		expect(zone?.items).toHaveLength(1)
-		expect(texts.some((text) => text.startsWith('Closed PnL: 10'))).toBe(true)
+		expect(texts.some((text) => text.startsWith('Closed PnL: 20.00'))).toBe(true)
 	})
 
 	it('closes a long on its stop with a negative result', () => {
 		const { texts, zone } = play('long', [...flat.slice(0, 8), 97, 94, 94, 94], [110, 95])
 		expect(zone?.items).toHaveLength(1)
-		expect(
-			texts.some(
-				(text) => text.startsWith('Closed PnL: -5') || text.startsWith('Closed PnL: −5'),
-			),
-		).toBe(true)
+		expect(texts.some((text) => text.startsWith('Closed PnL: -10.00'))).toBe(true)
 	})
 
 	it('closes a short on its target below the entry', () => {
 		const { texts, zone } = play('short', [...flat.slice(0, 8), 96, 89, 89, 89], [90, 105])
 		expect(zone?.items).toHaveLength(1)
-		expect(texts.some((text) => text.startsWith('Closed PnL: 10'))).toBe(true)
+		expect(texts.some((text) => text.startsWith('Closed PnL: 20.00'))).toBe(true)
 	})
 
 	it('ignores a level touched before the entry', () => {

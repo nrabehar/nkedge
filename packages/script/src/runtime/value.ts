@@ -24,6 +24,7 @@ export interface SymbolInfo {
   mintick: number;
   timeframeSeconds: number;
   currency: string;
+  timezone: string;
 }
 
 export const DEFAULT_SYMBOL: SymbolInfo = {
@@ -31,4 +32,5 @@ export const DEFAULT_SYMBOL: SymbolInfo = {
   mintick: 0.01,
   timeframeSeconds: 60,
   currency: 'USD',
+  timezone: 'UTC',
 };
