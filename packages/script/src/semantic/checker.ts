@@ -26,6 +26,7 @@ class Checker extends OutputChecker {
       params: this.paramDefinitions,
       outputs: this.outputPlans,
       anchors: this.anchorNames,
+      locks: this.anchorLocks,
       diagnostics: this.diagnostics.toArray(),
     };
   }

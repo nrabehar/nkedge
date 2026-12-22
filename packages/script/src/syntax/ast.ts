@@ -200,6 +200,7 @@ export type DrawShape = 'line' | 'box' | 'ellipse' | 'note';
 export interface AnchorDeclaration extends NodeBase {
   kind: 'anchor';
   name: Identifier;
+  properties: Property[];
 }
 
 export interface OutputStatement extends NodeBase {

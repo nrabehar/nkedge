@@ -21,7 +21,12 @@ import { timeToLogical } from '../drawings/time-axis'
 import type { TimeAxis } from '../drawings/time-axis'
 import type { DrawModel } from '../engine/render-model'
 
-export type ChartObjectAnchor = { name: string; time: number; price: number }
+export type ChartObjectAnchor = {
+	name: string
+	time: number
+	price: number
+	axis?: 'price' | 'time' | undefined
+}
 
 export type ChartObject = {
 	id: string
@@ -100,10 +105,18 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 		const found = this.hit(x, y)
 		if (!found) return null
 		return {
-			cursorStyle: found.anchor === undefined ? 'pointer' : 'move',
+			cursorStyle: this.cursorOf(found),
 			externalId: found.id,
 			zOrder: 'top',
 		}
+	}
+
+	private cursorOf(found: ObjectHit): 'pointer' | 'move' | 'ns-resize' | 'ew-resize' {
+		if (found.anchor === undefined) return 'pointer'
+		const axis = this.objects
+			.find((object) => object.id === found.id)
+			?.anchors.find((anchor) => anchor.name === found.anchor)?.axis
+		return axis === 'price' ? 'ns-resize' : axis === 'time' ? 'ew-resize' : 'move'
 	}
 
 	hit(x: number, y: number): ObjectHit | undefined {

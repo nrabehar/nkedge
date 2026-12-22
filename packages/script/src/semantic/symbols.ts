@@ -118,6 +118,13 @@ export interface ScriptInfo {
   strategy: StrategySettings | undefined;
 }
 
+export type AnchorAxis = 'price' | 'time';
+
+export interface AnchorLock {
+  axis: AnchorAxis;
+  along: string;
+}
+
 export interface Analysis {
   source: SourceFile;
   program: Program;
@@ -131,5 +138,6 @@ export interface Analysis {
   params: readonly ParamDefinition[];
   outputs: readonly OutputPlan[];
   anchors: readonly string[];
+  locks: Readonly<Record<string, AnchorLock>>;
   diagnostics: readonly Diagnostic[];
 }

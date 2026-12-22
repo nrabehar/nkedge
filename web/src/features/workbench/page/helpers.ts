@@ -1,4 +1,5 @@
-import type { Value } from '@nkedge/script'
+import { constrainAnchors } from '@nkedge/script'
+import type { AnchorLock, Value } from '@nkedge/script'
 
 import type { Instrument } from '../api/chart-api'
 import type { Draft } from '../chart/drawing-controller'
@@ -52,8 +53,13 @@ export const mergeDraft = (
 	return stored.map((item) => (item.id === draft.id ? { ...item, anchors: draft.anchors } : item))
 }
 
-export const toAnchorList = (anchors: Anchors) =>
-	Object.entries(anchors).map(([name, [time, price]]) => ({ name, time: time / 1000, price }))
+export const toAnchorList = (anchors: Anchors, locks: Readonly<Record<string, AnchorLock>>) =>
+	Object.entries(constrainAnchors(anchors, locks)).map(([name, [time, price]]) => ({
+		name,
+		time: time / 1000,
+		price,
+		axis: locks[name]?.axis,
+	}))
 
 export const addScript = (current: WorkbenchState, scriptId: string): WorkbenchState => {
 	const next = addIndicator(current, scriptId, crypto.randomUUID())

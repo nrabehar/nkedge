@@ -6,7 +6,12 @@ import type {
   Property,
 } from '../syntax/ast';
 import { PARAM_SCHEMAS, type Schema } from './schemas';
-import type { ExprInfo, ParamDefinition, ParamKind } from './symbols';
+import type {
+  AnchorLock,
+  ExprInfo,
+  ParamDefinition,
+  ParamKind,
+} from './symbols';
 import {
   NUMBER,
   TEXT,
@@ -292,6 +297,39 @@ export abstract class DeclarationChecker extends StatementChecker {
     props[property.key] = word;
   }
 
+  private anchorLock(statement: AnchorDeclaration): AnchorLock | undefined {
+    const word = (key: string): string | undefined => {
+      const property = statement.properties.find((item) => item.key === key);
+      const node = property?.value;
+      return node?.kind === 'string' ? node.value : undefined;
+    };
+    for (const property of statement.properties) {
+      if (property.key !== 'axis' && property.key !== 'along') {
+        this.error(
+          'S053',
+          `Unknown anchor property '${property.key}'; use axis and along`,
+          property.keySpan,
+        );
+      }
+    }
+    const axis = word('axis');
+    const along = word('along');
+    if (axis === undefined && along === undefined) return undefined;
+    if (axis !== 'price' && axis !== 'time') {
+      this.error('S047', "'axis' must be one of: price, time", statement.span);
+      return undefined;
+    }
+    if (along === undefined || !this.anchorNames.includes(along)) {
+      this.error(
+        'S054',
+        "'along' must name an anchor declared before this one",
+        statement.span,
+      );
+      return undefined;
+    }
+    return { axis, along };
+  }
+
   protected checkAnchor(statement: AnchorDeclaration): void {
     const name = statement.name.name;
     if (this.script.kind !== 'tool') {
@@ -308,6 +346,8 @@ export abstract class DeclarationChecker extends StatementChecker {
         statement.name.span,
       );
     }
+    const lock = this.anchorLock(statement);
+    if (lock) this.anchorLocks[name] = lock;
     this.anchorNames.push(name);
     const symbol = this.declare(
       name,

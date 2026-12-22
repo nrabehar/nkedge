@@ -15,6 +15,7 @@ import type {
   ExprInfo,
   FunctionSymbol,
   OutputPlan,
+  AnchorLock,
   RecordSymbol,
   ParamDefinition,
   Resolution,
@@ -61,6 +62,7 @@ export abstract class CheckerBase {
   protected readonly outputPlans: OutputPlan[] = [];
 
   protected readonly anchorNames: string[] = [];
+  protected readonly anchorLocks: Record<string, AnchorLock> = {};
 
   protected readonly scopes: Map<string, VariableSymbol>[] = [new Map()];
 

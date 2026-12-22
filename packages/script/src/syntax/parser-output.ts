@@ -101,11 +101,13 @@ export abstract class OutputParser extends StatementParser {
   protected parseAnchor(): Statement {
     const keyword = this.expectKeyword('anchor');
     const name = this.expectIdentifier('anchor name');
+    const properties = this.parseOutputProperties();
     return {
       id: this.id(),
       span: joinSpans(keyword.span, name.span),
       kind: 'anchor',
       name,
+      properties,
     };
   }
 }
