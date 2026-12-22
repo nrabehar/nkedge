@@ -5,6 +5,7 @@ import { moreIndicatorFunctions } from './indicators-more';
 import { listFunctions as listSpecs, listToolkit } from './lists';
 import { containerFunctions, mapFunctions } from './maps';
 import { matrixFunctions } from './matrices';
+import { accountValues } from './account';
 import { marketValues } from './market';
 import { mathFunctions, mathValues } from './math';
 import type { FunctionSpec, ValueSpec } from './spec';
@@ -32,6 +33,7 @@ const allFunctions: readonly FunctionSpec[] = [
 
 const allValues: readonly ValueSpec[] = [
   ...marketValues,
+  ...accountValues,
   ...mathValues,
   ...indicatorValues,
   ...colorValues,

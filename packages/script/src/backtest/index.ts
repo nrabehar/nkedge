@@ -5,7 +5,7 @@ import {
   DEFAULT_STRATEGY,
   type StrategySettings,
 } from '../semantic/strategy-settings';
-import { simulate } from './simulate';
+import { createSimulator } from './simulate';
 import type { BacktestResult } from './types';
 
 export interface BacktestOptions extends RunOptions {
@@ -22,18 +22,13 @@ export const backtest = (
   candles: readonly Candle[],
   options: BacktestOptions = {},
 ): BacktestRun => {
-  const result = run(analysis, candles, options);
   const settings: StrategySettings = {
     ...DEFAULT_STRATEGY,
     ...analysis.script.strategy,
     ...options.strategy,
   };
   const mintick = options.symbol?.mintick ?? 0.01;
-  const simulated = simulate({
-    candles,
-    orders: result.orders,
-    settings,
-    mintick,
-  });
-  return { run: result, backtest: { settings, ...simulated } };
+  const simulator = createSimulator({ candles, settings, mintick });
+  const result = run(analysis, candles, { ...options, account: simulator });
+  return { run: result, backtest: { settings, ...simulator.finish() } };
 };

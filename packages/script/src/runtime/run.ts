@@ -1,7 +1,7 @@
 import type { Analysis } from '../semantic/symbols';
 import { compileScript } from './compiler';
 import { ScriptRuntimeError } from './compiler-support';
-import type { Runtime } from './context';
+import type { AccountFeed, Runtime } from './context';
 import type { AlertEvent, Output, OrderSignal } from './outputs';
 import { resolveParams } from './params';
 import {
@@ -18,6 +18,7 @@ export interface RunOptions {
   frames?: Readonly<Record<number, readonly Candle[]>>;
   deriveFrames?: boolean;
   liveLastBar?: boolean;
+  account?: AccountFeed;
   maxLoopIterations?: number;
 }
 
@@ -45,18 +46,37 @@ export const run = (
     anchors: options.anchors ?? {},
     frames: options.frames ?? {},
     deriveFrames: options.deriveFrames ?? false,
+    account: options.account,
   };
   const script = compileScript(analysis, runtime, {
     maxLoopIterations: options.maxLoopIterations ?? DEFAULT_MAX_LOOP_ITERATIONS,
   });
   let error: RunResult['error'];
-  for (let bar = 0; bar < candles.length; bar += 1) {
+  const feed = options.account;
+  const placed = script.outputs.orders();
+  let seen = 0;
+  let bar = 0;
+  for (; bar < candles.length; bar += 1) {
     try {
+      feed?.open(bar);
       script.step(bar);
+      feed?.close(bar, placed.slice(seen));
+      seen = placed.length;
     } catch (thrown) {
       if (!(thrown instanceof ScriptRuntimeError)) throw thrown;
       error = { code: thrown.code, message: thrown.message, bar };
+      feed?.close(bar, []);
       break;
+    }
+  }
+  if (feed) {
+    for (
+      let rest = error ? bar + 1 : candles.length;
+      rest < candles.length;
+      rest += 1
+    ) {
+      feed.open(rest);
+      feed.close(rest, []);
     }
   }
   return {

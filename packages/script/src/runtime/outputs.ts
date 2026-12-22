@@ -126,6 +126,10 @@ export interface OrderSignal {
   stop: number;
   target: number;
   trail: number;
+  risk: number;
+  breakeven: number;
+  hold: number;
+  named: boolean;
   limit: number;
   trigger: number;
   expire: number;

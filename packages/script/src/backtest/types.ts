@@ -2,7 +2,13 @@ import type { OrderSignal } from '../runtime/outputs';
 import type { StrategySettings } from '../semantic/strategy-settings';
 
 export type TradeSide = 'long' | 'short';
-export type ExitReason = 'signal' | 'stop' | 'target' | 'trail' | 'reverse';
+export type ExitReason =
+  | 'signal'
+  | 'stop'
+  | 'target'
+  | 'trail'
+  | 'reverse'
+  | 'time';
 
 export interface Trade {
   id: number;

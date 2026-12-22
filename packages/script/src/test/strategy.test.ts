@@ -4,7 +4,7 @@ import { analyze } from '../compile';
 import { backtest } from '../backtest';
 import type { BacktestOptions } from '../backtest';
 import type { Candle } from '../runtime/value';
-import { diagnose } from './helpers';
+import { diagnose, seriesOf, values } from './helpers';
 
 type Row = [open: number, high: number, low: number, close: number];
 
@@ -727,5 +727,78 @@ describe('limit and stop entries', () => {
     const early = (trades: typeof full.trades) =>
       trades.filter((trade) => trade.exitBar < 39);
     expect(early(cut.trades)).toEqual(early(full.trades));
+  });
+});
+
+describe('account feedback', () => {
+  const rows: Row[] = [
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [102, 108, 101, 105],
+    [106, 112, 105, 110],
+    [111, 113, 109, 112],
+    [113, 115, 112, 114],
+  ];
+
+  it('lets the script read its own position after the fill', () => {
+    const analysis = analyze(
+      `${HEADER}enter long when barIndex == 1\nshow position.size\nshow position.price\nshow position.profit\nshow position.bars\nshow account.equity`,
+    );
+    expect(
+      analysis.diagnostics.filter((item) => item.severity === 'error'),
+    ).toEqual([]);
+    const { run } = backtest(analysis, candlesOf(rows));
+    const column = (index: number) =>
+      values(seriesOf(run.outputs, index)).map((item) => item ?? null);
+    expect(column(0)).toEqual([0, 0, 1, 1, 1, 1]);
+    expect(column(2)).toEqual([0, 0, 3, 8, 10, 12]);
+    expect(column(3)).toEqual([0, 0, 0, 1, 2, 3]);
+    expect(column(4)).toEqual([1000, 1000, 1003, 1008, 1010, 1012]);
+  });
+
+  it('closes a trade after a number of bars with hold', () => {
+    const result = test('enter long when barIndex == 1 { hold: 2 }', rows);
+    expect(result.trades[0]?.exitBar).toBe(4);
+    expect(result.trades[0]?.exitReason).toBe('time');
+  });
+
+  it('sizes the entry from the risk taken to the stop', () => {
+    const result = test(
+      'enter long when barIndex == 1 { stop: 100, risk: 1 }',
+      rows,
+      {},
+      'strategy "S" { capital: 1000 }\n',
+    );
+    const [open] = result.openTrades;
+    expect(open?.qty).toBeCloseTo(5, 6);
+  });
+
+  it('moves the stop to the entry price once the trade is ahead', () => {
+    const climb: Row[] = [
+      [100, 101, 99, 100],
+      [100, 101, 99, 100],
+      [102, 108, 101, 105],
+      [105, 106, 101, 102],
+      [102, 103, 90, 95],
+      [95, 96, 94, 95],
+    ];
+    const result = test(
+      'enter long when barIndex == 1 { stop: 95, breakeven: 5 }',
+      climb,
+    );
+    expect(result.trades[0]?.exitPrice).toBe(102);
+    expect(result.trades[0]?.exitReason).toBe('stop');
+  });
+
+  it('exits only the entry that carries the given name', () => {
+    const result = test(
+      'enter long when barIndex == 1 as "A"\nenter long when barIndex == 2 as "B"\nexit long when barIndex == 4 as "B"',
+      rows,
+      {},
+      'strategy "S" { sizing: "units", size: 1, capital: 1000, pyramiding: 2 }\n',
+    );
+    expect(
+      result.trades.find((item) => item.label === 'A')?.exitReason,
+    ).not.toBe('signal');
   });
 });
