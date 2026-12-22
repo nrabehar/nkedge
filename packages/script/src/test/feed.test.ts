@@ -44,4 +44,18 @@ describe('online data', () => {
       true,
     );
   });
+
+  it('reads the chart in another shape from the rows the host gives', () => {
+    const source = 'indicator "T"\nshow shaped("renko", "close")';
+    const asked = run(analyze(source), candles);
+    expect(asked.feeds).toEqual(['shape:renko']);
+    const feeds = {
+      'shape:renko': [
+        { time: START, values: { close: 5 } },
+        { time: START + 3 * 3_600_000, values: { close: 6 } },
+      ],
+    };
+    const result = run(analyze(source), candles, { feeds });
+    expect(values(seriesOf(result.outputs, 0))).toEqual([5, 5, 5, 6, 6]);
+  });
 });

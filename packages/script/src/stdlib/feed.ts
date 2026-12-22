@@ -1,8 +1,53 @@
 import { MISSING } from '../runtime/value';
 import { NUMBER, TEXT } from '../semantic/types';
+import type { CallContext, Impl } from '../runtime/context';
+import type { Value } from '../runtime/value';
 import { required, type FunctionSpec } from './spec';
 
+export const SHAPE_PREFIX = 'shape:';
+
+const reader =
+  (key: (args: readonly Value[]) => string | undefined): (() => Impl) =>
+  () => {
+    let next = 0;
+    let held = MISSING;
+    return (args: readonly Value[], context: CallContext) => {
+      const address = key(args);
+      const field = args[1];
+      if (address === undefined || typeof field !== 'string') return MISSING;
+      context.runtime.wantFeed(address);
+      const rows = context.runtime.feeds[address];
+      const time = context.runtime.candles[context.bar]?.time ?? 0;
+      if (!rows) return MISSING;
+      if (next > 0 && (rows[next - 1]?.time ?? 0) > time) {
+        next = 0;
+        held = MISSING;
+      }
+      while (next < rows.length && (rows[next]?.time ?? Infinity) <= time) {
+        held = rows[next]?.values[field] ?? held;
+        next += 1;
+      }
+      return held;
+    };
+  };
+
 export const feedFunctions: readonly FunctionSpec[] = [
+  {
+    name: 'shaped',
+    category: 'data',
+    summary:
+      'Value of a field (open, high, low, close, volume) of the chart drawn in another shape (heikin, renko, linebreak, range, kagi, pointfigure), taken from the latest shaped bar that is not after the bar',
+    params: [
+      required('shape', TEXT, 'const'),
+      required('field', TEXT, 'const'),
+    ],
+    returns: NUMBER,
+    result: 'bar',
+    stateful: true,
+    create: reader((args) =>
+      typeof args[0] === 'string' ? `${SHAPE_PREFIX}${args[0]}` : undefined,
+    ),
+  },
   {
     name: 'feed',
     category: 'data',
@@ -12,28 +57,8 @@ export const feedFunctions: readonly FunctionSpec[] = [
     returns: NUMBER,
     result: 'bar',
     stateful: true,
-    create: () => {
-      let next = 0;
-      let held = MISSING;
-      return (args, context) => {
-        const url = args[0];
-        const field = args[1];
-        if (typeof url !== 'string' || typeof field !== 'string')
-          return MISSING;
-        context.runtime.wantFeed(url);
-        const rows = context.runtime.feeds[url];
-        const time = context.runtime.candles[context.bar]?.time ?? 0;
-        if (!rows) return MISSING;
-        if (next > 0 && (rows[next - 1]?.time ?? 0) > time) {
-          next = 0;
-          held = MISSING;
-        }
-        while (next < rows.length && (rows[next]?.time ?? Infinity) <= time) {
-          held = rows[next]?.values[field] ?? held;
-          next += 1;
-        }
-        return held;
-      };
-    },
+    create: reader((args) =>
+      typeof args[0] === 'string' ? args[0] : undefined,
+    ),
   },
 ];

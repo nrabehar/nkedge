@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react'
 
 import { fetchFeed } from '../api/feed-api'
 
+import { isShapeKey } from './shape-feeds'
+
 export type FeedSet = Readonly<Record<string, readonly FeedRow[]>>
 
 const APPROVED_KEY = 'nkedge.feed.hosts'
@@ -45,7 +47,7 @@ const approve = (host: string): boolean => {
 
 export const requestFeeds = (urls: readonly string[]): void => {
 	for (const url of urls) {
-		if (started.has(url) || url in rows) continue
+		if (isShapeKey(url) || started.has(url) || url in rows) continue
 		started.add(url)
 		let host: string
 		try {

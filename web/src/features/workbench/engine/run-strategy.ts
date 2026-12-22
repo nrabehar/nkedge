@@ -10,6 +10,7 @@ import type {
 } from '@nkedge/script'
 
 import type { Bar } from './bar'
+import { missingShapes } from './shape-feeds'
 import { runSymbol } from './script-symbol'
 import type { ScriptSymbol } from './script-symbol'
 import { NO_FRAMES } from './frames'
@@ -165,14 +166,18 @@ export const executeStrategy = (
 	feeds: FeedSet = feedRows(),
 ): StrategyRun => {
 	if (bars.length === 0) return { models: [], error: undefined, alerts: 0, result: undefined }
-	const { run, backtest: result } = backtest(analysis, toCandles(bars), {
-		params,
-		frames,
-		strategy: properties,
-		liveLastBar: true,
-		feeds,
-		symbol: runSymbol(symbol, step, bars),
-	})
+	const attempt = (given: FeedSet) =>
+		backtest(analysis, toCandles(bars), {
+			params,
+			frames,
+			strategy: properties,
+			liveLastBar: true,
+			feeds: given,
+			symbol: runSymbol(symbol, step, bars),
+		})
+	let { run, backtest: result } = attempt(feeds)
+	const shapes = missingShapes(run.feeds, feeds, bars, step)
+	if (shapes) ({ run, backtest: result } = attempt({ ...feeds, ...shapes }))
 	return {
 		models: buildRenderModels(
 			[...run.outputs, ...tradeOutputs(result, bars, step)],
