@@ -4,6 +4,7 @@ import type { Analysis, Candle, Diagnostic, Value } from '@nkedge/script'
 import type { Bar } from './bar'
 import { feedRows } from './feed-store'
 import type { FeedSet } from './feed-store'
+import { missingShapes } from './shape-feeds'
 import { runSymbol } from './script-symbol'
 import type { ScriptSymbol } from './script-symbol'
 import { NO_FRAMES } from './frames'
@@ -60,14 +61,18 @@ export const executeScript = (
 	feeds: FeedSet = feedRows(),
 ): ScriptRun => {
 	if (bars.length === 0) return { models: [], error: undefined, alerts: 0 }
-	const result = run(analysis, toCandles(bars), {
-		params,
-		anchors,
-		frames,
-		liveLastBar: true,
-		feeds,
-		symbol: runSymbol(symbol, step, bars),
-	})
+	const attempt = (given: FeedSet) =>
+		run(analysis, toCandles(bars), {
+			params,
+			anchors,
+			frames,
+			liveLastBar: true,
+			feeds: given,
+			symbol: runSymbol(symbol, step, bars),
+		})
+	let result = attempt(feeds)
+	const shapes = missingShapes(result.feeds, feeds, bars, step)
+	if (shapes) result = attempt({ ...feeds, ...shapes })
 	return {
 		models: buildRenderModels(
 			result.outputs,
