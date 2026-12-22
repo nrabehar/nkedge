@@ -258,6 +258,7 @@ const drawHandle = (
       props['fill'],
       shape === 'box' || shape === 'ellipse' ? 0x2962ff26 : 0x00000000,
     ),
+    border: numberOr(props['border'], 0x00000000),
     width: numberOr(
       props['width'],
       shape === 'box' || shape === 'ellipse' ? 1 : 2,
@@ -288,6 +289,7 @@ const drawHandle = (
       if (!active) return;
       const setting = (name: string): Value => extra[name] ?? props[name];
       output.width = numberOr(setting('width'), output.width);
+      output.border = numberOr(setting('border'), output.border);
       output.style = pick(LINE_STYLES, setting('style'), output.style);
       output.extend = pick(EXTENDS, setting('extend'), output.extend);
       output.arrow = pick(ARROWS, setting('arrow'), output.arrow);

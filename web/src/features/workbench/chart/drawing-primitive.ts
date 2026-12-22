@@ -13,6 +13,8 @@ import {
 	distanceToSegment,
 	estimateTextWidth,
 	hitShape,
+	noteLineHeight,
+	noteLines,
 	noteRect,
 	projectModel,
 } from '../drawings/geometry'
@@ -47,7 +49,6 @@ type Attached = {
 
 const DASHES: Readonly<Record<string, number[]>> = { solid: [], dashed: [6, 4], dotted: [2, 3] }
 const NOTE_RADIUS = 4
-const NOTE_INSET = 6
 const HANDLE_RADIUS = 5
 const HANDLE_TOLERANCE = 8
 const BODY_TOLERANCE = 5
@@ -167,13 +168,13 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 	private anchorPoints(
 		object: ChartObject,
 		projection: Projection,
-	): { name: string; point: Point }[] {
+	): { name: string; point: Point; axis: ChartObjectAnchor['axis'] }[] {
 		return object.anchors.flatMap((anchor) => {
 			const x = projection.x(anchor.time)
 			const y = projection.y(anchor.price)
 			return x === undefined || y === undefined
 				? []
-				: [{ name: anchor.name, point: { x, y } }]
+				: [{ name: anchor.name, point: { x, y }, axis: anchor.axis }]
 		})
 	}
 
@@ -200,10 +201,11 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 				for (const shape of this.shapesOf(object, projection)) paintShape(context, shape)
 				const hovering = object.id === this.hovered?.id
 				if (!object.selected && !hovering) continue
-				for (const { name, point } of this.anchorPoints(object, projection)) {
+				for (const { name, point, axis } of this.anchorPoints(object, projection)) {
 					paintHandle(
 						context,
 						point,
+						axis !== undefined,
 						object.selected,
 						hovering && this.hovered?.anchor === name,
 					)
@@ -267,9 +269,14 @@ const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
 		default: {
 			context.font = `500 ${shape.size}px sans-serif`
 			context.textBaseline = 'middle'
-			context.textAlign = 'left'
-			const width =
-				context.measureText(shape.text).width || estimateTextWidth(shape.text, shape.size)
+			context.textAlign = 'center'
+			const lines = noteLines(shape.text)
+			const width = Math.max(
+				...lines.map(
+					(line) =>
+						context.measureText(line).width || estimateTextWidth(line, shape.size),
+				),
+			)
 			const rect = noteRect(shape, width)
 			context.fillStyle = shape.fill
 			context.beginPath()
@@ -281,8 +288,17 @@ const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
 				NOTE_RADIUS,
 			)
 			context.fill()
+			if (shape.border !== 'rgba(0, 0, 0, 0)') {
+				context.strokeStyle = shape.border
+				context.lineWidth = 1
+				context.stroke()
+			}
 			context.fillStyle = shape.color
-			context.fillText(shape.text, rect.left + NOTE_INSET, (rect.top + rect.bottom) / 2)
+			const step = noteLineHeight(shape.size)
+			const middle = (rect.top + rect.bottom) / 2
+			const first = middle - (step * (lines.length - 1)) / 2
+			const centerX = (rect.left + rect.right) / 2
+			lines.forEach((line, index) => context.fillText(line, centerX, first + index * step))
 		}
 	}
 	context.restore()
@@ -305,12 +321,15 @@ const paintHead = (context: CanvasRenderingContext2D, head: ArrowHead, width: nu
 const paintHandle = (
 	context: CanvasRenderingContext2D,
 	point: Point,
+	square: boolean,
 	selected: boolean,
 	active: boolean,
 ): void => {
+	const radius = active ? HANDLE_RADIUS + 2 : HANDLE_RADIUS
 	context.save()
 	context.beginPath()
-	context.arc(point.x, point.y, active ? HANDLE_RADIUS + 2 : HANDLE_RADIUS, 0, Math.PI * 2)
+	if (square) context.rect(point.x - radius, point.y - radius, radius * 2, radius * 2)
+	else context.arc(point.x, point.y, radius, 0, Math.PI * 2)
 	context.fillStyle = selected ? '#ffffff' : active ? ACCENT : HOVER_FILL
 	context.fill()
 	context.lineWidth = 2

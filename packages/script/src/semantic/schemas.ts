@@ -162,6 +162,7 @@ export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {
     text: { type: 'text', needs: 'bar', fallback: '' },
     color: color(0xd1d4dcff),
     fill: color(0x00000000),
+    border: color(0x00000000),
     size: enumeration(MARK_SIZES, 'normal'),
     place: enumeration(NOTE_PLACES, 'right'),
   },

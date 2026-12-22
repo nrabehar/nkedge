@@ -17,7 +17,7 @@ export const useErrorMessage = () => {
 	}
 }
 
-const useAdminQuery = <T>(key: string, fn: () => Promise<T>, enabled = true) => {
+export const useAdminQuery = <T>(key: string, fn: () => Promise<T>, enabled = true) => {
 	const query = useQuery({
 		queryKey: [ROOT, key],
 		queryFn: fn,
