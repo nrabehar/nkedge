@@ -36,6 +36,7 @@ const payload = (entries: LibraryEntry[]): LibraryCatalogPayload => ({
 			slug: 'custom',
 			name: 'Custom',
 			icon: null,
+			toolbar: null,
 			sortOrder: 0,
 		},
 	],

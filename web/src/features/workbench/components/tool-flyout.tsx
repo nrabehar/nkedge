@@ -15,7 +15,7 @@ import {
 import { toolShortcutKeys } from '../engine/shortcuts'
 import { useCatalog } from '../library/catalog'
 import { categoryLabel } from '../library/script-library'
-import { builtinTools, toolLabel } from '../library/builtin-tools'
+import { builtinTools } from '../library/builtin-tools'
 import type { BuiltinTool, ToolbarButton } from '../library/builtin-tools'
 import { workbenchCopy } from '../copy'
 
@@ -96,7 +96,7 @@ const ToolItem = ({
 	return (
 		<DropdownMenuItem onSelect={onPick} className="group">
 			<Icon />
-			<span className="flex-1 truncate">{toolLabel(copy.tools, tool.id, tool.name)}</span>
+			<span className="flex-1 truncate">{tool.name}</span>
 			{keys && <DropdownMenuShortcut>{keys.join('+')}</DropdownMenuShortcut>}
 			<button
 				type="button"
@@ -141,10 +141,9 @@ export const ToolsButton = ({
 	onFavorite: (id: string) => void
 }) => {
 	useCatalog()
-	const copy = workbenchCopy.drawings
 	const [last, setLast] = useState<string>()
 	const tools = toolsOf(button)
-	const buttonLabel = categoryLabel(copy.buttons, button.id, TOOL_KINDS)
+	const buttonLabel = categoryLabel({}, button.id, TOOL_KINDS)
 	const current = tools.find((tool) => tool.id === activeTool)
 	const shown = current ?? tools.find((tool) => tool.id === last) ?? tools[0]
 	const Icon = TOOL_ICONS[shown?.icon ?? 'trend']
@@ -154,7 +153,7 @@ export const ToolsButton = ({
 	}
 	return (
 		<Flyout
-			label={shown ? toolLabel(copy.tools, shown.id, shown.name) : buttonLabel}
+			label={shown ? shown.name : buttonLabel}
 			keys={shown ? toolShortcutKeys(shown.id) : undefined}
 			more={buttonLabel}
 			icon={<Icon />}
@@ -168,7 +167,7 @@ export const ToolsButton = ({
 					<div key={section}>
 						{index > 0 && <DropdownMenuSeparator />}
 						<DropdownMenuLabel>
-							{categoryLabel(copy.groups, section, TOOL_KINDS)}
+							{categoryLabel({}, section, TOOL_KINDS)}
 						</DropdownMenuLabel>
 						{members.map((tool) => (
 							<ToolItem

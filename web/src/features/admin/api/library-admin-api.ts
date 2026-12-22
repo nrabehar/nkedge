@@ -22,6 +22,7 @@ const categorySchema = z.object({
 	slug: z.string(),
 	name: z.string(),
 	icon: z.string().nullable(),
+	toolbar: z.string().nullable(),
 	sortOrder: z.number(),
 	entryCount: z.number(),
 })
@@ -58,6 +59,7 @@ export interface CategoryInput {
 	slug: string
 	name: string
 	icon: string | null
+	toolbar: string | null
 	sortOrder: number
 }
 
@@ -74,7 +76,7 @@ export interface EntryInput {
 }
 
 export type EntryPatch = Partial<Omit<EntryInput, 'family' | 'slug'>>
-export type TaxonomyPatch = Partial<Omit<FamilyInput, 'scriptKind'>>
+export type TaxonomyPatch = Partial<Omit<FamilyInput, 'scriptKind'> & { toolbar: string | null }>
 
 const empty = z.undefined()
 

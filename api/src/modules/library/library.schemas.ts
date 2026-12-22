@@ -83,6 +83,7 @@ export const createCategorySchema = z.object({
   slug: slugSchema,
   name: textSchema,
   icon: iconSchema.nullable().default(null),
+  toolbar: slugSchema.nullable().default(null),
   sortOrder: orderSchema.default(0),
 });
 export type CreateCategory = z.infer<typeof createCategorySchema>;
@@ -92,6 +93,7 @@ export const updateCategorySchema = z
     slug: slugSchema.optional(),
     name: textSchema.optional(),
     icon: iconSchema.nullable().optional(),
+    toolbar: slugSchema.nullable().optional(),
     sortOrder: orderSchema.optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {

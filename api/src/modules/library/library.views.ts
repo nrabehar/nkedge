@@ -71,6 +71,7 @@ export const categoryView = (row: {
   slug: string;
   name: string;
   icon: string | null;
+  toolbar: string | null;
   sortOrder: number;
   family: { slug: string };
   _count: { entries: number };
@@ -80,6 +81,7 @@ export const categoryView = (row: {
   slug: row.slug,
   name: row.name,
   icon: row.icon,
+  toolbar: row.toolbar,
   sortOrder: row.sortOrder,
   entryCount: row._count.entries,
 });

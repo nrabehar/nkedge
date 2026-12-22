@@ -5,9 +5,8 @@ import type { ChartObject } from '../chart/drawing-primitive'
 import type { UserTool } from '../components/drawing-toolbar'
 import { compileCached } from '../engine/compile-cache'
 import { useDrawings } from '../hooks/use-drawings'
-import { findBuiltinTool, toolLabel } from '../library/builtin-tools'
+import { findBuiltinTool } from '../library/builtin-tools'
 import { findScript } from '../library/script-library'
-import { workbenchCopy } from '../copy'
 import { workbenchStore } from '../state/workbench-store'
 import { addDrawing, drawingsOf, removeDrawing, updateDrawing } from '../state/workbench-state'
 import type { Drawing, WorkbenchState } from '../state/workbench-state'
@@ -18,7 +17,6 @@ import type { ChartData } from './use-chart-data'
 const update = workbenchStore.update
 
 export const useDrawingSession = (state: WorkbenchState, data: ChartData) => {
-	const drawingCopy = workbenchCopy.drawings
 	const [tool, setTool] = useState<string>()
 	const [selection, setSelection] = useState<string>()
 	const [draft, setDraft] = useState<Draft>()
@@ -50,9 +48,9 @@ export const useDrawingSession = (state: WorkbenchState, data: ChartData) => {
 			anchors: compiled.analysis.anchors,
 			locks: compiled.analysis.locks,
 			seed: findBuiltinTool(tool)?.seed,
-			name: toolLabel(drawingCopy.tools, tool, compiled.analysis.script.title),
+			name: compiled.analysis.script.title,
 		}
-	}, [tool, state.scripts, drawingCopy])
+	}, [tool, state.scripts])
 
 	const userTools = useMemo(
 		(): UserTool[] =>

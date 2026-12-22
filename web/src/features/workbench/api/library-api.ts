@@ -17,6 +17,7 @@ const categorySchema = z.object({
 	slug: z.string(),
 	name: z.string(),
 	icon: z.string().nullable(),
+	toolbar: z.string().nullable(),
 	sortOrder: z.number(),
 })
 
