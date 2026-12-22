@@ -182,6 +182,13 @@ export abstract class PineOutputEmitter extends PineDrawEmitter {
         );
         return;
       }
+      case 'paint': {
+        const fallback = colorLiteral(0x787b86ff);
+        this.line(
+          `barcolor(${wrapArg(condition)} ? ${color ?? fallback} : na, title=${title})`,
+        );
+        return;
+      }
       case 'mark': {
         add('title', title);
         add('style', this.mapped(PINE_SHAPES, plan, 'shape') ?? 'shape.circle');

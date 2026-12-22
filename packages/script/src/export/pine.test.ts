@@ -142,6 +142,12 @@ describe('pine export', () => {
     expect(lines[1]).toContain('close > open and _t1 > 50');
   });
 
+  it('colors bars with barcolor', () => {
+    expect(body('paint when close > open')[0]).toContain(
+      'barcolor(close > open ?',
+    );
+  });
+
   it('stores the history of computed expressions in a variable', () => {
     expect(body('show (high - low).prev')).toEqual([
       '_t1 = high - low',

@@ -39,6 +39,13 @@ export abstract class Mql5OutputEmitter extends Mql5ParamEmitter {
           plan.statement.span,
         );
         return;
+      case 'paint':
+        this.warn(
+          'W101',
+          'MQL5 has no bar coloring; the paint is skipped',
+          plan.statement.span,
+        );
+        return;
       case 'mark':
         this.emitMark(plan);
         return;

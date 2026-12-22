@@ -35,6 +35,19 @@ describe('mainSeriesData candles', () => {
 		expect(data[1]).not.toHaveProperty('color')
 	})
 
+	it('paints the bars a script asks for', () => {
+		const paints = new Map([[bars[1]?.time ?? 0, '#ff0000']])
+		const data = mainSeriesData('candles', bars, colors, DEFAULT_CANDLE_STYLE, paints)
+		expect(data[1]).toMatchObject({
+			color: '#ff0000',
+			borderColor: '#ff0000',
+			wickColor: '#ff0000',
+		})
+		expect(data[0]).not.toHaveProperty('color')
+		const line = mainSeriesData('line', bars, colors, DEFAULT_CANDLE_STYLE, paints)
+		expect(line[1]).toMatchObject({ value: 11.5, color: '#ff0000' })
+	})
+
 	it('colors by the previous close when asked', () => {
 		const style = { ...DEFAULT_CANDLE_STYLE, byPrevClose: true }
 		const data = mainSeriesData('candles', bars, colors, style)
