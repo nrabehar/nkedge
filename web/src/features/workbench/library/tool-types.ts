@@ -1,22 +1,4 @@
-export type ToolGroup = (typeof TOOL_GROUPS)[number]
-
-export const TOOL_GROUPS = [
-	'lines',
-	'channels',
-	'pitchforks',
-	'fib',
-	'gann',
-	'patterns',
-	'waves',
-	'cycles',
-	'shapes',
-	'positions',
-	'measures',
-	'notes',
-] as const
-
-export const isToolGroup = (value: string): value is ToolGroup =>
-	TOOL_GROUPS.some((group) => group === value)
+export type ToolGroup = string
 
 export const TOOL_ICON_NAMES = [
 	'trend',

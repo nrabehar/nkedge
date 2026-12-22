@@ -144,6 +144,7 @@ export const ToolsButton = ({
 	const copy = workbenchCopy.drawings
 	const [last, setLast] = useState<string>()
 	const tools = toolsOf(button)
+	const buttonLabel = categoryLabel(copy.buttons, button.id, TOOL_KINDS)
 	const current = tools.find((tool) => tool.id === activeTool)
 	const shown = current ?? tools.find((tool) => tool.id === last) ?? tools[0]
 	const Icon = TOOL_ICONS[shown?.icon ?? 'trend']
@@ -153,9 +154,9 @@ export const ToolsButton = ({
 	}
 	return (
 		<Flyout
-			label={shown ? toolLabel(copy.tools, shown.id, shown.name) : copy.buttons[button.id]}
+			label={shown ? toolLabel(copy.tools, shown.id, shown.name) : buttonLabel}
 			keys={shown ? toolShortcutKeys(shown.id) : undefined}
-			more={copy.buttons[button.id]}
+			more={buttonLabel}
 			icon={<Icon />}
 			active={current !== undefined}
 			onMain={() => shown && pick(shown.id)}
