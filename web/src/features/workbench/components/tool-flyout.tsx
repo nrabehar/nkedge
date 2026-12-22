@@ -1,4 +1,4 @@
-import { IconChevronLeft, IconChevronRight, IconStar, IconStarFilled } from '@tabler/icons-react'
+import { NkChevronLeft, NkChevronRight, NkStar, NkStarFilled } from '@/shared/icons'
 import { useState } from 'react'
 
 import { cn } from '$/cn'
@@ -54,9 +54,9 @@ export const Flyout = ({
 						)}
 					>
 						{open ? (
-							<IconChevronLeft className="size-3" />
+							<NkChevronLeft className="size-3" />
 						) : (
-							<IconChevronRight className="size-3" />
+							<NkChevronRight className="size-3" />
 						)}
 					</button>
 				</DropdownMenuTrigger>
@@ -114,7 +114,7 @@ const ToolItem = ({
 						: 'text-muted-foreground opacity-0 group-hover:opacity-100',
 				)}
 			>
-				{favorite ? <IconStarFilled className="size-4" /> : <IconStar className="size-4" />}
+				{favorite ? <NkStarFilled className="size-4" /> : <NkStar className="size-4" />}
 			</button>
 		</DropdownMenuItem>
 	)

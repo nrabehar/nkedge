@@ -14,6 +14,7 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci --no-audit
 FROM deps AS development
 ENV NODE_ENV=development
 COPY packages/script /packages/script
+COPY packages/icons /packages/icons
 COPY web ./
 EXPOSE 5173
 CMD ["npm", "run", "dev"]
@@ -24,6 +25,7 @@ ARG VITE_API_BASE_URL=/api
 ENV VITE_APP_NAME=${VITE_APP_NAME} \
     VITE_API_BASE_URL=${VITE_API_BASE_URL}
 COPY packages/script /packages/script
+COPY packages/icons /packages/icons
 COPY web ./
 RUN npm run build
 

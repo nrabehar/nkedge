@@ -1,17 +1,17 @@
 import {
-	IconEye,
-	IconEyeOff,
-	IconLock,
-	IconLockOpen,
-	IconMagnet,
-	IconPencilPlus,
-	IconRuler2,
-	IconStar,
-	IconStarFilled,
-	IconTrash,
-	IconWaveSine,
-	IconZoomIn,
-} from '@tabler/icons-react'
+	NkEye,
+	NkEyeOff,
+	NkLock,
+	NkLockOpen,
+	NkMagnet,
+	NkMeasure,
+	NkPencilPlus,
+	NkStar,
+	NkStarFilled,
+	NkTrash,
+	NkWaveSine,
+	NkZoomIn,
+} from '@/shared/icons'
 
 import { Fragment } from 'react'
 
@@ -146,7 +146,7 @@ export const DrawingToolbar = ({
 				<Flyout
 					label={copy.myTools}
 					more={copy.myTools}
-					icon={<IconWaveSine />}
+					icon={<NkWaveSine />}
 					active={custom !== undefined}
 					onMain={() => userTools[0] && onTool(userTools[0].id)}
 				>
@@ -165,7 +165,7 @@ export const DrawingToolbar = ({
 				active={activeTool === MEASURE_TOOL}
 				onClick={() => onTool(MEASURE_TOOL)}
 			>
-				<IconRuler2 />
+				<NkMeasure />
 			</RailButton>
 			<RailButton
 				label={copy.zoom}
@@ -173,13 +173,13 @@ export const DrawingToolbar = ({
 				active={activeTool === ZOOM_TOOL}
 				onClick={() => onTool(ZOOM_TOOL)}
 			>
-				<IconZoomIn />
+				<NkZoomIn />
 			</RailButton>
 			<Separator />
 			<Flyout
 				label={copy.magnet}
 				more={copy.magnetMore}
-				icon={<IconMagnet />}
+				icon={<NkMagnet />}
 				active={magnet}
 				onMain={onMagnet}
 			>
@@ -204,12 +204,12 @@ export const DrawingToolbar = ({
 				</DropdownMenuCheckboxItem>
 			</Flyout>
 			<RailButton label={copy.stay} side="right" active={stay} onClick={onStay}>
-				<IconPencilPlus />
+				<NkPencilPlus />
 			</RailButton>
 			<Flyout
 				label={locked ? copy.unlockAll : copy.lockAll}
 				more={copy.lockMore}
-				icon={locked || lockedIndicators ? <IconLock /> : <IconLockOpen />}
+				icon={locked || lockedIndicators ? <NkLock /> : <NkLockOpen />}
 				active={locked || lockedIndicators}
 				onMain={onLocked}
 			>
@@ -230,11 +230,11 @@ export const DrawingToolbar = ({
 				active={hidden}
 				onClick={onHidden}
 			>
-				{hidden ? <IconEyeOff /> : <IconEye />}
+				{hidden ? <NkEyeOff /> : <NkEye />}
 			</RailButton>
 			<Separator />
 			<RailButton label={copy.clear} side="right" disabled={!hasDrawings} onClick={onClear}>
-				<IconTrash />
+				<NkTrash />
 			</RailButton>
 			<span className="mt-auto" />
 			<Tooltip>
@@ -247,7 +247,7 @@ export const DrawingToolbar = ({
 						onClick={onFavoritesBar}
 						className={cn(favoritesShown && 'text-warning')}
 					>
-						{favoritesShown ? <IconStarFilled /> : <IconStar />}
+						{favoritesShown ? <NkStarFilled /> : <NkStar />}
 					</Button>
 				</TooltipTrigger>
 				<TooltipContent side="right">{copy.favoritesBar}</TooltipContent>

@@ -77,6 +77,26 @@ jobs:
       - run: npm test
       - run: npm run build:cli
 
+  icons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/icons
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: packages/icons/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run knip
+      - run: npm test
+
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 15

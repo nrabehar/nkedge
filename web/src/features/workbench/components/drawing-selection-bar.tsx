@@ -1,12 +1,4 @@
-import {
-	IconCopy,
-	IconEye,
-	IconEyeOff,
-	IconLock,
-	IconLockOpen,
-	IconSettings,
-	IconTrash,
-} from '@tabler/icons-react'
+import { NkCopy, NkEye, NkEyeOff, NkLock, NkLockOpen, NkSettings, NkTrash } from '@/shared/icons'
 import type { Value } from '@nkedge/script'
 
 import { Button } from '@ui/button'
@@ -83,19 +75,19 @@ export const DrawingSelectionBar = ({
 			})}
 			<span aria-hidden className="mx-1 h-5 w-px bg-border" />
 			<Action label={labels.settings} onClick={onSettings}>
-				<IconSettings />
+				<NkSettings />
 			</Action>
 			<Action label={locked ? labels.unlock : labels.lock} onClick={onLock}>
-				{locked ? <IconLock /> : <IconLockOpen />}
+				{locked ? <NkLock /> : <NkLockOpen />}
 			</Action>
 			<Action label={visible ? labels.hide : labels.show} onClick={onVisibility}>
-				{visible ? <IconEye /> : <IconEyeOff />}
+				{visible ? <NkEye /> : <NkEyeOff />}
 			</Action>
 			<Action label={labels.clone} onClick={onClone}>
-				<IconCopy />
+				<NkCopy />
 			</Action>
 			<Action label={labels.remove} onClick={onRemove}>
-				<IconTrash />
+				<NkTrash />
 			</Action>
 		</div>
 	)
