@@ -1,7 +1,7 @@
 import type { Analysis } from '../semantic/symbols';
 import { compileScript } from './compiler';
 import { ScriptRuntimeError } from './compiler-support';
-import type { AccountFeed, Runtime } from './context';
+import type { AccountFeed, FeedRow, Runtime } from './context';
 import type { AlertEvent, Output, OrderSignal } from './outputs';
 import { resolveParams } from './params';
 import {
@@ -19,6 +19,7 @@ export interface RunOptions {
   deriveFrames?: boolean;
   liveLastBar?: boolean;
   account?: AccountFeed;
+  feeds?: Readonly<Record<string, readonly FeedRow[]>>;
   maxLoopIterations?: number;
 }
 
@@ -27,6 +28,7 @@ export interface RunResult {
   alerts: AlertEvent[];
   orders: OrderSignal[];
   params: Record<string, Value>;
+  feeds: string[];
   error: { code: string; message: string; bar: number } | undefined;
 }
 
@@ -38,6 +40,7 @@ export const run = (
   options: RunOptions = {},
 ): RunResult => {
   const params = resolveParams(analysis.params, options.params);
+  const wanted = new Set<string>();
   const runtime: Runtime = {
     candles,
     symbol: { ...DEFAULT_SYMBOL, ...options.symbol },
@@ -47,6 +50,10 @@ export const run = (
     frames: options.frames ?? {},
     deriveFrames: options.deriveFrames ?? false,
     account: options.account,
+    feeds: options.feeds ?? {},
+    wantFeed: (url) => {
+      wanted.add(url);
+    },
   };
   const script = compileScript(analysis, runtime, {
     maxLoopIterations: options.maxLoopIterations ?? DEFAULT_MAX_LOOP_ITERATIONS,
@@ -84,6 +91,7 @@ export const run = (
     alerts: script.outputs.alerts(),
     orders: script.outputs.orders(),
     params,
+    feeds: [...wanted],
     error,
   };
 };

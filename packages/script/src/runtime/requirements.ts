@@ -20,6 +20,8 @@ export const requiredFrames = (
     anchors: {},
     frames: {},
     deriveFrames: true,
+    feeds: {},
+    wantFeed: () => undefined,
     request: (timeframe) => found.set(timeframe.text, timeframe),
   };
   try {

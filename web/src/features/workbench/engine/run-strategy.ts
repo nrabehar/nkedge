@@ -14,6 +14,8 @@ import { runSymbol } from './script-symbol'
 import type { ScriptSymbol } from './script-symbol'
 import { NO_FRAMES } from './frames'
 import type { FrameSet } from './frames'
+import { feedRows } from './feed-store'
+import type { FeedSet } from './feed-store'
 import { buildRenderModels } from './render-model'
 import { toCandles } from './run-script'
 import type { ScriptRun } from './run-script'
@@ -160,6 +162,7 @@ export const executeStrategy = (
 	symbol: ScriptSymbol,
 	properties: Partial<StrategySettings> = {},
 	frames: FrameSet = NO_FRAMES,
+	feeds: FeedSet = feedRows(),
 ): StrategyRun => {
 	if (bars.length === 0) return { models: [], error: undefined, alerts: 0, result: undefined }
 	const { run, backtest: result } = backtest(analysis, toCandles(bars), {
@@ -167,6 +170,7 @@ export const executeStrategy = (
 		frames,
 		strategy: properties,
 		liveLastBar: true,
+		feeds,
 		symbol: runSymbol(symbol, step, bars),
 	})
 	return {
@@ -177,6 +181,7 @@ export const executeStrategy = (
 		),
 		error: run.error,
 		alerts: run.alerts.length,
+		feeds: run.feeds,
 		result,
 	}
 }

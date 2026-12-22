@@ -2,6 +2,8 @@ import { analyze, hasErrors, run } from '@nkedge/script'
 import type { Analysis, Candle, Diagnostic, Value } from '@nkedge/script'
 
 import type { Bar } from './bar'
+import { feedRows } from './feed-store'
+import type { FeedSet } from './feed-store'
 import { runSymbol } from './script-symbol'
 import type { ScriptSymbol } from './script-symbol'
 import { NO_FRAMES } from './frames'
@@ -13,6 +15,7 @@ export type ScriptRun = {
 	models: RenderModel[]
 	error: { code: string; message: string; bar: number } | undefined
 	alerts: number
+	feeds?: string[]
 }
 
 export type CompiledScript = {
@@ -54,6 +57,7 @@ export const executeScript = (
 	symbol: ScriptSymbol,
 	anchors: Readonly<Record<string, readonly [number, number]>> = {},
 	frames: FrameSet = NO_FRAMES,
+	feeds: FeedSet = feedRows(),
 ): ScriptRun => {
 	if (bars.length === 0) return { models: [], error: undefined, alerts: 0 }
 	const result = run(analysis, toCandles(bars), {
@@ -61,6 +65,7 @@ export const executeScript = (
 		anchors,
 		frames,
 		liveLastBar: true,
+		feeds,
 		symbol: runSymbol(symbol, step, bars),
 	})
 	return {
@@ -71,5 +76,6 @@ export const executeScript = (
 		),
 		error: result.error,
 		alerts: result.alerts.length,
+		feeds: result.feeds,
 	}
 }

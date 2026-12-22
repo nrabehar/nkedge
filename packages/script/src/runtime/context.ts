@@ -25,6 +25,11 @@ export interface AccountFeed {
   view: (bar: number) => AccountView;
 }
 
+export interface FeedRow {
+  time: number;
+  values: Readonly<Record<string, number>>;
+}
+
 export interface Runtime {
   readonly candles: readonly Candle[];
   readonly symbol: SymbolInfo;
@@ -34,6 +39,8 @@ export interface Runtime {
   readonly frames: Readonly<Record<number, readonly Candle[]>>;
   readonly deriveFrames?: boolean;
   readonly account?: AccountFeed;
+  readonly feeds: Readonly<Record<string, readonly FeedRow[]>>;
+  readonly wantFeed: (url: string) => void;
   readonly request?: (timeframe: Timeframe) => void;
 }
 

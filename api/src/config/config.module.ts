@@ -5,6 +5,7 @@ import appConfig from './app.config';
 import collectorConfig from './collector.config';
 import { ConfigService } from './config.service';
 import dbConfig from './db.config';
+import feedConfig from './feed.config';
 import loggerConfig from './logger.config';
 import redisConfig from './redis.config';
 import throttleConfig from './throttle.config';
@@ -23,6 +24,7 @@ import vaultConfig from './vault.config';
         throttleConfig,
         collectorConfig,
         vaultConfig,
+        feedConfig,
       ],
     }),
   ],
