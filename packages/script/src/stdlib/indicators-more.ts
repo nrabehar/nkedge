@@ -14,7 +14,7 @@ import {
 } from './kernels';
 import { optional, required, type FunctionSpec, type ParamSpec } from './spec';
 
-const define = (
+export const define = (
   name: string,
   summary: string,
   params: readonly ParamSpec[],
@@ -31,10 +31,10 @@ const define = (
   create,
 });
 
-const SOURCE = required('source', NUMBER);
-const LENGTH = required('length', INT, 'param');
+export const SOURCE = required('source', NUMBER);
+export const LENGTH = required('length', INT, 'param');
 
-const windowOf = (length: number) => {
+export const windowOf = (length: number) => {
   const values: number[] = [];
   return {
     push(value: number): number[] {
@@ -46,13 +46,13 @@ const windowOf = (length: number) => {
   };
 };
 
-const sum = (values: readonly number[]): number =>
+export const sum = (values: readonly number[]): number =>
   values.reduce((total, value) => total + value, 0);
 
-const average = (values: readonly number[]): number =>
+export const average = (values: readonly number[]): number =>
   sum(values) / values.length;
 
-const windowed = (
+export const windowed = (
   name: string,
   summary: string,
   extra: readonly ParamSpec[],
