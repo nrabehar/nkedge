@@ -14,6 +14,7 @@ import { RedisModule } from '@core/redis/redis.module';
 import { RedisThrottlerStorage } from '@core/throttler/redis-throttler.storage';
 import { AdminModule } from '#/admin/admin.module';
 import { ChartModule } from '#/chart/chart.module';
+import { LibraryModule } from '#/library/library.module';
 import { StreamModule } from '#/stream/stream.module';
 import { MarketDataModule } from '#/market-data/market-data.module';
 
@@ -38,6 +39,7 @@ import { MarketDataModule } from '#/market-data/market-data.module';
     HealthModule,
     MarketDataModule,
     ChartModule,
+    LibraryModule,
     AdminModule,
     StreamModule,
   ],

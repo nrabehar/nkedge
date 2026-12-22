@@ -10,7 +10,7 @@ const MONDAY_ORIGIN_MS = 4 * DAY_MS;
 const BREAK_SHARE = 4;
 const CLOSURE_MS = 3_600_000;
 
-export const gridStart = (time: number, targetMs: number): number => {
+const gridStart = (time: number, targetMs: number): number => {
   const origin = targetMs % WEEK_MS === 0 ? MONDAY_ORIGIN_MS : 0;
   return origin + Math.floor((time - origin) / targetMs) * targetMs;
 };

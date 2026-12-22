@@ -1,0 +1,23 @@
+model LibraryEntry {
+  id String @id @default(uuid(7)) @db.Uuid
+
+  kind     String
+  slug     String
+  category String
+  name     String
+  source   String
+  icon     String?
+  seed     Json?
+
+  sortOrder Int     @default(0) @map("sort_order")
+  enabled   Boolean @default(true)
+  revision  Int     @default(1)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([kind, slug])
+  @@index([kind, category, sortOrder])
+  @@map("entries")
+  @@schema("library")
+}

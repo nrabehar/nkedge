@@ -5,7 +5,7 @@ import type { LiveBar } from './bar-logic';
 import { quotePrice } from './bar-logic';
 import type { LiveQuote } from './stream.schemas';
 
-export const MAX_TICK_BARS = 5000;
+const MAX_TICK_BARS = 5000;
 const SECOND_MS = 1000;
 
 export interface TickBarRequest {
