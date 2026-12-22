@@ -14,6 +14,7 @@ import type {
 import { isSlug, SCRIPT_KINDS, slugify } from '../engine/library-forms'
 import { useAdminMutation } from '../hooks/use-admin'
 import { adminCopy as copy } from '../copy'
+import { IconPicker } from './icon-picker'
 import { NumberField, TextField } from './library-fields'
 
 type Existing = AdminFamily | AdminCategory
@@ -83,12 +84,7 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 		>
 			<TextField label={copy.library.fields.name} value={name} onChange={setName} />
 			<TextField label={copy.library.fields.slug} value={slug} onChange={setSlug} />
-			<TextField
-				label={copy.library.fields.icon}
-				value={icon}
-				width="w-32"
-				onChange={setIcon}
-			/>
+			<IconPicker label={copy.library.fields.icon} value={icon} onChange={setIcon} />
 			<NumberField label={copy.library.fields.order} value={order} onChange={setOrder} />
 			{kind === 'family' && !existing && (
 				<label className="flex flex-col gap-1 text-xs text-muted-foreground">

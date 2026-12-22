@@ -1,4 +1,4 @@
-import { closeBrackets } from '@codemirror/autocomplete'
+import { acceptCompletion, closeBrackets } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching } from '@codemirror/language'
 import { lintGutter, setDiagnostics } from '@codemirror/lint'
@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { cn } from '$/cn'
 
+import { colorSwatches } from './color-swatches'
 import { toEditorDiagnostics } from './diagnostics'
 import { editorTheme } from './editor-theme'
 import { nkscriptCompletion } from './nkscript-complete'
@@ -69,11 +70,13 @@ export const CodeEditor = ({
 					lintGutter(),
 					nkscriptHighlight,
 					nkscriptCompletion,
+					colorSwatches,
 					editorTheme,
 					EditorView.contentAttributes.of({ 'aria-label': initial.label }),
 					pythonIndentUnit,
 					keymap.of([
 						{ key: 'Enter', run: indentAfterColon },
+						{ key: 'Tab', run: acceptCompletion },
 						indentWithTab,
 						...defaultKeymap,
 						...historyKeymap,

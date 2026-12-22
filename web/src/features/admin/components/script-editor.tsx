@@ -1,14 +1,19 @@
-import { useState } from 'react'
+import { analyze } from '@nkedge/script'
+import { useMemo, useState } from 'react'
 
 import { Button } from '@ui/button'
 import { Select } from '@ui/select'
 import { toast } from '@ui/toast-manager'
 
 import { libraryAdminApi } from '../api/library-admin-api'
-import type { AdminCategory, AdminEntry, AdminFamily } from '../api/library-admin-api'
-import { isSlug, parseSeed, seedText, slugify } from '../engine/library-forms'
+import type { AdminCategory, AdminEntry, AdminFamily, Seed } from '../api/library-admin-api'
+import { isSlug, seedFor, slugify } from '../engine/library-forms'
 import { useAdminMutation } from '../hooks/use-admin'
 import { adminCopy as copy } from '../copy'
+import { CodeEditor } from '@/features/workbench/editor/code-editor'
+import { TOOL_ICON_NAMES } from '@/features/workbench/library/tool-types'
+import { IconPicker } from './icon-picker'
+import { SeedFields } from './seed-fields'
 import { NumberField, TextField } from './library-fields'
 
 interface ScriptEditorProps {
@@ -35,8 +40,14 @@ export const ScriptEditor = ({
 	const [icon, setIcon] = useState(existing?.icon ?? '')
 	const [order, setOrder] = useState(existing?.sortOrder ?? 0)
 	const [source, setSource] = useState(existing?.source ?? '')
-	const [seed, setSeed] = useState(seedText(existing?.seed ?? null))
+	const [seed, setSeed] = useState<Seed>(existing?.seed ?? {})
 
+	const analysis = useMemo(() => analyze(source), [source])
+	const diagnostics = analysis.diagnostics
+	const iconNames =
+		families.find((item) => item.slug === family)?.scriptKind === 'tool'
+			? TOOL_ICON_NAMES
+			: undefined
 	const choices = categories.filter((item) => item.family === family)
 	const chosen = choices.some((item) => item.slug === category)
 		? category
@@ -53,7 +64,6 @@ export const ScriptEditor = ({
 
 	const submit = () => {
 		const finalSlug = existing ? existing.slug : slug === '' ? slugify(name) : slug
-		const parsedSeed = parseSeed(seed)
 		const problem =
 			name.trim() === ''
 				? copy.library.invalidName
@@ -63,11 +73,9 @@ export const ScriptEditor = ({
 						? copy.library.noCategory
 						: source.trim() === ''
 							? copy.library.missingSource
-							: parsedSeed === undefined
-								? copy.library.invalidSeed
-								: undefined
-		if (problem !== undefined || parsedSeed === undefined) {
-			toast.error(problem ?? copy.library.invalidSeed)
+							: undefined
+		if (problem !== undefined) {
+			toast.error(problem)
 			return
 		}
 		const body = {
@@ -75,7 +83,7 @@ export const ScriptEditor = ({
 			name: name.trim(),
 			source,
 			icon: icon.trim() === '' ? null : icon.trim(),
-			seed: parsedSeed,
+			seed: seedFor(seed, analysis.anchors),
 			sortOrder: order,
 		}
 		if (existing) {
@@ -120,33 +128,26 @@ export const ScriptEditor = ({
 						))}
 					</Select>
 				</label>
-				<TextField
+				<IconPicker
 					label={copy.library.fields.icon}
 					value={icon}
-					width="w-32"
+					names={iconNames}
 					onChange={setIcon}
 				/>
 				<NumberField label={copy.library.fields.order} value={order} onChange={setOrder} />
 			</div>
-			<label className="flex flex-col gap-1 text-xs text-muted-foreground">
-				{copy.library.fields.seed}
-				<textarea
-					className="h-16 w-full rounded-md border bg-background p-2 font-mono text-xs"
-					spellCheck={false}
-					value={seed}
-					onChange={(event) => setSeed(event.target.value)}
-				/>
-			</label>
-			<label className="flex flex-col gap-1 text-xs text-muted-foreground">
-				{copy.library.fields.source}
-				<textarea
-					className="h-96 w-full rounded-md border bg-background p-2 font-mono text-xs leading-5"
-					spellCheck={false}
-					wrap="off"
+			<SeedFields anchors={analysis.anchors} value={seed} onChange={setSeed} />
+			<div className="flex flex-col gap-1 text-xs text-muted-foreground">
+				<span>{copy.library.fields.source}</span>
+				<CodeEditor
+					className="h-96 rounded-md border"
 					value={source}
-					onChange={(event) => setSource(event.target.value)}
+					onChange={setSource}
+					diagnostics={diagnostics}
+					readOnly={false}
+					label={copy.library.fields.source}
 				/>
-			</label>
+			</div>
 			<div className="flex gap-2">
 				<Button type="submit" size="sm" disabled={create.isPending || update.isPending}>
 					{copy.library.save}
