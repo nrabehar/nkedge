@@ -17,7 +17,12 @@ const series = (closes: readonly number[]): Candle[] =>
 		volume: 1000,
 	}))
 
-const play = (id: string, closes: readonly number[], levels: [number, number]) => {
+const play = (
+	id: string,
+	closes: readonly number[],
+	levels: [number, number],
+	end = START + 30 * HOUR,
+) => {
 	const found = BUNDLED_TOOLS.find((item) => item.id === `builtin:tool:${id}`)
 	if (!found) throw new Error(id)
 	const result = run(analyze(found.source), series(closes), {
@@ -25,7 +30,7 @@ const play = (id: string, closes: readonly number[], levels: [number, number]) =
 			entry: [START + 2 * HOUR, 100],
 			target: [START + 30 * HOUR, levels[0]],
 			stop: [START + 30 * HOUR, levels[1]],
-			span: [START + 30 * HOUR, 100],
+			span: [end, 100],
 		},
 	})
 	const draws = result.outputs.flatMap((output) => (output.kind === 'draw' ? [output] : []))
@@ -42,6 +47,15 @@ describe('position tools', () => {
 		expect(error).toBeUndefined()
 		expect(zone?.items).toHaveLength(1)
 		expect(texts.some((text) => text.startsWith('Open PnL: 0'))).toBe(true)
+	})
+
+	it('stops following the price once the zone ends', () => {
+		const closes = [...flat.slice(0, 8), 102, 104, 111, 111]
+		const found = play('long', closes, [110, 95], START + 9 * HOUR)
+		const item = found.zone?.items[0]
+		expect(found.texts.some((text) => text.startsWith('Closed'))).toBe(false)
+		expect(item?.x2).toBe(START + 9 * HOUR)
+		expect(item?.y2).toBe(104)
 	})
 
 	it('follows the price while the trade is open', () => {
