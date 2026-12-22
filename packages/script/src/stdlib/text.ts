@@ -1,5 +1,6 @@
 import {
   isMissing,
+  MapValue,
   MISSING,
   RecordValue,
   toNumber,
@@ -11,6 +12,7 @@ import { optional, pure, required, type FunctionSpec } from './spec';
 export const formatValue = (value: Value, pattern?: string): string => {
   if (isMissing(value)) return 'none';
   if (value instanceof RecordValue) return value.name;
+  if (value instanceof MapValue) return `map(${String(value.entries.size)})`;
   if (Array.isArray(value))
     return value.map((item) => formatValue(item)).join(',');
   if (typeof value !== 'number') return String(value);

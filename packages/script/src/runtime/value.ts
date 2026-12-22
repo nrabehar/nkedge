@@ -8,7 +8,16 @@ export class RecordValue {
   }
 }
 
+export class MapValue {
+  readonly entries: Map<string | number | boolean, Value>;
+
+  constructor(entries: Map<string | number | boolean, Value> = new Map()) {
+    this.entries = entries;
+  }
+}
+
 export type Value =
+  | MapValue
   | number
   | boolean
   | string
@@ -20,7 +29,11 @@ export type Value =
 export const plainValue = (
   value: Value,
 ): string | number | boolean | null | undefined =>
-  value instanceof RecordValue || Array.isArray(value) ? undefined : value;
+  value instanceof RecordValue ||
+  value instanceof MapValue ||
+  Array.isArray(value)
+    ? undefined
+    : value;
 
 export const MISSING = Number.NaN;
 
