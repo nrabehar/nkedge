@@ -16,6 +16,8 @@ const CONSTANT_RUNTIME: Runtime = {
   lastBarConfirmed: true,
   anchors: {},
   frames: {},
+  feeds: {},
+  wantFeed: () => undefined,
 };
 
 const context = { bar: 0, runtime: CONSTANT_RUNTIME };

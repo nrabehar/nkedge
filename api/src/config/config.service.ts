@@ -4,6 +4,7 @@ import { ConfigService as NestConfigService } from '@nestjs/config';
 import type { AppConfig } from './app.config';
 import type { CollectorConfig } from './collector.config';
 import type { DbConfig } from './db.config';
+import type { FeedConfig } from './feed.config';
 import type { LoggerConfig } from './logger.config';
 import type { RedisConfig } from './redis.config';
 import type { ThrottleConfig } from './throttle.config';
@@ -17,7 +18,8 @@ interface IConfigs
     LoggerConfig,
     ThrottleConfig,
     CollectorConfig,
-    VaultConfig {}
+    VaultConfig,
+    FeedConfig {}
 
 @Injectable()
 export class ConfigService {
@@ -47,6 +49,10 @@ export class ConfigService {
 
   get collector() {
     return this.nestConfigService.get('collector', { infer: true });
+  }
+
+  get feed() {
+    return this.nestConfigService.get('feed', { infer: true });
   }
 
   get vault() {

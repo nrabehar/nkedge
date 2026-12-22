@@ -1,10 +1,11 @@
 import { plainValue, resolveParams } from '@nkedge/script'
 import type { Analysis, BacktestResult, Diagnostic, StrategySettings, Value } from '@nkedge/script'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import type { IndicatorInput } from '../chart/indicator-group'
 import type { Bar } from '../engine/bar'
 import { compileCached } from '../engine/compile-cache'
+import { requestFeeds, useFeedRows } from '../engine/feed-store'
 import { frameCodes, NO_FRAMES } from '../engine/frames'
 import type { FrameSet } from '../engine/frames'
 import type { ResolutionCode } from '../engine/resolutions'
@@ -62,8 +63,10 @@ export const useIndicatorInputs = (
 	step: number,
 	symbol: ScriptSymbol,
 	frames: FrameSet = NO_FRAMES,
-): { inputs: IndicatorInput[]; reports: InstanceReport[] } =>
-	useMemo(() => {
+): { inputs: IndicatorInput[]; reports: InstanceReport[] } => {
+	const feeds = useFeedRows()
+	const computed = useMemo(() => {
+		const wanted = new Set<string>()
 		const inputs: IndicatorInput[] = []
 		const reports: InstanceReport[] = []
 		for (const instance of indicators) {
@@ -97,11 +100,22 @@ export const useIndicatorInputs = (
 						symbol,
 						instance.properties,
 						frames,
+						feeds,
 					)
 				: {
-						...executeScript(compiled.analysis, bars, step, values, symbol, {}, frames),
+						...executeScript(
+							compiled.analysis,
+							bars,
+							step,
+							values,
+							symbol,
+							{},
+							frames,
+							feeds,
+						),
 						result: undefined,
 					}
+			for (const url of result.feeds ?? []) wanted.add(url)
 			if (compiled.strategy) {
 				report.strategy = true
 				report.properties = strategySettings(compiled.analysis, instance.properties)
@@ -119,8 +133,13 @@ export const useIndicatorInputs = (
 				})
 			}
 		}
-		return { inputs, reports }
-	}, [indicators, scripts, bars, step, symbol, frames])
+		return { inputs, reports, wanted: [...wanted] }
+	}, [indicators, scripts, bars, step, symbol, frames, feeds])
+	useEffect(() => {
+		requestFeeds(computed.wanted)
+	}, [computed.wanted])
+	return { inputs: computed.inputs, reports: computed.reports }
+}
 
 const sameCodes = (a: readonly ResolutionCode[], b: readonly ResolutionCode[]): boolean =>
 	a.length === b.length && a.every((code, index) => code === b[index])

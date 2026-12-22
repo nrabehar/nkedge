@@ -24,6 +24,18 @@ const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  FEED_ALLOWED_HOSTS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((host) => host.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  FEED_MAX_BYTES: z.coerce.number().int().positive().default(1_000_000),
+  FEED_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
+  FEED_CACHE_SECONDS: z.coerce.number().int().min(0).default(60),
   TRUST_PROXY: booleanString.default(false),
   SWAGGER_ENABLED: booleanString.default(false),
   DATABASE_URL: z.url(),

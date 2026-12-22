@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+
+import { analyze } from '../compile';
+import { run } from '../runtime/run';
+import type { Candle } from '../runtime/value';
+import { seriesOf, values } from './helpers';
+
+const START = Date.UTC(2026, 0, 1);
+const candles: Candle[] = Array.from({ length: 5 }, (_, index) => ({
+  time: START + index * 3_600_000,
+  open: 1,
+  high: 2,
+  low: 0,
+  close: 1,
+  volume: 1,
+}));
+
+const SOURCE =
+  'indicator "T"\nshow feed("https://data.example.com/rate.json", "rate")';
+
+describe('online data', () => {
+  it('asks for the address and shows nothing until it is loaded', () => {
+    const result = run(analyze(SOURCE), candles);
+    expect(result.feeds).toEqual(['https://data.example.com/rate.json']);
+    expect(
+      values(seriesOf(result.outputs, 0)).every((item) => item === null),
+    ).toBe(true);
+  });
+
+  it('carries the latest row that is not after the bar', () => {
+    const feeds = {
+      'https://data.example.com/rate.json': [
+        { time: START + 1_000, values: { rate: 10 } },
+        { time: START + 2 * 3_600_000, values: { rate: 20 } },
+      ],
+    };
+    const result = run(analyze(SOURCE), candles, { feeds });
+    expect(values(seriesOf(result.outputs, 0))).toEqual([null, 10, 20, 20, 20]);
+  });
+
+  it('refuses an address that is not constant', () => {
+    const analysis = analyze('indicator "T"\nshow feed(symbol.ticker, "x")');
+    expect(analysis.diagnostics.some((item) => item.severity === 'error')).toBe(
+      true,
+    );
+  });
+});

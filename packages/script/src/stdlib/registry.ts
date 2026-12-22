@@ -1,4 +1,5 @@
 import { calendarFunctions } from './calendar';
+import { feedFunctions } from './feed';
 import { colorFunctions, colorValues } from './color';
 import { analysisFunctions } from './analysis';
 import { indicatorFunctions, indicatorValues } from './indicators';
@@ -26,6 +27,7 @@ const allFunctions: readonly FunctionSpec[] = [
   ...textFunctions,
   ...sessionFunctions,
   ...calendarFunctions,
+  ...feedFunctions,
   ...listSpecs,
   ...listToolkit,
   ...mapFunctions,
