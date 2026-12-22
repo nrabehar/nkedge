@@ -125,8 +125,14 @@ export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
   cancel: {},
 };
 
+const IDENTITY: Schema = {
+  key: { type: 'text', needs: 'bar', fallback: '' },
+  remove: { type: 'bool', needs: 'bar', fallback: false },
+};
+
 export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {
   line: {
+    ...IDENTITY,
     color: color(0x2962ffff),
     width: integer(2),
     style: enumeration(LINE_STYLES, 'solid'),
@@ -134,6 +140,7 @@ export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {
     arrow: enumeration(ARROWS, 'none'),
   },
   box: {
+    ...IDENTITY,
     color: color(0x2962ffff),
     fill: color(0x2962ff26),
     width: integer(1),
@@ -141,12 +148,14 @@ export const DRAW_SCHEMAS: Readonly<Record<DrawShape, Schema>> = {
     extend: enumeration(EXTENDS, 'none'),
   },
   ellipse: {
+    ...IDENTITY,
     color: color(0x2962ffff),
     fill: color(0x2962ff26),
     width: integer(1),
     style: enumeration(LINE_STYLES, 'solid'),
   },
   note: {
+    ...IDENTITY,
     text: { type: 'text', needs: 'bar', fallback: '' },
     color: color(0xd1d4dcff),
     fill: color(0x00000000),

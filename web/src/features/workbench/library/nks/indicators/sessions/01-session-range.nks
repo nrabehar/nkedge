@@ -1,0 +1,21 @@
+indicator("Session Range", overlay=True, short="Session")
+
+window: session = input(
+    "0930-1600",
+    label="Session",
+    tooltip="Trading hours of the symbol's timezone",
+)
+box: color = input(#2962FF22, label="Box")
+edge: color = input(#2962FF, label="Border")
+
+inside = inSession(window)
+started = inside and not inside.prev
+top = high then high if started else max(top.prev, high)
+bottom = low then low if started else min(bottom.prev, low)
+opening = time then time if started else opening.prev
+
+draw box (opening, top) to (closeTime, bottom) when inside as "Range",
+    key="range" + opening,
+    color=edge,
+    fill=box,
+    width=1

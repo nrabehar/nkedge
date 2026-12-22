@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { analyze } from '../compile';
+import { run } from '../runtime/run';
 import { parse } from '../syntax/parse';
 import type { DrawOutput } from '../runtime/outputs';
 import { diagnose, execute, failing } from './helpers';
@@ -230,5 +231,86 @@ describe('fmtPrice', () => {
     expect(digits(0.01)).toMatchObject({ values: [4, 4] });
     expect(digits(0.00001)).toMatchObject({ values: [7, 7] });
     expect(digits(1)).toMatchObject({ values: [1, 1] });
+  });
+});
+
+const source = (body: string) => `${HEADER}${body}`;
+
+describe('persistent drawings', () => {
+  it('updates the drawing that shares a key instead of adding another', () => {
+    const [box] = draws(
+      source(
+        'draw box (time, high) to (closeTime, low) when true { key: "session" }',
+      ),
+    );
+    expect(box?.items).toHaveLength(1);
+    expect(box?.items[0]?.bar).toBe(0);
+    expect(box?.items[0]?.y1).toBe(11);
+  });
+
+  it('keeps one drawing per key value', () => {
+    const [line] = draws(
+      source(
+        'draw line (time, close) to (closeTime, close) when true { key: "k" + floor(barIndex / 5) }',
+      ),
+    );
+    expect(line?.items).toHaveLength(2);
+    expect(line?.items.map((item) => item.bar)).toEqual([0, 5]);
+    expect(line?.items.map((item) => item.y2)).toEqual([5, 10]);
+  });
+
+  it('removes a keyed drawing when its remove flag is true', () => {
+    const [line] = draws(
+      source(
+        'draw line (time, close) to (closeTime, close) when barIndex < 3 { key: "k", remove: barIndex == 5 }',
+      ),
+    );
+    expect(line?.items).toHaveLength(0);
+    const [gone] = draws(
+      source(
+        'draw line (time, close) to (closeTime, close) { key: "k", remove: barIndex == 5 }',
+      ),
+    );
+    expect(gone?.items).toHaveLength(1);
+  });
+
+  it('keeps unkeyed drawings appending', () => {
+    const [line] = draws(
+      source('draw line (time, close) to (closeTime, close) when true'),
+    );
+    expect(line?.items).toHaveLength(CLOSES.length);
+  });
+});
+
+describe('session boxes', () => {
+  it('grows one box per session', () => {
+    const hours = Array.from({ length: 72 }, (_, index) => 100 + (index % 9));
+    const candles = hours.map((close, index) => ({
+      time: Date.UTC(2026, 0, 5) + index * 3_600_000,
+      open: close,
+      high: close + 1,
+      low: close - 1,
+      close,
+      volume: 1,
+    }));
+    const analysis = analyze(
+      [
+        HEADER,
+        'let inside = inSession("0900-1200")',
+        'let started = inside && !inside.prev',
+        'let top = high then if started { high } else { max(top.prev, high) }',
+        'let opening = time then if started { time } else { opening.prev }',
+        'draw box (opening, top) to (closeTime, low) when inside { key: "r" + opening }',
+      ].join('\n'),
+    );
+    const result = run(analysis, candles, {
+      symbol: { timeframeSeconds: 3600 },
+    });
+    expect(result.error).toBeUndefined();
+    const [box] = result.outputs.filter(
+      (output): output is DrawOutput => output.kind === 'draw',
+    );
+    expect(box?.items).toHaveLength(3);
+    expect(box?.items[0]?.x2).toBe(Date.UTC(2026, 0, 5, 12));
   });
 });

@@ -233,6 +233,9 @@ const point = (value: Value): [number, number] | undefined => {
   return Number.isNaN(x) || Number.isNaN(y) ? undefined : [x, y];
 };
 
+const identityOf = (value: Value): string =>
+  typeof value === 'string' ? value : '';
+
 const drawHandle = (
   plan: OutputPlan,
   length: number,
@@ -263,11 +266,23 @@ const drawHandle = (
     items: [] as DrawItem[],
   };
   outputs.push(output);
+  const named = new Map<string, DrawItem>();
+  const keyOf = new WeakMap<DrawItem, string>();
   return {
     step: ({ bar, subject, target, condition, color, extra }) => {
+      const key = identityOf(extra['key'] ?? props['key']);
+      if (key !== '' && (extra['remove'] ?? props['remove']) === true) {
+        const gone = named.get(key);
+        if (gone) {
+          output.items.splice(output.items.indexOf(gone), 1);
+          named.delete(key);
+          keyOf.delete(gone);
+        }
+        return;
+      }
       const active = condition === undefined ? bar === length - 1 : condition;
       if (!active) return;
-      const setting = (key: string): Value => extra[key] ?? props[key];
+      const setting = (name: string): Value => extra[name] ?? props[name];
       output.width = numberOr(setting('width'), output.width);
       output.style = pick(LINE_STYLES, setting('style'), output.style);
       output.extend = pick(EXTENDS, setting('extend'), output.extend);
@@ -278,8 +293,7 @@ const drawHandle = (
       const to = shape === 'note' ? from : point(target);
       if (!from || !to) return;
       const text = setting('text');
-      if (output.items.length >= MAX_DRAWINGS) output.items.shift();
-      output.items.push({
+      const item: DrawItem = {
         bar,
         x1: from[0],
         y1: from[1],
@@ -288,7 +302,25 @@ const drawHandle = (
         color: colorAt(color),
         fill: colorAt(extra['fill']),
         text: typeof text === 'string' && text !== '' ? text : fallbackText,
-      });
+      };
+      const existing = key === '' ? undefined : named.get(key);
+      if (existing) {
+        Object.assign(existing, item, { bar: existing.bar });
+        return;
+      }
+      if (output.items.length >= MAX_DRAWINGS) {
+        const dropped = output.items.shift();
+        const droppedKey = dropped ? keyOf.get(dropped) : undefined;
+        if (dropped && droppedKey !== undefined) {
+          named.delete(droppedKey);
+          keyOf.delete(dropped);
+        }
+      }
+      output.items.push(item);
+      if (key !== '') {
+        named.set(key, item);
+        keyOf.set(item, key);
+      }
     },
   };
 };
