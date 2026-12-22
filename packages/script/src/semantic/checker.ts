@@ -23,6 +23,7 @@ class Checker extends OutputChecker {
       declarations: this.declarations,
       functions: this.functions,
       fields: this.fieldIndices,
+      enums: this.enumMembers,
       params: this.paramDefinitions,
       outputs: this.outputPlans,
       anchors: this.anchorNames,
@@ -82,6 +83,7 @@ class Checker extends OutputChecker {
         fields: [],
       });
       this.recordNames.add(statement.name);
+      if (statement.members) this.enums.set(statement.name, statement.members);
     }
     for (const statement of declared) {
       const symbol = this.records.get(statement.name);

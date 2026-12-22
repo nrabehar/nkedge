@@ -141,6 +141,30 @@ export abstract class TypeParser extends ExpressionParser {
     };
   }
 
+  protected parseEnumDeclaration(exported: boolean): TypeDeclaration {
+    const keyword = this.expectKeyword('enum');
+    const name = this.expectIdentifier('enum name');
+    this.expectOperator('{');
+    const members: string[] = [];
+    this.skipNewlines();
+    while (!this.isOperator('}') && !this.atEnd()) {
+      members.push(this.expectIdentifier('enum member').name);
+      if (this.current.kind === 'newline') this.skipNewlines();
+      else if (!this.isOperator('}')) this.expectOperator(',');
+      this.skipNewlines();
+    }
+    const close = this.expectOperator('}');
+    return {
+      id: this.id(),
+      span: joinSpans(keyword.span, close.span),
+      kind: 'typeDeclaration',
+      name: name.name,
+      fields: [],
+      members,
+      exported,
+    };
+  }
+
   protected parseField(): FieldDeclaration {
     const name = this.expectIdentifier('field name');
     this.expectOperator(':');

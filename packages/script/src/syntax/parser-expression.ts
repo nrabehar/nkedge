@@ -5,6 +5,8 @@ import type {
   Expression,
   IfExpression,
   OnExpression,
+  Statement,
+  VariableDeclaration,
 } from './ast';
 import type { Span } from './source';
 import type { Token } from './tokens';
@@ -258,6 +260,8 @@ export abstract class ExpressionParser extends ParserBase {
         return this.parseIf();
       case 'on':
         return this.parseOn();
+      case 'switch':
+        return this.parseSwitch();
       default:
         return this.fail('P005', 'Expected expression');
     }
@@ -322,6 +326,130 @@ export abstract class ExpressionParser extends ParserBase {
       timeframe,
       live,
       body,
+    };
+  }
+
+  protected parseArmBody(): Block {
+    if (this.isOperator('{')) return this.parseBlock();
+    const expression = this.parseExpression();
+    const statement: Statement = {
+      id: this.id(),
+      span: expression.span,
+      kind: 'expressionStatement',
+      expression,
+    };
+    return {
+      id: this.id(),
+      span: expression.span,
+      kind: 'block',
+      statements: [statement],
+    };
+  }
+
+  protected parseSwitch(): Expression {
+    const keyword = this.expectKeyword('switch');
+    const subject = this.isOperator('{') ? undefined : this.parseExpression();
+    this.expectOperator('{');
+    const arms: { conditions: Expression[]; body: Block }[] = [];
+    let fallback: Block | undefined;
+    this.skipNewlines();
+    while (!this.isOperator('}') && !this.atEnd()) {
+      if (this.matchKeyword('else')) {
+        this.expectOperator('->');
+        fallback = this.parseArmBody();
+      } else {
+        const conditions = [this.parseExpression()];
+        while (this.matchOperator(',')) conditions.push(this.parseExpression());
+        this.expectOperator('->');
+        arms.push({ conditions, body: this.parseArmBody() });
+      }
+      if (this.current.kind === 'newline') this.skipNewlines();
+      else if (!this.isOperator('}')) this.expectOperator(',');
+      this.skipNewlines();
+    }
+    const close = this.expectOperator('}');
+    const span = joinSpans(keyword.span, close.span);
+    if (arms.length === 0) {
+      return this.fail('P006', 'A switch needs at least one case');
+    }
+    const simple =
+      subject === undefined ||
+      subject.kind === 'identifier' ||
+      subject.kind === 'string' ||
+      subject.kind === 'number' ||
+      subject.kind === 'bool';
+    const held = simple ? undefined : `__switch${this.id()}`;
+    const test = (pattern: Expression): Expression => {
+      if (subject === undefined) return pattern;
+      const left: Expression =
+        held === undefined
+          ? Object.assign(structuredClone(subject), { id: this.id() })
+          : { id: this.id(), span, kind: 'identifier', name: held };
+      return {
+        id: this.id(),
+        span: pattern.span,
+        kind: 'binary',
+        operator: '==',
+        left,
+        right: pattern,
+      };
+    };
+    let otherwise: Block | IfExpression | undefined = fallback;
+    let chain: IfExpression | undefined;
+    for (const arm of arms.toReversed()) {
+      const [first, ...rest] = arm.conditions;
+      if (!first) continue;
+      let condition = test(first);
+      for (const pattern of rest) {
+        condition = {
+          id: this.id(),
+          span,
+          kind: 'binary',
+          operator: '||',
+          left: condition,
+          right: test(pattern),
+        };
+      }
+      const branch: IfExpression = {
+        id: this.id(),
+        span,
+        kind: 'if',
+        condition,
+        consequent: arm.body,
+      };
+      if (otherwise) branch.otherwise = otherwise;
+      otherwise = branch;
+      chain = branch;
+    }
+    if (!chain) return this.fail('P006', 'A switch needs at least one case');
+    if (held === undefined || subject === undefined) return chain;
+    const declaration: VariableDeclaration = {
+      id: this.id(),
+      span,
+      kind: 'declaration',
+      mutable: false,
+      pattern: { id: this.id(), span, kind: 'identifier', name: held },
+      initializer: subject,
+    };
+    return {
+      id: this.id(),
+      span,
+      kind: 'if',
+      condition: { id: this.id(), span, kind: 'bool', value: true },
+      consequent: {
+        id: this.id(),
+        span,
+        kind: 'block',
+        statements: [
+          declaration,
+          {
+            id: this.id(),
+            span,
+            kind: 'expressionStatement',
+            expression: chain,
+          },
+        ],
+      },
     };
   }
 

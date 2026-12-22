@@ -20,6 +20,8 @@ export abstract class ExpressionCompiler extends CompilerBase {
       case 'none':
         return () => MISSING;
       case 'member': {
+        const member = this.analysis.enums.get(node.id);
+        if (member !== undefined) return () => member;
         const index = this.analysis.fields.get(node.id);
         if (index === undefined) return this.reference(node, unit);
         const object = this.expression(node.object, unit);

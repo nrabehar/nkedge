@@ -88,6 +88,8 @@ export abstract class StatementParser extends TypeParser {
           return this.parseFunction(false);
         case 'type':
           return this.parseTypeDeclaration(false);
+        case 'enum':
+          return this.parseEnumDeclaration(false);
         case 'export':
           return this.parseExported();
         case 'for':
@@ -113,7 +115,8 @@ export abstract class StatementParser extends TypeParser {
     this.expectKeyword('export');
     if (this.isKeyword('fn')) return this.parseFunction(true);
     if (this.isKeyword('type')) return this.parseTypeDeclaration(true);
-    return this.fail('P004', "Expected 'fn' or 'type' after 'export'");
+    if (this.isKeyword('enum')) return this.parseEnumDeclaration(true);
+    return this.fail('P004', "Expected 'fn', 'type' or 'enum' after 'export'");
   }
 
   protected parseDeclaration(): Statement {

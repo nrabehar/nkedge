@@ -22,6 +22,8 @@ export const KEYWORDS: ReadonlySet<string> = new Set([
   'mut',
   'fn',
   'type',
+  'enum',
+  'switch',
   'if',
   'else',
   'for',
