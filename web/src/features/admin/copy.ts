@@ -82,6 +82,7 @@ export const adminCopy = {
 			family: 'Family',
 			category: 'Category',
 			source: 'Source code',
+			toolbar: 'Toolbar button (tools only)',
 			seed: 'Starting shape on one click',
 			enabled: 'Visible in the catalog',
 		},

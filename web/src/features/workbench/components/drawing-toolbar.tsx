@@ -28,7 +28,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
 import { useCatalog } from '../library/catalog'
-import { toolLabel, toolbarButtons } from '../library/builtin-tools'
+import { findBuiltinTool, toolbarButtons } from '../library/builtin-tools'
 import { workbenchCopy } from '../copy'
 import { CURSORS, MAGNET_MODES } from '../state/workbench-state'
 import type { CursorMode } from '../state/workbench-state'
@@ -162,7 +162,7 @@ export const DrawingToolbar = ({
 			)}
 			<Separator />
 			<RailButton
-				label={toolLabel(copy.tools, MEASURE_TOOL, 'Measure')}
+				label={findBuiltinTool(MEASURE_TOOL)?.name ?? ''}
 				side="right"
 				active={activeTool === MEASURE_TOOL}
 				onClick={() => onTool(MEASURE_TOOL)}

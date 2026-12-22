@@ -30,6 +30,7 @@ export interface LibraryCategoryView {
   slug: string;
   name: string;
   icon: string | null;
+  toolbar: string | null;
   sortOrder: number;
   entryCount: number;
 }

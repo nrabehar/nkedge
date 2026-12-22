@@ -9,6 +9,7 @@ export type CatalogCategory = {
 	scriptKind: string
 	slug: string
 	name: string
+	toolbar: string | null
 }
 
 export type Catalog = {
@@ -62,7 +63,14 @@ export const catalogFrom = (payload: LibraryCatalogPayload): Catalog => {
 		const scriptKind = kinds.get(category.family)
 		return scriptKind === undefined
 			? []
-			: [{ scriptKind, slug: category.slug, name: category.name }]
+			: [
+					{
+						scriptKind,
+						slug: category.slug,
+						name: category.name,
+						toolbar: category.toolbar,
+					},
+				]
 	})
 	return { tools, scripts, categories }
 }

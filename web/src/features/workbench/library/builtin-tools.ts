@@ -8,33 +8,20 @@ export type ToolbarButton = {
 	sections: readonly ToolGroup[]
 }
 
-const DEFAULT_LAYOUT: readonly ToolbarButton[] = [
-	{ id: 'lines', sections: ['lines', 'channels', 'pitchforks'] },
-	{ id: 'fib', sections: ['fib', 'gann'] },
-	{ id: 'patterns', sections: ['patterns', 'waves', 'cycles'] },
-	{ id: 'forecast', sections: ['positions', 'measures'] },
-	{ id: 'shapes', sections: ['shapes'] },
-	{ id: 'text', sections: ['notes'] },
-]
-
 export const toolbarButtons = (): readonly ToolbarButton[] => {
 	const present = new Set(catalog().tools.map((tool) => tool.group))
-	const known = new Set(DEFAULT_LAYOUT.flatMap((button) => button.sections))
-	const ordered = catalog().categories.map((category) => category.slug)
-	const extra = [...present]
-		.filter((group) => !known.has(group))
-		.toSorted((a, b) => ordered.indexOf(a) - ordered.indexOf(b))
-	return [
-		...DEFAULT_LAYOUT.flatMap((button) => {
-			const sections = button.sections.filter((section) => present.has(section))
-			return sections.length === 0 ? [] : [{ id: button.id, sections }]
-		}),
-		...extra.map((group) => ({ id: group, sections: [group] })),
-	]
+	const buttons = new Map<string, ToolGroup[]>()
+	for (const category of catalog().categories) {
+		if (category.scriptKind !== 'tool' || !present.has(category.slug)) continue
+		const id = category.toolbar ?? category.slug
+		buttons.set(id, [...(buttons.get(id) ?? []), category.slug])
+	}
+	for (const group of present) {
+		if (!catalog().categories.some((category) => category.slug === group))
+			buttons.set(group, [group])
+	}
+	return [...buttons].map(([id, sections]) => ({ id, sections }))
 }
-
-export const toolLabel = (names: Record<string, string>, id: string, fallback: string): string =>
-	names[id.replace('builtin:tool:', '')] ?? fallback
 
 export const findBuiltinTool = (id: string): BuiltinTool | undefined =>
 	catalog().tools.find((item) => item.id === id)

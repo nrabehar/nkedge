@@ -5,7 +5,7 @@ import { NkGrip } from '@/shared/icons'
 import { Button } from '@ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
-import { findBuiltinTool, toolLabel } from '../library/builtin-tools'
+import { findBuiltinTool } from '../library/builtin-tools'
 import { workbenchCopy } from '../copy'
 
 import { TOOL_ICONS } from './tool-icons'
@@ -46,7 +46,7 @@ export const FavoritesBar = ({ favorites, activeTool, onTool, onClose }: Favorit
 			</div>
 			{tools.map((tool) => {
 				const Icon = TOOL_ICONS[tool.icon]
-				const label = toolLabel(copy.tools, tool.id, tool.name)
+				const label = tool.name
 				const active = tool.id === activeTool
 				return (
 					<Tooltip key={tool.id}>

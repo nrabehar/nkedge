@@ -34,10 +34,13 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 	const [slug, setSlug] = useState(existing?.slug ?? '')
 	const [icon, setIcon] = useState(existing?.icon ?? '')
 	const [order, setOrder] = useState(existing?.sortOrder ?? 0)
+	const [toolbar, setToolbar] = useState(
+		existing && 'toolbar' in existing ? (existing.toolbar ?? '') : '',
+	)
 	const [scriptKind, setScriptKind] = useState(initialKind(existing))
 
 	const create = useAdminMutation(
-		async (body: Omit<FamilyInput, 'scriptKind'>) => {
+		async (body: Omit<FamilyInput, 'scriptKind'> & { toolbar: string | null }) => {
 			if (kind === 'family') await libraryAdminApi.createFamily({ ...body, scriptKind })
 			else await libraryAdminApi.createCategory({ ...body, family: family ?? '' })
 		},
@@ -65,6 +68,7 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 			slug: finalSlug,
 			name: name.trim(),
 			icon: icon.trim() === '' ? null : icon.trim(),
+			toolbar: toolbar.trim() === '' ? null : slugify(toolbar),
 			sortOrder: order,
 		}
 		if (existing) {
@@ -86,6 +90,13 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 			<TextField label={copy.library.fields.slug} value={slug} onChange={setSlug} />
 			<IconPicker label={copy.library.fields.icon} value={icon} onChange={setIcon} />
 			<NumberField label={copy.library.fields.order} value={order} onChange={setOrder} />
+			{kind === 'category' && (
+				<TextField
+					label={copy.library.fields.toolbar}
+					value={toolbar}
+					onChange={setToolbar}
+				/>
+			)}
 			{kind === 'family' && !existing && (
 				<label className="flex flex-col gap-1 text-xs text-muted-foreground">
 					{copy.library.fields.kind}

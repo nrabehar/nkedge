@@ -121,6 +121,7 @@ export class TaxonomyService {
           slug: input.slug,
           name: input.name,
           icon: input.icon,
+          toolbar: input.toolbar,
           sortOrder: input.sortOrder,
         },
         include: categoryInclude,
