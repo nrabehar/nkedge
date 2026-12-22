@@ -36,7 +36,6 @@ export const ScriptEditor = ({
 	)
 	const [category, setCategory] = useState(existing?.category ?? '')
 	const [name, setName] = useState(existing?.name ?? '')
-	const [slug, setSlug] = useState(existing?.slug ?? '')
 	const [icon, setIcon] = useState(existing?.icon ?? '')
 	const [source, setSource] = useState(existing?.source ?? '')
 	const [seed, setSeed] = useState<Seed>(existing?.seed ?? {})
@@ -62,7 +61,7 @@ export const ScriptEditor = ({
 	)
 
 	const submit = () => {
-		const finalSlug = existing ? existing.slug : slug === '' ? slugify(name) : slug
+		const finalSlug = existing ? existing.slug : slugify(name)
 		const problem =
 			name.trim() === ''
 				? copy.library.invalidName
@@ -101,9 +100,6 @@ export const ScriptEditor = ({
 		>
 			<div className="flex flex-wrap items-end gap-2">
 				<TextField label={copy.library.fields.name} value={name} onChange={setName} />
-				{!existing && (
-					<TextField label={copy.library.fields.slug} value={slug} onChange={setSlug} />
-				)}
 				{!existing && (
 					<label className="flex flex-col gap-1 text-xs text-muted-foreground">
 						{copy.library.fields.family}

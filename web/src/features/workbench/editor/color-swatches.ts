@@ -30,12 +30,18 @@ class Swatch extends WidgetType {
 			const input = document.createElement('input')
 			input.type = 'color'
 			input.value = swatchOf(this.literal).toLowerCase()
+			const box = swatch.getBoundingClientRect()
+			input.style.cssText = `position:fixed;left:${String(box.left)}px;top:${String(box.bottom)}px;width:1px;height:1px;opacity:0;pointer-events:none`
+			document.body.append(input)
+			input.addEventListener('change', () => {
+				input.remove()
+			})
 			input.addEventListener('input', () => {
 				const text = withPickedColor(this.literal, input.value)
 				const end = Math.min(this.to, view.state.doc.length)
 				view.dispatch({ changes: { from: this.from, to: end, insert: text } })
 			})
-			input.click()
+			input.showPicker()
 		})
 		return swatch
 	}

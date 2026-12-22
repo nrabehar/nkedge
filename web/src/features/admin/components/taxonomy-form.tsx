@@ -31,7 +31,6 @@ const initialKind = (existing: Existing | undefined): string =>
 
 export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormProps) => {
 	const [name, setName] = useState(existing?.name ?? '')
-	const [slug, setSlug] = useState(existing?.slug ?? '')
 	const [icon, setIcon] = useState(existing?.icon ?? '')
 	const [toolbar, setToolbar] = useState(
 		existing && 'toolbar' in existing ? (existing.toolbar ?? '') : '',
@@ -54,7 +53,7 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 	)
 
 	const submit = () => {
-		const finalSlug = existing ? slug : slug === '' ? slugify(name) : slug
+		const finalSlug = existing ? existing.slug : slugify(name)
 		if (name.trim() === '') {
 			toast.error(copy.library.invalidName)
 			return
@@ -85,7 +84,6 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 			}}
 		>
 			<TextField label={copy.library.fields.name} value={name} onChange={setName} />
-			<TextField label={copy.library.fields.slug} value={slug} onChange={setSlug} />
 			<IconPicker label={copy.library.fields.icon} value={icon} onChange={setIcon} />
 			{kind === 'category' && (
 				<TextField
