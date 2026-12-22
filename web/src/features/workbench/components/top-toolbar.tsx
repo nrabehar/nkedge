@@ -1,26 +1,33 @@
 import {
-	IconArrowBackUp,
-	IconArrowForwardUp,
-	IconArrowsMaximize,
-	IconArrowsVertical,
-	IconBellPlus,
-	IconChartArea,
-	IconChartAreaLine,
-	IconChartBar,
-	IconChartCandle,
-	IconChartDots,
-	IconChartHistogram,
-	IconChartInfographic,
-	IconChartLine,
-	IconCirclePlus,
-	IconDownload,
-	IconKeyboard,
-	IconPlayerTrackPrev,
-	IconSearch,
-	IconSettings,
-	IconStairs,
-} from '@tabler/icons-react'
-import type { TablerIcon } from '@tabler/icons-react'
+	NkAlert,
+	NkChartArea,
+	NkChartBars,
+	NkChartBaseline,
+	NkChartCandles,
+	NkChartColumns,
+	NkChartHeikin,
+	NkChartHighLow,
+	NkChartHollow,
+	NkChartKagi,
+	NkChartLine,
+	NkChartLinebreak,
+	NkChartMarkers,
+	NkChartPointFigure,
+	NkChartRange,
+	NkChartRenko,
+	NkChartStepLine,
+	NkCirclePlus,
+	NkDownload,
+	NkFullscreen,
+	NkIndicators,
+	NkKeyboard,
+	NkRedo,
+	NkSearch,
+	NkSettings,
+	NkSkipBack,
+	NkUndo,
+} from '@/shared/icons'
+import type { NkIcon } from '@/shared/icons'
 import { Fragment } from 'react'
 import { Link } from '@tanstack/react-router'
 
@@ -77,23 +84,23 @@ type TopToolbarProps = {
 	layout: React.ReactNode
 }
 
-const CHART_ICONS: Record<ChartKind, TablerIcon> = {
-	candles: IconChartCandle,
-	hollow: IconChartCandle,
-	bars: IconChartBar,
-	heikin: IconChartCandle,
-	renko: IconChartBar,
-	linebreak: IconChartCandle,
-	range: IconChartBar,
-	kagi: IconChartLine,
-	pointfigure: IconChartDots,
-	line: IconChartLine,
-	markers: IconChartDots,
-	stepline: IconStairs,
-	area: IconChartArea,
-	baseline: IconChartAreaLine,
-	columns: IconChartHistogram,
-	highlow: IconArrowsVertical,
+const CHART_ICONS: Record<ChartKind, NkIcon> = {
+	candles: NkChartCandles,
+	hollow: NkChartHollow,
+	bars: NkChartBars,
+	heikin: NkChartHeikin,
+	renko: NkChartRenko,
+	linebreak: NkChartLinebreak,
+	range: NkChartRange,
+	kagi: NkChartKagi,
+	pointfigure: NkChartPointFigure,
+	line: NkChartLine,
+	markers: NkChartMarkers,
+	stepline: NkChartStepLine,
+	area: NkChartArea,
+	baseline: NkChartBaseline,
+	columns: NkChartColumns,
+	highlow: NkChartHighLow,
 }
 
 const isChartKind = (value: string): value is ChartKind =>
@@ -151,7 +158,7 @@ export const TopToolbar = ({
 					aria-label={toolbar.search}
 					className="gap-2 rounded-r-none font-semibold"
 				>
-					<IconSearch />
+					<NkSearch />
 					<span className="font-mono">{symbol ?? toolbar.search}</span>
 				</Button>
 				<Tooltip>
@@ -163,7 +170,7 @@ export const TopToolbar = ({
 							size="icon"
 							className="rounded-l-none border-l"
 						>
-							<IconCirclePlus />
+							<NkCirclePlus />
 						</Button>
 					</TooltipTrigger>
 					<TooltipContent>{toolbar.compare}</TooltipContent>
@@ -206,13 +213,13 @@ export const TopToolbar = ({
 			</DropdownMenu>
 			<Separator />
 			<Button variant="ghost" onClick={onIndicators} className="gap-2">
-				<IconChartInfographic /> {toolbar.indicators}
+				<NkIndicators /> {toolbar.indicators}
 			</Button>
 			{templates}
 			{layout}
 			<Separator />
 			<Button variant="ghost" onClick={onAlert} className="gap-2">
-				<IconBellPlus /> {toolbar.alert}
+				<NkAlert /> {toolbar.alert}
 			</Button>
 			<Button
 				variant="ghost"
@@ -220,7 +227,7 @@ export const TopToolbar = ({
 				onClick={onReplay}
 				className={cn('gap-2', replayActive && 'bg-muted text-foreground')}
 			>
-				<IconPlayerTrackPrev /> {toolbar.replay}
+				<NkSkipBack /> {toolbar.replay}
 			</Button>
 			<Separator />
 			<Button
@@ -230,7 +237,7 @@ export const TopToolbar = ({
 				disabled={!canUndo}
 				onClick={onUndo}
 			>
-				<IconArrowBackUp />
+				<NkUndo />
 			</Button>
 			<Button
 				variant="ghost"
@@ -239,7 +246,7 @@ export const TopToolbar = ({
 				disabled={!canRedo}
 				onClick={onRedo}
 			>
-				<IconArrowForwardUp />
+				<NkRedo />
 			</Button>
 			<div className="ml-auto flex items-center gap-1">
 				<DropdownMenu>
@@ -247,7 +254,7 @@ export const TopToolbar = ({
 						<TooltipTrigger asChild>
 							<DropdownMenuTrigger asChild>
 								<Button variant="ghost" size="icon" aria-label={toolbar.settings}>
-									<IconSettings />
+									<NkSettings />
 								</Button>
 							</DropdownMenuTrigger>
 						</TooltipTrigger>
@@ -255,7 +262,7 @@ export const TopToolbar = ({
 					</Tooltip>
 					<DropdownMenuContent align="end" className="w-56">
 						<DropdownMenuItem onSelect={onChartSettings}>
-							<IconSettings /> {chartSettings.open}
+							<NkSettings /> {chartSettings.open}
 						</DropdownMenuItem>
 						<DropdownMenuSeparator />
 						<DropdownMenuLabel>{toolbar.priceSide}</DropdownMenuLabel>
@@ -275,10 +282,10 @@ export const TopToolbar = ({
 						</DropdownMenuCheckboxItem>
 						<DropdownMenuSeparator />
 						<DropdownMenuItem onSelect={onExport}>
-							<IconDownload /> {toolbar.exportData}
+							<NkDownload /> {toolbar.exportData}
 						</DropdownMenuItem>
 						<DropdownMenuItem onSelect={onShortcuts}>
-							<IconKeyboard /> {toolbar.shortcuts}
+							<NkKeyboard /> {toolbar.shortcuts}
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
@@ -290,7 +297,7 @@ export const TopToolbar = ({
 							aria-label={toolbar.fullscreen}
 							onClick={toggleFullscreen}
 						>
-							<IconArrowsMaximize />
+							<NkFullscreen />
 						</Button>
 					</TooltipTrigger>
 					<TooltipContent>{toolbar.fullscreen}</TooltipContent>

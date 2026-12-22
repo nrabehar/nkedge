@@ -1,4 +1,4 @@
-import { IconSettings } from '@tabler/icons-react'
+import { NkSettings } from '@/shared/icons'
 
 import { Button } from '@ui/button'
 import {
@@ -33,7 +33,7 @@ export const PriceScaleMenu = ({ scale, options, onScale, onOptions }: PriceScal
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
 				<Button variant="ghost" size="icon-xs" aria-label={toolbar.scale}>
-					<IconSettings />
+					<NkSettings />
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" side="top" className="w-56">

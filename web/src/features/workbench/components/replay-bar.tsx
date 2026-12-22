@@ -1,10 +1,4 @@
-import {
-	IconPlayerPause,
-	IconPlayerPlay,
-	IconPlayerSkipBack,
-	IconPlayerSkipForward,
-	IconX,
-} from '@tabler/icons-react'
+import { NkClose, NkPause, NkPlay, NkSkipBack, NkSkipForward } from '@/shared/icons'
 
 import { Button } from '@ui/button'
 import { Select } from '@ui/select'
@@ -47,7 +41,7 @@ export const ReplayBar = ({
 			) : (
 				<>
 					<Button variant="ghost" size="icon-sm" aria-label={copy.back} onClick={onBack}>
-						<IconPlayerSkipBack />
+						<NkSkipBack />
 					</Button>
 					<Button
 						variant="ghost"
@@ -55,7 +49,7 @@ export const ReplayBar = ({
 						aria-label={state.playing ? copy.pause : copy.play}
 						onClick={onToggle}
 					>
-						{state.playing ? <IconPlayerPause /> : <IconPlayerPlay />}
+						{state.playing ? <NkPause /> : <NkPlay />}
 					</Button>
 					<Button
 						variant="ghost"
@@ -63,7 +57,7 @@ export const ReplayBar = ({
 						aria-label={copy.forward}
 						onClick={onForward}
 					>
-						<IconPlayerSkipForward />
+						<NkSkipForward />
 					</Button>
 					<Select
 						aria-label={copy.speed}
@@ -83,7 +77,7 @@ export const ReplayBar = ({
 				</>
 			)}
 			<Button variant="ghost" size="icon-sm" aria-label={copy.exit} onClick={onExit}>
-				<IconX />
+				<NkClose />
 			</Button>
 		</div>
 	)

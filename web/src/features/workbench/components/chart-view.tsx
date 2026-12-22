@@ -1,4 +1,4 @@
-import { IconArrowBarToRight, IconArrowsMaximize, IconCamera, IconX } from '@tabler/icons-react'
+import { NkCamera, NkClose, NkFullscreen, NkScrollToEnd } from '@/shared/icons'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { IChartApi } from 'lightweight-charts'
 
@@ -492,7 +492,7 @@ export const ChartView = ({
 											onScaleOptions({ ...scaleOptions, auto: true })
 									}}
 								>
-									<IconArrowsMaximize />
+									<NkFullscreen />
 								</Button>
 							</TooltipTrigger>
 							<TooltipContent>{toolbar.fit}</TooltipContent>
@@ -505,7 +505,7 @@ export const ChartView = ({
 									aria-label={toolbar.screenshot}
 									onClick={screenshot}
 								>
-									<IconCamera />
+									<NkCamera />
 								</Button>
 							</TooltipTrigger>
 							<TooltipContent>{toolbar.screenshot}</TooltipContent>
@@ -518,7 +518,7 @@ export const ChartView = ({
 									aria-label={toolbar.latest}
 									onClick={() => layer.current?.scrollToLatest()}
 								>
-									<IconArrowBarToRight />
+									<NkScrollToEnd />
 								</Button>
 							</TooltipTrigger>
 							<TooltipContent>{toolbar.latest}</TooltipContent>
@@ -541,7 +541,7 @@ export const ChartView = ({
 								aria-label={toolbar.removeCompare(line.symbol)}
 								onClick={() => onRemoveCompare(line.id)}
 							>
-								<IconX />
+								<NkClose />
 							</Button>
 						</span>
 					))}

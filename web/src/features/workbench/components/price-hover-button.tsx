@@ -1,4 +1,4 @@
-import { IconPlus } from '@tabler/icons-react'
+import { NkPlus } from '@/shared/icons'
 import { useSyncExternalStore } from 'react'
 
 import type { PriceHoverStore } from '../state/price-hover-store'
@@ -21,7 +21,7 @@ export const PriceHoverButton = ({ store, label, onAdd }: Props) => {
 			className="absolute z-20 flex size-5 cursor-pointer items-center justify-center rounded-full border border-muted-foreground/60 bg-background text-muted-foreground hover:border-foreground hover:text-foreground"
 			style={{ top: hover.y - 10, right: hover.axisWidth + 4 }}
 		>
-			<IconPlus className="size-3.5" />
+			<NkPlus className="size-3.5" />
 		</button>
 	)
 }
