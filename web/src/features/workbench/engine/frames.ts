@@ -16,7 +16,11 @@ export const frameCodes = (
 ): ResolutionCode[] =>
 	requiredFrames(analysis, step, values).flatMap((frame) => {
 		const match = presetInfos().find(
-			(item) => item.seconds === frame.seconds && frame.months === 0 && item.available,
+			(item) =>
+				item.available &&
+				(frame.months > 0
+					? item.unit === 'MN' && item.count === frame.months
+					: item.unit !== 'MN' && item.seconds === frame.seconds),
 		)
 		return match ? [match.code] : []
 	})
@@ -28,7 +32,10 @@ export const frameSetOf = (
 	for (const item of presetInfos()) {
 		const bars = loaded[item.code]
 		if (bars && bars.length > 0) {
-			set[item.seconds] = bars.map((bar) => ({ ...bar, time: bar.time * 1000 }))
+			set[item.unit === 'MN' ? -item.count : item.seconds] = bars.map((bar) => ({
+				...bar,
+				time: bar.time * 1000,
+			}))
 		}
 	}
 	return set

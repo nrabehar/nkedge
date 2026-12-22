@@ -38,13 +38,13 @@ describe.each(BUNDLED_SCRIPTS)('$name', (builtin) => {
 	})
 
 	it('runs on candles and produces outputs', () => {
-		const result = run(analysis, candles())
+		const result = run(analysis, candles(), { deriveFrames: true })
 		expect(result.error).toBeUndefined()
 		expect(result.outputs.length).toBeGreaterThan(0)
 	})
 
 	it.runIf(builtin.category === 'strategy')('trades on candles', () => {
-		const { backtest: result, run: scriptRun } = backtest(analysis, candles())
+		const { backtest: result, run: scriptRun } = backtest(analysis, candles(), { deriveFrames: true })
 		expect(scriptRun.error).toBeUndefined()
 		expect(result.trades.length + result.openTrades.length).toBeGreaterThan(0)
 		expect(result.equity).toHaveLength(400)

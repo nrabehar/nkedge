@@ -29,10 +29,10 @@ describe('frameCodes', () => {
 		expect(frameCodes(analysis, { tf: '15m' }, 60)).toEqual(['M15', 'D1'])
 	})
 
-	it('leaves out timeframes the chart already has or the API does not serve', () => {
+	it('leaves out the chart timeframe and the ones the API does not serve', () => {
 		expect(frameCodes(analysis, { tf: '1H' }, 3600)).toEqual(['D1'])
 		expect(frameCodes(analysis, { tf: '2H' }, 60)).toEqual(['H2', 'D1'])
-		expect(frameCodes(analysis, { tf: '1M' }, 60)).toEqual(['D1'])
+		expect(frameCodes(analysis, { tf: '1M' }, 60)).toEqual(['D1', 'MN1'])
 	})
 })
 

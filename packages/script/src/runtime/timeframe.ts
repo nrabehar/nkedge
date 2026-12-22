@@ -19,6 +19,9 @@ const NOMINAL_MONTH = 2_592_000;
 const WEEK_ORIGIN = 4 * 86_400_000;
 const FORM = /^(\d{1,4})([smHhDdWwM])$/;
 
+export const frameKey = (timeframe: Timeframe): number =>
+  timeframe.months > 0 ? -timeframe.months : timeframe.seconds;
+
 export const parseTimeframe = (text: string): Timeframe | undefined => {
   const match = FORM.exec(text.trim());
   if (!match) return undefined;

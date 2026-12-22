@@ -19,6 +19,7 @@ export const requiredFrames = (
     lastBarConfirmed: true,
     anchors: {},
     frames: {},
+    deriveFrames: true,
     request: (timeframe) => found.set(timeframe.text, timeframe),
   };
   try {
@@ -27,10 +28,6 @@ export const requiredFrames = (
     if (!(thrown instanceof ScriptRuntimeError)) throw thrown;
   }
   return [...found.values()]
-    .filter(
-      (item) =>
-        item.months > 0 ||
-        (item.seconds > chartSeconds && item.seconds % chartSeconds === 0),
-    )
+    .filter((item) => item.months > 0 || item.seconds !== chartSeconds)
     .toSorted((a, b) => a.seconds - b.seconds);
 };

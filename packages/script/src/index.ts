@@ -24,7 +24,7 @@ export type {
   Fill,
 } from './semantic/strategy-settings';
 export { requiredFrames } from './runtime/requirements';
-export { parseTimeframe, type Timeframe } from './runtime/timeframe';
+export { frameKey, parseTimeframe, type Timeframe } from './runtime/timeframe';
 export type * from './runtime/outputs';
 export type { Candle, SymbolInfo, Value } from './runtime/value';
 export type {
