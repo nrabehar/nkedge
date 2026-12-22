@@ -159,6 +159,8 @@ export abstract class OutputChecker extends DeclarationChecker {
         return 'Paintbar';
       case 'mark':
         return 'Mark';
+      case 'trace':
+        return 'Trace';
       case 'enter':
         return statement.side === 'short' ? 'Short' : 'Long';
       case 'exit':

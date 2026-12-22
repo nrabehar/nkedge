@@ -22,6 +22,7 @@ export const OUTPUT_KINDS: readonly OutputKind[] = [
   'paintbar',
   'mark',
   'alert',
+  'trace',
   'draw',
   'enter',
   'exit',

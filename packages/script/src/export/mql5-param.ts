@@ -124,6 +124,15 @@ export abstract class Mql5ParamEmitter extends Mql5StatementEmitter {
       const initial = this.expression(statement.initializer);
       const next = this.expression(statement.recurrence);
       const name = this.globalSeries.get(symbols[0]?.id ?? -1) ?? '_';
+      if (statement.persistent) {
+        this.line(`if(bar == 0) ${name}[bar] = ${initial.text};`);
+        this.line('else');
+        this.line('{');
+        this.line(`   ${name}[bar] = ${name}[bar - 1];`);
+        this.line(`   ${name}[bar] = ${next.text};`);
+        this.line('}');
+        return;
+      }
       this.line(
         `${name}[bar] = bar == 0 ? ${wrap(initial, TERNARY + 1)} : ${wrap(next, TERNARY + 1)};`,
       );

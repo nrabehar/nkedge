@@ -83,6 +83,7 @@ export const workbenchCopy = {
 		close: 'Close',
 		change: 'Change',
 		volume: 'Volume',
+		log: 'Log',
 	},
 	symbolInfo: {
 		title: 'Symbol info',

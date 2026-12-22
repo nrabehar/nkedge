@@ -153,6 +153,13 @@ export abstract class StatementChecker extends CallChecker {
   }
 
   protected checkLocalDeclaration(statement: VariableDeclaration): void {
+    if (statement.persistent) {
+      this.error(
+        'S016',
+        "'varip' is only allowed at the top level",
+        statement.span,
+      );
+    }
     if (statement.recurrence) {
       this.error(
         'S012',
@@ -164,6 +171,13 @@ export abstract class StatementChecker extends CallChecker {
   }
 
   protected checkTopLevelDeclaration(statement: VariableDeclaration): void {
+    if (statement.persistent && !statement.recurrence) {
+      this.error(
+        'S016',
+        "'varip' keeps a value between ticks, so it needs 'then', like let varip n = 0 then n + 1",
+        statement.span,
+      );
+    }
     if (statement.mutable) {
       this.error(
         'S013',
@@ -210,7 +224,7 @@ export abstract class StatementChecker extends CallChecker {
     const symbols = this.declarePattern(statement, origin, type, qualifier);
     this.declarations.set(statement.id, symbols);
     if (!statement.recurrence) return;
-    for (const symbol of symbols) symbol.defining = true;
+    for (const symbol of symbols) symbol.defining = !statement.persistent;
     const recurrence = this.check(statement.recurrence);
     for (const symbol of symbols) symbol.defining = false;
     this.expect(

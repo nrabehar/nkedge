@@ -10,6 +10,8 @@ import type {
 } from '@nkedge/script'
 
 import type { Bar } from './bar'
+import { NO_EXECUTIONS } from './live-ticks'
+import type { Executions } from './live-ticks'
 import { missingShapes } from './shape-feeds'
 import { runSymbol } from './script-symbol'
 import type { ScriptSymbol } from './script-symbol'
@@ -18,7 +20,7 @@ import type { FrameSet } from './frames'
 import { feedRows } from './feed-store'
 import type { FeedSet } from './feed-store'
 import { buildRenderModels } from './render-model'
-import { toCandles } from './run-script'
+import { logLines, toCandles } from './run-script'
 import type { ScriptRun } from './run-script'
 
 export type StrategyRun = ScriptRun & { result: BacktestResult | undefined }
@@ -164,6 +166,7 @@ export const executeStrategy = (
 	properties: Partial<StrategySettings> = {},
 	frames: FrameSet = NO_FRAMES,
 	feeds: FeedSet = feedRows(),
+	executions: Executions = NO_EXECUTIONS,
 ): StrategyRun => {
 	if (bars.length === 0) return { models: [], error: undefined, alerts: 0, result: undefined }
 	const attempt = (given: FeedSet) =>
@@ -173,6 +176,7 @@ export const executeStrategy = (
 			strategy: properties,
 			liveLastBar: true,
 			feeds: given,
+			executions,
 			symbol: runSymbol(symbol, step, bars),
 		})
 	let { run, backtest: result } = attempt(feeds)
@@ -186,6 +190,7 @@ export const executeStrategy = (
 		),
 		error: run.error,
 		alerts: run.alerts.length,
+		traces: logLines(run.traces, bars),
 		feeds: run.feeds,
 		result,
 	}

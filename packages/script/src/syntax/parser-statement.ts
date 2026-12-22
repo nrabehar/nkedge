@@ -77,6 +77,7 @@ export abstract class StatementParser extends TypeParser {
         case 'paintbar':
         case 'mark':
         case 'alert':
+        case 'trace':
         case 'draw':
         case 'enter':
         case 'exit':
@@ -122,6 +123,7 @@ export abstract class StatementParser extends TypeParser {
   protected parseDeclaration(): Statement {
     const keyword = this.expectKeyword('let');
     const mutable = this.matchKeyword('mut') !== undefined;
+    const persistent = this.matchKeyword('varip') !== undefined;
     const pattern = this.parsePattern();
     const typeAnnotation = this.matchOperator(':')
       ? this.parseType()
@@ -141,6 +143,7 @@ export abstract class StatementParser extends TypeParser {
     };
     if (typeAnnotation) declaration.typeAnnotation = typeAnnotation;
     if (recurrence) declaration.recurrence = recurrence;
+    if (persistent) declaration.persistent = true;
     return declaration;
   }
 

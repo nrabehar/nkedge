@@ -11,8 +11,15 @@ import {
   MARK_SIZES,
   NOTE_PLACES,
   SERIES_STYLES,
+  TRACE_LEVELS,
 } from '../semantic/schemas';
-import type { AlertEvent, DrawItem, Output, OrderSignal } from './outputs';
+import type {
+  AlertEvent,
+  DrawItem,
+  Output,
+  OrderSignal,
+  TraceEvent,
+} from './outputs';
 import { MISSING, toNumber, type Value } from './value';
 
 interface OutputInput {
@@ -30,8 +37,10 @@ interface OutputHandle {
 
 export interface OutputRuntime {
   handle(id: number): OutputHandle;
+  mute(muted: boolean): void;
   outputs(): Output[];
   alerts(): AlertEvent[];
+  traces(): TraceEvent[];
   orders(): OrderSignal[];
 }
 
@@ -60,16 +69,29 @@ export const createOutputs = (
 ): OutputRuntime => {
   const outputs: Output[] = [];
   const alerts: AlertEvent[] = [];
+  const traces: TraceEvent[] = [];
   const orders: OrderSignal[] = [];
   const handles = new Map<number, OutputHandle>();
   for (const plan of plans) {
-    const handle = build(plan, length, outputs, alerts, orders);
+    const handle = build(plan, length, outputs, alerts, orders, traces);
     handles.set(plan.id, handle);
   }
+  let muted = false;
   return {
-    handle: (id) => handles.get(id) ?? NOOP,
+    handle: (id) => {
+      const handle = handles.get(id) ?? NOOP;
+      return {
+        step: (input) => {
+          if (!muted) handle.step(input);
+        },
+      };
+    },
+    mute: (flag) => {
+      muted = flag;
+    },
     outputs: () => outputs,
     alerts: () => alerts,
+    traces: () => traces,
     orders: () => orders,
   };
 };
@@ -80,6 +102,7 @@ const build = (
   outputs: Output[],
   alerts: AlertEvent[],
   orders: OrderSignal[],
+  traces: TraceEvent[],
 ): OutputHandle => {
   const props = plan.props;
   const baseColor = (fallback: number): number =>
@@ -236,6 +259,22 @@ const build = (
     case 'exit':
     case 'cancel':
       return orderHandle(plan, orders);
+    case 'trace':
+      return {
+        step: ({ bar, condition, extra }) => {
+          if (condition !== true) return;
+          const written = extra['message'] ?? plan.props['message'];
+          traces.push({
+            bar,
+            title: plan.title,
+            message:
+              typeof written === 'string' && written !== ''
+                ? written
+                : plan.title,
+            level: pick(TRACE_LEVELS, plan.props['level'], 'info'),
+          });
+        },
+      };
     default:
       return {
         step: ({ bar, condition, extra }) => {

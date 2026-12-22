@@ -104,6 +104,7 @@ const execute = (request: ReturnType<typeof parseRequest>) => {
       return {
         outputs: result.outputs.map(seconds),
         alerts: result.alerts,
+        traces: result.traces,
         orders: result.orders,
         params: result.params,
         error: result.error ?? null,

@@ -8,7 +8,8 @@ import {
 	tokenize,
 } from '@nkedge/script'
 import type { Token } from '@nkedge/script'
-import { autocompletion } from '@codemirror/autocomplete'
+import { autocompletion, startCompletion } from '@codemirror/autocomplete'
+import { EditorView } from '@codemirror/view'
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete'
 
 const DECLARATORS = new Set(['let', 'mut', 'param', 'input', 'fn', 'def', 'class', 'anchor'])
@@ -99,7 +100,46 @@ const scopeOf = (head: string): string | undefined => {
 	return /^(show|level|fill|shade|mark|alert|enter|exit|cancel)\b/.exec(line)?.[1]
 }
 
+const lastArgument = (text: string, minDepth: number): { segment: string; commas: number } => {
+	let depth = 0
+	let quote = ''
+	let start = 0
+	let commas = 0
+	for (let index = 0; index < text.length; index++) {
+		const char = text[index] ?? ''
+		if (quote) {
+			if (char === quote) quote = ''
+		} else if (char === '"' || char === "'") quote = char
+		else if (char === '(' || char === '[') depth++
+		else if (char === ')' || char === ']') depth--
+		else if (char === ',' && depth === minDepth) {
+			start = index + 1
+			commas++
+		}
+	}
+	return { segment: text.slice(start), commas }
+}
+
+const pythonPropertyContext = (before: string): PropertyContext | undefined => {
+	const line = before.trim()
+	const call = /^(tool|indicator|strategy|library)\s*\(/.exec(line)
+	const scope = scopeOf(line)
+	if (!scope) return undefined
+	const { segment, commas } = lastArgument(call ? line.slice(call[0].length) : line, call ? 0 : 0)
+	if (commas === 0 && !call) return undefined
+	if (!call && /[{}]/.test(line)) return undefined
+	const value = /^\s*(\w+)\s*=\s*\w*$/.exec(segment)
+	if (value) return { kind: 'value', scope, property: value[1] ?? '' }
+	const name = /^\s*(\w*)$/.exec(segment)
+	return name && (commas > 0 || call) ? { kind: 'name', scope, prefix: name[1] ?? '' } : undefined
+}
+
 export const propertyContext = (before: string): PropertyContext | undefined => {
+	const classic = classicPropertyContext(before)
+	return classic ?? pythonPropertyContext(before)
+}
+
+const classicPropertyContext = (before: string): PropertyContext | undefined => {
 	const brace = unmatchedBrace(before)
 	if (brace < 0) return undefined
 	const scope = scopeOf(before.slice(0, brace))
@@ -132,12 +172,19 @@ const lineBefore = (context: CompletionContext): string => {
 const propertyResult = (
 	context: CompletionContext,
 	found: PropertyContext,
+	python: boolean,
 ): CompletionResult | null => {
 	const word = context.matchBefore(/\w*/)
 	if (!word) return null
 	const properties = listProperties(found.scope)
 	if (found.kind === 'value') {
-		const values = properties.find((item) => item.name === found.property)?.values ?? []
+		const property = properties.find((item) => item.name === found.property)
+		const values =
+			property?.type === 'color'
+				? listValues()
+						.filter((spec) => spec.category === 'color')
+						.map((spec) => spec.name)
+				: (property?.values ?? [])
 		if (values.length === 0) return null
 		return {
 			from: word.from,
@@ -151,7 +198,7 @@ const propertyResult = (
 			label: item.name,
 			type: 'property',
 			detail: item.type,
-			apply: `${item.name}: `,
+			apply: `${item.name}${python ? '=' : ': '}`,
 		})),
 		validFor: /^\w*$/,
 	}
@@ -174,7 +221,13 @@ const source = (context: CompletionContext): CompletionResult | null => {
 	const member = memberResult(context)
 	if (member) return member
 	const found = propertyContext(lineBefore(context))
-	if (found) return propertyResult(context, found)
+	if (found) {
+		return propertyResult(
+			context,
+			found,
+			detectStyle(context.state.doc.toString()) === 'python',
+		)
+	}
 	const word = context.matchBefore(/[A-Za-z_][A-Za-z0-9_]*/)
 	if (!word || (word.from === word.to && !context.explicit)) return null
 	const local = declaredNames(context.state.doc.toString()).map((name): Completion => ({
@@ -190,4 +243,17 @@ const source = (context: CompletionContext): CompletionResult | null => {
 	}
 }
 
-export const nkscriptCompletion = autocompletion({ override: [source] })
+const TRIGGERS = new Set(['=', ':', ','])
+
+const reopen = EditorView.inputHandler.of((view, _from, _to, text) => {
+	const before = view.state.sliceDoc(
+		Math.max(0, view.state.selection.main.head - 1),
+		view.state.selection.main.head,
+	)
+	if (TRIGGERS.has(text) || (text === ' ' && before === ',')) {
+		queueMicrotask(() => startCompletion(view))
+	}
+	return false
+})
+
+export const nkscriptCompletion = [autocompletion({ override: [source] }), reopen]

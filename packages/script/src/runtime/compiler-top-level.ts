@@ -106,8 +106,12 @@ export abstract class TopLevelCompiler extends StatementCompiler {
       ? this.expression(statement.recurrence, unit)
       : undefined;
     const single = statement.pattern.kind === 'identifier';
+    const persistent = statement.persistent === true;
+    let started = false;
     return (frame) => {
-      const first = !recurrence || this.context.bar === 0;
+      const first =
+        !recurrence || (persistent ? !started : this.context.bar === 0);
+      started = true;
       const value = first ? initializer(frame) : recurrence(frame);
       if (single) {
         frame.slots[slots[0] ?? 0] = value;

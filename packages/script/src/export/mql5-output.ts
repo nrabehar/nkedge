@@ -56,6 +56,9 @@ export abstract class Mql5OutputEmitter extends Mql5ParamEmitter {
       case 'mark':
         this.emitMark(plan);
         return;
+      case 'trace':
+        this.emitTrace(plan);
+        return;
       case 'draw':
         this.emitDraw(plan);
         return;
@@ -71,6 +74,10 @@ export abstract class Mql5OutputEmitter extends Mql5ParamEmitter {
       plan.kind === 'cancel'
     ) {
       this.emitOrder(plan);
+      return;
+    }
+    if (plan.kind === 'trace') {
+      this.emitTrace(plan);
       return;
     }
     this.warn(
