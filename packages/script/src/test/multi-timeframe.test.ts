@@ -5,7 +5,7 @@ import { createFrameView, aggregate } from '../runtime/frames';
 import type { SeriesOutput } from '../runtime/outputs';
 import { requiredFrames } from '../runtime/requirements';
 import { run, type RunOptions } from '../runtime/run';
-import { bucketStart, parseTimeframe } from '../runtime/timeframe';
+import { bucketStart, frameKey, parseTimeframe } from '../runtime/timeframe';
 import type { Candle } from '../runtime/value';
 import { diagnose } from './helpers';
 
@@ -39,6 +39,7 @@ const series = (
   if (errors.length > 0)
     throw new Error(errors.map((item) => item.message).join('\n'));
   const result = run(analysis, candles, {
+    deriveFrames: true,
     ...options,
     symbol: { timeframeSeconds: seconds },
   });
@@ -239,13 +240,55 @@ describe('on blocks', () => {
     });
   });
 
-  it('reports a timeframe the chart cannot build', () => {
+  it('reports a timeframe the chart cannot build when deriving', () => {
     expect(() =>
       series('show on "1m" { close }', candlesOf(RAMP, 300), 300),
     ).toThrow(/cannot be built/);
     expect(() =>
       series('show on "7m" { close }', candlesOf(RAMP), 300),
     ).toThrow(/cannot be built/);
+  });
+
+  it('reads the real bars of the chosen timeframe, not the chart bars', () => {
+    const real = candlesOf([100, 200, 300, 400, 500, 600], 300);
+    const [values] = series('show on "5m" { close }', candlesOf(RAMP), 60, {
+      deriveFrames: false,
+      frames: { 300: real },
+    });
+    expect(values?.slice(0, 16)).toEqual([
+      ...Array.from({ length: 5 }, () => null),
+      ...Array.from({ length: 5 }, () => 100),
+      ...Array.from({ length: 5 }, () => 200),
+      300,
+    ]);
+  });
+
+  it('refuses to rebuild a timeframe from the chart when no data was supplied', () => {
+    expect(() =>
+      series('show on "5m" { close }', candlesOf(RAMP), 60, {
+        deriveFrames: false,
+      }),
+    ).toThrow(/No 5m data was supplied/);
+  });
+
+  it('reads a finer timeframe from its own bars', () => {
+    const fine = candlesOf(
+      Array.from({ length: 30 }, (_, index) => 1000 + index),
+      60,
+    );
+    const chart = candlesOf([1, 2, 3, 4, 5, 6], 300);
+    const [values] = series('show on "1m" { close }', chart, 300, {
+      deriveFrames: false,
+      frames: { 60: fine },
+    });
+    expect(values).toEqual([null, 1004, 1009, 1014, 1019, 1024]);
+  });
+
+  it('keys monthly frames apart from fixed-length ones', () => {
+    const month = parseTimeframe('1M');
+    const days = parseTimeframe('30D');
+    if (!month || !days) throw new Error('timeframes');
+    expect(frameKey(month)).not.toBe(frameKey(days));
   });
 
   it('rejects a bad timeframe name while checking', () => {

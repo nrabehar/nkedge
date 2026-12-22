@@ -7,7 +7,7 @@ import type {
 import { isEffectFree } from '../syntax/purity';
 import { confirmedReader, liveReader, type FrameReader } from './frame-eval';
 import { createFrameView, type FrameView } from './frames';
-import { parseTimeframe, type Timeframe } from './timeframe';
+import { frameKey, parseTimeframe, type Timeframe } from './timeframe';
 import { MISSING, type Candle, type Value } from './value';
 import { ScriptRuntimeError } from './compiler-support';
 import type {
@@ -88,6 +88,7 @@ export abstract class TimeframeCompiler extends ExpressionCompiler {
         `'${typeof text === 'string' ? text : 'this value'}' is not a timeframe. Use forms like 5m, 1H, 4H, 1D, 1W or 1M`,
       );
     }
+    if (!this.runtime.deriveFrames) return found;
     const chart = this.runtime.symbol.timeframeSeconds;
     const reachable =
       found.seconds >= chart &&
@@ -111,7 +112,13 @@ export abstract class TimeframeCompiler extends ExpressionCompiler {
       found.months === 0 &&
       found.seconds === this.runtime.symbol.timeframeSeconds;
     const supplied =
-      this.runtime.frames[found.seconds] ?? (sameAsChart ? chart : undefined);
+      this.runtime.frames[frameKey(found)] ?? (sameAsChart ? chart : undefined);
+    if (!supplied && !this.runtime.deriveFrames) {
+      throw new ScriptRuntimeError(
+        'R012',
+        `No ${found.text} data was supplied. A timeframe other than the chart's is read from its own bars, never rebuilt from the chart`,
+      );
+    }
     const view = createFrameView(chart, found, supplied);
     this.views.set(key, view);
     return view;

@@ -8,6 +8,7 @@ export interface Runtime {
   readonly lastBarConfirmed: boolean;
   readonly anchors: Readonly<Record<string, readonly [number, number]>>;
   readonly frames: Readonly<Record<number, readonly Candle[]>>;
+  readonly deriveFrames?: boolean;
   readonly request?: (timeframe: Timeframe) => void;
 }
 

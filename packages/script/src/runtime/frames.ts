@@ -60,6 +60,17 @@ const developingCandles = (
   return result;
 };
 
+const finer = (chart: readonly Candle[], timeframe: Timeframe): boolean => {
+  const first = chart[0];
+  const second = chart[1];
+  return (
+    timeframe.months === 0 &&
+    first !== undefined &&
+    second !== undefined &&
+    timeframe.seconds * 1000 < second.time - first.time
+  );
+};
+
 export const createFrameView = (
   chart: readonly Candle[],
   timeframe: Timeframe,
@@ -68,6 +79,7 @@ export const createFrameView = (
   const candles = supplied ?? aggregate(chart, timeframe);
   const closedIndex: number[] = [];
   const starts: number[] = [];
+  const pointers: number[] = [];
   let pointer = -1;
   for (const candle of chart) {
     while (
@@ -76,6 +88,7 @@ export const createFrameView = (
     ) {
       pointer += 1;
     }
+    pointers.push(pointer);
     const latest = candles[pointer];
     const stillOpen =
       latest !== undefined && bucketEnd(latest.time, timeframe) > candle.time;
@@ -84,7 +97,9 @@ export const createFrameView = (
       stillOpen && latest ? latest.time : bucketStart(candle.time, timeframe),
     );
   }
-  const partials = developingCandles(chart, starts);
+  const partials = finer(chart, timeframe)
+    ? chart.map((_, bar) => candles[pointers[bar] ?? -1])
+    : developingCandles(chart, starts);
   return {
     timeframe,
     candles,

@@ -16,6 +16,7 @@ export interface RunOptions {
   symbol?: Partial<SymbolInfo>;
   anchors?: Readonly<Record<string, readonly [number, number]>>;
   frames?: Readonly<Record<number, readonly Candle[]>>;
+  deriveFrames?: boolean;
   liveLastBar?: boolean;
   maxLoopIterations?: number;
 }
@@ -43,6 +44,7 @@ export const run = (
     lastBarConfirmed: !options.liveLastBar,
     anchors: options.anchors ?? {},
     frames: options.frames ?? {},
+    deriveFrames: options.deriveFrames ?? false,
   };
   const script = compileScript(analysis, runtime, {
     maxLoopIterations: options.maxLoopIterations ?? DEFAULT_MAX_LOOP_ITERATIONS,
