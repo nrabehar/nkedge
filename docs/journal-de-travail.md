@@ -18,6 +18,12 @@ Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, v
   - arguments `nom=valeur` du style Python.
 - **Langage** : `switch`, `enum` (aussi en paramètre déroulant), `varip`, `trace`, OCO (`group`), `shaped(forme, champ)`, `feed(url, champ)`.
 
+### Vérifié dans le vrai navigateur (Edge, pile de dev)
+- Survol d'une fonction (signature + résumé) et d'une variable (type + qualificatif).
+- Aide à la signature : `sma(close, ` met le paramètre `length` en évidence.
+- Menu de types après `sess: `, menu de valeurs après `style=`, menu de propriétés après `, wi`.
+- F2 renomme partout, avec une boîte de saisie ; le menu des membres propose `prev` pour une série.
+
 ### À améliorer ensuite
 - Renommer le champ discriminant `kind` de l'arbre syntaxique (jugé peu parlant) : changement transversal, à faire en une seule passe.
 - Importeurs Pine et MQL5, données financières (résultats, dividendes).
