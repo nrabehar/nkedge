@@ -73,7 +73,7 @@ export abstract class StatementParser extends TypeParser {
         case 'level':
         case 'fill':
         case 'shade':
-        case 'paint':
+        case 'paintbar':
         case 'mark':
         case 'alert':
         case 'draw':

@@ -7,9 +7,7 @@ export interface LibraryEntryView {
   source: string;
   icon: string | null;
   seed: Record<string, { bars: number; price: number }> | null;
-  sortOrder: number;
   enabled: boolean;
-  revision: number;
   updatedAt: Date;
 }
 
@@ -19,7 +17,6 @@ export interface LibraryFamilyView {
   scriptKind: string;
   name: string;
   icon: string | null;
-  sortOrder: number;
   categoryCount: number;
   entryCount: number;
 }
@@ -31,7 +28,6 @@ export interface LibraryCategoryView {
   name: string;
   icon: string | null;
   toolbar: string | null;
-  sortOrder: number;
   entryCount: number;
 }
 

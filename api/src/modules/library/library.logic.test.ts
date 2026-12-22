@@ -51,7 +51,6 @@ describe('library entries', () => {
       enabled: true,
       icon: null,
       seed: null,
-      sortOrder: 0,
     });
   });
 
@@ -84,7 +83,7 @@ describe('families and categories', () => {
         scriptKind: 'tool',
         name: 'Drawing tools',
       }),
-    ).toMatchObject({ sortOrder: 0, icon: null });
+    ).toMatchObject({ icon: null });
     expect(() =>
       createFamilySchema.parse({ slug: 'x', scriptKind: 'macro', name: 'X' }),
     ).toThrow();

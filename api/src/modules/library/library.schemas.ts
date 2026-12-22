@@ -12,7 +12,6 @@ const slugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase words separated by dashes');
 const textSchema = z.string().trim().min(1).max(120);
 const iconSchema = z.string().trim().min(1).max(60);
-const orderSchema = z.number().int().min(0).max(100_000);
 
 const seedSchema = z.record(
   z.string().min(1),
@@ -27,7 +26,6 @@ const entryFields = {
   source: z.string().trim().min(1).max(MAX_SOURCE),
   icon: iconSchema.nullable().default(null),
   seed: seedSchema.nullable().default(null),
-  sortOrder: orderSchema.default(0),
   enabled: z.boolean().default(true),
 };
 
@@ -41,7 +39,6 @@ export const updateEntrySchema = z
     source: entryFields.source.optional(),
     icon: iconSchema.nullable().optional(),
     seed: seedSchema.nullable().optional(),
-    sortOrder: orderSchema.optional(),
     enabled: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
@@ -62,7 +59,6 @@ export const createFamilySchema = z.object({
   scriptKind: scriptKindSchema,
   name: textSchema,
   icon: iconSchema.nullable().default(null),
-  sortOrder: orderSchema.default(0),
 });
 export type CreateFamily = z.infer<typeof createFamilySchema>;
 
@@ -71,7 +67,6 @@ export const updateFamilySchema = z
     slug: slugSchema.optional(),
     name: textSchema.optional(),
     icon: iconSchema.nullable().optional(),
-    sortOrder: orderSchema.optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: 'at least one field is required',
@@ -84,7 +79,6 @@ export const createCategorySchema = z.object({
   name: textSchema,
   icon: iconSchema.nullable().default(null),
   toolbar: slugSchema.nullable().default(null),
-  sortOrder: orderSchema.default(0),
 });
 export type CreateCategory = z.infer<typeof createCategorySchema>;
 
@@ -94,7 +88,6 @@ export const updateCategorySchema = z
     name: textSchema.optional(),
     icon: iconSchema.nullable().optional(),
     toolbar: slugSchema.nullable().optional(),
-    sortOrder: orderSchema.optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: 'at least one field is required',

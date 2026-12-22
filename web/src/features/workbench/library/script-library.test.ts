@@ -34,11 +34,11 @@ describe('script library', () => {
 
 	it('filters built-ins by name and drops empty groups', () => {
 		const groups = groupBuiltins('rsi')
-		expect(groups.map((group) => group.category)).toEqual(['momentum', 'timeframe', 'strategy'])
+		expect(groups.map((group) => group.category)).toEqual(['momentum', 'strategy', 'timeframe'])
 		expect(
 			groupBuiltins('')
 				.map((group) => group.category)
 				.slice(0, 6),
-		).toEqual(['trend', 'momentum', 'volatility', 'volume', 'timeframe', 'strategy'])
+		).toEqual(['cycles', 'levels', 'momentum', 'sessions', 'statistics', 'strategy'])
 	})
 })

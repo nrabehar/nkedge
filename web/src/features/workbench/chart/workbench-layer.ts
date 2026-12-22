@@ -673,7 +673,7 @@ export class WorkbenchLayer {
 		const paints = new Map<number, string>()
 		for (const input of inputs) {
 			for (const model of input.models) {
-				if (model.kind === 'paint')
+				if (model.kind === 'paintbar')
 					for (const [time, color] of model.colors) paints.set(time, color)
 			}
 		}
@@ -681,7 +681,7 @@ export class WorkbenchLayer {
 		this.paints = paints
 		this.inputs = inputs.map((input) => ({
 			...input,
-			models: input.models.filter((model) => model.kind !== 'paint'),
+			models: input.models.filter((model) => model.kind !== 'paintbar'),
 		}))
 		if (repaint) {
 			this.main?.setData(

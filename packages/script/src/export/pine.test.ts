@@ -143,7 +143,7 @@ describe('pine export', () => {
   });
 
   it('colors bars with barcolor', () => {
-    expect(body('paint when close > open')[0]).toContain(
+    expect(body('paintbar when close > open')[0]).toContain(
       'barcolor(close > open ?',
     );
   });

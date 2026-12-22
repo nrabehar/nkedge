@@ -9,7 +9,6 @@ const familySchema = z.object({
 	scriptKind: z.string(),
 	name: z.string(),
 	icon: z.string().nullable(),
-	sortOrder: z.number(),
 })
 
 const categorySchema = z.object({
@@ -18,7 +17,6 @@ const categorySchema = z.object({
 	name: z.string(),
 	icon: z.string().nullable(),
 	toolbar: z.string().nullable(),
-	sortOrder: z.number(),
 })
 
 const entrySchema = z.object({
@@ -30,8 +28,6 @@ const entrySchema = z.object({
 	source: z.string(),
 	icon: z.string().nullable(),
 	seed: seedSchema.nullable(),
-	sortOrder: z.number(),
-	revision: z.number(),
 })
 
 const catalogSchema = z.object({

@@ -11,7 +11,6 @@ const family = (slug: string, scriptKind = slug) => ({
 	scriptKind,
 	name: slug,
 	icon: null,
-	sortOrder: 0,
 })
 
 const entry = (patch: Partial<LibraryEntry>): LibraryEntry => ({
@@ -23,8 +22,6 @@ const entry = (patch: Partial<LibraryEntry>): LibraryEntry => ({
 	source: 'indicator "Demo"',
 	icon: null,
 	seed: null,
-	sortOrder: 0,
-	revision: 1,
 	...patch,
 })
 
@@ -37,7 +34,6 @@ const payload = (entries: LibraryEntry[]): LibraryCatalogPayload => ({
 			name: 'Custom',
 			icon: null,
 			toolbar: null,
-			sortOrder: 0,
 		},
 	],
 	entries,

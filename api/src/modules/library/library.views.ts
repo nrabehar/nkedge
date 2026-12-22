@@ -26,9 +26,7 @@ export const entryView = (row: {
   source: string;
   icon: string | null;
   seed: unknown;
-  sortOrder: number;
   enabled: boolean;
-  revision: number;
   updatedAt: Date;
   family: { slug: string };
   category: { slug: string };
@@ -41,9 +39,7 @@ export const entryView = (row: {
   source: row.source,
   icon: row.icon,
   seed: asSeed(row.seed),
-  sortOrder: row.sortOrder,
   enabled: row.enabled,
-  revision: row.revision,
   updatedAt: row.updatedAt,
 });
 
@@ -53,7 +49,6 @@ export const familyView = (row: {
   scriptKind: string;
   name: string;
   icon: string | null;
-  sortOrder: number;
   _count: { categories: number; entries: number };
 }): LibraryFamilyView => ({
   id: row.id,
@@ -61,7 +56,6 @@ export const familyView = (row: {
   scriptKind: row.scriptKind,
   name: row.name,
   icon: row.icon,
-  sortOrder: row.sortOrder,
   categoryCount: row._count.categories,
   entryCount: row._count.entries,
 });
@@ -72,7 +66,6 @@ export const categoryView = (row: {
   name: string;
   icon: string | null;
   toolbar: string | null;
-  sortOrder: number;
   family: { slug: string };
   _count: { entries: number };
 }): LibraryCategoryView => ({
@@ -82,6 +75,5 @@ export const categoryView = (row: {
   name: row.name,
   icon: row.icon,
   toolbar: row.toolbar,
-  sortOrder: row.sortOrder,
   entryCount: row._count.entries,
 });

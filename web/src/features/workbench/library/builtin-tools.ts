@@ -20,7 +20,9 @@ export const toolbarButtons = (): readonly ToolbarButton[] => {
 		if (!catalog().categories.some((category) => category.slug === group))
 			buttons.set(group, [group])
 	}
-	return [...buttons].map(([id, sections]) => ({ id, sections }))
+	return [...buttons]
+		.map(([id, sections]) => ({ id, sections }))
+		.toSorted((a, b) => a.id.localeCompare(b.id))
 }
 
 export const findBuiltinTool = (id: string): BuiltinTool | undefined =>

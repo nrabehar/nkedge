@@ -18,7 +18,7 @@ export const OUTPUT_KINDS: readonly OutputKind[] = [
   'level',
   'fill',
   'shade',
-  'paint',
+  'paintbar',
   'mark',
   'alert',
   'draw',

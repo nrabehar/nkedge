@@ -10,7 +10,6 @@ const familySchema = z.object({
 	scriptKind: z.string(),
 	name: z.string(),
 	icon: z.string().nullable(),
-	sortOrder: z.number(),
 	categoryCount: z.number(),
 	entryCount: z.number(),
 })
@@ -23,7 +22,6 @@ const categorySchema = z.object({
 	name: z.string(),
 	icon: z.string().nullable(),
 	toolbar: z.string().nullable(),
-	sortOrder: z.number(),
 	entryCount: z.number(),
 })
 export type AdminCategory = z.infer<typeof categorySchema>
@@ -37,9 +35,7 @@ const entrySchema = z.object({
 	source: z.string(),
 	icon: z.string().nullable(),
 	seed: seedSchema.nullable(),
-	sortOrder: z.number(),
 	enabled: z.boolean(),
-	revision: z.number(),
 	updatedAt: z.coerce.date(),
 })
 export type AdminEntry = z.infer<typeof entrySchema>
@@ -51,7 +47,6 @@ export interface FamilyInput {
 	scriptKind: string
 	name: string
 	icon: string | null
-	sortOrder: number
 }
 
 export interface CategoryInput {
@@ -60,7 +55,6 @@ export interface CategoryInput {
 	name: string
 	icon: string | null
 	toolbar: string | null
-	sortOrder: number
 }
 
 export interface EntryInput {
@@ -71,7 +65,6 @@ export interface EntryInput {
 	source: string
 	icon: string | null
 	seed: Seed | null
-	sortOrder: number
 	enabled: boolean
 }
 

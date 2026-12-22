@@ -155,9 +155,9 @@ const build = (
         },
       };
     }
-    case 'paint': {
+    case 'paintbar': {
       const output = {
-        kind: 'paint' as const,
+        kind: 'paintbar' as const,
         id: plan.id,
         title: plan.title,
         color: baseColor(0x787b86ff),

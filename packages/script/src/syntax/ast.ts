@@ -186,7 +186,7 @@ export type OutputKind =
   | 'level'
   | 'fill'
   | 'shade'
-  | 'paint'
+  | 'paintbar'
   | 'mark'
   | 'alert'
   | 'draw'
