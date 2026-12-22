@@ -54,12 +54,15 @@ describe('catalog', () => {
 				entry({}),
 				entry({ family: 'strategy', slug: 'strat', category: 'strategy' }),
 				entry({ family: 'tool', slug: 'long', category: 'positions', icon: 'long' }),
-				entry({ family: 'tool', slug: 'bad', category: 'nope', icon: 'long' }),
+				entry({ family: 'tool', slug: 'extra', category: 'nope', icon: 'long' }),
 				entry({ family: 'library', slug: 'lib' }),
 			]),
 		)
 		expect(result.scripts.map((item) => item.id)).toEqual(['builtin:demo', 'builtin:strat'])
-		expect(result.tools.map((item) => item.id)).toEqual(['builtin:tool:long'])
+		expect(result.tools.map((item) => item.id)).toEqual([
+			'builtin:tool:long',
+			'builtin:tool:extra',
+		])
 	})
 
 	it('keeps the current catalog when the server returns nothing', () => {

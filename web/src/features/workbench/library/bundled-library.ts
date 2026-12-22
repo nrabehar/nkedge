@@ -1,5 +1,5 @@
 import { metaOf, seedOf, sourcesOf } from './nks-source'
-import { isToolGroup, isToolIcon } from './tool-types'
+import { isToolIcon } from './tool-types'
 import type { BuiltinScript, BuiltinTool } from './tool-types'
 
 const TOOL_TITLE = /^\s*tool\s+"((?:[^"\\]|\\.)*)"/m
@@ -21,7 +21,7 @@ export const BUNDLED_TOOLS: readonly BuiltinTool[] = sourcesOf(toolFiles).flatMa
 	(file): BuiltinTool[] => {
 		const meta = metaOf(file.source)
 		const icon = meta['icon']
-		if (!isToolGroup(file.folder) || !isToolIcon(icon)) return []
+		if (!isToolIcon(icon)) return []
 		return [
 			{
 				id: `builtin:tool:${file.id}`,

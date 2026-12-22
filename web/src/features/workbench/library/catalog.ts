@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import { BUNDLED_SCRIPTS, BUNDLED_TOOLS } from './bundled-library'
 import type { LibraryCatalogPayload } from '../api/library-api'
-import { isToolGroup, isToolIcon } from './tool-types'
+import { isToolIcon } from './tool-types'
 import type { BuiltinScript, BuiltinTool } from './tool-types'
 
 export type CatalogCategory = {
@@ -33,13 +33,7 @@ export const catalogFrom = (payload: LibraryCatalogPayload): Catalog => {
 	const kinds = new Map(payload.families.map((family) => [family.slug, family.scriptKind]))
 	const tools = payload.entries.flatMap((entry): BuiltinTool[] => {
 		const icon = entry.icon ?? undefined
-		if (
-			kinds.get(entry.family) !== 'tool' ||
-			!isToolGroup(entry.category) ||
-			!isToolIcon(icon)
-		) {
-			return []
-		}
+		if (kinds.get(entry.family) !== 'tool' || !isToolIcon(icon)) return []
 		return [
 			{
 				id: `builtin:tool:${entry.slug}`,

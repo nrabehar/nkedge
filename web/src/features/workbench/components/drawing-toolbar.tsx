@@ -27,7 +27,8 @@ import {
 } from '@ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
-import { toolLabel, TOOLBAR_BUTTONS } from '../library/builtin-tools'
+import { useCatalog } from '../library/catalog'
+import { toolLabel, toolbarButtons } from '../library/builtin-tools'
 import { workbenchCopy } from '../copy'
 import { CURSORS, MAGNET_MODES } from '../state/workbench-state'
 import type { CursorMode } from '../state/workbench-state'
@@ -98,6 +99,7 @@ export const DrawingToolbar = ({
 	onFavorite,
 	onClear,
 }: DrawingToolbarProps) => {
+	useCatalog()
 	const copy = workbenchCopy.drawings
 	const custom = userTools.find((tool) => tool.id === activeTool)
 	const CursorIcon = CURSOR_ICONS[cursor]
@@ -132,7 +134,7 @@ export const DrawingToolbar = ({
 					)
 				})}
 			</Flyout>
-			{TOOLBAR_BUTTONS.map((button) => (
+			{toolbarButtons().map((button) => (
 				<ToolsButton
 					key={button.id}
 					button={button}
