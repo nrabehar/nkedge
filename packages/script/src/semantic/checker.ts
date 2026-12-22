@@ -174,6 +174,13 @@ class Checker extends OutputChecker {
         break;
       case 'typeDeclaration':
         break;
+      case 'import':
+        this.error(
+          'S017',
+          'Libraries are not available here, so this import cannot be resolved',
+          statement.span,
+        );
+        break;
       case 'assignment':
       case 'expressionStatement':
         this.checkLocalStatement(statement);

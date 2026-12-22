@@ -19,6 +19,7 @@ import { usePageShortcuts } from '../page/use-page-shortcuts'
 import { usePaperActions } from '../page/use-paper-actions'
 import { usePaperFeed } from '../hooks/use-paper-feed'
 import { useScriptActions } from '../page/use-script-actions'
+import { syncLibraries } from '../engine/library-registry'
 
 const GRID: Record<LayoutId, string> = {
 	single: 'grid-cols-1',
@@ -33,6 +34,7 @@ const GRID: Record<LayoutId, string> = {
 
 export const WorkbenchPage = () => {
 	const state = useWorkbench()
+	syncLibraries(state.scripts)
 	const data = useChartData(state)
 	const session = useDrawingSession(state, data)
 	const alerts = useAlertForm(state, data.symbol)

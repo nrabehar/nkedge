@@ -123,9 +123,12 @@ describe('pine export', () => {
     expect(pine('strategy "S"\nshow close').code).toContain(
       'strategy("S", overlay=true, initial_capital=10000.0',
     );
-    expect(pine('library "Pencil"\nshow close').diagnostics[0]?.code).toBe(
-      'E001',
+    const library = pine(
+      'library "Pencil"\nexport fn twice(x: number) -> number { x * 2 }\nfn hidden(x: number) -> number { x }',
     );
+    expect(library.code).toContain('library("Pencil")');
+    expect(library.code).toContain('export twice(float x) =>');
+    expect(library.code).toContain('\nhidden(x) =>');
   });
 
   it('keeps memory-keeping calls out of conditional branches', () => {

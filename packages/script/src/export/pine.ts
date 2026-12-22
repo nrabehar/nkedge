@@ -23,8 +23,7 @@ class PineEmitter extends PineOutputEmitter {
   }
 
   protected header(): string {
-    const { script, program } = this.analysis;
-    const span = program.header?.span ?? program.span;
+    const { script } = this.analysis;
     const options: string[] = [quote(script.title)];
     if (script.short !== '') options.push(`shorttitle=${quote(script.short)}`);
     options.push(`overlay=${script.overlay}`);
@@ -41,12 +40,7 @@ class PineEmitter extends PineOutputEmitter {
       case 'strategy':
         return `strategy(${[...options, ...this.strategyOptions()].join(', ')})`;
       default:
-        this.report(
-          'E001',
-          `A ${script.kind} script has no Pine equivalent`,
-          span,
-        );
-        return `indicator(${quote(script.title)})`;
+        return `library(${quote(script.title)})`;
     }
   }
 

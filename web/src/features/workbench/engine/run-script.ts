@@ -6,6 +6,7 @@ import { feedRows } from './feed-store'
 import type { FeedSet } from './feed-store'
 import { NO_EXECUTIONS } from './live-ticks'
 import type { Executions } from './live-ticks'
+import { resolveLibrary } from './library-registry'
 import { missingShapes } from './shape-feeds'
 import { runSymbol } from './script-symbol'
 import type { ScriptSymbol } from './script-symbol'
@@ -46,7 +47,7 @@ export type CompiledScript = {
 }
 
 export const compileScript = (source: string): CompiledScript => {
-	const analysis = analyze(source)
+	const analysis = analyze(source, resolveLibrary)
 	const kind = analysis.script.kind
 	const runnable = !hasErrors(analysis) && kind !== 'library'
 	const diagnostics =

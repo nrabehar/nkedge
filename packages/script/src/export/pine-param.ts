@@ -1,10 +1,28 @@
 import { plainValue } from '../runtime/value';
 import type { FunctionSymbol, ParamDefinition } from '../semantic/symbols';
+import type { Type } from '../semantic/types';
 import type { Expression, Statement } from '../syntax/ast';
 import { atom, quote, TERNARY, wrap, type Emitted } from './emit';
 import { PINE_SOURCES } from './pine-names';
 import { colorLiteral, numberLiteral, number } from './pine-support';
 import { PineStatementEmitter } from './pine-statement';
+
+const pineType = (type: Type): string => {
+  switch (type.kind) {
+    case 'primitive':
+      return type.name === 'number'
+        ? 'float'
+        : type.name === 'text'
+          ? 'string'
+          : type.name === 'void'
+            ? 'float'
+            : type.name;
+    case 'list':
+      return `array<${pineType(type.element)}>`;
+    default:
+      return 'float';
+  }
+};
 
 export abstract class PineParamEmitter extends PineStatementEmitter {
   protected emitTopLevel(statement: Statement): void {
@@ -30,6 +48,13 @@ export abstract class PineParamEmitter extends PineStatementEmitter {
         if (plan) this.emitOutput(plan);
         break;
       }
+      case 'typeDeclaration':
+        this.warn(
+          'W103',
+          `The ${statement.members ? 'enum' : 'type'} '${statement.name}' is not exported to Pine`,
+          statement.span,
+        );
+        break;
       default:
         break;
     }
@@ -187,8 +212,15 @@ export abstract class PineParamEmitter extends PineStatementEmitter {
     const body = this.scope.lines;
     this.scope = outer;
     this.conditional = savedConditional;
+    const library = this.analysis.script.kind === 'library';
+    const shared = library && symbol.declaration.exported;
+    const typed = shared
+      ? symbol.params.map(
+          (param) => `${pineType(param.type)} ${this.name(param.name)}`,
+        )
+      : params;
     this.root.lines.push(
-      `${this.name(symbol.name)}(${params.join(', ')}) =>`,
+      `${shared ? 'export ' : ''}${this.name(symbol.name)}(${typed.join(', ')}) =>`,
       ...body,
       '',
     );

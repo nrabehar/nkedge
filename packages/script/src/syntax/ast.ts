@@ -161,6 +161,7 @@ export interface TuplePattern extends NodeBase {
 export interface VariableDeclaration extends NodeBase {
   kind: 'declaration';
   mutable: boolean;
+  exported?: boolean;
   persistent?: boolean;
   pattern: Pattern;
   typeAnnotation?: TypeNode;
@@ -299,7 +300,14 @@ export interface TypeDeclaration extends NodeBase {
   exported: boolean;
 }
 
+export interface ImportDeclaration extends NodeBase {
+  kind: 'import';
+  library: string;
+  alias: Identifier;
+}
+
 export type Statement =
+  | ImportDeclaration
   | VariableDeclaration
   | ParamDeclaration
   | AnchorDeclaration

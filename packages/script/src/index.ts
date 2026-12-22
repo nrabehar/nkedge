@@ -1,4 +1,18 @@
 export { analyze, hasErrors } from './compile';
+export { libraryName } from './syntax/link';
+export { typeToString } from './semantic/types';
+export { describeAt } from './service/describe';
+export type { Description } from './service/describe';
+export { signatureAt } from './service/signature';
+export type { SignatureHelp } from './service/signature';
+export { definitionAt, referencesAt, renameAt } from './service/symbols';
+export type { RenameResult } from './service/symbols';
+export { suggestNames, unknownName } from './service/suggest';
+export { membersBefore } from './service/members';
+export type { MemberHint } from './service/members';
+export { libraryMembers } from './service/interface';
+export type { LibraryMember } from './service/interface';
+export type { LibraryResolver } from './syntax/link';
 export { toPythonStyle } from './convert';
 export { detectStyle } from './syntax/lexer';
 export { run, type RunOptions, type RunResult } from './runtime/run';

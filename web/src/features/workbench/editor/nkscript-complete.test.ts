@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { declaredNames, memberNames, propertyContext } from './nkscript-complete'
+import { annotationAhead, declaredNames, memberNames, propertyContext } from './nkscript-complete'
 
 describe('declaredNames', () => {
 	it('reads Python style declarations, tuples, functions and loops', () => {
@@ -68,5 +68,16 @@ describe('contextual completion', () => {
 	it('lists the fields and methods declared in the script', () => {
 		const text = 'type P { x: number  y: number = 2 }\nfn P.grow(self) { self.x }'
 		expect(memberNames(text).toSorted()).toEqual(['grow', 'prev', 'x', 'y'])
+	})
+})
+
+describe('type annotations', () => {
+	it('offers types after a name and a colon, in both styles', () => {
+		expect(annotationAhead('sess: str')).toBe(true)
+		expect(annotationAhead('param length: ')).toBe(true)
+		expect(annotationAhead('fn f(a: number, b: ')).toBe(true)
+		expect(annotationAhead('fn f(a) -> ')).toBe(true)
+		expect(annotationAhead('show close')).toBe(false)
+		expect(annotationAhead('x = foo(a, b')).toBe(false)
 	})
 })

@@ -32,6 +32,10 @@ export abstract class TypeParser extends ExpressionParser {
   protected parseType(): TypeNode {
     const start = this.current;
     const name = this.expectIdentifier('type name');
+    while (this.isOperator('.') && this.peekToken(1).kind === 'identifier') {
+      this.advance();
+      name.name = `${name.name}.${this.advance().text}`;
+    }
     const typeArgs: TypeNode[] = [];
     if (this.matchOperator('<')) {
       do {

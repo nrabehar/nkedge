@@ -91,6 +91,8 @@ export abstract class StatementParser extends TypeParser {
           return this.parseTypeDeclaration(false);
         case 'enum':
           return this.parseEnumDeclaration(false);
+        case 'import':
+          return this.parseImport();
         case 'export':
           return this.parseExported();
         case 'for':
@@ -112,12 +114,41 @@ export abstract class StatementParser extends TypeParser {
     return this.parseExpressionOrAssignment();
   }
 
+  protected parseImport(): Statement {
+    const keyword = this.expectKeyword('import');
+    const library = this.parseExpression();
+    if (library.kind !== 'string') {
+      return this.fail(
+        'P005',
+        'A library is imported by its name in quotes: import "Name" as alias',
+        library.span,
+      );
+    }
+    this.expectKeyword('as');
+    const alias = this.expectIdentifier('library alias');
+    return {
+      id: this.id(),
+      span: joinSpans(keyword.span, alias.span),
+      kind: 'import',
+      library: library.value,
+      alias,
+    };
+  }
+
   protected parseExported(): Statement {
     this.expectKeyword('export');
     if (this.isKeyword('fn')) return this.parseFunction(true);
     if (this.isKeyword('type')) return this.parseTypeDeclaration(true);
     if (this.isKeyword('enum')) return this.parseEnumDeclaration(true);
-    return this.fail('P004', "Expected 'fn', 'type' or 'enum' after 'export'");
+    if (this.isKeyword('let')) {
+      const declaration = this.parseDeclaration();
+      if (declaration.kind === 'declaration') declaration.exported = true;
+      return declaration;
+    }
+    return this.fail(
+      'P004',
+      "Expected 'fn', 'type', 'enum' or 'let' after 'export'",
+    );
   }
 
   protected parseDeclaration(): Statement {

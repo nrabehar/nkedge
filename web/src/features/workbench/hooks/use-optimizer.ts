@@ -1,6 +1,7 @@
 import type { Optimization } from '@nkedge/script'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { librarySources } from '../engine/library-registry'
 import type { OptimizeJob } from '../engine/optimize-run'
 import type { WorkerReply } from '../engine/optimize.worker'
 
@@ -48,7 +49,7 @@ export const useOptimizer = () => {
 				setState({ status: 'error', message: event.message })
 				stop()
 			})
-			next.postMessage(job, { transfer: [] })
+			next.postMessage({ ...job, libraries: librarySources() }, { transfer: [] })
 		},
 		[stop],
 	)

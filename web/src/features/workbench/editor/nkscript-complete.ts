@@ -1,13 +1,21 @@
 import {
 	detectStyle,
 	KEYWORDS,
+	libraryMembers,
 	listFunctions,
 	listProperties,
 	listValues,
+	membersBefore,
 	PYTHON_KEYWORDS,
 	tokenize,
+	typeToString,
 } from '@nkedge/script'
 import type { Token } from '@nkedge/script'
+
+import { compileCached } from '../engine/compile-cache'
+import { librarySources } from '../engine/library-registry'
+
+import { snippets } from './snippets'
 import { autocompletion, startCompletion } from '@codemirror/autocomplete'
 import { EditorView } from '@codemirror/view'
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete'
@@ -204,9 +212,107 @@ const propertyResult = (
 	}
 }
 
+const TYPE_NAMES = [
+	'int',
+	'number',
+	'bool',
+	'text',
+	'color',
+	'source',
+	'percent',
+	'session',
+	'list',
+	'map',
+	'matrix',
+]
+
+const importedAliases = (text: string): Map<string, string> =>
+	new Map(
+		[...text.matchAll(/^\s*import\s+"([^"]+)"\s+as\s+(\w+)/gm)].map((match) => [
+			match[2] ?? '',
+			match[1] ?? '',
+		]),
+	)
+
+const importResult = (context: CompletionContext): CompletionResult | null => {
+	const word = context.matchBefore(/^\s*import\s+"[^"]*/m)
+	if (!word) return null
+	const quote = word.text.lastIndexOf('"')
+	return {
+		from: word.from + quote + 1,
+		options: Object.keys(librarySources()).map((name): Completion => ({
+			label: name,
+			type: 'namespace',
+			apply: `${name}" as `,
+		})),
+		validFor: /^[^"]*$/,
+	}
+}
+
+export const annotationAhead = (line: string): boolean =>
+	/^\s*(?:(?:let|mut|param|input)\s+(?:mut\s+)?)?\w+\s*:\s*\w*$/.test(line) ||
+	/\(\s*(?:[^()]*,\s*)?\w+\s*:\s*\w*$/.test(line) ||
+	/->\s*\w*$/.test(line)
+
+const typeResult = (context: CompletionContext): CompletionResult | null => {
+	const line = lineBefore(context)
+	const word = context.matchBefore(/\w*/)
+	if (!word) return null
+	const annotation = annotationAhead(line)
+	if (!annotation) return null
+	const declared = [...context.state.doc.toString().matchAll(/\b(?:type|enum)\s+(\w+)/g)].map(
+		(match) => match[1] ?? '',
+	)
+	const aliases = [...importedAliases(context.state.doc.toString()).entries()].flatMap(
+		([alias, library]) =>
+			libraryMembers(librarySources()[library] ?? '')
+				.filter((member) => member.kind === 'type' || member.kind === 'enum')
+				.map((member) => `${alias}.${member.name}`),
+	)
+	return {
+		from: word.from,
+		options: [...TYPE_NAMES, ...declared, ...aliases].map((name): Completion => ({
+			label: name,
+			type: 'type',
+		})),
+		validFor: /^\w*$/,
+	}
+}
+
 const memberResult = (context: CompletionContext): CompletionResult | null => {
 	const word = context.matchBefore(/\.\w*/)
 	if (!word) return null
+	const text = context.state.doc.toString()
+	const owner = /(\w+)$/.exec(text.slice(0, word.from))?.[1]
+	const library = owner ? importedAliases(text).get(owner) : undefined
+	if (library) {
+		return {
+			from: word.from + 1,
+			options: libraryMembers(librarySources()[library] ?? '').map((member): Completion => ({
+				label: member.name,
+				type:
+					member.kind === 'fn'
+						? 'function'
+						: member.kind === 'let'
+							? 'constant'
+							: 'class',
+				detail: member.signature,
+			})),
+			validFor: /^\w*$/,
+		}
+	}
+	const typed = membersBefore(compileCached(text).analysis, Math.max(word.from - 1, 0))
+	if (typed) {
+		return {
+			from: word.from + 1,
+			options: typed.map((member): Completion => ({
+				label: member.name,
+				type: 'property',
+				detail: member.detail,
+			})),
+			validFor: /^\w*$/,
+		}
+	}
 	return {
 		from: word.from + 1,
 		options: memberNames(context.state.doc.toString()).map((name): Completion => ({
@@ -220,6 +326,8 @@ const memberResult = (context: CompletionContext): CompletionResult | null => {
 const source = (context: CompletionContext): CompletionResult | null => {
 	const member = memberResult(context)
 	if (member) return member
+	const importing = importResult(context)
+	if (importing) return importing
 	const found = propertyContext(lineBefore(context))
 	if (found) {
 		return propertyResult(
@@ -228,17 +336,25 @@ const source = (context: CompletionContext): CompletionResult | null => {
 			detectStyle(context.state.doc.toString()) === 'python',
 		)
 	}
+	const typing = typeResult(context)
+	if (typing) return typing
 	const word = context.matchBefore(/[A-Za-z_][A-Za-z0-9_]*/)
 	if (!word || (word.from === word.to && !context.explicit)) return null
-	const local = declaredNames(context.state.doc.toString()).map((name): Completion => ({
+	const text = context.state.doc.toString()
+	const types = new Map<string, string>()
+	for (const symbols of compileCached(text).analysis.declarations.values()) {
+		for (const symbol of symbols)
+			types.set(symbol.name, `${typeToString(symbol.type)} · ${symbol.qualifier}`)
+	}
+	const local = declaredNames(text).map((name): Completion => ({
 		label: name,
 		type: 'variable',
-		detail: 'script',
+		detail: types.get(name) ?? 'script',
 		boost: 2,
 	}))
 	return {
 		from: word.from,
-		options: [...local, ...staticCompletions],
+		options: [...local, ...staticCompletions, ...snippets],
 		validFor: /^[A-Za-z0-9_]*$/,
 	}
 }
