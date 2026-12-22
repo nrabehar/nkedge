@@ -76,7 +76,111 @@ const define = (
   create: pure(impl),
 });
 
+const hslToRgb = (
+  hue: number,
+  saturation: number,
+  lightness: number,
+): [number, number, number] => {
+  const wrapped = ((hue % 360) + 360) % 360;
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const section = wrapped / 60;
+  const second = chroma * (1 - Math.abs((section % 2) - 1));
+  const base: [number, number, number] =
+    section < 1
+      ? [chroma, second, 0]
+      : section < 2
+        ? [second, chroma, 0]
+        : section < 3
+          ? [0, chroma, second]
+          : section < 4
+            ? [0, second, chroma]
+            : section < 5
+              ? [second, 0, chroma]
+              : [chroma, 0, second];
+  const shift = lightness - chroma / 2;
+  return [
+    Math.round((base[0] + shift) * 255),
+    Math.round((base[1] + shift) * 255),
+    Math.round((base[2] + shift) * 255),
+  ];
+};
+
+const WHITE = 0xffffffff;
+const BLACK = 0x000000ff;
+
+const shade = (color: number, amount: number): number => {
+  const target = amount >= 0 ? WHITE : BLACK;
+  const blended = mix(color, target, Math.min(1, Math.abs(amount)));
+  return ((blended & 0xffffff00) | (color & 255)) >>> 0;
+};
+
 export const colorFunctions: FunctionSpec[] = [
+  define(
+    'hsl',
+    'Build a color from hue (0 to 360), saturation and lightness (0 to 1) and an optional opacity (0 to 1)',
+    [
+      required('hue', NUMBER),
+      required('saturation', NUMBER),
+      required('lightness', NUMBER),
+      optional('opacity', NUMBER),
+    ],
+    COLOR,
+    (args) => {
+      const [red, green, blue] = hslToRgb(
+        toNumber(args[0]),
+        Math.min(1, Math.max(0, toNumber(args[1]))),
+        Math.min(1, Math.max(0, toNumber(args[2]))),
+      );
+      return rgba(
+        red,
+        green,
+        blue,
+        Math.round(
+          (isMissing(args[3])
+            ? 1
+            : Math.min(1, Math.max(0, toNumber(args[3])))) * 255,
+        ),
+      );
+    },
+  ),
+  define(
+    'lighten',
+    'Move a color toward white by a fraction from 0 to 1',
+    [required('color', COLOR), required('amount', NUMBER)],
+    COLOR,
+    (args) =>
+      Number.isNaN(toNumber(args[0]))
+        ? MISSING
+        : shade(toNumber(args[0]), Math.abs(toNumber(args[1]))),
+  ),
+  define(
+    'darken',
+    'Move a color toward black by a fraction from 0 to 1',
+    [required('color', COLOR), required('amount', NUMBER)],
+    COLOR,
+    (args) =>
+      Number.isNaN(toNumber(args[0]))
+        ? MISSING
+        : shade(toNumber(args[0]), -Math.abs(toNumber(args[1]))),
+  ),
+  define(
+    'blend',
+    'Blend two colors, a fraction from 0 (first) to 1 (second) of the way',
+    [
+      required('first', COLOR),
+      required('second', COLOR),
+      required('fraction', NUMBER),
+    ],
+    COLOR,
+    (args) =>
+      Number.isNaN(toNumber(args[0])) || Number.isNaN(toNumber(args[1]))
+        ? MISSING
+        : mix(
+            toNumber(args[0]),
+            toNumber(args[1]),
+            Math.min(1, Math.max(0, toNumber(args[2]))),
+          ),
+  ),
   define(
     'alpha',
     'Set the opacity of a color, from 0 (invisible) to 1 (opaque)',

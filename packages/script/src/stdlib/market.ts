@@ -164,6 +164,12 @@ export const marketValues: ValueSpec[] = [
     (context) => context.runtime.symbol.currency,
   ),
   fixed(
+    'symbol.timezone',
+    'Timezone of the chart symbol, such as America/New_York',
+    TEXT,
+    (context) => context.runtime.symbol.timezone,
+  ),
+  fixed(
     'symbol.tick',
     'Smallest price increment',
     NUMBER,
