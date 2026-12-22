@@ -40,8 +40,16 @@ describe('position tools', () => {
 	it('keeps a long open while neither level is reached', () => {
 		const { texts, zone, error } = play('long', flat, [110, 95])
 		expect(error).toBeUndefined()
-		expect(zone?.items).toHaveLength(0)
+		expect(zone?.items).toHaveLength(1)
 		expect(texts.some((text) => text.startsWith('Open PnL: 0'))).toBe(true)
+	})
+
+	it('follows the price while the trade is open', () => {
+		const { texts, zone } = play('long', [...flat.slice(0, 8), 102, 104], [110, 95])
+		const item = zone?.items[0]
+		expect(item?.y2).toBe(104)
+		expect(item?.x2).toBe(START + 9 * HOUR)
+		expect(texts.some((text) => text.startsWith('Open PnL: 8.00'))).toBe(true)
 	})
 
 	it('closes a long on its target with a positive result', () => {
@@ -63,7 +71,7 @@ describe('position tools', () => {
 	})
 
 	it('ignores a level touched before the entry', () => {
-		const { zone } = play('long', [111, 111, ...flat.slice(2)], [110, 95])
-		expect(zone?.items).toHaveLength(0)
+		const { texts } = play('long', [111, 111, ...flat.slice(2)], [110, 95])
+		expect(texts.some((text) => text.startsWith('Open PnL: 0'))).toBe(true)
 	})
 })

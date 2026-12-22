@@ -259,6 +259,7 @@ const drawHandle = (
       shape === 'box' || shape === 'ellipse' ? 0x2962ff26 : 0x00000000,
     ),
     border: numberOr(props['border'], 0x00000000),
+    detail: props['detail'] === true,
     width: numberOr(
       props['width'],
       shape === 'box' || shape === 'ellipse' ? 1 : 2,

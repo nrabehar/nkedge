@@ -13,6 +13,7 @@ param gainLine: color = #26A69A { label: "Profit border", group: "Borders" }
 param painLine: color = #EF5350 { label: "Loss border", group: "Borders" }
 param ink: color = #FFFFFF { label: "Label text", group: "Labels" }
 
+
 anchor entry
 anchor target { axis: "price", along: "entry" }
 anchor stop { axis: "price", along: "entry" }
@@ -21,13 +22,35 @@ anchor span { axis: "time", along: "entry" }
 let (entryTime, entryPrice) = entry
 let (targetTime, targetPrice) = target
 let (stopTime, stopPrice) = stop
-let (endTime, edgePrice) = span
+let (endTime, spanPrice) = span
 
-let direction = if targetPrice >= entryPrice { 1 } else { -1 }
-let reward = abs(targetPrice - entryPrice)
-let loss = abs(entryPrice - stopPrice)
-let stake = account * riskPercent / 100
-let quantity = if loss > 0 { stake / loss } else { 0 }
+
+type Plan {
+  direction: number
+  reward: number
+  risk: number
+  stake: number
+  quantity: number
+}
+
+type Outcome {
+  closed: bool
+  won: bool
+  time: number
+  price: number
+}
+
+fn planOf(entryPrice, targetPrice, stopPrice) {
+  let risk = abs(entryPrice - stopPrice)
+  let stake = account * riskPercent / 100
+  Plan(
+    direction: if targetPrice >= entryPrice { 1 } else { -1 },
+    reward: abs(targetPrice - entryPrice),
+    risk: risk,
+    stake: stake,
+    quantity: if risk > 0 { stake / risk } else { 0 },
+  )
+}
 
 fn reached(price, upward: bool) {
   if upward { high >= price } else { low <= price }
@@ -35,30 +58,59 @@ fn reached(price, upward: bool) {
 
 fn firstTouch(touched: bool) {
   let count = running(if touched { 1 } else { 0 })
-  carry(if touched && count == 1 { time } else { none })
+  carry(if touched && count == 1 { time } else { none }) ?? 1e18
 }
 
-let open = time >= entryTime
-let targetHit = firstTouch(open && reached(targetPrice, direction > 0)) ?? 1e18
-let stopHit = firstTouch(open && reached(stopPrice, direction < 0)) ?? 1e18
+fn outcomeOf(plan: Plan) {
+  let live = time >= entryTime
+  let targetHit = firstTouch(live && reached(targetPrice, plan.direction > 0))
+  let stopHit = firstTouch(live && reached(stopPrice, plan.direction < 0))
+  let won = targetHit < stopHit
+  let hitTime = min(targetHit, stopHit)
+  Outcome(
+    closed: hitTime < 1e18,
+    won: won,
+    time: hitTime,
+    price: if won { targetPrice } else { stopPrice },
+  )
+}
 
-let closed = min(targetHit, stopHit) < 1e18
-let won = targetHit < stopHit
-let exitTime = min(targetHit, stopHit)
-let exitPrice = if won { targetPrice } else { stopPrice }
+fn percentOf(distance) {
+  fmt(distance / entryPrice * 100 ?? 0, "0.00")
+}
 
-let last = if closed { exitPrice } else { close }
-let pnl = (last - entryPrice) * direction
-let tone = if pnl >= 0 { gainLine } else { painLine }
-let verdict = if closed { "Closed PnL: " } else { "Open PnL: " }
-let labelEnd = if closed { exitTime } else { endTime }
+fn levelLabel(name: text, distance, amount) {
+  name + ": " + fmtPrice(distance) + " (" + percentOf(distance) + "%) " + fmt(distance / symbol.tick, "0") + ", Amount: " + fmt(amount, "0.00")
+}
+
+
+let plan = planOf(entryPrice, targetPrice, stopPrice)
+let outcome = outcomeOf(plan)
+
+let resultTime = if outcome.closed { outcome.time } else { time }
+let lastPrice = if outcome.closed { outcome.price } else { close }
+let profit = (lastPrice - entryPrice) * plan.direction * plan.quantity
+let tone = if profit >= 0 { gainLine } else { painLine }
+let resultFill = if profit >= 0 { gainHit } else { painHit }
+let labelMiddle = (entryTime + endTime) / 2
+let resultMiddle = (entryTime + resultTime) / 2
+let started = isLast && time >= entryTime
+
+let targetLabel = levelLabel("Target", plan.reward, plan.quantity * plan.reward)
+let stopLabel = levelLabel("Stop", plan.risk, plan.stake)
+let resultLabel = (if outcome.closed { "Closed PnL: " } else { "Open PnL: " }) + fmt(profit, "0.00") + ", Qty: " + fmt(plan.quantity, "0.00") + "\nRisk/reward ratio: " + fmt(plan.reward / plan.risk ?? 0, "0.00")
+
+let stateLabel = fmt(profit, "0.00") + " (" + fmt(profit / plan.stake ?? 0, "0.0") + "R)"
+
 
 draw box (entryTime, entryPrice) to (endTime, targetPrice) as "Profit" { color: gainLine, fill: gain, width: 1 }
 draw box (entryTime, entryPrice) to (endTime, stopPrice) as "Loss" { color: painLine, fill: pain, width: 1 }
-draw box (entryTime, entryPrice) to (exitTime, exitPrice) when isLast && closed as "Result zone" { color: tone, fill: if won { gainHit } else { painHit }, width: 1 }
 draw line (entryTime, entryPrice) to (endTime, entryPrice) as "Entry" { color: gainLine, width: 1, style: dashed }
-draw line (entryTime, entryPrice) to (exitTime, exitPrice) when isLast && closed as "Result" { color: tone, width: 1, style: dashed }
 
-draw note ((entryTime + endTime) / 2, targetPrice) { text: "Target: " + fmtPrice(reward) + " (" + fmt(reward / entryPrice * 100 ?? 0, "0.00") + "%) " + fmt(reward / symbol.tick, "0") + ", Amount: " + fmt(quantity * reward, "0.00"), color: ink, fill: gainLine, place: above, size: normal }
-draw note ((entryTime + endTime) / 2, stopPrice) { text: "Stop: " + fmtPrice(loss) + " (" + fmt(loss / entryPrice * 100 ?? 0, "0.00") + "%) " + fmt(loss / symbol.tick, "0") + ", Amount: " + fmt(stake, "0.00"), color: ink, fill: painLine, place: below, size: normal }
-draw note ((entryTime + labelEnd) / 2, entryPrice) { text: verdict + fmt(pnl * quantity, "0.00") + ", Qty: " + fmt(quantity, "0.00") + "\nRisk/reward ratio: " + fmt(reward / loss ?? 0, "0.00"), color: ink, fill: tone, border: ink, place: center, size: normal }
+draw box (entryTime, entryPrice) to (resultTime, lastPrice) when started as "Result zone" { color: tone, fill: resultFill, width: 1 }
+draw line (entryTime, entryPrice) to (resultTime, lastPrice) when started as "Result" { color: tone, width: 1, style: dashed }
+
+draw note (labelMiddle, targetPrice) { text: targetLabel, color: ink, fill: gainLine, place: above, size: normal, detail: true }
+draw note (labelMiddle, stopPrice) { text: stopLabel, color: ink, fill: painLine, place: below, size: normal, detail: true }
+draw note (resultMiddle, entryPrice) { text: resultLabel, color: ink, fill: tone, border: ink, place: center, size: normal, detail: true }
+draw note (entryTime, entryPrice) { text: stateLabel, color: ink, fill: tone, place: right, size: small }
