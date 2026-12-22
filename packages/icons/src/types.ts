@@ -1,5 +1,12 @@
 export type IconNode =
-  | readonly ['path', { readonly d: string; readonly filled: boolean }]
+  | readonly [
+      'path',
+      {
+        readonly d: string;
+        readonly filled: boolean;
+        readonly opacity?: number;
+      },
+    ]
   | readonly [
       'circle',
       {

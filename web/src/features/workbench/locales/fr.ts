@@ -591,6 +591,7 @@ export const fr: WorkbenchLocale = {
 			hide: 'Masquer',
 			show: 'Afficher',
 			color: 'Couleur',
+			opacity: 'Opacité',
 			missing: 'Script introuvable',
 		},
 		settingsDescription: 'Modifiez les paramètres de ce dessin.',

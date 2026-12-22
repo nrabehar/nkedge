@@ -18,3 +18,8 @@ export const ring = (cx: number, cy: number, r = 2): IconNode => [
 export const icon = (...nodes: IconNode[]): IconDefinition => nodes;
 
 export const solid = (d: string): IconNode => ['path', { d, filled: true }];
+
+export const tint = (d: string, opacity = 0.25): IconNode => [
+  'path',
+  { d, filled: true, opacity },
+];

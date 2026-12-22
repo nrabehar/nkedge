@@ -66,6 +66,7 @@ export type BuiltinTool = {
 	group: ToolGroup
 	icon: ToolIcon
 	source: string
+	seed?: Readonly<Record<string, { bars: number; price: number }>>
 }
 
 export const STROKE = `param stroke: color = #2962FF { label: "Color" }

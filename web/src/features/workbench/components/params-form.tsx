@@ -4,7 +4,7 @@ import type { ParamDefinition, Value } from '@nkedge/script'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
-import { cssToRgba, rgbaToHex } from '../engine/colors'
+import { RgbaInput } from './rgba-input'
 
 type ParamsFormProps = {
 	definitions: readonly ParamDefinition[]
@@ -35,15 +35,11 @@ const Control = ({
 			)
 		case 'color':
 			return (
-				<input
+				<RgbaInput
 					id={id}
-					type="color"
-					value={rgbaToHex(typeof value === 'number' ? value : 0)}
-					onChange={(event) => {
-						const alpha = typeof value === 'number' ? value & 255 : 255
-						onChange((cssToRgba(event.target.value) & 0xffffff00) | alpha)
-					}}
-					className="h-8 w-12 cursor-pointer rounded-md border border-input bg-transparent p-0.5"
+					label={definition.label}
+					value={typeof value === 'number' ? value : 0}
+					onChange={onChange}
 				/>
 			)
 		case 'source':

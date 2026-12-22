@@ -637,6 +637,7 @@ export class WorkbenchLayer {
 	private applyCursor(): void {
 		const mode = this.cursorMode
 		this.controller.setEraser(mode === 'eraser')
+		this.controller.setDemonstration(mode === 'demonstration')
 		const allowed = this.settings.canvas.cursorLines
 		const lines = LINES[mode]
 		const hidden = HIDDEN_CROSSHAIR.has(mode)

@@ -582,6 +582,7 @@ export const en = {
 			hide: 'Hide',
 			show: 'Show',
 			color: 'Color',
+			opacity: 'Opacity',
 			missing: 'Script not found',
 		},
 		settingsDescription: 'Change the inputs of this drawing.',

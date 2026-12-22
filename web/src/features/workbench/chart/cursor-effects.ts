@@ -18,8 +18,15 @@ const BURST = 36
 const SPREAD = 260
 const MAX_FALLERS = 220
 const MAX_LIFE_MS = 4500
+const STROKE_LIFE_MS = 5000
+const STROKE_FADE_MS = 1200
+const STROKE_WIDTH = 4
+
+type Stroke = { x: number; y: number; at: number }[]
 
 export class CursorEffects {
+	private strokes: Stroke[] = []
+	private current: Stroke | undefined
 	private readonly canvas = document.createElement('canvas')
 	private readonly context: CanvasRenderingContext2D | null
 	private fallers: Faller[] = []
@@ -46,12 +53,15 @@ export class CursorEffects {
 		this.fit()
 		host.addEventListener('pointermove', this.move)
 		host.addEventListener('pointerleave', this.leave)
-		host.addEventListener('pointerdown', this.press)
+		host.addEventListener('pointerdown', this.press, true)
+		window.addEventListener('pointerup', this.release)
 	}
 
 	setMode(mode: EffectMode): void {
 		this.mode = mode
 		this.fallers = []
+		this.strokes = []
+		this.current = undefined
 		this.clear()
 		if (mode !== undefined) this.schedule()
 	}
@@ -60,7 +70,8 @@ export class CursorEffects {
 		this.resize.disconnect()
 		this.host.removeEventListener('pointermove', this.move)
 		this.host.removeEventListener('pointerleave', this.leave)
-		this.host.removeEventListener('pointerdown', this.press)
+		this.host.removeEventListener('pointerdown', this.press, true)
+		window.removeEventListener('pointerup', this.release)
 		if (this.frame !== undefined) cancelAnimationFrame(this.frame)
 		this.canvas.remove()
 	}
@@ -81,6 +92,9 @@ export class CursorEffects {
 	private readonly move = (event: PointerEvent): void => {
 		if (this.mode !== 'demonstration') return
 		this.pointer = this.positionOf(event)
+		if (this.current && (event.buttons & 1) !== 0) {
+			this.current.push({ ...this.pointer, at: performance.now() })
+		}
 		this.schedule()
 	}
 
@@ -89,7 +103,18 @@ export class CursorEffects {
 		this.schedule()
 	}
 
+	private readonly release = (): void => {
+		this.current = undefined
+	}
+
 	private readonly press = (event: PointerEvent): void => {
+		if (this.mode === 'demonstration' && event.button === 0) {
+			const point = { ...this.positionOf(event), at: performance.now() }
+			this.current = [point]
+			this.strokes.push(this.current)
+			this.schedule()
+			return
+		}
 		if (this.mode !== 'magic') return
 		const { x } = this.positionOf(event)
 		const now = performance.now()
@@ -125,7 +150,9 @@ export class CursorEffects {
 		if (!context || this.mode === undefined) return
 		this.clear()
 		if (this.mode === 'demonstration') {
+			this.drawStrokes(context, now)
 			this.drawDisc(context)
+			if (this.strokes.length > 0) this.schedule()
 			return
 		}
 		const height = this.host.clientHeight
@@ -139,6 +166,42 @@ export class CursorEffects {
 
 	private heightOf(item: Faller, age: number): number {
 		return item.y + item.vy * age + 0.5 * GRAVITY * age * age
+	}
+
+	private drawStrokes(context: CanvasRenderingContext2D, now: number): void {
+		this.strokes = this.strokes.filter((stroke) => {
+			const last = stroke.at(-1)
+			return last !== undefined && now - last.at < STROKE_LIFE_MS
+		})
+		context.lineCap = 'round'
+		context.lineJoin = 'round'
+		context.lineWidth = STROKE_WIDTH
+		for (const stroke of this.strokes) {
+			for (let index = 1; index < stroke.length; index += 1) {
+				const from = stroke[index - 1]
+				const to = stroke[index]
+				if (!from || !to) continue
+				const age = now - to.at
+				const alpha = Math.min(1, Math.max(0, (STROKE_LIFE_MS - age) / STROKE_FADE_MS))
+				if (alpha <= 0) continue
+				context.strokeStyle = `rgba(230, 40, 40, ${String(alpha * 0.9)})`
+				context.beginPath()
+				context.moveTo(from.x, from.y)
+				context.lineTo(to.x, to.y)
+				context.stroke()
+			}
+			const only = stroke.length === 1 ? stroke[0] : undefined
+			if (only) {
+				const alpha = Math.min(
+					1,
+					Math.max(0, (STROKE_LIFE_MS - (now - only.at)) / STROKE_FADE_MS),
+				)
+				context.fillStyle = `rgba(230, 40, 40, ${String(alpha * 0.9)})`
+				context.beginPath()
+				context.arc(only.x, only.y, STROKE_WIDTH / 2, 0, Math.PI * 2)
+				context.fill()
+			}
+		}
 	}
 
 	private drawDisc(context: CanvasRenderingContext2D): void {

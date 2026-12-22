@@ -26,6 +26,8 @@ export const nkIcon = (name: IconName): NkIcon => {
 						key={index}
 						d={node[1].d}
 						fill={node[1].filled ? 'currentColor' : 'none'}
+						fillOpacity={node[1].opacity}
+						stroke={node[1].opacity === undefined ? undefined : 'none'}
 					/>
 				) : (
 					<circle

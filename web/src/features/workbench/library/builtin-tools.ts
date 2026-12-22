@@ -119,8 +119,8 @@ ${lines.join('\n')}
 `
 }
 
-const position = (id: string, name: string, icon: ToolIcon): BuiltinTool =>
-	tool(
+const position = (id: string, name: string, icon: ToolIcon, direction: 1 | -1): BuiltinTool => ({
+	...tool(
 		id,
 		name,
 		'positions',
@@ -128,10 +128,11 @@ const position = (id: string, name: string, icon: ToolIcon): BuiltinTool =>
 		`
 tool "${name}" { overlay: true }
 
-param gain: color = #26A69A26 { label: "Profit zone" }
-param pain: color = #EF535026 { label: "Loss zone" }
+param gain: color = #26A69A33 { label: "Profit zone" }
+param pain: color = #EF535033 { label: "Loss zone" }
 param gainLine: color = #26A69A { label: "Profit border" }
 param painLine: color = #EF5350 { label: "Loss border" }
+param ink: color = #FFFFFF { label: "Label text" }
 
 anchor entry
 anchor target
@@ -147,9 +148,16 @@ let risk = abs(pe - ps)
 draw box (te, pe) to (tt, pt) as "Profit" { color: gainLine, fill: gain, width: 1 }
 draw box (te, pe) to (tt, ps) as "Loss" { color: painLine, fill: pain, width: 1 }
 draw line (te, pe) to (tt, pe) as "Entry" { color: gainLine, width: 1, style: dashed }
-draw note (tt, pt) { text: "${name}  R:R " + fmt(reward / risk ?? 0, "0.00"), color: gainLine, place: above, size: small }
+draw note (tt, pt) { text: "Target " + fmtPrice(reward) + " (" + fmt(reward / pe * 100 ?? 0, "0.00") + "%)", color: ink, fill: gainLine, place: ${direction === 1 ? 'above' : 'below'}, size: small }
+draw note (tt, ps) { text: "Stop " + fmtPrice(risk) + " (" + fmt(risk / pe * 100 ?? 0, "0.00") + "%)", color: ink, fill: painLine, place: ${direction === 1 ? 'below' : 'above'}, size: small }
+draw note (tt, pe) { text: "R:R " + fmt(reward / risk ?? 0, "0.00"), color: ink, fill: gainLine, place: right, size: small }
 `,
-	)
+	),
+	seed: {
+		target: { bars: 0.16, price: 0.12 * direction },
+		stop: { bars: 0.16, price: -0.06 * direction },
+	},
+})
 
 export const BUILTIN_TOOLS: readonly BuiltinTool[] = [
 	segment('trend', 'Trend line', 'trend', 'none'),
@@ -335,8 +343,8 @@ draw line (ta, pa) to (tb, pa) as "Span" { color: ink, width: 2 }
 draw note (tb, pa) { text: fmt(bars, "0") + " bars", color: ink, place: above, size: small }
 `,
 	),
-	position('long', 'Long position', 'long'),
-	position('short', 'Short position', 'short'),
+	position('long', 'Long position', 'long', 1),
+	position('short', 'Short position', 'short', -1),
 	tool(
 		'note',
 		'Text',

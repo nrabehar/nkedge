@@ -5,7 +5,7 @@ import type { ChartObject } from '../chart/drawing-primitive'
 import type { UserTool } from '../components/drawing-toolbar'
 import { compileCached } from '../engine/compile-cache'
 import { useDrawings } from '../hooks/use-drawings'
-import { toolLabel } from '../library/builtin-tools'
+import { findBuiltinTool, toolLabel } from '../library/builtin-tools'
 import { findScript } from '../library/script-library'
 import { useWorkbenchCopy } from '../locales'
 import { workbenchStore } from '../state/workbench-store'
@@ -48,6 +48,7 @@ export const useDrawingSession = (state: WorkbenchState, data: ChartData) => {
 		return {
 			scriptId: tool,
 			anchors: compiled.analysis.anchors,
+			seed: findBuiltinTool(tool)?.seed,
 			name: toolLabel(drawingCopy.tools, tool, compiled.analysis.script.title),
 		}
 	}, [tool, state.scripts, drawingCopy])
