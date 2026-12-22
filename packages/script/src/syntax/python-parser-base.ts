@@ -36,4 +36,6 @@ export abstract class PythonParserBase extends Parser {
   protected abstract parseDef(exported: boolean): FunctionDeclaration;
 
   protected abstract parseClass(exported: boolean): TypeDeclaration;
+
+  protected abstract parseEnum(exported: boolean): TypeDeclaration;
 }

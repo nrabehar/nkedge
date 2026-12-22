@@ -16,6 +16,7 @@ import {
   NUMBER,
   TEXT,
   isNumeric,
+  recordOf,
   resolveTypeNode,
   tupleOf,
   typeToString,
@@ -30,8 +31,68 @@ import {
 import { StatementChecker } from './statement-checker';
 
 export abstract class DeclarationChecker extends StatementChecker {
+  protected checkEnumParam(
+    statement: ParamDeclaration,
+    enumName: string,
+    members: readonly string[],
+  ): void {
+    const name = statement.name.name;
+    this.check(statement.defaultValue);
+    const chosen =
+      statement.defaultValue.kind === 'member'
+        ? this.enumMembers.get(statement.defaultValue.id)
+        : undefined;
+    if (chosen === undefined) {
+      this.error(
+        'S041',
+        `The default value of this param must be a member of ${enumName}, like ${enumName}.${members[0] ?? 'a'}`,
+        statement.defaultValue.span,
+      );
+    }
+    const { props } = this.checkProperties(
+      statement.properties,
+      PARAM_SCHEMAS['text'] ?? {},
+      'a param',
+      true,
+    );
+    const label = props['label'];
+    const definition: ParamDefinition = {
+      name,
+      label: typeof label === 'string' && label !== '' ? label : name,
+      kind: 'choice',
+      defaultValue: chosen ?? members[0] ?? '',
+      options: [...members],
+    };
+    for (const key of ['group', 'inline', 'tab', 'tooltip'] as const) {
+      const value = props[key];
+      if (typeof value === 'string' && value !== '') definition[key] = value;
+    }
+    if (this.paramDefinitions.some((existing) => existing.name === name)) {
+      this.error(
+        'S003',
+        `The param '${name}' is already defined`,
+        statement.name.span,
+      );
+    }
+    this.paramDefinitions.push(definition);
+    const symbol = this.declare(
+      name,
+      'parameter',
+      recordOf(enumName),
+      'param',
+      statement.name.span,
+    );
+    this.declarations.set(statement.id, [symbol]);
+  }
+
   protected checkParam(statement: ParamDeclaration): void {
     const name = statement.name.name;
+    const annotated = statement.typeAnnotation?.name;
+    const members = annotated ? this.enums.get(annotated) : undefined;
+    if (annotated && members) {
+      this.checkEnumParam(statement, annotated, members);
+      return;
+    }
     const defaultInfo = this.check(statement.defaultValue);
     const constant = this.constant(statement.defaultValue);
     const kind = this.paramKind(statement, defaultInfo.type);

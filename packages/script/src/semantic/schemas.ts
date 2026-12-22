@@ -144,6 +144,7 @@ export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
     limit: number(NaN),
     trigger: number(NaN),
     expire: integer(1),
+    group: { type: 'text', needs: 'param', fallback: '' },
   },
   exit: { size: number(NaN) },
   cancel: {},

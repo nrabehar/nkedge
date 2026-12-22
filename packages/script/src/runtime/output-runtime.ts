@@ -277,6 +277,8 @@ const orderHandle = (plan: OutputPlan, orders: OrderSignal[]): OutputHandle => {
         limit: setting('limit'),
         trigger: setting('trigger'),
         expire: Math.max(1, Math.trunc(setting('expire')) || 1),
+        group:
+          typeof plan.props['group'] === 'string' ? plan.props['group'] : '',
       });
     },
   };

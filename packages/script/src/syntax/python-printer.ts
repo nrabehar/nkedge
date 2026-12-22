@@ -428,9 +428,10 @@ class Printer {
   private typeDeclaration(statement: TypeDeclaration): void {
     const prefix = statement.exported ? 'export ' : '';
     if (statement.members) {
-      this.emit(
-        `${prefix}enum ${statement.name}: ${statement.members.join(', ')}`,
-      );
+      this.emit(`${prefix}enum ${statement.name}:`);
+      this.indented(() => {
+        for (const member of statement.members ?? []) this.emit(member);
+      });
       return;
     }
     this.emit(`${prefix}class ${statement.name}:`);
