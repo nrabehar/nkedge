@@ -24,7 +24,17 @@ Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, v
 - Menu de types après `sess: `, menu de valeurs après `style=`, menu de propriétés après `, wi`.
 - F2 renomme partout, avec une boîte de saisie ; le menu des membres propose `prev` pour une série.
 
+## 2026-12-22 — Importeur Pine Script
+
+### Fait et vérifié
+- Un script Pine (v4/v5) se traduit en NkScript : `importPine(source, { style })` dans `packages/script/src/import/`. Il renvoie le script, les avertissements (ligne + raison), les diagnostics de l'analyseur et un indicateur `ok`.
+- Ce qui est traduit : en-têtes `indicator`/`strategy`/`library`, entrées `input.*` (types, bornes, groupes, options), `var`/`varip` avec réaffectations (devient `let x = … then …`, typé quand la valeur de départ est `na`), réaffectations simples et conditionnelles (`if`/`else if`/`else`), fonctions utilisateur, tuples (`macd`, `bb`, `supertrend`…), historique `x[n]`, ternaires, `nz`/`na`, `request.security`, couleurs (`color.new`, hexadécimal), `plot`/`hline`/`fill`/`bgcolor`/`barcolor`/`plotshape`/`plotchar`/`alertcondition`/`alert`, `strategy.entry/exit/close/cancel` (stop et limite rattachés à l'entrée, groupe OCO, stop-limite).
+- Les noms qui sont des mots réservés de NkScript sont renommés (`level` devient `level_`).
+- Ce qui n'est pas traduit est signalé, jamais ignoré en silence : une ligne de commentaire en tête du script donne la ligne Pine et la raison.
+- Dans l'éditeur web, le bouton Importer accepte les fichiers `.pine` (ou tout fichier contenant `//@version`) et affiche le nombre de points à vérifier.
+- Tests : `test/pine-import.test.ts` (9 cas), tous les scripts produits sont validés par l'analyseur.
+
 ### À améliorer ensuite
 - Renommer le champ discriminant `kind` de l'arbre syntaxique (jugé peu parlant) : changement transversal, à faire en une seule passe.
-- Importeurs Pine et MQL5, données financières (résultats, dividendes).
+- Importeur MQL5, boucles `for`/`while` et tableaux dans l'importeur Pine, données financières (résultats, dividendes).
 - Vérification visuelle dans le navigateur de tout ce qui précède.

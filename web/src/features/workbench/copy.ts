@@ -451,6 +451,9 @@ export const workbenchCopy = {
 		importEmpty: 'The file is empty.',
 		importTooLarge: 'The file is too large to be a script.',
 		imported: (name: string) => `Imported ${name}`,
+		importedPine: (name: string) => `Pine Script ${name} translated`,
+		importedPineNotes: (count: number) =>
+			`${count} ${count === 1 ? 'point needs' : 'points need'} attention, see the notes at the top of the script.`,
 		exportPine: 'Pine Script v6',
 		exportMql5: 'MQL5 (indicator or Expert Advisor)',
 		exported: 'Exported',
