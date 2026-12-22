@@ -74,7 +74,6 @@ export const adminCopy = {
 			library: 'Libraries',
 		},
 		fields: {
-			slug: 'Identifier',
 			name: 'Name',
 			icon: 'Icon',
 			kind: 'Kind of script',
