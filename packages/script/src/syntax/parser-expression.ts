@@ -349,6 +349,7 @@ export abstract class ExpressionParser extends ParserBase {
   protected parseSwitch(): Expression {
     const keyword = this.expectKeyword('switch');
     const subject = this.isOperator('{') ? undefined : this.parseExpression();
+    this.matchOperator(':');
     this.expectOperator('{');
     const arms: { conditions: Expression[]; body: Block }[] = [];
     let fallback: Block | undefined;

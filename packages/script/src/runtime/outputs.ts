@@ -180,6 +180,7 @@ export interface OrderSignal {
   limit: number;
   trigger: number;
   expire: number;
+  group: string;
 }
 
 export interface AlertEvent {

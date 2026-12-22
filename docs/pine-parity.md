@@ -11,8 +11,8 @@ Status of NkScript against Pine Script v6. NkScript keeps its own vocabulary (no
 
 ## Missing (to do, in order)
 1. Outputs: bar plots with their own colors, line fills between drawn lines, log output.
-2. Strategy: stop-limit orders, order groups (one cancels the other).
+2. Strategy: stop-limit (`trigger` + `limit`) and one-cancels-the-other groups (`group: "name"`) are covered.
 3. Financial, earnings, dividends, splits and economic series (generic HTTP is covered: `feed(url, field)`, allow-listed by `FEED_ALLOWED_HOSTS`, per-host consent).
 4. Alternative chart types are on the chart and readable from scripts: `shaped(shape, field)` for heikin, renko, linebreak, range, kagi, pointfigure.
-5. Language: `for ... in`, `switch` and `enum` are covered. Still missing: libraries import/export, `varip`.
+5. Language: `for ... in`, `switch`, `enum` (also as a dropdown param, also in Python style) are covered. Still missing: libraries import/export, `varip`.
 6. Pine v6 and MQL5 importers as parity tests; exporters for the new features.

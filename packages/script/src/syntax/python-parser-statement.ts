@@ -47,6 +47,8 @@ export abstract class PythonStatementParser extends PythonHeaderParser {
           return this.parseDef(false);
         case 'class':
           return this.parseClass(false);
+        case 'enum':
+          return this.parseEnum(false);
         case 'export':
           return this.parseExport();
         default:
@@ -64,7 +66,11 @@ export abstract class PythonStatementParser extends PythonHeaderParser {
     this.expectKeyword('export');
     if (this.isKeyword('def')) return this.parseDef(true);
     if (this.isKeyword('class')) return this.parseClass(true);
-    return this.fail('P004', "Expected 'def' or 'class' after 'export'");
+    if (this.isKeyword('enum')) return this.parseEnum(true);
+    return this.fail(
+      'P004',
+      "Expected 'def', 'class' or 'enum' after 'export'",
+    );
   }
 
   protected tupleTargetAhead(): boolean {

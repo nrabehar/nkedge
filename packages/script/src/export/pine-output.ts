@@ -80,6 +80,9 @@ export abstract class PineOutputEmitter extends PineDrawEmitter {
     const placed = [
       limit === undefined ? '' : `, limit=${limit}`,
       trigger === undefined ? '' : `, stop=${trigger}`,
+      typeof plan.props['group'] === 'string' && plan.props['group'] !== ''
+        ? `, oca_name=${quote(plan.props['group'])}, oca_type=strategy.oca.cancel`
+        : '',
     ].join('');
     const marker = `nk_order_${plan.id}`;
     if (resting) this.line(`var int ${marker} = na`);

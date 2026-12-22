@@ -566,6 +566,18 @@ describe('limit and stop entries', () => {
     expect(first(result)?.entryPrice).toBe(103);
   });
 
+  it('cancels the other order of an OCO group once one fills', () => {
+    const both =
+      'enter long when barIndex == 0 { trigger: 103, group: "g" }\nenter short when barIndex == 0 { trigger: 97, group: "g" }';
+    const up = test(both, [quiet, [100, 104, 96, 100], [100, 101, 95, 96]]);
+    const sides = [...up.trades, ...up.openTrades].map((item) => item.side);
+    expect(sides).toEqual(['long']);
+    const down = test(both, [quiet, [100, 101, 96, 98], [98, 104, 97, 100]]);
+    expect(
+      [...down.trades, ...down.openTrades].map((item) => item.side),
+    ).toEqual(['short']);
+  });
+
   it('fills a stop entry at the open when the market gaps through it', () => {
     const result = test('enter long when barIndex == 0 { trigger: 103 }', [
       quiet,

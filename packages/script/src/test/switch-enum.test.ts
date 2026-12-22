@@ -74,3 +74,62 @@ describe('for in', () => {
     ).toEqual([26, 26, 26, 26, 26]);
   });
 });
+
+describe('enum param', () => {
+  const SOURCE = `indicator "T"
+enum Mode { fast, slow }
+param mode: Mode = Mode.slow
+show switch mode { Mode.fast -> 1
+ Mode.slow -> 2 }`;
+
+  it('becomes a choice with the members as options', () => {
+    const analysis = analyze(SOURCE);
+    expect(analysis.diagnostics).toEqual([]);
+    expect(analysis.params[0]).toMatchObject({
+      kind: 'choice',
+      options: ['fast', 'slow'],
+      defaultValue: 'slow',
+    });
+  });
+
+  it('follows the chosen value', () => {
+    expect(
+      values(
+        seriesOf(
+          execute(SOURCE, closes, { params: { mode: 'fast' } }).outputs,
+          0,
+        ),
+      ),
+    ).toEqual([1, 1, 1, 1, 1]);
+    expect(values(seriesOf(execute(SOURCE, closes).outputs, 0))).toEqual([
+      2, 2, 2, 2, 2,
+    ]);
+  });
+
+  it('rejects a default that is not a member', () => {
+    const wrong = analyze(
+      'indicator "T"\nenum Mode { fast }\nparam mode: Mode = "fast"',
+    );
+    expect(wrong.diagnostics.some((item) => item.code === 'S041')).toBe(true);
+  });
+});
+
+describe('python style', () => {
+  it('writes and reads an enum back', async () => {
+    const { toPythonStyle } = await import('../convert');
+    const classic = 'indicator "T"\nenum Mode { fast, slow }\nshow 1';
+    const python = toPythonStyle(classic);
+    const analysis = analyze(python);
+    expect(analysis.diagnostics).toEqual([]);
+    expect(python).toContain('enum Mode:');
+  });
+
+  it('reads a switch', () => {
+    const analysis = analyze(
+      'indicator("T")\nx = switch close:\n    1 -> 5\n    else -> 0\nshow(x)',
+    );
+    expect(analysis.diagnostics.filter((d) => d.severity === 'error')).toEqual(
+      [],
+    );
+  });
+});

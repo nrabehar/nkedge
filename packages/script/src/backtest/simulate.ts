@@ -430,10 +430,20 @@ export const createSimulator = (input: SimulatorInput): Simulator => {
   const fillResting = (candle: Candle, bar: number): void => {
     if (resting.length === 0) return;
     const path = pathOf(candle);
-    for (const order of resting.filter((item) => item.firstBar <= bar)) {
-      const fill = resolve(order, path);
-      if (!fill) continue;
-      resting = resting.filter((item) => item !== order);
+    const fills = resting
+      .filter((item) => item.firstBar <= bar)
+      .flatMap((order) => {
+        const fill = resolve(order, path);
+        return fill ? [{ order, fill }] : [];
+      })
+      .toSorted((a, b) => a.fill.segment - b.fill.segment);
+    for (const { order, fill } of fills) {
+      if (!resting.includes(order)) continue;
+      const group = order.signal.group;
+      resting = resting.filter(
+        (item) =>
+          item !== order && (group === '' || item.signal.group !== group),
+      );
       const position = enter(order.signal, fill.price, bar, fill.slipped);
       if (!position) continue;
       const rest = [fill.price, ...path.slice(fill.segment + 1)];

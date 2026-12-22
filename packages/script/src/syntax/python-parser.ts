@@ -198,6 +198,30 @@ export class PythonParser extends PythonExpressionParser {
     return declaration;
   }
 
+  protected parseEnum(exported: boolean): TypeDeclaration {
+    const keyword = this.expectKeyword('enum');
+    const name = this.expectIdentifier('enum name');
+    this.expectOperator(':');
+    this.expectOperator('{');
+    const members: string[] = [];
+    this.skipNewlines();
+    while (!this.isOperator('}') && !this.atEnd()) {
+      members.push(this.expectIdentifier('enum member').name);
+      this.matchOperator(',');
+      this.skipNewlines();
+    }
+    const close = this.expectOperator('}');
+    return {
+      id: this.id(),
+      span: joinSpans(keyword.span, close.span),
+      kind: 'typeDeclaration',
+      name: name.name,
+      fields: [],
+      members,
+      exported,
+    };
+  }
+
   protected parseClass(exported: boolean): TypeDeclaration {
     const keyword = this.expectKeyword('class');
     const name = this.expectIdentifier('type name');
