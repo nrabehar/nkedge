@@ -41,6 +41,8 @@ type Attached = {
 }
 
 const DASHES: Readonly<Record<string, number[]>> = { solid: [], dashed: [6, 4], dotted: [2, 3] }
+const NOTE_RADIUS = 4
+const NOTE_INSET = 6
 const HANDLE_RADIUS = 5
 const HANDLE_TOLERANCE = 8
 const BODY_TOLERANCE = 5
@@ -118,12 +120,20 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 		for (let index = this.objects.length - 1; index >= 0; index -= 1) {
 			const object = this.objects[index]
 			if (!object) continue
-			const shapes = object.models.flatMap((model) => projectModel(model, projection))
+			const shapes = this.shapesOf(object, projection)
 			if (shapes.some((shape) => hitShape(shape, point, BODY_TOLERANCE))) {
 				return { id: object.id, anchor: undefined }
 			}
 		}
 		return undefined
+	}
+
+	private shapesOf(object: ChartObject, projection: Projection): Shape[] {
+		const labelled = object.models.some((model) => model.shape !== 'note')
+		const revealed = object.selected || object.id === this.hovered?.id
+		return object.models
+			.filter((model) => revealed || !labelled || model.shape !== 'note')
+			.flatMap((model) => projectModel(model, projection))
 	}
 
 	private projection(): Projection | undefined {
@@ -174,9 +184,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 		if (!projection) return
 		target.useMediaCoordinateSpace(({ context }) => {
 			for (const object of this.objects) {
-				for (const model of object.models) {
-					for (const shape of projectModel(model, projection)) paintShape(context, shape)
-				}
+				for (const shape of this.shapesOf(object, projection)) paintShape(context, shape)
 				const hovering = object.id === this.hovered?.id
 				if (!object.selected && !hovering) continue
 				for (const { name, point } of this.anchorPoints(object, projection)) {
@@ -244,16 +252,24 @@ const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
 			)
 			break
 		default: {
-			context.font = `${shape.size}px sans-serif`
+			context.font = `500 ${shape.size}px sans-serif`
 			context.textBaseline = 'middle'
 			context.textAlign = 'left'
 			const width =
 				context.measureText(shape.text).width || estimateTextWidth(shape.text, shape.size)
 			const rect = noteRect(shape, width)
 			context.fillStyle = shape.fill
-			context.fillRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
+			context.beginPath()
+			context.roundRect(
+				rect.left,
+				rect.top,
+				rect.right - rect.left,
+				rect.bottom - rect.top,
+				NOTE_RADIUS,
+			)
+			context.fill()
 			context.fillStyle = shape.color
-			context.fillText(shape.text, rect.left + 4, (rect.top + rect.bottom) / 2)
+			context.fillText(shape.text, rect.left + NOTE_INSET, (rect.top + rect.bottom) / 2)
 		}
 	}
 	context.restore()
