@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { convertBars, quoteCurrency } from '../engine/currencies'
 import { secondsOf } from '../engine/resolutions'
+import { symbolFor } from '../engine/script-symbol'
 import { reshape } from '../engine/synthetic-bars'
 import { useBars } from '../hooks/use-bars'
 import { useCompare } from '../hooks/use-compare'
 import { useCurrencyRate } from '../hooks/use-currency-rate'
 import { useFrames } from '../hooks/use-frames'
 import { useIndicatorInputs, useRequiredFrames } from '../hooks/use-indicator-inputs'
-import { useInstrument, useInstrumentSearch } from '../hooks/use-instruments'
+import { useInstrument, useInstrumentDetails, useInstrumentSearch } from '../hooks/use-instruments'
 import { useReplay } from '../hooks/use-replay'
 import { useSpread } from '../hooks/use-spread'
 import { workbenchStore } from '../state/workbench-store'
@@ -46,6 +47,11 @@ export const useChartData = (state: WorkbenchState) => {
 	const compareLines = useCompare(state.compare, bars, state.resolution, state.price)
 	const [focus, setFocus] = useState<{ time: number; nonce: number }>()
 	const spread = useSpread(state.instrumentId, state.resolution)
+	const details = useInstrumentDetails(state.instrumentId)
+	const scriptSymbol = useMemo(
+		() => symbolFor(symbol, details.data?.timezone),
+		[symbol, details.data?.timezone],
+	)
 	const frameCodes = useRequiredFrames(state.indicators, state.scripts, step)
 	const frames = useFrames(state.instrumentId, state.price, frameCodes)
 	const { inputs, reports } = useIndicatorInputs(
@@ -53,7 +59,7 @@ export const useChartData = (state: WorkbenchState) => {
 		state.scripts,
 		bars,
 		step,
-		symbol ?? 'SYMBOL',
+		scriptSymbol,
 		frames,
 	)
 	const strategies = useMemo(() => reports.filter((report) => report.strategy), [reports])
@@ -74,6 +80,7 @@ export const useChartData = (state: WorkbenchState) => {
 		getBars,
 		instrument,
 		symbol,
+		scriptSymbol,
 		native,
 		rate,
 		spread,

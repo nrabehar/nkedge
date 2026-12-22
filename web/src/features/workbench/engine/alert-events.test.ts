@@ -1,3 +1,4 @@
+import { symbolFor } from './script-symbol'
 import { describe, expect, it } from 'vitest'
 
 import { alertTitles, scriptEvents } from './alert-events'
@@ -34,7 +35,7 @@ describe('script events', () => {
 			{ kind: 'script', scriptId: 's', source: 'alerts', title: undefined, params: {} },
 			bars,
 			60,
-			'T',
+			symbolFor('T', undefined),
 		)
 		expect(all.map((item) => `${String(item.bar)}:${item.text}`)).toEqual([
 			'0:Up bar',
@@ -46,7 +47,7 @@ describe('script events', () => {
 			{ kind: 'script', scriptId: 's', source: 'alerts', title: 'Down bar', params: {} },
 			bars,
 			60,
-			'T',
+			symbolFor('T', undefined),
 		)
 		expect(down.map((item) => item.bar)).toEqual([1])
 	})
@@ -57,7 +58,7 @@ describe('script events', () => {
 			{ kind: 'script', scriptId: 's', source: 'orders', title: undefined, params: {} },
 			bars,
 			60,
-			'T',
+			symbolFor('T', undefined),
 		)
 		expect(orders.map((item) => item.text)).toEqual([
 			'Enter long Buy',
@@ -73,7 +74,7 @@ describe('script events', () => {
 				{ kind: 'script', scriptId: 's', source: 'alerts', title: undefined, params: {} },
 				[],
 				60,
-				'T',
+				symbolFor('T', undefined),
 			),
 		).toEqual([])
 	})
@@ -90,7 +91,7 @@ describe('script events', () => {
 			{ kind: 'script', scriptId: 's', source: 'alerts', title: undefined, params: {} },
 			bars,
 			60,
-			'T',
+			symbolFor('T', undefined),
 		)
 		expect(events.map((item) => item.text)).toEqual(['Up at 11.0', 'Up at 12.0'])
 	})

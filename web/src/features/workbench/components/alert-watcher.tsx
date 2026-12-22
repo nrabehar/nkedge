@@ -13,8 +13,10 @@ import { formatMessage } from '../engine/alert-message'
 import { playBeep, showNotification } from '../engine/alert-notify'
 import { compileCached } from '../engine/compile-cache'
 import { frameCodes } from '../engine/frames'
+import { symbolFor } from '../engine/script-symbol'
 import { infoOf, secondsOf } from '../engine/resolutions'
 import { useFrames } from '../hooks/use-frames'
+import { useInstrumentDetails } from '../hooks/use-instruments'
 import { findScript } from '../library/script-library'
 import { useWorkbenchCopy } from '../locales'
 import type { AlertOptions, AlertRule } from '../state/alert-schema'
@@ -59,6 +61,7 @@ export const AlertWatcher = ({ rule, scripts, options }: AlertWatcherProps) => {
 		[analysis, condition, step],
 	)
 	const frames = useFrames(rule.instrumentId, rule.price, codes)
+	const zone = useInstrumentDetails(rule.instrumentId).data?.timezone
 	const framesReady = codes.length === 0 || Object.keys(frames).length > 0
 
 	const query = useQuery({
@@ -92,7 +95,7 @@ export const AlertWatcher = ({ rule, scripts, options }: AlertWatcherProps) => {
 		} else {
 			if (!analysis) return
 			evaluation = evaluateEvents(
-				scriptEvents(analysis, condition, bars, step, rule.symbol, frames),
+				scriptEvents(analysis, condition, bars, step, symbolFor(rule.symbol, zone), frames),
 				rule.trigger,
 				cursor,
 				bars,
@@ -126,7 +129,7 @@ export const AlertWatcher = ({ rule, scripts, options }: AlertWatcherProps) => {
 			if (options.notify) showNotification(rule.name, text)
 		}
 		if (evaluation.fires.length > 0 && options.sound) playBeep()
-	}, [bars, rule, condition, analysis, frames, framesReady, step, options, copy])
+	}, [bars, rule, condition, analysis, frames, framesReady, step, options, copy, zone])
 
 	return null
 }

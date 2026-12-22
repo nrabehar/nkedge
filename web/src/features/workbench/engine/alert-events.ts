@@ -6,7 +6,8 @@ import type { ScriptCondition } from '../state/alert-schema'
 import type { Bar } from './bar'
 import { NO_FRAMES } from './frames'
 import type { FrameSet } from './frames'
-import { priceDigits } from './format'
+import { runSymbol } from './script-symbol'
+import type { ScriptSymbol } from './script-symbol'
 import type { ScriptEvent } from './alert-eval'
 import { toCandles } from './run-script'
 
@@ -20,7 +21,7 @@ export const scriptEvents = (
 	condition: ScriptCondition,
 	bars: readonly Bar[],
 	step: number,
-	ticker: string,
+	symbol: ScriptSymbol,
 	frames: FrameSet = NO_FRAMES,
 ): ScriptEvent[] => {
 	if (bars.length === 0) return []
@@ -29,11 +30,7 @@ export const scriptEvents = (
 		params,
 		frames,
 		liveLastBar: true,
-		symbol: {
-			ticker,
-			timeframeSeconds: step,
-			mintick: 10 ** -priceDigits(bars.at(-1)?.close),
-		},
+		symbol: runSymbol(symbol, step, bars),
 	})
 	if (result.error) return []
 	if (condition.source === 'alerts') {

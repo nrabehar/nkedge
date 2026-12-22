@@ -21,6 +21,7 @@ import { useWorkbenchCopy } from '../locales'
 import type { Value } from '@nkedge/script'
 
 import type { FrameSet } from '../engine/frames'
+import type { ScriptSymbol } from '../engine/script-symbol'
 
 import { EquityChart } from './equity-chart'
 import { OptimizerPanel } from './optimizer-panel'
@@ -33,7 +34,7 @@ type StrategyTesterProps = {
 	strategies: readonly InstanceReport[]
 	bars: readonly Bar[]
 	step: number
-	ticker: string
+	symbol: ScriptSymbol
 	frames: FrameSet
 	onApply: (instanceId: string, params: Record<string, Value>) => void
 	onFocus: (time: number) => void
@@ -52,7 +53,7 @@ export const StrategyTester = ({
 	strategies,
 	bars,
 	step,
-	ticker,
+	symbol,
 	frames,
 	onApply,
 	onFocus,
@@ -188,7 +189,7 @@ export const StrategyTester = ({
 							report={report}
 							bars={bars}
 							step={step}
-							ticker={ticker}
+							symbol={symbol}
 							frames={frames}
 							onApply={onApply}
 						/>

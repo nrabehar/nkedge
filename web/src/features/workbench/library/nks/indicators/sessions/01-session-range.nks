@@ -5,10 +5,16 @@ window: session = input(
     label="Session",
     tooltip="Trading hours of the symbol's timezone",
 )
+zone = input(
+    "Exchange",
+    options=["Exchange", "UTC", "America/New_York", "Europe/London", "Asia/Tokyo", "Australia/Sydney"],
+    label="Timezone",
+    tooltip="Exchange follows the timezone of the symbol",
+)
 box: color = input(#2962FF22, label="Box")
 edge: color = input(#2962FF, label="Border")
 
-inside = inSession(window)
+inside = inSession(window, "" if zone == "Exchange" else zone)
 started = inside and not inside.prev
 top = high then high if started else max(top.prev, high)
 bottom = low then low if started else min(bottom.prev, low)

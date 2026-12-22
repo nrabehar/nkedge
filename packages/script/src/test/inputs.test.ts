@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { analyze } from '../compile';
+import { run } from '../runtime/run';
 import { diagnose, execute, seriesOf, values } from './helpers';
 
 const HEADER = 'indicator "T"\n';
@@ -51,5 +52,41 @@ describe('input kinds', () => {
     expect(diagnose(`${HEADER}param risk: percent = "a"\nshow risk`)).toContain(
       'error:S020',
     );
+  });
+});
+
+const flags = (
+  zone: string,
+  at: number,
+  symbolZone = 'UTC',
+): (number | null)[] => {
+  const analysis = analyze(
+    `${HEADER}show if inSession("0930-1600", "${zone}") { 1 } else { 0 }`,
+  );
+  const candle = { time: at, open: 1, high: 1, low: 1, close: 1, volume: 1 };
+  const result = run(analysis, [candle], {
+    symbol: { timezone: symbolZone },
+  });
+  return values(seriesOf(result.outputs, 0));
+};
+const winter = Date.UTC(2026, 0, 5, 14, 30);
+const summer = Date.UTC(2026, 6, 6, 13, 30);
+
+describe('session timezones', () => {
+  it('follows daylight saving in a named zone', () => {
+    expect(flags('America/New_York', winter)).toEqual([1]);
+    expect(flags('America/New_York', summer)).toEqual([1]);
+    expect(flags('Asia/Tokyo', summer)).toEqual([0]);
+  });
+
+  it('reads fixed offsets without daylight saving', () => {
+    expect(flags('UTC-5', winter)).toEqual([1]);
+    expect(flags('UTC-5', summer)).toEqual([0]);
+    expect(flags('UTC+5:30', Date.UTC(2026, 0, 5, 4, 0))).toEqual([1]);
+    expect(flags('UTC+5:30', Date.UTC(2026, 0, 5, 14, 30))).toEqual([0]);
+  });
+
+  it('prefers the zone argument over the symbol zone', () => {
+    expect(flags('America/New_York', winter, 'Asia/Tokyo')).toEqual([1]);
   });
 });

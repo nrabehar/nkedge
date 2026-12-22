@@ -1,3 +1,4 @@
+import { symbolFor } from '../engine/script-symbol'
 import { describe, expect, it } from 'vitest'
 
 import type { Bar } from '../engine/bar'
@@ -29,7 +30,7 @@ const drawing = (overrides: Partial<Drawing> = {}): Drawing => ({
 
 describe('runDrawings', () => {
 	it('turns a tool and its anchors into a drawing model in seconds', () => {
-		const [report] = runDrawings([drawing()], [], bars, 3600, 'EURUSD')
+		const [report] = runDrawings([drawing()], [], bars, 3600, symbolFor('EURUSD', undefined))
 		expect(report?.status).toBe('ok')
 		expect(report?.anchors).toEqual(['a', 'b'])
 		const [model] = report?.models ?? []
@@ -48,7 +49,7 @@ describe('runDrawings', () => {
 			[],
 			bars,
 			3600,
-			'EURUSD',
+			symbolFor('EURUSD', undefined),
 		)
 		expect(report?.models[0]).toMatchObject({ width: 5, style: 'dashed' })
 	})
@@ -59,7 +60,7 @@ describe('runDrawings', () => {
 			[],
 			bars,
 			3600,
-			'EURUSD',
+			symbolFor('EURUSD', undefined),
 		)
 		expect(missing?.status).toBe('missing')
 		expect(indicator?.status).toBe('invalid')
@@ -72,14 +73,14 @@ describe('runDrawings', () => {
 			[{ id: 'u1', name: 'Mine', source }],
 			bars,
 			3600,
-			'EURUSD',
+			symbolFor('EURUSD', undefined),
 		)
 		expect(report?.models[0]?.items[0]?.text).toBe('hi')
 	})
 
 	it('reuses the result while nothing changes', () => {
-		const first = runDrawings([drawing()], [], bars, 3600, 'EURUSD')[0]
-		const second = runDrawings([drawing()], [], bars, 3600, 'EURUSD')[0]
+		const first = runDrawings([drawing()], [], bars, 3600, symbolFor('EURUSD', undefined))[0]
+		const second = runDrawings([drawing()], [], bars, 3600, symbolFor('EURUSD', undefined))[0]
 		expect(second?.models[0]?.items).toBe(first?.models[0]?.items)
 	})
 })
