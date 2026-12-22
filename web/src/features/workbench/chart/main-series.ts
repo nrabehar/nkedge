@@ -40,14 +40,23 @@ const LINE_TYPES: ReadonlySet<ChartType> = new Set([
 	'baseline',
 ])
 
+const NO_PAINTS: ReadonlyMap<number, string> = new Map()
+
+export const samePaints = (
+	a: ReadonlyMap<number, string>,
+	b: ReadonlyMap<number, string>,
+): boolean => a.size === b.size && [...a].every(([time, color]) => b.get(time) === color)
+
 export const mainSeriesData = (
 	type: ChartType,
 	bars: readonly Bar[],
 	colors: ChartColors | undefined,
 	style: CandleStyle = DEFAULT_CANDLE_STYLE,
+	paints: ReadonlyMap<number, string> = NO_PAINTS,
 ) => {
 	const source = type === 'heikin' ? heikinAshi(bars) : bars
-	const tint = (bar: Bar) => (bar.close >= bar.open ? colors?.bodyUp : colors?.bodyDown)
+	const tint = (bar: Bar) =>
+		paints.get(bar.time) ?? (bar.close >= bar.open ? colors?.bodyUp : colors?.bodyDown)
 	if (type === 'columns') {
 		return source.map((bar) => ({ time: asTime(bar.time), value: bar.close, color: tint(bar) }))
 	}
@@ -62,7 +71,11 @@ export const mainSeriesData = (
 		}))
 	}
 	if (LINE_TYPES.has(type)) {
-		return source.map((bar) => ({ time: asTime(bar.time), value: bar.close }))
+		return source.map((bar) => {
+			const color = paints.get(bar.time)
+			const point = { time: asTime(bar.time), value: bar.close }
+			return color === undefined ? point : { ...point, color }
+		})
 	}
 	const tinted = style.byPrevClose && colors !== undefined && PREV_CLOSE_TYPES.has(type)
 	return source.map((bar, index) => {
@@ -72,6 +85,10 @@ export const mainSeriesData = (
 			high: bar.high,
 			low: bar.low,
 			close: bar.close,
+		}
+		const painted = paints.get(bar.time)
+		if (painted !== undefined) {
+			return { ...point, color: painted, borderColor: painted, wickColor: painted }
 		}
 		if (!tinted) return point
 		const up = bar.close >= (source[index - 1]?.close ?? bar.open)

@@ -155,6 +155,23 @@ const build = (
         },
       };
     }
+    case 'paint': {
+      const output = {
+        kind: 'paint' as const,
+        id: plan.id,
+        title: plan.title,
+        color: baseColor(0x787b86ff),
+        colors: [] as (number | undefined)[],
+        active: Array.from({ length }, () => false),
+      };
+      outputs.push(output);
+      return {
+        step: ({ bar, condition, color }) => {
+          output.active[bar] = condition === true;
+          output.colors[bar] = colorAt(color);
+        },
+      };
+    }
     case 'mark': {
       const output = {
         kind: 'mark' as const,

@@ -62,3 +62,17 @@ describe('window statistics', () => {
     expect(last('show valueWhen(close > 3, close, 1)', RAMP)).toBe(5);
   });
 });
+
+describe('bar paint', () => {
+  it('marks the bars where the condition holds', () => {
+    const result = execute(
+      'indicator "T"\npaint when close > 3 { color: red }',
+      [1, 2, 3, 4, 5],
+    );
+    const [paint] = result.outputs;
+    expect(paint).toMatchObject({
+      kind: 'paint',
+      active: [false, false, false, true, true],
+    });
+  });
+});

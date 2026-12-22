@@ -52,6 +52,7 @@ import {
 	FILL_ALPHA,
 	futureSlots,
 	mainSeriesData,
+	samePaints,
 } from './main-series'
 import type { CandleStyle } from './main-series'
 import { chartOptionsFrom } from './settings-options'
@@ -112,6 +113,7 @@ export class WorkbenchLayer {
 	private autoScale = true
 	private colors: ChartColors | undefined
 	private groups = new Map<string, IndicatorGroup>()
+	private paints: ReadonlyMap<number, string> = new Map()
 	private inputs: IndicatorInput[] = []
 	private crosshairListener: ((snapshot: CrosshairSnapshot) => void) | undefined
 	private olderListener: (() => void) | undefined
@@ -668,7 +670,24 @@ export class WorkbenchLayer {
 	}
 
 	setIndicators(inputs: IndicatorInput[]): void {
-		this.inputs = inputs
+		const paints = new Map<number, string>()
+		for (const input of inputs) {
+			for (const model of input.models) {
+				if (model.kind === 'paint')
+					for (const [time, color] of model.colors) paints.set(time, color)
+			}
+		}
+		const repaint = !samePaints(this.paints, paints)
+		this.paints = paints
+		this.inputs = inputs.map((input) => ({
+			...input,
+			models: input.models.filter((model) => model.kind !== 'paint'),
+		}))
+		if (repaint) {
+			this.main?.setData(
+				mainSeriesData(this.type, this.bars, this.colors, this.candleStyle, this.paints),
+			)
+		}
 		this.syncIndicators()
 		this.emit()
 	}
@@ -810,7 +829,9 @@ export class WorkbenchLayer {
 	}
 
 	private pushData(): void {
-		this.main?.setData(mainSeriesData(this.type, this.bars, this.colors, this.candleStyle))
+		this.main?.setData(
+			mainSeriesData(this.type, this.bars, this.colors, this.candleStyle, this.paints),
+		)
 		this.pushFuture()
 		this.applyVolume()
 		this.syncIndicators()
@@ -844,9 +865,13 @@ export class WorkbenchLayer {
 		if (bars[0]?.time !== previous[0]?.time) return false
 		if (grew === 0 ? last.time !== before.time : bars[bars.length - 2]?.time !== before.time)
 			return false
-		const point = mainSeriesData(this.type, bars.slice(-2), this.colors, this.candleStyle).at(
-			-1,
-		)
+		const point = mainSeriesData(
+			this.type,
+			bars.slice(-2),
+			this.colors,
+			this.candleStyle,
+			this.paints,
+		).at(-1)
 		if (!point) return false
 		main.update(point)
 		if (this.volume && this.showVolume) {

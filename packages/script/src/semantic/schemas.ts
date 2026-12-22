@@ -102,6 +102,7 @@ export const OUTPUT_SCHEMAS: Readonly<Record<OutputKind, Schema>> = {
   },
   fill: { color: color(0x2962ff33) },
   shade: { color: color(0x787b8626) },
+  paint: { color: color(0x787b86ff) },
   mark: {
     shape: enumeration(MARK_SHAPES, 'circle'),
     place: enumeration(MARK_PLACES, 'above'),

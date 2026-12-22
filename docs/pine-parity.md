@@ -6,11 +6,11 @@ Status of NkScript against Pine Script v6. NkScript keeps its own vocabulary (no
 - Indicators: moving averages (sma, ema, wma, hma, rma, vwma, swma, alma, dema, tema), rsi, macd, stoch, atr, cci, mfi, obv, adx/dmi, bollinger, keltner, donchian, ichimoku, psar, supertrend, vwap, cmo, tsi, wpr, cog, pivots, highest/lowest, crosses, rising/falling, barsSince.
 - Data analysis: variance, stdev, median, mode, percentile, percentRank, correlation, covariance, beta, autocorrelation, skewness, kurtosis, zscore, slope, intercept, rsquared, momentum, roc, logReturn, range, normalize, sharpe, maxDrawdown, valueWhen.
 - Language: user functions, records and methods, lists, maps, matrices, `let ... then` recurrences, multi-timeframe, sessions, calendar, text and color helpers.
-- Outputs: series, levels, fills, background shading, marks, alerts, drawings (line, box, ellipse, note), anchors with locks.
+- Outputs: series, levels, fills, background shading, bar coloring (`paint when cond { color }`), marks, alerts, drawings (line, box, ellipse, note), anchors with locks.
 - Strategies: lockstep simulator, enter/exit/cancel, stop, target, trailing, breakeven, risk sizing, time exit, named exits, position and account values.
 
 ## Missing (to do, in order)
-1. Outputs: tables, candle and bar plots, bar coloring, polylines, line fills, log output.
+1. Outputs: tables, candle and bar plots, polylines, line fills, log output.
 2. Strategy: stop and limit order types, pyramiding, margin, strategy-level risk limits, order cancellation by id.
 3. External data: `request` for financial, earnings, dividends, splits, economic series and HTTP (allow-listed, consented).
 4. Alternative chart types: Heikin Ashi, Renko, Kagi, Line Break, Range tickers.
