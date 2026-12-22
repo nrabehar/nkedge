@@ -59,7 +59,7 @@ export const FONT_SIZES: Readonly<Record<MarkSize, number>> = {
 
 const FAR = 100_000
 const NOTE_GAP = 6
-const NOTE_PADDING = 4
+const NOTE_PADDING = 6
 
 const extended = (from: Point, to: Point, left: boolean, right: boolean): [Point, Point] => {
 	const dx = to.x - from.x

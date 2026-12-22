@@ -57,6 +57,6 @@ draw box (entryTime, entryPrice) to (exitTime, exitPrice) when isLast && closed 
 draw line (entryTime, entryPrice) to (targetTime, entryPrice) as "Entry" { color: gainLine, width: 1, style: dashed }
 draw line (entryTime, entryPrice) to (exitTime, exitPrice) when isLast && closed as "Result" { color: tone, width: 1, style: dashed }
 
-draw note (targetTime, targetPrice) { text: "Target: " + fmtPrice(reward) + " (" + fmt(reward / entryPrice * 100 ?? 0, "0.00") + "%) · Amount: " + fmt(quantity * reward, "0.00"), color: ink, fill: gainLine, place: below, size: small }
-draw note (targetTime, stopPrice) { text: "Stop: " + fmtPrice(loss) + " (" + fmt(loss / entryPrice * 100 ?? 0, "0.00") + "%) · Amount: " + fmt(stake, "0.00"), color: ink, fill: painLine, place: above, size: small }
-draw note ((entryTime + labelEnd) / 2, entryPrice) { text: verdict + fmt(pnl * quantity, "0.00") + " · Qty: " + fmt(quantity, "0.00") + " · R:R " + fmt(reward / loss ?? 0, "0.00"), color: ink, fill: tone, place: center, size: small }
+draw note (targetTime, targetPrice) { text: "Target: " + fmtPrice(reward) + " (" + fmt(reward / entryPrice * 100 ?? 0, "0.00") + "%) · Amount: " + fmt(quantity * reward, "0.00"), color: ink, fill: gainLine, place: below, size: normal }
+draw note (targetTime, stopPrice) { text: "Stop: " + fmtPrice(loss) + " (" + fmt(loss / entryPrice * 100 ?? 0, "0.00") + "%) · Amount: " + fmt(stake, "0.00"), color: ink, fill: painLine, place: above, size: normal }
+draw note ((entryTime + labelEnd) / 2, entryPrice) { text: verdict + fmt(pnl * quantity, "0.00") + " · Qty: " + fmt(quantity, "0.00") + " · R:R " + fmt(reward / loss ?? 0, "0.00"), color: ink, fill: tone, place: center, size: normal }
