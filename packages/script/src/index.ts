@@ -18,7 +18,12 @@ export {
   type Optimization,
 } from './backtest/optimize';
 export type * from './backtest/types';
-export { DEFAULT_STRATEGY, FILLS, SIZINGS } from './semantic/strategy-settings';
+export {
+  ALLOWS,
+  DEFAULT_STRATEGY,
+  FILLS,
+  SIZINGS,
+} from './semantic/strategy-settings';
 export type {
   StrategySettings,
   Sizing,

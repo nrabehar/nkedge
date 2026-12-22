@@ -1,4 +1,4 @@
-import { FILLS, SIZINGS } from './strategy-settings';
+import { ALLOWS, FILLS, SIZINGS } from './strategy-settings';
 import type {
   DrawShape,
   OutputKind,
@@ -225,6 +225,12 @@ export const HEADER_SCHEMAS: Readonly<Record<ScriptKind, Schema>> = {
     pyramiding: { type: 'int', needs: 'const', fallback: 1 },
     leverage: { type: 'number', needs: 'const', fallback: 1 },
     fill: enumeration(FILLS, 'nextOpen'),
+    allow: enumeration(ALLOWS, 'both'),
+    maxDrawdown: { type: 'number', needs: 'const', fallback: 0 },
+    maxDailyLoss: { type: 'number', needs: 'const', fallback: 0 },
+    maxLossStreak: { type: 'int', needs: 'const', fallback: 0 },
+    maxDailyOrders: { type: 'int', needs: 'const', fallback: 0 },
+    maintenance: { type: 'number', needs: 'const', fallback: 0 },
   },
   library: {},
   tool: {
