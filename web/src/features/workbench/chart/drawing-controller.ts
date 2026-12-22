@@ -1,4 +1,4 @@
-import type { IChartApi, ISeriesApi, SeriesType } from 'lightweight-charts'
+import type { IChartApi, ISeriesApi, Logical, SeriesType } from 'lightweight-charts'
 
 import { logicalToTime, snapToBar, timeToLogical } from '../drawings/time-axis'
 import type { TimeAxis } from '../drawings/time-axis'
@@ -11,7 +11,9 @@ import { PricePan } from './price-pan'
 
 export type Anchors = Record<string, [number, number]>
 
-export type ToolSpec = { scriptId: string; anchors: readonly string[] }
+export type ToolSeed = Readonly<Record<string, { bars: number; price: number }>>
+
+export type ToolSpec = { scriptId: string; anchors: readonly string[]; seed?: ToolSeed }
 
 export type Draft = { id: string; scriptId: string; anchors: Anchors }
 
@@ -50,7 +52,8 @@ const HOVER_ATTRIBUTE = 'data-nk-hover'
 const NEW_DRAFT = 'draft'
 const DOUBLE_PRESS = 400
 const DRAG_THRESHOLD = 3
-const DRAW_THRESHOLD = 6
+const DRAW_THRESHOLD = 10
+const SAME_POINT = 3
 const EDITABLE = 'input, textarea, select, [contenteditable="true"], .cm-editor'
 
 const NOOP: ControllerEvents = {
@@ -78,6 +81,7 @@ export class DrawingController {
 	private extras: (time: number) => readonly number[] = () => []
 	private stay = false
 	private eraser = false
+	private demonstration = false
 	private zoom = false
 	private zoomStart: { x: number; y: number } | undefined
 	private zoomListener: ((box: ZoomBox | undefined) => void) | undefined
@@ -136,6 +140,10 @@ export class DrawingController {
 
 	setEraser(enabled: boolean): void {
 		this.eraser = enabled
+	}
+
+	setDemonstration(enabled: boolean): void {
+		this.demonstration = enabled
 	}
 
 	setZoom(enabled: boolean): void {
@@ -223,9 +231,36 @@ export class DrawingController {
 		return { id: NEW_DRAFT, scriptId: tool.scriptId, anchors }
 	}
 
+	private createSeeded(tool: ToolSpec, seed: ToolSeed, origin: [number, number]): void {
+		const range = this.chart.timeScale().getVisibleLogicalRange()
+		const size = this.chart.paneSize(0)
+		const top = this.series?.coordinateToPrice(0)
+		const bottom = this.series?.coordinateToPrice(size.height)
+		const originLogical = timeToLogical(this.axis, origin[0] / 1000)
+		if (!range || top == null || bottom == null || originLogical === undefined) return
+		const span = range.to - range.from
+		const height = top - bottom
+		const anchors: Anchors = {}
+		tool.anchors.forEach((name, index) => {
+			const offset = index === 0 ? undefined : seed[name]
+			if (!offset) {
+				anchors[name] = origin
+				return
+			}
+			const time = logicalToTime(this.axis, Math.round(originLogical + offset.bars * span))
+			anchors[name] = [(time ?? origin[0] / 1000) * 1000, origin[1] + offset.price * height]
+		})
+		this.events.create(tool.scriptId, anchors)
+		this.events.draft(undefined)
+		if (!this.stay) this.events.finish()
+	}
+
 	private place(point: [number, number]): void {
 		const tool = this.tool
 		if (!tool) return
+		const first = this.placed[0]
+		if (first && this.placed.length + 1 >= tool.anchors.length && this.samePoint(first, point))
+			return
 		this.placed.push(point)
 		if (this.placed.length < tool.anchors.length) {
 			this.events.draft(this.draftFrom(point))
@@ -241,10 +276,33 @@ export class DrawingController {
 		if (!this.stay) this.events.finish()
 	}
 
+	private screenOf(point: [number, number]): { x: number; y: number } | undefined {
+		const logical = timeToLogical(this.axis, point[0] / 1000)
+		if (logical === undefined) return undefined
+		const x = this.chart.timeScale().logicalToCoordinate(logical as Logical)
+		const y = this.series?.priceToCoordinate(point[1])
+		return x == null || y == null ? undefined : { x, y }
+	}
+
+	private samePoint(a: [number, number], b: [number, number]): boolean {
+		const from = this.screenOf(a)
+		const to = this.screenOf(b)
+		return (
+			from !== undefined &&
+			to !== undefined &&
+			Math.hypot(from.x - to.x, from.y - to.y) < SAME_POINT
+		)
+	}
+
 	private readonly onDown = (event: PointerEvent): void => {
 		if (event.button !== 0) return
 		const at = this.locate(event)
 		if (!at) return
+		if (this.demonstration) {
+			event.preventDefault()
+			event.stopPropagation()
+			return
+		}
 		if (this.zoom) {
 			event.preventDefault()
 			event.stopPropagation()
@@ -257,6 +315,10 @@ export class DrawingController {
 			if (!point) return
 			event.preventDefault()
 			event.stopPropagation()
+			if (this.tool.seed && this.placed.length === 0) {
+				this.createSeeded(this.tool, this.tool.seed, point)
+				return
+			}
 			this.gesture = { x: at.x, y: at.y, placedFirst: this.placed.length === 0 }
 			this.place(point)
 			return
@@ -359,7 +421,7 @@ export class DrawingController {
 	}
 
 	private hover(at: { x: number; y: number } | undefined): void {
-		if (!at || this.tool || this.zoom || this.eraser) {
+		if (!at || this.tool || this.zoom || this.eraser || this.demonstration) {
 			this.setHover(undefined)
 			return
 		}

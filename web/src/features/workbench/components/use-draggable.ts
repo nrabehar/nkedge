@@ -3,7 +3,37 @@ import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 
 type Offset = { x: number; y: number }
 
-const remembered = new Map<string, Offset>()
+const STORAGE_KEY = 'nkedge-bar-positions'
+
+const isOffset = (value: unknown): value is Offset =>
+	typeof value === 'object' &&
+	value !== null &&
+	'x' in value &&
+	'y' in value &&
+	typeof value.x === 'number' &&
+	typeof value.y === 'number'
+
+const load = (): Map<string, Offset> => {
+	try {
+		const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+		if (typeof parsed !== 'object' || parsed === null) return new Map()
+		return new Map(
+			Object.entries(parsed).filter((entry): entry is [string, Offset] => isOffset(entry[1])),
+		)
+	} catch {
+		return new Map()
+	}
+}
+
+const remembered = load()
+
+const save = (): void => {
+	try {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(remembered)))
+	} catch {
+		return
+	}
+}
 
 const clamp = (value: number, min: number, max: number): number =>
 	Math.min(Math.max(value, min), Math.max(min, max))
@@ -40,6 +70,7 @@ export const useDraggable = (key: string): Draggable => {
 	const commit = useCallback(
 		(next: Offset) => {
 			remembered.set(key, next)
+			save()
 			setOffset(next)
 		},
 		[key],

@@ -14,10 +14,10 @@ import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
-import { cssToRgba, rgbaToHex } from '../engine/colors'
 import type { DrawingReport } from '../hooks/use-drawings'
 import { useWorkbenchCopy } from '../locales'
 
+import { RgbaInput } from './rgba-input'
 import { useDraggable } from './use-draggable'
 
 type DrawingSelectionBarProps = {
@@ -87,14 +87,12 @@ export const DrawingSelectionBar = ({
 			{colors.map((param) => {
 				const value = report.values[param.name]
 				return (
-					<input
+					<RgbaInput
 						key={param.name}
-						type="color"
-						aria-label={`${labels.color}: ${param.label}`}
-						title={param.label}
-						value={rgbaToHex(typeof value === 'number' ? value : 0)}
-						onChange={(event) => onParam(param.name, cssToRgba(event.target.value))}
-						className="size-6 cursor-pointer rounded border-0 bg-transparent p-0.5"
+						compact
+						label={`${labels.color}: ${param.label}`}
+						value={typeof value === 'number' ? value : 0}
+						onChange={(next) => onParam(param.name, next)}
 					/>
 				)
 			})}
