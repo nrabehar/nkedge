@@ -1,0 +1,13 @@
+// @icon cross
+tool "Cross line" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor a
+
+let (t, p) = a
+
+draw line (t, p) to (t + frame.seconds * 1000, p) as "Horizontal" { color: stroke, width: thickness, style: look, extend: both }
+draw line (t, p) to (t, p + symbol.tick) as "Vertical" { color: stroke, width: thickness, style: look, extend: both }

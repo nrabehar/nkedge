@@ -1,0 +1,26 @@
+// @icon abcd
+tool "ABCD pattern" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor a
+anchor b
+anchor c
+anchor d
+
+let (ta, pa) = a
+let (tb, pb) = b
+let (tc, pc) = c
+let (td, pd) = d
+
+draw line a to b as "Leg 1" { color: stroke, width: thickness, style: look }
+draw line b to c as "Leg 2" { color: stroke, width: thickness, style: look }
+draw line c to d as "Leg 3" { color: stroke, width: thickness, style: look }
+draw line a to c as "AC" { color: stroke, width: 1, style: dashed }
+draw line b to d as "BD" { color: stroke, width: 1, style: dashed }
+draw note (ta, pa) { text: "A", color: stroke, place: below, size: small }
+draw note (tb, pb) { text: "B", color: stroke, place: above, size: small }
+draw note (tc, pc) { text: "C", color: stroke, place: below, size: small }
+draw note (td, pd) { text: "D", color: stroke, place: above, size: small }

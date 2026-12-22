@@ -1,0 +1,13 @@
+// @icon rectangle
+tool "Rectangle" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param tint: color = #2962FF26 { label: "Fill" }
+param reach = "none" { label: "Extend", options: ["none", "left", "right", "both"] }
+
+anchor a
+anchor b
+
+draw box a to b as "Rectangle" { color: stroke, fill: tint, width: thickness, style: look, extend: reach }

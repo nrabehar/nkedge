@@ -1,0 +1,8 @@
+indicator("Chaikin Money Flow", overlay=False, short="CMF", precision=3)
+
+length: int = input(20, min=1, max=200)
+
+flow = ((close - low) - (high - close)) / (high - low) * volume
+
+show sma(flow, length) / sma(volume, length) as "CMF", style=columns, color=#26A69A99
+level 0, color=gray, style=dotted

@@ -1,0 +1,7 @@
+indicator("Parabolic SAR", overlay=True, short="SAR")
+
+start = input(0.02, min=0.001, max=1, step=0.001)
+increment = input(0.02, min=0.001, max=1, step=0.001)
+maximum = input(0.2, min=0.01, max=1, step=0.01)
+
+show psar(start, increment, maximum) as "SAR", style=dots, color=#2962FF, width=2

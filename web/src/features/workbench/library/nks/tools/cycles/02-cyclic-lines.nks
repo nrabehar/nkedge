@@ -1,0 +1,27 @@
+// @icon cycle
+tool "Cyclic lines" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let span = max(abs(tb - ta), frame.seconds * 1000)
+
+draw line (ta + span * 0, pa) to (ta + span * 0, pa + symbol.tick) as "Cycle 0" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 1, pa) to (ta + span * 1, pa + symbol.tick) as "Cycle 1" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 2, pa) to (ta + span * 2, pa + symbol.tick) as "Cycle 2" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 3, pa) to (ta + span * 3, pa + symbol.tick) as "Cycle 3" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 4, pa) to (ta + span * 4, pa + symbol.tick) as "Cycle 4" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 5, pa) to (ta + span * 5, pa + symbol.tick) as "Cycle 5" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 6, pa) to (ta + span * 6, pa + symbol.tick) as "Cycle 6" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 7, pa) to (ta + span * 7, pa + symbol.tick) as "Cycle 7" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 8, pa) to (ta + span * 8, pa + symbol.tick) as "Cycle 8" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 9, pa) to (ta + span * 9, pa + symbol.tick) as "Cycle 9" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 10, pa) to (ta + span * 10, pa + symbol.tick) as "Cycle 10" { color: stroke, width: thickness, style: look, extend: both }
+draw line (ta + span * 11, pa) to (ta + span * 11, pa + symbol.tick) as "Cycle 11" { color: stroke, width: thickness, style: look, extend: both }

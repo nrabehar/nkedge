@@ -1,0 +1,12 @@
+indicator("Breakout Channel", overlay=True, short="Breakout")
+
+length: int = input(20, min=2, max=500)
+
+upper = highest(high, length).prev
+lower = lowest(low, length).prev
+
+show upper as "Breakout high", color=#26A69A
+show lower as "Breakout low", color=#EF5350
+
+alert when crossover(close, upper) as "Breakout above the channel"
+alert when crossunder(close, lower) as "Breakout below the channel"

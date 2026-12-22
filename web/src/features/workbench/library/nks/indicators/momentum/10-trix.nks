@@ -1,0 +1,11 @@
+indicator("TRIX", overlay=False, short="TRIX", precision=4)
+
+length: int = input(15, min=1, max=200)
+src: source = input(close)
+
+first = ema(src, length)
+second = ema(first, length)
+third = ema(second, length)
+
+show rate(third, 1) as "TRIX", color=#AB47BC
+level 0, color=gray, style=dotted

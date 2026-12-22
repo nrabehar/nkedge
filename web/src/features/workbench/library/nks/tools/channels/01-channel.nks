@@ -1,0 +1,22 @@
+// @icon channel
+tool "Parallel channel" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param reach = "none" { label: "Extend", options: ["none", "left", "right", "both"] }
+
+anchor a
+anchor b
+anchor c
+
+let (ta, pa) = a
+let (tb, pb) = b
+let (tc, pc) = c
+
+let slope = (pb - pa) / (tb - ta) ?? 0
+let shift = pc - (pa + slope * (tc - ta))
+
+draw line a to b as "Base" { color: stroke, width: thickness, style: look, extend: reach }
+draw line (ta, pa + shift) to (tb, pb + shift) as "Parallel" { color: stroke, width: thickness, style: look, extend: reach }
+draw line (ta, pa + shift / 2) to (tb, pb + shift / 2) as "Middle" { color: stroke, width: 1, style: dashed, extend: reach }

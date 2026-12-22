@@ -1,0 +1,5 @@
+indicator("Average True Range", overlay=False, short="ATR", precision=4)
+
+length: int = input(14, min=1, max=200)
+
+show atr(length) as "ATR", color=#B71C1C

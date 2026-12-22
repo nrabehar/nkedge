@@ -1,0 +1,20 @@
+indicator("Ichimoku Cloud", overlay=True, short="Ichi")
+
+conversion: int = input(9, min=1, max=200)
+base: int = input(26, min=1, max=200)
+span: int = input(52, min=1, max=400)
+shift: int = input(26, min=1, max=200)
+
+tenkan = avg(highest(high, conversion), lowest(low, conversion))
+kijun = avg(highest(high, base), lowest(low, base))
+spanA = avg(tenkan, kijun)
+spanB = avg(highest(high, span), lowest(low, span))
+cloudA = spanA.prev(shift - 1)
+cloudB = spanB.prev(shift - 1)
+
+show tenkan as "Conversion", color=#2962FF
+show kijun as "Base", color=#B71C1C
+show close as "Lagging", color=#43A047, offset=1 - shift
+show cloudA as "Span A", color=#A5D6A7
+show cloudB as "Span B", color=#FAA1A4
+fill cloudA to cloudB, color=#43A04733 if cloudA >= cloudB else #F2364533

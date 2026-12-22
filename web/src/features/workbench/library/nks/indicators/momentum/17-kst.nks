@@ -1,0 +1,14 @@
+indicator("Know Sure Thing", overlay=False, short="KST", precision=3)
+
+smooth: int = input(9, min=1, max=100)
+src: source = input(close)
+
+first = sma(rate(src, 10), 10)
+second = sma(rate(src, 15), 10)
+third = sma(rate(src, 20), 10)
+fourth = sma(rate(src, 30), 15)
+line = first + 2 * second + 3 * third + 4 * fourth
+
+show line as "KST", color=#26A69A
+show sma(line, smooth) as "Signal", color=#FF6D00
+level 0, color=gray, style=dotted

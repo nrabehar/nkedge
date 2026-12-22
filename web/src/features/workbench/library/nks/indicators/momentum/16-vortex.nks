@@ -1,0 +1,11 @@
+indicator("Vortex Indicator", overlay=False, short="VI", precision=3)
+
+length: int = input(14, min=2, max=200)
+
+up = abs(high - low.prev)
+down = abs(low - high.prev)
+travel = sma(atr(1), length)
+
+show sma(up, length) / travel as "VI+", color=#26A69A
+show sma(down, length) / travel as "VI-", color=#EF5350
+level 1, color=gray, style=dotted

@@ -1,0 +1,18 @@
+indicator("Average Directional Index", overlay=False, short="ADX", precision=2)
+
+length: int = input(14, min=1, max=200)
+
+rise = change(high)
+fall = -change(low)
+plusMove = rise if (rise > fall and rise > 0) else 0
+minusMove = fall if (fall > rise and fall > 0) else 0
+trueRange = atr(length)
+plusDI = 100 * wilder(plusMove, length) / trueRange
+minusDI = 100 * wilder(minusMove, length) / trueRange
+dx = 100 * abs(plusDI - minusDI) / (plusDI + minusDI)
+adx = wilder(dx, length)
+
+show adx as "ADX", color=#F23645, width=2
+show plusDI as "+DI", color=#26A69A
+show minusDI as "-DI", color=#EF5350
+level 25, color=gray, style=dashed

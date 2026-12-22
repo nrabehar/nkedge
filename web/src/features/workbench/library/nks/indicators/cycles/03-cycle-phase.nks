@@ -1,0 +1,13 @@
+indicator("Cycle Phase", overlay=False, short="Phase", precision=2)
+
+length: int = input(20, min=2, max=500)
+window: int = input(40, min=2, max=500)
+
+cycle = close - sma(close, length)
+low_cycle = lowest(cycle, window)
+high_cycle = highest(cycle, window)
+phase = (cycle - low_cycle) / (high_cycle - low_cycle) * 100
+
+show phase as "Phase", color=#9C27B0
+level 80, color=gray, style=dashed
+level 20, color=gray, style=dashed

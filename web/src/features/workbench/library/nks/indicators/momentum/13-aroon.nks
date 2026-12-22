@@ -1,0 +1,11 @@
+indicator("Aroon", overlay=False, short="Aroon", precision=2)
+
+length: int = input(25, min=2, max=200)
+
+sinceHigh = barsSince(high == highest(high, length + 1))
+sinceLow = barsSince(low == lowest(low, length + 1))
+
+show 100 * (length - sinceHigh) / length as "Up", color=#26A69A
+show 100 * (length - sinceLow) / length as "Down", color=#EF5350
+level 70, color=gray, style=dashed
+level 30, color=gray, style=dashed

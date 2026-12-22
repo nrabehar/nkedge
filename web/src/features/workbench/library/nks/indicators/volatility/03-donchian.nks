@@ -1,0 +1,12 @@
+indicator("Donchian Channels", overlay=True, short="DC")
+
+length: int = input(20, min=1, max=500)
+
+upper = highest(high, length)
+lower = lowest(low, length)
+basis = avg(upper, lower)
+
+show upper as "Upper", color=#2962FF
+show lower as "Lower", color=#2962FF
+show basis as "Basis", color=#FF6D00
+fill upper to lower, color=#2962FF14

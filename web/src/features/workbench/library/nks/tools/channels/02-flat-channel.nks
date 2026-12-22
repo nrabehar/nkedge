@@ -1,0 +1,20 @@
+// @icon flat
+tool "Flat top/bottom" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param reach = "none" { label: "Extend", options: ["none", "left", "right", "both"] }
+
+anchor a
+anchor b
+anchor c
+
+let (ta, pa) = a
+let (tb, pb) = b
+let (tc, pc) = c
+
+draw line a to b as "Trend" { color: stroke, width: thickness, style: look, extend: reach }
+draw line (ta, pc) to (tb, pc) as "Flat" { color: stroke, width: thickness, style: look, extend: reach }
+draw line (ta, pa) to (ta, pc) as "Left side" { color: stroke, width: 1, style: dashed }
+draw line (tb, pb) to (tb, pc) as "Right side" { color: stroke, width: 1, style: dashed }

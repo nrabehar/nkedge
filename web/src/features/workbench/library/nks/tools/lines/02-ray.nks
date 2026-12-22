@@ -1,0 +1,11 @@
+// @icon ray
+tool "Ray" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor a
+anchor b
+
+draw line a to b as "Ray" { color: stroke, width: thickness, style: look, extend: right }

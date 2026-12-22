@@ -1,0 +1,10 @@
+indicator("Choppiness Index", overlay=False, short="CHOP", precision=2)
+
+length: int = input(14, min=2, max=200)
+
+travel = sma(atr(1), length) * length
+span = highest(high, length) - lowest(low, length)
+
+show 100 * log10(travel / span) / log10(length) as "CHOP", color=#2962FF
+level 61.8, color=gray, style=dashed
+level 38.2, color=gray, style=dashed

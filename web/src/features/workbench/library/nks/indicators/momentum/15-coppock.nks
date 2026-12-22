@@ -1,0 +1,9 @@
+indicator("Coppock Curve", overlay=False, short="Coppock", precision=3)
+
+longRoc: int = input(14, min=1, max=100)
+shortRoc: int = input(11, min=1, max=100)
+length: int = input(10, min=1, max=100)
+src: source = input(close)
+
+show wma(rate(src, longRoc) + rate(src, shortRoc), length) as "Coppock", color=#26A69A
+level 0, color=gray, style=dotted

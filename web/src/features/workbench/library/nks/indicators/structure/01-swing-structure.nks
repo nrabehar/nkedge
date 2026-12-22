@@ -1,0 +1,15 @@
+indicator("Market Structure (Swing Breaks)", overlay=True, short="Structure")
+
+left: int = input(5, min=1, max=50)
+right: int = input(5, min=1, max=50)
+
+high_level = carry(pivotHigh(high, left, right))
+low_level = carry(pivotLow(low, left, right))
+
+show high_level as "Last swing high", color=#EF5350
+show low_level as "Last swing low", color=#26A69A
+show pivotHigh(high, left, right) as "Swing high", style=dots, color=#EF5350, width=4, offset=-right
+show pivotLow(low, left, right) as "Swing low", style=dots, color=#26A69A, width=4, offset=-right
+
+alert when crossover(close, high_level) as "Bullish break of structure"
+alert when crossunder(close, low_level) as "Bearish break of structure"

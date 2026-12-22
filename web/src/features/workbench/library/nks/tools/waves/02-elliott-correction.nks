@@ -1,0 +1,25 @@
+// @icon correction
+tool "Elliott correction wave" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor w0
+anchor wa
+anchor wb
+anchor wc
+
+let (tw0, pw0) = w0
+let (twa, pwa) = wa
+let (twb, pwb) = wb
+let (twc, pwc) = wc
+
+draw line w0 to wa as "Leg 1" { color: stroke, width: thickness, style: look }
+draw line wa to wb as "Leg 2" { color: stroke, width: thickness, style: look }
+draw line wb to wc as "Leg 3" { color: stroke, width: thickness, style: look }
+
+draw note (tw0, pw0) { text: "0", color: stroke, place: below, size: small }
+draw note (twa, pwa) { text: "A", color: stroke, place: above, size: small }
+draw note (twb, pwb) { text: "B", color: stroke, place: below, size: small }
+draw note (twc, pwc) { text: "C", color: stroke, place: above, size: small }

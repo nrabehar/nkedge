@@ -1,0 +1,9 @@
+indicator("Linear Regression Slope", overlay=False, short="Slope")
+
+length: int = input(20, min=2, max=500)
+src: source = input(close)
+
+value = linreg(src, length) - linreg(src, length, 1)
+
+show value as "Slope", style=columns, color=#26A69A if value >= 0 else #EF5350
+level 0, color=gray, style=dotted

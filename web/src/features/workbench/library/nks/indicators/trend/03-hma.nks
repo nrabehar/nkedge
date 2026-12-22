@@ -1,0 +1,6 @@
+indicator("Hull Moving Average", overlay=True, short="HMA")
+
+length: int = input(21, min=2, max=500)
+src: source = input(close)
+
+show hma(src, length) as "HMA", color=#AB47BC, width=2

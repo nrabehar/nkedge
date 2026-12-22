@@ -1,0 +1,11 @@
+// @icon note
+tool "Text" { overlay: true }
+
+param label = "Text" { label: "Text" }
+param ink: color = #D1D4DC { label: "Text color" }
+param backdrop: color = #2962FF { label: "Background" }
+param scale = "normal" { label: "Size", options: ["tiny", "small", "normal", "large", "huge"] }
+
+anchor a
+
+draw note a { text: label, color: ink, fill: backdrop, size: scale, place: right }

@@ -1,0 +1,8 @@
+indicator("Range Expansion", overlay=False, short="RE", precision=2)
+
+length: int = input(14, min=2, max=500)
+
+ratio = (high - low) / atr(length)
+
+show ratio as "Range / ATR", style=columns, color=#26A69A if ratio >= 1 else #787B86
+level 1, color=gray, style=dashed

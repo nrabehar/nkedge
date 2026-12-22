@@ -1,0 +1,16 @@
+indicator("MACD", overlay=False, short="MACD", precision=4)
+
+fast: int = input(12, min=1, max=200)
+slow: int = input(26, min=1, max=400)
+smooth: int = input(9, min=1, max=200)
+src: source = input(close)
+
+line, signal, histogram = macd(src, fast, slow, smooth)
+
+show histogram as "Histogram", style=columns, color=#26A69A if histogram >= 0 else #EF5350
+show line as "MACD", color=#2962FF
+show signal as "Signal", color=#FF6D00
+level 0, color=gray, style=dotted
+
+alert when crossover(line, signal) as "MACD crossed above its signal"
+alert when crossunder(line, signal) as "MACD crossed below its signal"

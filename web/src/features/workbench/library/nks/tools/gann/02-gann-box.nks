@@ -1,0 +1,31 @@
+// @icon gannBox
+tool "Gann box" { overlay: true }
+
+param stroke: color = #787B86 { label: "Levels color" }
+param edge: color = #2962FF { label: "Edge color" }
+param thickness: int = 1 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param tint: color = #2962FF14 { label: "Fill" }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let dt = tb - ta
+let dp = pb - pa
+
+draw box a to b as "Box" { color: edge, fill: tint, width: thickness, style: look }
+draw line (ta + dt * 0.25, pa) to (ta + dt * 0.25, pb) as "0.25 time" { color: stroke, width: 1, style: dotted }
+draw line (ta, pa + dp * 0.25) to (tb, pa + dp * 0.25) as "0.25 price" { color: stroke, width: 1, style: dotted }
+draw line (ta + dt * 0.382, pa) to (ta + dt * 0.382, pb) as "0.382 time" { color: stroke, width: 1, style: dotted }
+draw line (ta, pa + dp * 0.382) to (tb, pa + dp * 0.382) as "0.382 price" { color: stroke, width: 1, style: dotted }
+draw line (ta + dt * 0.5, pa) to (ta + dt * 0.5, pb) as "0.5 time" { color: stroke, width: 1, style: dotted }
+draw line (ta, pa + dp * 0.5) to (tb, pa + dp * 0.5) as "0.5 price" { color: stroke, width: 1, style: dotted }
+draw line (ta + dt * 0.618, pa) to (ta + dt * 0.618, pb) as "0.618 time" { color: stroke, width: 1, style: dotted }
+draw line (ta, pa + dp * 0.618) to (tb, pa + dp * 0.618) as "0.618 price" { color: stroke, width: 1, style: dotted }
+draw line (ta + dt * 0.75, pa) to (ta + dt * 0.75, pb) as "0.75 time" { color: stroke, width: 1, style: dotted }
+draw line (ta, pa + dp * 0.75) to (tb, pa + dp * 0.75) as "0.75 price" { color: stroke, width: 1, style: dotted }
+draw line a to b as "Diagonal" { color: edge, width: thickness, style: look }
+draw line (ta, pb) to (tb, pa) as "Counter diagonal" { color: edge, width: thickness, style: look }

@@ -1,0 +1,39 @@
+// @icon fibChannel
+tool "Fib channel" { overlay: true }
+
+param stroke: color = #787B86 { label: "Levels color" }
+param edge: color = #2962FF { label: "Edge color" }
+param thickness: int = 1 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param reach = "none" { label: "Extend", options: ["none", "left", "right", "both"] }
+
+anchor a
+anchor b
+anchor c
+
+let (ta, pa) = a
+let (tb, pb) = b
+let (tc, pc) = c
+
+let slope = (pb - pa) / (tb - ta) ?? 0
+let shift = pc - (pa + slope * (tc - ta))
+
+draw line a to b as "Base" { color: edge, width: 1, style: dashed }
+draw line (ta, pa + shift * 0) to (tb, pb + shift * 0) as "0" { color: edge, width: thickness, style: look, extend: reach }
+draw note (if tb > ta { tb } else { ta }, pb + shift * 0) { text: "0", color: edge, place: right, size: small }
+draw line (ta, pa + shift * 0.236) to (tb, pb + shift * 0.236) as "0.236" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (if tb > ta { tb } else { ta }, pb + shift * 0.236) { text: "0.236", color: stroke, place: right, size: small }
+draw line (ta, pa + shift * 0.382) to (tb, pb + shift * 0.382) as "0.382" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (if tb > ta { tb } else { ta }, pb + shift * 0.382) { text: "0.382", color: stroke, place: right, size: small }
+draw line (ta, pa + shift * 0.5) to (tb, pb + shift * 0.5) as "0.5" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (if tb > ta { tb } else { ta }, pb + shift * 0.5) { text: "0.5", color: stroke, place: right, size: small }
+draw line (ta, pa + shift * 0.618) to (tb, pb + shift * 0.618) as "0.618" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (if tb > ta { tb } else { ta }, pb + shift * 0.618) { text: "0.618", color: stroke, place: right, size: small }
+draw line (ta, pa + shift * 0.786) to (tb, pb + shift * 0.786) as "0.786" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (if tb > ta { tb } else { ta }, pb + shift * 0.786) { text: "0.786", color: stroke, place: right, size: small }
+draw line (ta, pa + shift * 1) to (tb, pb + shift * 1) as "1" { color: edge, width: thickness, style: look, extend: reach }
+draw note (if tb > ta { tb } else { ta }, pb + shift * 1) { text: "1", color: edge, place: right, size: small }
+draw line (ta, pa + shift * 1.618) to (tb, pb + shift * 1.618) as "1.618" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (if tb > ta { tb } else { ta }, pb + shift * 1.618) { text: "1.618", color: stroke, place: right, size: small }
+draw line (ta, pa + shift * 2.618) to (tb, pb + shift * 2.618) as "2.618" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (if tb > ta { tb } else { ta }, pb + shift * 2.618) { text: "2.618", color: stroke, place: right, size: small }

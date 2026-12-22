@@ -1,0 +1,6 @@
+indicator("Standard Deviation", overlay=False, short="StDev")
+
+length: int = input(20, min=2, max=500)
+src: source = input(close)
+
+show stdev(src, length) as "StDev", color=#2962FF

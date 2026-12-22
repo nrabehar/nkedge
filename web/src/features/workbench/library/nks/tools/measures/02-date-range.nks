@@ -1,0 +1,17 @@
+// @icon dateRange
+tool "Date range" { overlay: true }
+
+param ink: color = #2962FF { label: "Color" }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let bars = round(abs(tb - ta) / (frame.seconds * 1000))
+
+draw line (ta, pa) to (ta, pa + symbol.tick) as "Start" { color: ink, width: 1, style: dashed, extend: both }
+draw line (tb, pa) to (tb, pa + symbol.tick) as "End" { color: ink, width: 1, style: dashed, extend: both }
+draw line (ta, pa) to (tb, pa) as "Span" { color: ink, width: 2 }
+draw note (tb, pa) { text: fmt(bars, "0") + " bars", color: ink, place: above, size: small }

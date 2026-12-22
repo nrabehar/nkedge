@@ -1,0 +1,13 @@
+// @icon callout
+tool "Callout" { overlay: true }
+
+param label = "Comment" { label: "Text" }
+param ink: color = #FFFFFF { label: "Text color" }
+param backdrop: color = #2962FF { label: "Background" }
+param scale = "normal" { label: "Size", options: ["tiny", "small", "normal", "large", "huge"] }
+
+anchor target
+anchor box
+
+draw line target to box as "Pointer" { color: backdrop, width: 1 }
+draw note box { text: label, color: ink, fill: backdrop, size: scale, place: center }

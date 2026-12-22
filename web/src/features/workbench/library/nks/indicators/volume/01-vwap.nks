@@ -1,0 +1,5 @@
+indicator("Volume Weighted Average Price", overlay=True, short="VWAP")
+
+src: source = input(typical)
+
+show vwap(src) as "VWAP", color=#FF6D00, width=2

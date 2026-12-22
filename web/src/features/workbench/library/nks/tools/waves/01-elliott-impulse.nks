@@ -1,0 +1,33 @@
+// @icon impulse
+tool "Elliott impulse wave" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor w0
+anchor w1
+anchor w2
+anchor w3
+anchor w4
+anchor w5
+
+let (tw0, pw0) = w0
+let (tw1, pw1) = w1
+let (tw2, pw2) = w2
+let (tw3, pw3) = w3
+let (tw4, pw4) = w4
+let (tw5, pw5) = w5
+
+draw line w0 to w1 as "Leg 1" { color: stroke, width: thickness, style: look }
+draw line w1 to w2 as "Leg 2" { color: stroke, width: thickness, style: look }
+draw line w2 to w3 as "Leg 3" { color: stroke, width: thickness, style: look }
+draw line w3 to w4 as "Leg 4" { color: stroke, width: thickness, style: look }
+draw line w4 to w5 as "Leg 5" { color: stroke, width: thickness, style: look }
+
+draw note (tw0, pw0) { text: "0", color: stroke, place: below, size: small }
+draw note (tw1, pw1) { text: "1", color: stroke, place: above, size: small }
+draw note (tw2, pw2) { text: "2", color: stroke, place: below, size: small }
+draw note (tw3, pw3) { text: "3", color: stroke, place: above, size: small }
+draw note (tw4, pw4) { text: "4", color: stroke, place: below, size: small }
+draw note (tw5, pw5) { text: "5", color: stroke, place: above, size: small }

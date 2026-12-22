@@ -1,0 +1,7 @@
+indicator("Swing Highs and Lows", overlay=True, short="Swings")
+
+left: int = input(5, min=1, max=50)
+right: int = input(5, min=1, max=50)
+
+show pivotHigh(high, left, right) as "Swing high", style=dots, color=#EF5350, width=4, offset=-right
+show pivotLow(low, left, right) as "Swing low", style=dots, color=#26A69A, width=4, offset=-right

@@ -1,0 +1,25 @@
+strategy(
+    "Donchian Breakout",
+    overlay=True,
+    short="Donchian",
+    capital=10000,
+    size=100,
+    commission=0.05,
+)
+
+entryLength: int = input(20, min=2, max=300, label="Entry channel")
+exitLength: int = input(10, min=2, max=300, label="Exit channel")
+shorts = input(True, label="Trade short")
+
+top = highest(high, entryLength).prev
+bottom = lowest(low, entryLength).prev
+exitTop = highest(high, exitLength).prev
+exitBottom = lowest(low, exitLength).prev
+
+show top as "Entry high", color=#26A69A
+show bottom as "Entry low", color=#EF5350
+
+enter long when close > top as "Long"
+enter short when close < bottom and shorts as "Short"
+exit long when close < exitBottom
+exit short when close > exitTop

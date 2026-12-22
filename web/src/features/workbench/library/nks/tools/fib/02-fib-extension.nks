@@ -1,0 +1,35 @@
+// @icon fibExtension
+tool "Fib extension" { overlay: true }
+
+param stroke: color = #787B86 { label: "Levels color" }
+param edge: color = #2962FF { label: "Edge color" }
+param thickness: int = 1 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param reach = "none" { label: "Extend", options: ["none", "left", "right", "both"] }
+
+anchor a
+anchor b
+anchor c
+
+let (ta, pa) = a
+let (tb, pb) = b
+let (tc, pc) = c
+
+let span = max(abs(tb - ta), frame.seconds * 1000)
+
+draw line a to b as "Base" { color: edge, width: 1, style: dashed }
+draw line b to c as "Retracement" { color: edge, width: 1, style: dashed }
+draw line (tc, pc + (pb - pa) * 0) to (tc + span, pc + (pb - pa) * 0) as "0" { color: edge, width: thickness, style: look, extend: reach }
+draw note (tc + span, pc + (pb - pa) * 0) { text: "0 (" + fmtPrice(pc + (pb - pa) * 0) + ")", color: edge, place: right, size: small }
+draw line (tc, pc + (pb - pa) * 0.618) to (tc + span, pc + (pb - pa) * 0.618) as "0.618" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (tc + span, pc + (pb - pa) * 0.618) { text: "0.618 (" + fmtPrice(pc + (pb - pa) * 0.618) + ")", color: stroke, place: right, size: small }
+draw line (tc, pc + (pb - pa) * 1) to (tc + span, pc + (pb - pa) * 1) as "1" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (tc + span, pc + (pb - pa) * 1) { text: "1 (" + fmtPrice(pc + (pb - pa) * 1) + ")", color: stroke, place: right, size: small }
+draw line (tc, pc + (pb - pa) * 1.272) to (tc + span, pc + (pb - pa) * 1.272) as "1.272" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (tc + span, pc + (pb - pa) * 1.272) { text: "1.272 (" + fmtPrice(pc + (pb - pa) * 1.272) + ")", color: stroke, place: right, size: small }
+draw line (tc, pc + (pb - pa) * 1.618) to (tc + span, pc + (pb - pa) * 1.618) as "1.618" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (tc + span, pc + (pb - pa) * 1.618) { text: "1.618 (" + fmtPrice(pc + (pb - pa) * 1.618) + ")", color: stroke, place: right, size: small }
+draw line (tc, pc + (pb - pa) * 2) to (tc + span, pc + (pb - pa) * 2) as "2" { color: stroke, width: thickness, style: look, extend: reach }
+draw note (tc + span, pc + (pb - pa) * 2) { text: "2 (" + fmtPrice(pc + (pb - pa) * 2) + ")", color: stroke, place: right, size: small }
+draw line (tc, pc + (pb - pa) * 2.618) to (tc + span, pc + (pb - pa) * 2.618) as "2.618" { color: edge, width: thickness, style: look, extend: reach }
+draw note (tc + span, pc + (pb - pa) * 2.618) { text: "2.618 (" + fmtPrice(pc + (pb - pa) * 2.618) + ")", color: edge, place: right, size: small }
