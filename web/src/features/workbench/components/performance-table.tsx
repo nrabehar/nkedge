@@ -10,7 +10,7 @@ import {
 	formatSignedPercent,
 	trend,
 } from '../engine/format-stats'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type Cell = { text: string; tone?: string }
 type Row = { label: string; cells: readonly [Cell, Cell, Cell] | Cell }
@@ -18,10 +18,7 @@ type Row = { label: string; cells: readonly [Cell, Cell, Cell] | Cell }
 const plain = (text: string): Cell => ({ text })
 const signed = (value: number, text: string): Cell => ({ text, tone: trend(value) })
 
-const riskRows = (
-	risk: RiskStats,
-	rows: ReturnType<typeof useWorkbenchCopy>['tester']['rows'],
-): Row[] => [
+const riskRows = (risk: RiskStats, rows: typeof workbenchCopy.tester.rows): Row[] => [
 	{ label: rows.initialCapital, cells: plain(formatMoney(risk.initialCapital)) },
 	{ label: rows.finalEquity, cells: plain(formatMoney(risk.finalEquity)) },
 	{
@@ -50,10 +47,7 @@ const triple = (
 	pick: (stats: TradeStats) => Cell,
 ): readonly [Cell, Cell, Cell] => [pick(metrics.all), pick(metrics.long), pick(metrics.short)]
 
-const tradeRows = (
-	metrics: BacktestMetrics,
-	rows: ReturnType<typeof useWorkbenchCopy>['tester']['rows'],
-): Row[] => [
+const tradeRows = (metrics: BacktestMetrics, rows: typeof workbenchCopy.tester.rows): Row[] => [
 	{
 		label: rows.netProfit,
 		cells: triple(metrics, (stats) => signed(stats.netProfit, formatSigned(stats.netProfit))),
@@ -185,7 +179,7 @@ const Section = ({
 )
 
 export const PerformanceTable = ({ metrics }: { metrics: BacktestMetrics }) => {
-	const { tester: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.tester
 	return (
 		<div className="min-h-0 flex-1 overflow-auto">
 			<table className="w-full border-collapse text-sm">

@@ -5,7 +5,7 @@ import { Select } from '@ui/select'
 
 import { REPLAY_SPEEDS } from '../engine/replay'
 import type { ReplayState } from '../engine/replay'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type ReplayBarProps = {
 	state: ReplayState
@@ -29,7 +29,7 @@ export const ReplayBar = ({
 	onSpeed,
 	onExit,
 }: ReplayBarProps) => {
-	const { replay: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.replay
 	return (
 		<div
 			role="toolbar"

@@ -8,7 +8,7 @@ import { libraryAdminApi } from '../api/library-admin-api'
 import type { AdminCategory, AdminEntry, AdminFamily } from '../api/library-admin-api'
 import { isSlug, parseSeed, seedText, slugify } from '../engine/library-forms'
 import { useAdminMutation } from '../hooks/use-admin'
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 import { NumberField, TextField } from './library-fields'
 
 interface ScriptEditorProps {
@@ -26,7 +26,6 @@ export const ScriptEditor = ({
 	categories,
 	onDone,
 }: ScriptEditorProps) => {
-	const copy = useAdminCopy()
 	const [family, setFamily] = useState(
 		existing?.family ?? initialFamily ?? families[0]?.slug ?? '',
 	)

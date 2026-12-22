@@ -1,7 +1,7 @@
-import { useCommonCopy } from '@/shared/i18n'
+import { commonCopy } from '@/shared/copy'
 
 export const RoutePending = () => {
-	const { loading } = useCommonCopy()
+	const loading = commonCopy.loading
 
 	return (
 		<div

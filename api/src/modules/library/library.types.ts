@@ -1,5 +1,3 @@
-export type Labels = Record<string, string>;
-
 export interface LibraryEntryView {
   id: string;
   family: string;
@@ -20,7 +18,6 @@ export interface LibraryFamilyView {
   slug: string;
   scriptKind: string;
   name: string;
-  labels: Labels;
   icon: string | null;
   sortOrder: number;
   categoryCount: number;
@@ -32,7 +29,6 @@ export interface LibraryCategoryView {
   family: string;
   slug: string;
   name: string;
-  labels: Labels;
   icon: string | null;
   sortOrder: number;
   entryCount: number;

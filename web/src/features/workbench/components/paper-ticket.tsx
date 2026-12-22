@@ -4,7 +4,7 @@ import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { Rejection } from '../engine/paper'
 import type { Ticket } from '../page/use-paper-actions'
 
@@ -21,7 +21,7 @@ const parse = (text: string): number | undefined => {
 }
 
 export const PaperTicket = ({ symbol, last, rejection, onSubmit }: PaperTicketProps) => {
-	const { paper: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.paper
 	const [kind, setKind] = useState<Ticket['kind']>('market')
 	const [qty, setQty] = useState('1000')
 	const [price, setPrice] = useState('')

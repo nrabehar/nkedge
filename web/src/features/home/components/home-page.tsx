@@ -1,11 +1,9 @@
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@ui/empty'
 import { Logo } from '@ui/logo'
 
-import { useHomeCopy } from '../locales'
+import { homeCopy as copy } from '../copy'
 
 export const HomePage = () => {
-	const copy = useHomeCopy()
-
 	return (
 		<Empty className="min-h-[60dvh]">
 			<EmptyHeader>

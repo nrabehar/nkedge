@@ -1,4 +1,4 @@
-export const en = {
+export const appCopy = {
 	header: {
 		home: 'Home',
 		chart: 'Chart',
@@ -17,5 +17,5 @@ export const en = {
 	},
 }
 
-export type AppLocale = typeof en
-export type AppTitleKey = keyof AppLocale['titles']
+export type AppCopy = typeof appCopy
+export type AppTitleKey = keyof AppCopy['titles']

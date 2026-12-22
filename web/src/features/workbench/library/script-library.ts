@@ -62,13 +62,12 @@ export const humanize = (slug: string): string =>
 export const categoryLabel = (
 	fallbacks: Readonly<Record<string, string>>,
 	category: string,
-	language: string,
 	scriptKinds: readonly string[],
 ): string => {
 	const stored = catalog().categories.find(
 		(item) => item.slug === category && scriptKinds.includes(item.scriptKind),
 	)
-	return stored?.labels[language] ?? fallbacks[category] ?? stored?.name ?? humanize(category)
+	return stored?.name ?? fallbacks[category] ?? humanize(category)
 }
 
 export const groupBuiltins = (filter: string): { category: string; scripts: BuiltinScript[] }[] => {

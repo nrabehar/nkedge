@@ -4,7 +4,6 @@ model LibraryFamily {
   slug       String @unique
   scriptKind String @map("script_kind")
   name       String
-  labels     Json   @default("{}")
   icon       String?
   sortOrder  Int    @default(0) @map("sort_order")
 
@@ -24,7 +23,6 @@ model LibraryCategory {
   familyId  String  @map("family_id") @db.Uuid
   slug      String
   name      String
-  labels    Json    @default("{}")
   icon      String?
   sortOrder Int     @default(0) @map("sort_order")
 

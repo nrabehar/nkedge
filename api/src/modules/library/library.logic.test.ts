@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  createCategorySchema,
   createEntrySchema,
   createFamilySchema,
   importEntriesSchema,
@@ -12,7 +11,6 @@ import {
   duplicates,
   headerKind,
   humanize,
-  labelsOf,
   sourceProblem,
   titleOf,
 } from './library.logic';
@@ -79,37 +77,17 @@ describe('library entries', () => {
 });
 
 describe('families and categories', () => {
-  it('describes a family with a script kind and labels per language', () => {
+  it('describes a family with a script kind', () => {
     expect(
       createFamilySchema.parse({
         slug: 'tool',
         scriptKind: 'tool',
         name: 'Drawing tools',
-        labels: { en: 'Drawing tools', fr: 'Outils de dessin' },
       }),
     ).toMatchObject({ sortOrder: 0, icon: null });
     expect(() =>
       createFamilySchema.parse({ slug: 'x', scriptKind: 'macro', name: 'X' }),
     ).toThrow();
-  });
-
-  it('accepts labels only for language codes', () => {
-    expect(() =>
-      createCategorySchema.parse({
-        family: 'indicator',
-        slug: 'levels',
-        name: 'Levels',
-        labels: { French: 'Niveaux' },
-      }),
-    ).toThrow();
-    expect(
-      createCategorySchema.parse({
-        family: 'indicator',
-        slug: 'levels',
-        name: 'Levels',
-        labels: { fr: 'Niveaux' },
-      }).labels,
-    ).toEqual({ fr: 'Niveaux' });
   });
 
   it('requires a change to update a category', () => {
@@ -121,11 +99,5 @@ describe('families and categories', () => {
 
   it('turns a slug into a readable name', () => {
     expect(humanize('market-structure')).toBe('Market structure');
-  });
-
-  it('keeps only text labels from stored data', () => {
-    expect(labelsOf({ en: 'A', fr: 3 })).toEqual({ en: 'A' });
-    expect(labelsOf(null)).toEqual({});
-    expect(labelsOf(['x'])).toEqual({});
   });
 });

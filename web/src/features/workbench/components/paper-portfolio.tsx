@@ -7,7 +7,7 @@ import {
 } from '../engine/format-stats'
 import { balanceCurve, exposures, summarize } from '../engine/paper'
 import { cn } from '$/cn'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { PaperAccount } from '../state/paper-schema'
 
 const WIDTH = 400
@@ -38,7 +38,7 @@ export const PaperPortfolio = ({
 	account: PaperAccount
 	prices: ReadonlyMap<string, number>
 }) => {
-	const { paper: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.paper
 	const stats = summarize(account.history)
 	const shares = exposures(account, prices)
 	return (

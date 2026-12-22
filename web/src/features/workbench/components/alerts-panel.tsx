@@ -19,7 +19,7 @@ import { formatLevel } from '../engine/format'
 import { compileCached } from '../engine/compile-cache'
 import { infoOf } from '../engine/resolutions'
 import { findScript } from '../library/script-library'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { AlertLogEntry, AlertOptions, AlertRule } from '../state/alert-schema'
 import type { UserScript } from '../state/workbench-state'
 
@@ -68,7 +68,7 @@ export const AlertsPanel = ({
 	onOptions,
 	onClose,
 }: AlertsPanelProps) => {
-	const { alerts: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.alerts
 	const [tab, setTab] = useState<Tab>('rules')
 
 	const summary = (rule: AlertRule): string => {

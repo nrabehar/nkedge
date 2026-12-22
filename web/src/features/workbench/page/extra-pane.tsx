@@ -16,7 +16,7 @@ import { infoOf, presetInfos, secondsOf } from '../engine/resolutions'
 import { reshape } from '../engine/synthetic-bars'
 import { useBars } from '../hooks/use-bars'
 import { useInstrument } from '../hooks/use-instruments'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import {
 	effectivePane,
 	setPaneChartType,
@@ -55,7 +55,7 @@ type Props = {
 }
 
 export const ExtraPane = ({ state, index }: Props) => {
-	const { layout: copy, chartTypes } = useWorkbenchCopy()
+	const { layout: copy, chartTypes } = workbenchCopy
 	const pane = effectivePane(state, index)
 	const [searching, setSearching] = useState(false)
 	const watched = useMemo(

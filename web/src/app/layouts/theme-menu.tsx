@@ -1,6 +1,6 @@
 import { IconMoon, IconSun } from '@tabler/icons-react'
 
-import { useAppCopy } from '@/app/locales'
+import { appCopy } from '@/app/copy'
 import { THEMES } from '@/shared/theme/theme'
 import type { Theme } from '@/shared/theme/theme'
 import { useTheme } from '@/shared/theme/use-theme'
@@ -16,7 +16,7 @@ import {
 const isTheme = (value: string): value is Theme => THEMES.some((theme) => theme === value)
 
 export const ThemeMenu = () => {
-	const { header, theme: themeLabels } = useAppCopy()
+	const { header, theme: themeLabels } = appCopy
 	const { theme, setTheme, isDark } = useTheme()
 
 	return (

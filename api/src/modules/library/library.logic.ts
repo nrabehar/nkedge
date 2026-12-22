@@ -1,5 +1,4 @@
 import type { CreateEntry, ScriptKind } from './library.schemas';
-import type { Labels } from './library.types';
 
 const HEADER =
   /^\s*(?:indicator|strategy|library|tool)(?:\s+|\s*\(\s*)"((?:[^"\\]|\\.)*)"/m;
@@ -45,15 +44,4 @@ export const duplicates = (
 export const humanize = (slug: string): string => {
   const text = slug.replace(/-+/g, ' ');
   return text.charAt(0).toUpperCase() + text.slice(1);
-};
-
-export const labelsOf = (value: unknown): Labels => {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return {};
-  }
-  return Object.fromEntries(
-    Object.entries(value).flatMap(([key, item]) =>
-      typeof item === 'string' ? [[key, item] as const] : [],
-    ),
-  );
 };

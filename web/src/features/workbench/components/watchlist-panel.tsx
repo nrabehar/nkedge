@@ -7,7 +7,7 @@ import { InstrumentIcon } from '@ui/instrument-icon'
 import type { PriceSide } from '../api/chart-api'
 import { formatPrice, priceDigits } from '../engine/format'
 import { useQuotes } from '../hooks/use-quotes'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { WatchItem } from '../state/workbench-state'
 
 type WatchlistPanelProps = {
@@ -25,7 +25,7 @@ export const WatchlistPanel = ({
 	onSelect,
 	onRemove,
 }: WatchlistPanelProps) => {
-	const { watchlist: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.watchlist
 	const quotes = useQuotes(
 		items.map((item) => item.id),
 		price,

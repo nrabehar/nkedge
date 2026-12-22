@@ -6,7 +6,7 @@ import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
-import type { ControllerEvents, ToolSpec, Anchors } from '../chart/drawing-controller'
+import type { ControllerEvents, ToolSpec, TrackedDrawing } from '../chart/drawing-controller'
 import type { ChartObject } from '../chart/drawing-primitive'
 import type { MagnetMode } from '../chart/magnet'
 import type { IndicatorInput } from '../chart/indicator-group'
@@ -35,7 +35,7 @@ import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import type { Spread } from '../hooks/use-spread'
 import { downloadBlob } from '../engine/download'
 import { useInstrumentDetails } from '../hooks/use-instruments'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { useChartSettings } from '../state/chart-settings-store'
 import { createPriceHoverStore } from '../state/price-hover-store'
 import { crosshairStore } from '../state/crosshair-store'
@@ -48,7 +48,7 @@ import { visibilityClass } from './visibility'
 
 export type DrawingLayerProps = {
 	objects: readonly ChartObject[]
-	tracked: ReadonlyMap<string, { anchors: Anchors; locked: boolean }>
+	tracked: ReadonlyMap<string, TrackedDrawing>
 	tool: ToolSpec | undefined
 	toolName: string | undefined
 	magnet: MagnetMode
@@ -146,13 +146,7 @@ export const ChartView = ({
 	onAlertAt,
 	syncCursor,
 }: ChartViewProps) => {
-	const {
-		toolbar,
-		status: copy,
-		drawings: drawingCopy,
-		chartSettings,
-		legend,
-	} = useWorkbenchCopy()
+	const { toolbar, status: copy, drawings: drawingCopy, chartSettings, legend } = workbenchCopy
 	const settings = useChartSettings()
 	const marketStatus = useInstrumentDetails(instrumentId).data?.status
 	const format = timeFormatOf(settings)

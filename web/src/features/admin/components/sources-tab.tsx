@@ -6,14 +6,13 @@ import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
 import { useAdminInstruments, useAdminMutation, useProviders, useSources } from '../hooks/use-admin'
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 import { ConfirmButton } from './confirm-button'
 import { ProviderLogo } from '@ui/provider-logo'
 import { InstrumentBrowser } from './instrument-browser'
 import { SourceForm } from './source-form'
 
 export const SourcesTab = () => {
-	const copy = useAdminCopy()
 	const sources = useSources()
 	const providers = useProviders()
 	const instruments = useAdminInstruments()

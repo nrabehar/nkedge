@@ -2,7 +2,6 @@ import '@/styles/globals.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import '@/shared/i18n/instance'
 import { App } from '@/app/app'
 import { hideBootSplash } from '@/app/boot-splash'
 

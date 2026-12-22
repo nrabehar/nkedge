@@ -3,7 +3,7 @@ import { IconEye, IconEyeOff, IconLock, IconLockOpen, IconTrash } from '@tabler/
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 export type TreeItem = {
 	id: string
@@ -40,7 +40,7 @@ const Entry = ({
 	onLock?: () => void
 	onRemove: () => void
 }) => {
-	const { objectTree: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.objectTree
 	return (
 		<li className={cn('group flex items-center', selected && 'bg-muted')}>
 			<button
@@ -98,7 +98,7 @@ export const ObjectTreePanel = ({
 	onDrawingLock,
 	onDrawingRemove,
 }: ObjectTreePanelProps) => {
-	const { objectTree: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.objectTree
 	const empty = indicators.length === 0 && drawings.length === 0
 	return (
 		<aside aria-label={copy.title} className="flex h-full w-72 shrink-0 flex-col border-l">

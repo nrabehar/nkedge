@@ -10,7 +10,7 @@ import { choicesFor } from '../engine/alert-choices'
 import type { ScriptChoice } from '../engine/alert-choices'
 import { formatLevel } from '../engine/format'
 import { infoOf } from '../engine/resolutions'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { ALERT_TRIGGERS, PRICE_DIRECTIONS } from '../state/alert-schema'
 import type {
 	AlertCondition,
@@ -66,7 +66,7 @@ const initialKind = (editing: AlertRule | undefined): Kind => {
 }
 
 const AlertForm = ({ editing, context, lastClose, choices, onSave, onClose }: FormProps) => {
-	const { alerts: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.alerts
 	const dialog = copy.dialog
 	const existing = editing?.condition
 	const [kind, setKind] = useState<Kind>(initialKind(editing))
@@ -261,7 +261,7 @@ const AlertForm = ({ editing, context, lastClose, choices, onSave, onClose }: Fo
 }
 
 export const AlertDialog = ({ open, ...props }: AlertDialogProps) => {
-	const { alerts: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.alerts
 	const context = props.context
 	return (
 		<Dialog open={open} onOpenChange={(next) => !next && props.onClose()}>

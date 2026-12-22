@@ -28,7 +28,7 @@ import type { ChartSettings } from '../state/chart-settings'
 import { CountdownPrimitive, padToWidth } from './countdown-primitive'
 import { CursorEffects } from './cursor-effects'
 import { DrawingController } from './drawing-controller'
-import type { Anchors, ControllerEvents, ToolSpec, ZoomBox } from './drawing-controller'
+import type { ControllerEvents, ToolSpec, TrackedDrawing, ZoomBox } from './drawing-controller'
 import type { SavedView } from '../state/viewport-store'
 import { DrawingsPrimitive } from './drawing-primitive'
 import type { ChartObject } from './drawing-primitive'
@@ -562,7 +562,7 @@ export class WorkbenchLayer {
 
 	setObjects(
 		objects: readonly ChartObject[],
-		tracked: ReadonlyMap<string, { anchors: Anchors; locked: boolean }>,
+		tracked: ReadonlyMap<string, TrackedDrawing>,
 	): void {
 		this.drawings.setObjects(objects)
 		this.controller.setTracked(tracked)

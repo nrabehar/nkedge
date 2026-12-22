@@ -1,6 +1,4 @@
-import type { Labels, Seed } from '../api/library-admin-api'
-
-export const LABEL_LANGUAGES = ['en', 'fr'] as const
+import type { Seed } from '../api/library-admin-api'
 
 export const SCRIPT_KINDS = ['indicator', 'tool', 'strategy', 'library'] as const
 
@@ -15,13 +13,6 @@ export const slugify = (text: string): string =>
 		.replaceAll(/^-+|-+$/g, '')
 
 export const isSlug = (value: string): boolean => SLUG.test(value)
-
-export const cleanLabels = (labels: Labels): Labels =>
-	Object.fromEntries(
-		Object.entries(labels).flatMap(([language, text]) =>
-			text.trim() === '' ? [] : [[language, text.trim()]],
-		),
-	)
 
 export const parseSeed = (text: string): Seed | null | undefined => {
 	if (text.trim() === '') return null

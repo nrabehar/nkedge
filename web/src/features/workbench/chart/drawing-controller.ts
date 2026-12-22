@@ -39,7 +39,7 @@ export type ControllerEvents = {
 
 export type ZoomBox = { left: number; top: number; width: number; height: number }
 
-type Tracked = { anchors: Anchors; locks: Locks; locked: boolean }
+export type TrackedDrawing = { anchors: Anchors; locks: Locks; locked: boolean }
 
 type Gesture = { x: number; y: number; placedFirst: boolean }
 
@@ -101,7 +101,7 @@ export class DrawingController {
 	private drag: Drag | undefined
 	private hoverState: HoverState | undefined
 	private lastPress: { id: string; at: number } | undefined
-	private tracked = new Map<string, Tracked>()
+	private tracked = new Map<string, TrackedDrawing>()
 	private selected: string | undefined
 	private events: ControllerEvents = NOOP
 	private readonly pan: PricePan
@@ -166,7 +166,7 @@ export class DrawingController {
 		this.zoomListener = listener
 	}
 
-	setTracked(items: ReadonlyMap<string, Tracked>): void {
+	setTracked(items: ReadonlyMap<string, TrackedDrawing>): void {
 		this.tracked = new Map(items)
 	}
 

@@ -10,7 +10,6 @@ const family = (slug: string, scriptKind = slug) => ({
 	slug,
 	scriptKind,
 	name: slug,
-	labels: {},
 	icon: null,
 	sortOrder: 0,
 })
@@ -36,7 +35,6 @@ const payload = (entries: LibraryEntry[]): LibraryCatalogPayload => ({
 			family: 'indicator',
 			slug: 'custom',
 			name: 'Custom',
-			labels: { fr: 'Sur mesure' },
 			icon: null,
 			sortOrder: 0,
 		},
@@ -70,14 +68,11 @@ describe('catalog', () => {
 		expect(catalog()).toBe(before)
 	})
 
-	it('labels a category from the stored languages, then the copy, then the name', () => {
+	it('labels a category from its stored name, then the copy, then the humanized slug', () => {
 		setCatalog(payload([entry({})]))
-		expect(categoryLabel({}, 'custom', 'fr', ['indicator'])).toBe('Sur mesure')
-		expect(categoryLabel({}, 'custom', 'en', ['indicator'])).toBe('Custom')
-		expect(categoryLabel({ custom: 'From copy' }, 'custom', 'en', ['indicator'])).toBe(
-			'From copy',
-		)
-		expect(categoryLabel({}, 'unknown-slug', 'en', ['indicator'])).toBe('Unknown slug')
+		expect(categoryLabel({}, 'custom', ['indicator'])).toBe('Custom')
+		expect(categoryLabel({ other: 'From copy' }, 'other', ['indicator'])).toBe('From copy')
+		expect(categoryLabel({}, 'unknown-slug', ['indicator'])).toBe('Unknown slug')
 		expect(groupBuiltins('').map((group) => group.category)).toEqual(['custom'])
 	})
 })

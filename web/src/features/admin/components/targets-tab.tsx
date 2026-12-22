@@ -3,7 +3,7 @@ import { Button } from '@ui/button'
 import { adminApi } from '../api/admin-api'
 import type { AdminTarget } from '../api/admin-api'
 import { useAdminMutation, useTargets } from '../hooks/use-admin'
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 import { ConfirmButton } from './confirm-button'
 
 const formatLag = (seconds: number | null | undefined) => {
@@ -24,7 +24,6 @@ const STATE_TONE: Record<AdminTarget['state'], string> = {
 }
 
 export const TargetsTab = () => {
-	const copy = useAdminCopy()
 	const targets = useTargets()
 
 	const toggle = useAdminMutation(

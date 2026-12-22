@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 
 import type { Bar } from '../engine/bar'
 import { formatMoney, formatPercent, formatStamp } from '../engine/format-stats'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type EquityChartProps = {
 	equity: readonly number[]
@@ -30,7 +30,7 @@ const path = (
 		.join(' ')
 
 export const EquityChart = ({ equity, drawdown, bars, capital }: EquityChartProps) => {
-	const { tester: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.tester
 	const [hover, setHover] = useState<number>()
 	const count = equity.length
 

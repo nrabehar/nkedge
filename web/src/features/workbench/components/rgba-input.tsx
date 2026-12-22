@@ -1,7 +1,7 @@
 import { cn } from '$/cn'
 
 import { cssToRgba, rgbaToCss, rgbaToHex } from '../engine/colors'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 type RgbaInputProps = {
 	id?: string
@@ -14,7 +14,7 @@ type RgbaInputProps = {
 const CHECKER = 'conic-gradient(#808080 25%, #c8c8c8 0 50%, #808080 0 75%, #c8c8c8 0) 0 0 / 8px 8px'
 
 export const RgbaInput = ({ id, value, label, compact = false, onChange }: RgbaInputProps) => {
-	const { drawings: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.drawings
 	const alpha = value & 255
 	const percent = Math.round((alpha / 255) * 100)
 	return (

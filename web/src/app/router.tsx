@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRouter } from '@tanstack/react-router'
 
-import type { AppTitleKey } from '@/app/locales/en'
+import type { AppTitleKey } from '@/app/copy'
 import { routeTree } from '@/routeTree.gen'
 import { NotFound } from '@ui/not-found'
 import { RouteError } from '@ui/route-error'

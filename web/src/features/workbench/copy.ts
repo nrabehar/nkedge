@@ -1,4 +1,4 @@
-export const en = {
+export const workbenchCopy = {
 	title: 'Chart',
 	toolbar: {
 		exportData: 'Export chart data (CSV)',
@@ -438,7 +438,7 @@ export const en = {
 		builtinReadonly: 'Built-in script (read-only)',
 		cloneBuiltin: 'Clone to edit',
 		addToChart: 'Add to chart',
-		useTool: 'Use tool',
+		placeTool: 'Use tool',
 		newTool: 'New tool',
 		duplicate: 'Duplicate',
 		delete: 'Delete script',
@@ -805,6 +805,7 @@ export const en = {
 			target: 'Target',
 			trail: 'Trailing stop',
 			reverse: 'Reversal',
+			time: 'Time limit',
 			open: 'Open',
 		},
 		noTrades: 'This strategy has not traded on the loaded candles.',
@@ -903,5 +904,3 @@ export const en = {
 		retry: 'Retry',
 	},
 }
-
-export type WorkbenchLocale = typeof en

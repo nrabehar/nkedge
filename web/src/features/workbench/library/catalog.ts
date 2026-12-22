@@ -9,7 +9,6 @@ export type CatalogCategory = {
 	scriptKind: string
 	slug: string
 	name: string
-	labels: Readonly<Record<string, string>>
 }
 
 export type Catalog = {
@@ -69,7 +68,7 @@ export const catalogFrom = (payload: LibraryCatalogPayload): Catalog => {
 		const scriptKind = kinds.get(category.family)
 		return scriptKind === undefined
 			? []
-			: [{ scriptKind, slug: category.slug, name: category.name, labels: category.labels }]
+			: [{ scriptKind, slug: category.slug, name: category.name }]
 	})
 	return { tools, scripts, categories }
 }

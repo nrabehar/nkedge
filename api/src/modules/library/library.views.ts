@@ -1,4 +1,3 @@
-import { labelsOf } from './library.logic';
 import type {
   LibraryCategoryView,
   LibraryEntryView,
@@ -53,7 +52,6 @@ export const familyView = (row: {
   slug: string;
   scriptKind: string;
   name: string;
-  labels: unknown;
   icon: string | null;
   sortOrder: number;
   _count: { categories: number; entries: number };
@@ -62,7 +60,6 @@ export const familyView = (row: {
   slug: row.slug,
   scriptKind: row.scriptKind,
   name: row.name,
-  labels: labelsOf(row.labels),
   icon: row.icon,
   sortOrder: row.sortOrder,
   categoryCount: row._count.categories,
@@ -73,7 +70,6 @@ export const categoryView = (row: {
   id: string;
   slug: string;
   name: string;
-  labels: unknown;
   icon: string | null;
   sortOrder: number;
   family: { slug: string };
@@ -83,7 +79,6 @@ export const categoryView = (row: {
   family: row.family.slug,
   slug: row.slug,
   name: row.name,
-  labels: labelsOf(row.labels),
   icon: row.icon,
   sortOrder: row.sortOrder,
   entryCount: row._count.entries,

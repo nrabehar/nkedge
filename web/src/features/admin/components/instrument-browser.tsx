@@ -9,7 +9,7 @@ import { adminApi } from '../api/admin-api'
 import type { AdminSource } from '../api/admin-api'
 import { useAdminMutation, useRemoteInstruments } from '../hooks/use-admin'
 import { useDebounced } from '../hooks/use-debounced'
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 
 const SEARCH_DELAY_MS = 400
 
@@ -20,7 +20,6 @@ export const InstrumentBrowser = ({
 	source: AdminSource
 	onClose: () => void
 }) => {
-	const copy = useAdminCopy()
 	const [query, setQuery] = useState('')
 	const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
 	const term = useDebounced(query.trim(), SEARCH_DELAY_MS)

@@ -1,6 +1,0 @@
-export { useCommonCopy } from './common'
-export { defineLocale } from './define-locale'
-export { LanguageSwitcher } from './language-switcher'
-export { DEFAULT_LANGUAGE, LANGUAGES } from './languages'
-export type { Language } from './languages'
-export { useLanguage } from './use-language'

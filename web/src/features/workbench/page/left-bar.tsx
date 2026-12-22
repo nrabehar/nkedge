@@ -1,7 +1,7 @@
 import { memo } from 'react'
 
 import { DrawingToolbar } from '../components/drawing-toolbar'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { toggleDrawingOption, toggleFavorite } from '../state/toggles'
 import { workbenchStore } from '../state/workbench-store'
 import { clearDrawings } from '../state/workbench-state'
@@ -17,7 +17,7 @@ type Props = {
 }
 
 const LeftBarView = ({ state, session }: Props) => {
-	const { drawings: drawingCopy } = useWorkbenchCopy()
+	const drawingCopy = workbenchCopy.drawings
 	const options = state.drawingOptions
 	return (
 		<DrawingToolbar

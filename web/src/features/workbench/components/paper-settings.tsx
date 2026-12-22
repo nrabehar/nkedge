@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { PaperSettings } from '../state/paper-schema'
 
 type PaperSettingsFormProps = {
@@ -19,7 +19,7 @@ export const PaperSettingsForm = ({
 	onSave,
 	onReset,
 }: PaperSettingsFormProps) => {
-	const { paper: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.paper
 	const [initial, setInitial] = useState(String(settings.initial))
 	const [currency, setCurrency] = useState(settings.currency)
 	const [commission, setCommission] = useState(String(settings.commission * 100))

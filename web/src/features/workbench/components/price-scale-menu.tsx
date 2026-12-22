@@ -12,7 +12,7 @@ import {
 	DropdownMenuTrigger,
 } from '@ui/dropdown-menu'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { SCALE_MODES } from '../state/workbench-state'
 import type { ScaleOptions } from '../state/workbench-state'
 
@@ -28,7 +28,7 @@ type PriceScaleMenuProps = {
 const isScale = (value: string): value is ScaleMode => SCALE_MODES.some((mode) => mode === value)
 
 export const PriceScaleMenu = ({ scale, options, onScale, onOptions }: PriceScaleMenuProps) => {
-	const { toolbar, scales, priceScale: copy } = useWorkbenchCopy()
+	const { toolbar, scales, priceScale: copy } = workbenchCopy
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>

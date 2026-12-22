@@ -18,7 +18,7 @@ import { infoOf, secondsOf } from '../engine/resolutions'
 import { useFrames } from '../hooks/use-frames'
 import { useInstrumentDetails } from '../hooks/use-instruments'
 import { findScript } from '../library/script-library'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { AlertOptions, AlertRule } from '../state/alert-schema'
 import { applyEvaluation, updateAlert } from '../state/alert-state'
 import type { UserScript } from '../state/workbench-state'
@@ -41,7 +41,7 @@ const unchanged = (rule: AlertRule, evaluation: Evaluation): boolean =>
 	rule.firedBar === evaluation.cursor.firedBar
 
 export const AlertWatcher = ({ rule, scripts, options }: AlertWatcherProps) => {
-	const { alerts: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.alerts
 	const step = secondsOf(rule.resolution)
 	const condition = rule.condition
 

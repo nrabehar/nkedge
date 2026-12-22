@@ -15,6 +15,7 @@ const model = (overrides: Partial<DrawModel>): DrawModel => ({
 	id: 1,
 	title: 'x',
 	shape: 'line',
+	border: 'rgba(0, 0, 0, 0)',
 	width: 2,
 	style: 'solid',
 	extend: 'none',

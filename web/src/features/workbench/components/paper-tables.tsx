@@ -5,7 +5,7 @@ import { Button } from '@ui/button'
 
 import { unrealized } from '../engine/paper'
 import { formatMoney, formatSigned, formatStamp, trend } from '../engine/format-stats'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import type { PaperAccount } from '../state/paper-schema'
 
 type Prices = ReadonlyMap<string, number>
@@ -33,7 +33,7 @@ export const PositionsTable = ({
 	prices: Prices
 	onClose: (id: string) => void
 }) => {
-	const { paper: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.paper
 	if (account.positions.length === 0) {
 		return <p className="p-4 text-sm text-muted-foreground">{copy.noPositions}</p>
 	}
@@ -83,7 +83,7 @@ export const OrdersTable = ({
 	account: PaperAccount
 	onCancel: (id: string) => void
 }) => {
-	const { paper: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.paper
 	if (account.orders.length === 0) {
 		return <p className="p-4 text-sm text-muted-foreground">{copy.noOrders}</p>
 	}
@@ -120,7 +120,7 @@ export const OrdersTable = ({
 }
 
 export const HistoryTable = ({ account }: { account: PaperAccount }) => {
-	const { paper: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.paper
 	if (account.history.length === 0) {
 		return <p className="p-4 text-sm text-muted-foreground">{copy.noHistory}</p>
 	}

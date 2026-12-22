@@ -7,7 +7,7 @@ import { IndicatorSettingsDialog } from '../components/indicator-settings-dialog
 import { IndicatorsDialog } from '../components/indicators-dialog'
 import { ShortcutsDialog } from '../components/shortcuts-dialog'
 import { SymbolSearchDialog } from '../components/symbol-search-dialog'
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 import { saveAlert } from '../state/alert-state'
 import { addCompare } from '../state/compare-state'
 import { workbenchStore } from '../state/workbench-store'
@@ -46,7 +46,7 @@ const PageDialogsView = ({
 	scripts,
 	indicatorSettings,
 }: Props) => {
-	const { symbolSearch: symbolSearchCopy } = useWorkbenchCopy()
+	const symbolSearchCopy = workbenchCopy.symbolSearch
 	const watched = new Set(state.watchlist.map((item) => item.id))
 	const target = session.drawingTarget
 	const { settingsFor } = indicatorSettings

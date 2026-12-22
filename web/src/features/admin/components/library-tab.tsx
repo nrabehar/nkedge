@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { useAdminCopy } from '../locales'
+import { adminCopy as copy } from '../copy'
 import { LibraryScriptsTab } from './library-scripts-tab'
 import { LibraryStructureTab } from './library-structure-tab'
 
@@ -8,7 +8,6 @@ const PARTS = ['structure', 'scripts'] as const
 type Part = (typeof PARTS)[number]
 
 export const LibraryTab = () => {
-	const copy = useAdminCopy()
 	const [part, setPart] = useState<Part>('structure')
 
 	return (

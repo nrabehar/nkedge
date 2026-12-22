@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
 
-import { useCommonCopy } from '@/shared/i18n'
+import { commonCopy } from '@/shared/copy'
 
 export const NotFound = () => {
-	const { notFound } = useCommonCopy()
+	const notFound = commonCopy.notFound
 
 	return (
 		<main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center">

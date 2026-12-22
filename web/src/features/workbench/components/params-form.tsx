@@ -7,7 +7,7 @@ import { cn } from '$/cn'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
-import { useWorkbenchCopy } from '../locales'
+import { workbenchCopy } from '../copy'
 
 import { RgbaInput } from './rgba-input'
 
@@ -30,7 +30,7 @@ const SessionInput = ({
 	value: string
 	onChange: (value: string) => void
 }) => {
-	const { settings: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.settings
 	const [from = '0000', to = '2400'] = value.split('-')
 	return (
 		<span className="inline-flex items-center gap-1.5">
@@ -211,7 +211,7 @@ const rowsOf = (definitions: readonly ParamDefinition[]): Row[] => {
 }
 
 export const ParamsForm = ({ definitions, values, onChange }: ParamsFormProps) => {
-	const { settings: copy } = useWorkbenchCopy()
+	const copy = workbenchCopy.settings
 	const tabs = (['inputs', 'style'] as const).filter((tab) =>
 		definitions.some((definition) => tabOf(definition) === tab),
 	)
