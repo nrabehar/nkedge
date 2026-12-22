@@ -1,3 +1,4 @@
+import type { AccountView } from '../runtime/context';
 import type { OrderSignal } from '../runtime/outputs';
 import type { Candle } from '../runtime/value';
 import type { StrategySettings } from '../semantic/strategy-settings';
@@ -23,6 +24,8 @@ interface Position {
   target: number;
   trail: number;
   trailStop: number;
+  breakeven: number;
+  hold: number;
   best: number;
   favorable: number;
   adverse: number;
@@ -42,11 +45,17 @@ interface Fill {
   slipped: boolean;
 }
 
-export interface SimulationInput {
+export interface SimulatorInput {
   candles: readonly Candle[];
-  orders: readonly OrderSignal[];
   settings: StrategySettings;
   mintick: number;
+}
+
+export interface Simulator {
+  open: (bar: number) => void;
+  close: (bar: number, signals: readonly OrderSignal[]) => void;
+  view: (bar: number) => AccountView;
+  finish: () => Omit<BacktestResult, 'settings'>;
 }
 
 const finite = (value: number): boolean => Number.isFinite(value);
@@ -119,18 +128,11 @@ const levels = (
   };
 };
 
-export const simulate = (
-  input: SimulationInput,
-): Omit<BacktestResult, 'settings'> => {
-  const { candles, orders, settings } = input;
+export const createSimulator = (input: SimulatorInput): Simulator => {
+  const { candles, settings } = input;
   const slip = settings.slippage * input.mintick;
   const rate = settings.commission / 100;
   const byBar = new Map<number, OrderSignal[]>();
-  for (const order of orders) {
-    const list = byBar.get(order.bar);
-    if (list) list.push(order);
-    else byBar.set(order.bar, [order]);
-  }
   let cash = settings.capital;
   let positions: Position[] = [];
   let resting: Resting[] = [];
@@ -138,6 +140,10 @@ export const simulate = (
   const equity: number[] = [];
   let nextId = 1;
   let exposureBars = 0;
+  let wins = 0;
+  let losses = 0;
+  let lastProfit = 0;
+  let peak = settings.capital;
 
   const unrealized = (price: number): number =>
     positions.reduce(
@@ -189,6 +195,9 @@ export const simulate = (
       drawdown: position.adverse * portion,
       bars: bar - position.entryBar,
     });
+    if (pnl > 0) wins += 1;
+    else if (pnl < 0) losses += 1;
+    lastProfit = pnl;
     position.qty -= portion;
     if (position.qty <= 1e-12) {
       positions = positions.filter((item) => item !== position);
@@ -223,8 +232,16 @@ export const simulate = (
     );
     const size =
       finite(order.size) && order.size > 0 ? order.size : settings.size;
-    const wanted =
-      settings.sizing === 'percent'
+    const risked =
+      finite(order.risk) &&
+      order.risk > 0 &&
+      finite(order.stop) &&
+      order.stop !== fill
+        ? (current * order.risk * fill) / (100 * Math.abs(fill - order.stop))
+        : Number.NaN;
+    const wanted = finite(risked)
+      ? risked
+      : settings.sizing === 'percent'
         ? (current * size) / 100
         : settings.sizing === 'units'
           ? size * fill
@@ -246,6 +263,8 @@ export const simulate = (
       stop: order.stop,
       target: order.target,
       trail: order.trail,
+      breakeven: order.breakeven,
+      hold: order.hold,
       trailStop:
         finite(order.trail) && order.trail > 0
           ? fill - sign * order.trail
@@ -274,6 +293,7 @@ export const simulate = (
       if (signal.action !== 'exit') continue;
       for (const position of positions) {
         if (signal.side && position.side !== signal.side) continue;
+        if (signal.named && position.label !== signal.label) continue;
         const percent =
           finite(signal.size) && signal.size > 0 && signal.size < 100
             ? signal.size / 100
@@ -368,6 +388,15 @@ export const simulate = (
       position.adverse,
       -sign * (adverse - position.entryPrice),
     );
+    if (
+      finite(position.breakeven) &&
+      position.breakeven > 0 &&
+      position.favorable >= position.breakeven &&
+      (!finite(position.stop) ||
+        sign * position.stop < sign * position.entryPrice)
+    ) {
+      position.stop = position.entryPrice;
+    }
     position.best =
       sign === 1 ? Math.max(position.best, high) : Math.min(position.best, low);
     if (finite(position.trail) && position.trail > 0) {
@@ -398,80 +427,144 @@ export const simulate = (
     resting = resting.filter((item) => item.lastBar > bar);
   };
 
-  candles.forEach((candle, bar) => {
+  const beginBar = (bar: number): void => {
+    const candle = candles[bar];
+    if (!candle) return;
     if (settings.fill === 'nextOpen') {
       const previous = byBar.get(bar - 1);
       if (previous) execute(previous, candle.open, bar, bar);
+    }
+    for (const position of positions) {
+      if (
+        finite(position.hold) &&
+        position.hold > 0 &&
+        bar - position.entryBar >= position.hold
+      ) {
+        close(
+          position,
+          position.qty,
+          exitPrice(position.side, candle.open),
+          bar,
+          'time',
+        );
+      }
     }
     const path = pathOf(candle);
     for (const position of positions) walk(position, path, bar);
     for (const position of positions)
       survive(position, candle.high, candle.low);
     fillResting(candle, bar);
-    if (settings.fill === 'close') {
-      const current = byBar.get(bar);
-      if (current) execute(current, candle.close, bar, bar + 1);
+  };
+
+  const finishBar = (bar: number, signals: readonly OrderSignal[]): void => {
+    const candle = candles[bar];
+    if (!candle) return;
+    if (signals.length > 0) byBar.set(bar, [...signals]);
+    if (settings.fill === 'close' && signals.length > 0) {
+      execute(signals, candle.close, bar, bar + 1);
     }
     if (positions.length > 0) exposureBars += 1;
-    equity.push(equityAt(candle.close));
-  });
-
-  const lastCandle = candles[candles.length - 1];
-  const lastPrice = lastCandle?.close ?? 0;
-  const openTrades: OpenTrade[] = positions.map((position) => ({
-    id: position.id,
-    side: position.side,
-    label: position.label,
-    entryBar: position.entryBar,
-    entryTime: position.entryTime,
-    entryPrice: position.entryPrice,
-    qty: position.qty,
-    stop: levels(position).stop,
-    target: position.target,
-    unrealized:
-      direction(position.side) *
-      (lastPrice - position.entryPrice) *
-      position.qty,
-    runUp: position.favorable * position.qty,
-    drawdown: position.adverse * position.qty,
-  }));
-  const openProfit = openTrades.reduce(
-    (total, item) => total + item.unrealized,
-    0,
-  );
-  const shape = curves(equity, settings.capital);
-  const queued =
-    settings.fill === 'nextOpen'
-      ? (byBar.get(candles.length - 1) ?? []).filter((signal) =>
-          signal.action === 'enter'
-            ? true
-            : signal.action === 'cancel'
-              ? resting.some(
-                  (item) => !signal.side || item.side === signal.side,
-                )
-              : positions.some(
-                  (item) => !signal.side || item.side === signal.side,
-                ),
-        )
-      : [];
-  const pending = [...resting.map((item) => item.signal), ...queued];
-  return {
-    trades,
-    openTrades,
-    equity,
-    drawdown: shape.drawdown,
-    metrics: {
-      all: summarize(trades),
-      long: summarize(trades.filter((trade) => trade.side === 'long')),
-      short: summarize(trades.filter((trade) => trade.side === 'short')),
-      risk: riskStats({
-        candles,
-        equity,
-        capital: settings.capital,
-        exposureBars,
-        openProfit,
-      }),
-    },
-    pending,
+    const value = equityAt(candle.close);
+    peak = Math.max(peak, value);
+    equity.push(value);
   };
+
+  const view = (bar: number): AccountView => {
+    const price = candles[bar]?.close ?? 0;
+    const size = positions.reduce(
+      (total, item) => total + direction(item.side) * item.qty,
+      0,
+    );
+    const held = positions.reduce((total, item) => total + item.qty, 0);
+    const value = equityAt(price);
+    const first = positions.reduce<Position | undefined>(
+      (best, item) => (!best || item.entryBar < best.entryBar ? item : best),
+      undefined,
+    );
+    return {
+      size,
+      side: size > 0 ? 'long' : size < 0 ? 'short' : 'flat',
+      price:
+        held > 0
+          ? positions.reduce(
+              (total, item) => total + item.entryPrice * item.qty,
+              0,
+            ) / held
+          : Number.NaN,
+      profit: unrealized(price),
+      bars: first ? bar - first.entryBar : 0,
+      count: positions.length,
+      equity: value,
+      cash: cash,
+      netProfit: cash - settings.capital,
+      trades: trades.length,
+      wins,
+      losses,
+      lastProfit,
+      drawdown: peak > 0 ? (peak - value) / peak : 0,
+    };
+  };
+
+  const finish = (): Omit<BacktestResult, 'settings'> => {
+    const lastCandle = candles[candles.length - 1];
+    const lastPrice = lastCandle?.close ?? 0;
+    const openTrades: OpenTrade[] = positions.map((position) => ({
+      id: position.id,
+      side: position.side,
+      label: position.label,
+      entryBar: position.entryBar,
+      entryTime: position.entryTime,
+      entryPrice: position.entryPrice,
+      qty: position.qty,
+      stop: levels(position).stop,
+      target: position.target,
+      unrealized:
+        direction(position.side) *
+        (lastPrice - position.entryPrice) *
+        position.qty,
+      runUp: position.favorable * position.qty,
+      drawdown: position.adverse * position.qty,
+    }));
+    const openProfit = openTrades.reduce(
+      (total, item) => total + item.unrealized,
+      0,
+    );
+    const shape = curves(equity, settings.capital);
+    const queued =
+      settings.fill === 'nextOpen'
+        ? (byBar.get(candles.length - 1) ?? []).filter((signal) =>
+            signal.action === 'enter'
+              ? true
+              : signal.action === 'cancel'
+                ? resting.some(
+                    (item) => !signal.side || item.side === signal.side,
+                  )
+                : positions.some(
+                    (item) => !signal.side || item.side === signal.side,
+                  ),
+          )
+        : [];
+    const pending = [...resting.map((item) => item.signal), ...queued];
+    return {
+      trades,
+      openTrades,
+      equity,
+      drawdown: shape.drawdown,
+      metrics: {
+        all: summarize(trades),
+        long: summarize(trades.filter((trade) => trade.side === 'long')),
+        short: summarize(trades.filter((trade) => trade.side === 'short')),
+        risk: riskStats({
+          candles,
+          equity,
+          capital: settings.capital,
+          exposureBars,
+          openProfit,
+        }),
+      },
+      pending,
+    };
+  };
+
+  return { open: beginBar, close: finishBar, view, finish };
 };

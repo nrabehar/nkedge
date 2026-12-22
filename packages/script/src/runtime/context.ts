@@ -1,5 +1,29 @@
+import type { OrderSignal } from './outputs';
 import type { Timeframe } from './timeframe';
 import type { Candle, SymbolInfo, Value } from './value';
+
+export interface AccountView {
+  size: number;
+  side: 'long' | 'short' | 'flat';
+  price: number;
+  profit: number;
+  bars: number;
+  count: number;
+  equity: number;
+  cash: number;
+  netProfit: number;
+  trades: number;
+  wins: number;
+  losses: number;
+  lastProfit: number;
+  drawdown: number;
+}
+
+export interface AccountFeed {
+  open: (bar: number) => void;
+  close: (bar: number, signals: readonly OrderSignal[]) => void;
+  view: (bar: number) => AccountView;
+}
 
 export interface Runtime {
   readonly candles: readonly Candle[];
@@ -9,6 +33,7 @@ export interface Runtime {
   readonly anchors: Readonly<Record<string, readonly [number, number]>>;
   readonly frames: Readonly<Record<number, readonly Candle[]>>;
   readonly deriveFrames?: boolean;
+  readonly account?: AccountFeed;
   readonly request?: (timeframe: Timeframe) => void;
 }
 
