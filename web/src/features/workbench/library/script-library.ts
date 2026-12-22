@@ -1,4 +1,4 @@
-import { BUILTIN_SCRIPTS, findBuiltin } from './builtin-scripts'
+import { builtinScripts, findBuiltin } from './builtin-scripts'
 import type { BuiltinScript } from './builtin-scripts'
 import { findBuiltinTool } from './builtin-tools'
 
@@ -46,22 +46,28 @@ export const findScript = (
 	return own ? { ...own, builtin: false } : undefined
 }
 
-export const groupBuiltins = (
-	filter: string,
-): { category: BuiltinScript['category']; scripts: BuiltinScript[] }[] => {
+const CATEGORY_ORDER = ['trend', 'momentum', 'volatility', 'volume', 'timeframe', 'strategy']
+
+const rankOf = (category: string): number => {
+	const index = CATEGORY_ORDER.indexOf(category)
+	return index === -1 ? CATEGORY_ORDER.length : index
+}
+
+export const humanize = (slug: string): string =>
+	slug.replace(/[-_]+/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase())
+
+export const categoryLabel = (labels: Readonly<Record<string, string>>, category: string): string =>
+	labels[category] ?? humanize(category)
+
+export const groupBuiltins = (filter: string): { category: string; scripts: BuiltinScript[] }[] => {
 	const needle = filter.trim().toLowerCase()
-	const order: BuiltinScript['category'][] = [
-		'trend',
-		'momentum',
-		'volatility',
-		'volume',
-		'timeframe',
-		'strategy',
-	]
-	return order
+	const categories = [...new Set(builtinScripts().map((item) => item.category))].toSorted(
+		(a, b) => rankOf(a) - rankOf(b) || a.localeCompare(b),
+	)
+	return categories
 		.map((category) => ({
 			category,
-			scripts: BUILTIN_SCRIPTS.filter(
+			scripts: builtinScripts().filter(
 				(item) =>
 					item.category === category &&
 					(item.name.toLowerCase().includes(needle) || item.id.endsWith(`:${needle}`)),

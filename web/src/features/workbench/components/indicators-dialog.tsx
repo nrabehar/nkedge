@@ -4,8 +4,8 @@ import { cn } from '$/cn'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 import { Input } from '@ui/input'
 
-import type { BuiltinScript } from '../library/builtin-scripts'
-import { groupBuiltins } from '../library/script-library'
+import { useCatalog } from '../library/catalog'
+import { categoryLabel, groupBuiltins } from '../library/script-library'
 import { compileCached } from '../engine/compile-cache'
 import { useWorkbenchCopy } from '../locales'
 import type { UserScript } from '../state/workbench-state'
@@ -17,7 +17,7 @@ type IndicatorsDialogProps = {
 	onAdd: (scriptId: string) => void
 }
 
-type View = 'all' | 'mine' | BuiltinScript['category']
+type View = string
 
 const Row = ({ label, onClick }: { label: string; onClick: () => void }) => (
 	<li>
@@ -33,13 +33,17 @@ const Row = ({ label, onClick }: { label: string; onClick: () => void }) => (
 
 export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: IndicatorsDialogProps) => {
 	const { indicators: copy } = useWorkbenchCopy()
+	useCatalog()
 	const [view, setView] = useState<View>('all')
 	const [filter, setFilter] = useState('')
 	const groups = groupBuiltins(filter)
 	const shown = view === 'all' ? groups : groups.filter((group) => group.category === view)
 	const sections: { id: View; label: string }[] = [
 		{ id: 'all', label: copy.all },
-		...groups.map((group) => ({ id: group.category, label: copy.categories[group.category] })),
+		...groups.map((group) => ({
+			id: group.category,
+			label: categoryLabel(copy.categories, group.category),
+		})),
 		{ id: 'mine', label: copy.mine },
 	]
 	const needle = filter.trim().toLowerCase()
@@ -91,7 +95,7 @@ export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: Indicat
 							shown.map((group) => (
 								<section key={group.category} className="mb-3">
 									<h3 className="px-2 py-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-										{copy.categories[group.category]}
+										{categoryLabel(copy.categories, group.category)}
 									</h3>
 									<ul>
 										{group.scripts.map((script) => (

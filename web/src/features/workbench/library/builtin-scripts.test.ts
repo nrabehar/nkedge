@@ -10,7 +10,7 @@ import {
 import type { Candle } from '@nkedge/script'
 import { describe, expect, it } from 'vitest'
 
-import { BUILTIN_SCRIPTS } from './builtin-scripts'
+import { BUNDLED_SCRIPTS } from './bundled-library'
 
 const candles = (): Candle[] =>
 	Array.from({ length: 400 }, (_, index) => {
@@ -25,7 +25,7 @@ const candles = (): Candle[] =>
 		}
 	})
 
-describe.each(BUILTIN_SCRIPTS)('$name', (builtin) => {
+describe.each(BUNDLED_SCRIPTS)('$name', (builtin) => {
 	const analysis = analyze(builtin.source)
 
 	it('is written in Python style and stays there when converted', () => {
@@ -73,7 +73,7 @@ describe.each(BUILTIN_SCRIPTS)('$name', (builtin) => {
 
 describe('library', () => {
 	it('has unique ids', () => {
-		const ids = BUILTIN_SCRIPTS.map((item) => item.id)
+		const ids = BUNDLED_SCRIPTS.map((item) => item.id)
 		expect(new Set(ids).size).toBe(ids.length)
 	})
 })

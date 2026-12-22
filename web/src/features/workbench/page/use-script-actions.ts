@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 
 import type { Instrument } from '../api/chart-api'
-import { BUILTIN_SCRIPTS } from '../library/builtin-scripts'
+import { builtinScripts } from '../library/builtin-scripts'
 import { findScript, titleOf } from '../library/script-library'
 import type { ScriptEntry } from '../library/script-library'
 import { useWorkbenchCopy } from '../locales'
@@ -16,7 +16,7 @@ export const useScriptActions = (state: WorkbenchState) => {
 
 	const editing: ScriptEntry | undefined =
 		findScript(state.scripts, state.editing ?? state.scripts[0]?.id ?? '') ??
-		findScript(state.scripts, BUILTIN_SCRIPTS[0]?.id ?? '')
+		findScript(state.scripts, builtinScripts()[0]?.id ?? '')
 
 	const selectInstrument = useCallback(
 		(item: Instrument) => update((current) => ({ ...current, instrumentId: item.id })),

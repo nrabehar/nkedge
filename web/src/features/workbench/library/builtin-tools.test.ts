@@ -2,7 +2,7 @@ import { analyze, exportMql5, exportPine, run } from '@nkedge/script'
 import type { Candle } from '@nkedge/script'
 import { describe, expect, it } from 'vitest'
 
-import { BUILTIN_TOOLS } from './builtin-tools'
+import { BUNDLED_TOOLS } from './bundled-library'
 
 const START = Date.UTC(2026, 0, 1)
 const HOUR = 3_600_000
@@ -20,7 +20,7 @@ const candles = (): Candle[] =>
 		}
 	})
 
-describe.each(BUILTIN_TOOLS)('$name', (builtin) => {
+describe.each(BUNDLED_TOOLS)('$name', (builtin) => {
 	const analysis = analyze(builtin.source)
 	const anchors = Object.fromEntries(
 		analysis.anchors.map((name, index): [string, [number, number]] => [

@@ -2,7 +2,7 @@ import { analyze, run } from '@nkedge/script'
 import type { Candle } from '@nkedge/script'
 import { describe, expect, it } from 'vitest'
 
-import { BUILTIN_TOOLS } from './builtin-tools'
+import { BUNDLED_TOOLS } from './bundled-library'
 
 const START = Date.UTC(2026, 0, 1)
 const HOUR = 3_600_000
@@ -18,7 +18,7 @@ const series = (closes: readonly number[]): Candle[] =>
 	}))
 
 const play = (id: string, closes: readonly number[], levels: [number, number]) => {
-	const found = BUILTIN_TOOLS.find((item) => item.id === `builtin:tool:${id}`)
+	const found = BUNDLED_TOOLS.find((item) => item.id === `builtin:tool:${id}`)
 	if (!found) throw new Error(id)
 	const result = run(analyze(found.source), series(closes), {
 		anchors: {

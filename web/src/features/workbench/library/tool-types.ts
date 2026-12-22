@@ -1,16 +1,22 @@
-export type ToolGroup =
-	| 'lines'
-	| 'channels'
-	| 'pitchforks'
-	| 'fib'
-	| 'gann'
-	| 'patterns'
-	| 'waves'
-	| 'cycles'
-	| 'shapes'
-	| 'positions'
-	| 'measures'
-	| 'notes'
+export type ToolGroup = (typeof TOOL_GROUPS)[number]
+
+export const TOOL_GROUPS = [
+	'lines',
+	'channels',
+	'pitchforks',
+	'fib',
+	'gann',
+	'patterns',
+	'waves',
+	'cycles',
+	'shapes',
+	'positions',
+	'measures',
+	'notes',
+] as const
+
+export const isToolGroup = (value: string): value is ToolGroup =>
+	TOOL_GROUPS.some((group) => group === value)
 
 export const TOOL_ICON_NAMES = [
 	'trend',
@@ -73,4 +79,11 @@ export type BuiltinTool = {
 	icon: ToolIcon
 	source: string
 	seed?: Readonly<Record<string, { bars: number; price: number }>>
+}
+
+export type BuiltinScript = {
+	id: string
+	name: string
+	category: string
+	source: string
 }

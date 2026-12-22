@@ -28,8 +28,8 @@ import { CodeEditor } from '../editor/code-editor'
 import { downloadText, lineOf, readScriptFile, slugify } from '../engine/download'
 import { useDebounced } from '../hooks/use-debounced'
 import { compileCached } from '../engine/compile-cache'
-import { BUILTIN_SCRIPTS } from '../library/builtin-scripts'
-import { BUILTIN_TOOLS } from '../library/builtin-tools'
+import { builtinScripts } from '../library/builtin-scripts'
+import { builtinTools } from '../library/builtin-tools'
 import { titleOf } from '../library/script-library'
 import type { ScriptEntry } from '../library/script-library'
 import { useWorkbenchCopy } from '../locales'
@@ -170,14 +170,14 @@ export const ScriptPanel = ({
 						</optgroup>
 					)}
 					<optgroup label="NkScript">
-						{BUILTIN_SCRIPTS.map((script) => (
+						{builtinScripts().map((script) => (
 							<option key={script.id} value={script.id}>
 								{script.name}
 							</option>
 						))}
 					</optgroup>
 					<optgroup label="NkScript tools">
-						{BUILTIN_TOOLS.map((script) => (
+						{builtinTools().map((script) => (
 							<option key={script.id} value={script.id}>
 								{script.name}
 							</option>

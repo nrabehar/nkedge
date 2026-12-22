@@ -13,7 +13,8 @@ import {
 } from '@ui/dropdown-menu'
 
 import { toolShortcutKeys } from '../engine/shortcuts'
-import { BUILTIN_TOOLS, toolLabel } from '../library/builtin-tools'
+import { useCatalog } from '../library/catalog'
+import { builtinTools, toolLabel } from '../library/builtin-tools'
 import type { BuiltinTool, ToolbarButton } from '../library/builtin-tools'
 import { useWorkbenchCopy } from '../locales'
 
@@ -121,7 +122,7 @@ const ToolItem = ({
 }
 
 const toolsOf = (button: ToolbarButton): BuiltinTool[] =>
-	BUILTIN_TOOLS.filter((tool) => button.sections.includes(tool.group))
+	builtinTools().filter((tool) => button.sections.includes(tool.group))
 
 export const ToolsButton = ({
 	button,
@@ -136,6 +137,7 @@ export const ToolsButton = ({
 	onTool: (id: string) => void
 	onFavorite: (id: string) => void
 }) => {
+	useCatalog()
 	const { drawings: copy } = useWorkbenchCopy()
 	const [last, setLast] = useState<string>()
 	const tools = toolsOf(button)
