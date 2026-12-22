@@ -25,6 +25,9 @@ export default defineConfig(({ mode }) => {
 		resolve: {
 			tsconfigPaths: true,
 			alias: {
+				'@nkedge/icons': fileURLToPath(
+					new URL('../packages/icons/src/index.ts', import.meta.url),
+				),
 				'@nkedge/script': fileURLToPath(
 					new URL('../packages/script/src/index.ts', import.meta.url),
 				),

@@ -35,6 +35,9 @@ services:
           path: ./packages/script/src
           target: /packages/script/src
         - action: sync
+          path: ./packages/icons/src
+          target: /packages/icons/src
+        - action: sync
           path: ./web/public
           target: /app/public
         - action: sync
