@@ -34,7 +34,7 @@ export class TaxonomyService {
   async families(): Promise<LibraryFamilyView[]> {
     const rows = await this.prisma.libraryFamily.findMany({
       include: familyCounts,
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      orderBy: { name: 'asc' },
     });
     return rows.map(familyView);
   }
@@ -99,11 +99,7 @@ export class TaxonomyService {
     const rows = await this.prisma.libraryCategory.findMany({
       where: query.family ? { family: { slug: query.family } } : {},
       include: categoryInclude,
-      orderBy: [
-        { family: { sortOrder: 'asc' } },
-        { sortOrder: 'asc' },
-        { name: 'asc' },
-      ],
+      orderBy: [{ family: { name: 'asc' } }, { name: 'asc' }],
     });
     return rows.map(categoryView);
   }
@@ -122,7 +118,6 @@ export class TaxonomyService {
           name: input.name,
           icon: input.icon,
           toolbar: input.toolbar,
-          sortOrder: input.sortOrder,
         },
         include: categoryInclude,
       });

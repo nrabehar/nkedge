@@ -47,7 +47,6 @@ for (const area of ['tools', 'indicators']) {
         source,
         icon: info.icon ?? null,
         seed: seedOf(info.seed),
-        sortOrder: Number(match[1]),
         enabled: true,
       });
     }

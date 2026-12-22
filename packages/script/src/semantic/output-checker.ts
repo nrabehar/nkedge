@@ -149,8 +149,8 @@ export abstract class OutputChecker extends DeclarationChecker {
         return subject ?? 'Band';
       case 'shade':
         return 'Shade';
-      case 'paint':
-        return 'Paint';
+      case 'paintbar':
+        return 'Paintbar';
       case 'mark':
         return 'Mark';
       case 'enter':

@@ -47,15 +47,6 @@ export const findScript = (
 	return own ? { ...own, builtin: false } : undefined
 }
 
-const CATEGORY_ORDER = ['trend', 'momentum', 'volatility', 'volume', 'timeframe', 'strategy']
-
-const rankOf = (category: string): number => {
-	const known = catalog().categories.findIndex((item) => item.slug === category)
-	if (known !== -1) return known
-	const index = CATEGORY_ORDER.indexOf(category)
-	return (catalog().categories.length || CATEGORY_ORDER.length) + (index === -1 ? 1000 : index)
-}
-
 export const humanize = (slug: string): string =>
 	slug.replace(/[-_]+/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase())
 
@@ -70,10 +61,13 @@ export const categoryLabel = (
 	return stored?.name ?? fallbacks[category] ?? humanize(category)
 }
 
+const nameOf = (category: string): string =>
+	catalog().categories.find((item) => item.slug === category)?.name ?? humanize(category)
+
 export const groupBuiltins = (filter: string): { category: string; scripts: BuiltinScript[] }[] => {
 	const needle = filter.trim().toLowerCase()
 	const categories = [...new Set(builtinScripts().map((item) => item.category))].toSorted(
-		(a, b) => rankOf(a) - rankOf(b) || a.localeCompare(b),
+		(a, b) => nameOf(a).localeCompare(nameOf(b)),
 	)
 	return categories
 		.map((category) => ({

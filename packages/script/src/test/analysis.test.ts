@@ -63,15 +63,15 @@ describe('window statistics', () => {
   });
 });
 
-describe('bar paint', () => {
+describe('paintbar', () => {
   it('marks the bars where the condition holds', () => {
     const result = execute(
-      'indicator "T"\npaint when close > 3 { color: red }',
+      'indicator "T"\npaintbar when close > 3 { color: red }',
       [1, 2, 3, 4, 5],
     );
-    const [paint] = result.outputs;
-    expect(paint).toMatchObject({
-      kind: 'paint',
+    const [paintbar] = result.outputs;
+    expect(paintbar).toMatchObject({
+      kind: 'paintbar',
       active: [false, false, false, true, true],
     });
   });

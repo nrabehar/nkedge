@@ -157,7 +157,7 @@ export class IndicatorGroup {
 				this.visuals.set(model.id, { kind: 'draw', primitive })
 				return
 			}
-			case 'paint':
+			case 'paintbar':
 				return
 			case 'level':
 				this.priceLines.push(

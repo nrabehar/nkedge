@@ -54,8 +54,8 @@ export type ShadeModel = {
 	ranges: ShadeRange[]
 }
 
-export type PaintModel = {
-	kind: 'paint'
+export type PaintbarModel = {
+	kind: 'paintbar'
 	id: number
 	title: string
 	colors: ReadonlyMap<number, string>
@@ -105,7 +105,7 @@ export type DrawModel = {
 }
 
 export type RenderModel =
-	LineModel | LevelModel | BandModel | ShadeModel | PaintModel | MarkModel | DrawModel
+	LineModel | LevelModel | BandModel | ShadeModel | PaintbarModel | MarkModel | DrawModel
 
 export const timeAt = (
 	times: readonly number[],
@@ -203,10 +203,10 @@ const shadeModel = (
 	return { kind: 'shade', id: output.id, title: output.title, ranges }
 }
 
-const paintModel = (
-	output: Extract<Output, { kind: 'paint' }>,
+const paintbarModel = (
+	output: Extract<Output, { kind: 'paintbar' }>,
 	times: readonly number[],
-): PaintModel => {
+): PaintbarModel => {
 	const base = rgbaToCss(output.color)
 	const colors = new Map<number, string>()
 	times.forEach((time, index) => {
@@ -214,7 +214,7 @@ const paintModel = (
 		const colorValue = output.colors[index]
 		colors.set(time, colorValue === undefined ? base : rgbaToCss(colorValue))
 	})
-	return { kind: 'paint', id: output.id, title: output.title, colors }
+	return { kind: 'paintbar', id: output.id, title: output.title, colors }
 }
 
 const markModel = (
@@ -291,8 +291,8 @@ export const buildRenderModels = (
 				return bandModel(output, times)
 			case 'shade':
 				return shadeModel(output, times)
-			case 'paint':
-				return paintModel(output, times)
+			case 'paintbar':
+				return paintbarModel(output, times)
 			case 'draw':
 				return drawModel(output)
 			default:

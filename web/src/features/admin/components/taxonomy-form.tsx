@@ -15,7 +15,7 @@ import { isSlug, SCRIPT_KINDS, slugify } from '../engine/library-forms'
 import { useAdminMutation } from '../hooks/use-admin'
 import { adminCopy as copy } from '../copy'
 import { IconPicker } from './icon-picker'
-import { NumberField, TextField } from './library-fields'
+import { TextField } from './library-fields'
 
 type Existing = AdminFamily | AdminCategory
 
@@ -33,7 +33,6 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 	const [name, setName] = useState(existing?.name ?? '')
 	const [slug, setSlug] = useState(existing?.slug ?? '')
 	const [icon, setIcon] = useState(existing?.icon ?? '')
-	const [order, setOrder] = useState(existing?.sortOrder ?? 0)
 	const [toolbar, setToolbar] = useState(
 		existing && 'toolbar' in existing ? (existing.toolbar ?? '') : '',
 	)
@@ -69,7 +68,6 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 			name: name.trim(),
 			icon: icon.trim() === '' ? null : icon.trim(),
 			toolbar: toolbar.trim() === '' ? null : slugify(toolbar),
-			sortOrder: order,
 		}
 		if (existing) {
 			update.mutate({ id: existing.id, body }, { onSuccess: onDone })
@@ -89,7 +87,6 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 			<TextField label={copy.library.fields.name} value={name} onChange={setName} />
 			<TextField label={copy.library.fields.slug} value={slug} onChange={setSlug} />
 			<IconPicker label={copy.library.fields.icon} value={icon} onChange={setIcon} />
-			<NumberField label={copy.library.fields.order} value={order} onChange={setOrder} />
 			{kind === 'category' && (
 				<TextField
 					label={copy.library.fields.toolbar}

@@ -14,7 +14,7 @@ import { CodeEditor } from '@/features/workbench/editor/code-editor'
 import { TOOL_ICON_NAMES } from '@/features/workbench/library/tool-types'
 import { IconPicker } from './icon-picker'
 import { SeedFields } from './seed-fields'
-import { NumberField, TextField } from './library-fields'
+import { TextField } from './library-fields'
 
 interface ScriptEditorProps {
 	existing?: AdminEntry
@@ -38,7 +38,6 @@ export const ScriptEditor = ({
 	const [name, setName] = useState(existing?.name ?? '')
 	const [slug, setSlug] = useState(existing?.slug ?? '')
 	const [icon, setIcon] = useState(existing?.icon ?? '')
-	const [order, setOrder] = useState(existing?.sortOrder ?? 0)
 	const [source, setSource] = useState(existing?.source ?? '')
 	const [seed, setSeed] = useState<Seed>(existing?.seed ?? {})
 
@@ -84,7 +83,6 @@ export const ScriptEditor = ({
 			source,
 			icon: icon.trim() === '' ? null : icon.trim(),
 			seed: seedFor(seed, analysis.anchors),
-			sortOrder: order,
 		}
 		if (existing) {
 			update.mutate({ id: existing.id, body }, { onSuccess: onDone })
@@ -134,7 +132,6 @@ export const ScriptEditor = ({
 					names={iconNames}
 					onChange={setIcon}
 				/>
-				<NumberField label={copy.library.fields.order} value={order} onChange={setOrder} />
 			</div>
 			<SeedFields anchors={analysis.anchors} value={seed} onChange={setSeed} />
 			<div className="flex flex-col gap-1 text-xs text-muted-foreground">

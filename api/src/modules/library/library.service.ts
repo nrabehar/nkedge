@@ -19,7 +19,6 @@ import type {
 
 const UNIQUE_VIOLATION = 'P2002';
 const NOT_FOUND = 'P2025';
-const NEW_CATEGORY_ORDER = 100;
 
 const isPrismaError = (error: unknown, code: string): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
@@ -30,9 +29,8 @@ const entryInclude = {
 } as const;
 
 const entryOrder = [
-  { family: { sortOrder: 'asc' } },
-  { category: { sortOrder: 'asc' } },
-  { sortOrder: 'asc' },
+  { family: { name: 'asc' } },
+  { category: { name: 'asc' } },
   { name: 'asc' },
 ] satisfies Prisma.LibraryEntryOrderByWithRelationInput[];
 
@@ -48,7 +46,6 @@ const entryData = (
   source: entry.source,
   icon: entry.icon,
   seed: entry.seed ?? Prisma.JsonNull,
-  sortOrder: entry.sortOrder,
   enabled: entry.enabled,
 });
 
@@ -65,18 +62,14 @@ export class LibraryService {
     const [families, categories, entries] = await Promise.all([
       this.prisma.libraryFamily.findMany({
         include: { _count: { select: { categories: true, entries: true } } },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        orderBy: { name: 'asc' },
       }),
       this.prisma.libraryCategory.findMany({
         include: {
           family: { select: { slug: true } },
           _count: { select: { entries: true } },
         },
-        orderBy: [
-          { family: { sortOrder: 'asc' } },
-          { sortOrder: 'asc' },
-          { name: 'asc' },
-        ],
+        orderBy: [{ family: { name: 'asc' } }, { name: 'asc' }],
       }),
       this.prisma.libraryEntry.findMany({
         where: { enabled: true },
@@ -141,7 +134,6 @@ export class LibraryService {
         ...rest,
         ...(moved ? { categoryId: moved.categoryId } : {}),
         ...(seed === undefined ? {} : { seed: seed ?? Prisma.JsonNull }),
-        ...(input.source === undefined ? {} : { revision: { increment: 1 } }),
       },
       include: entryInclude,
     });
@@ -190,7 +182,6 @@ export class LibraryService {
               familyId: family.id,
               slug: entry.category,
               name: humanize(entry.category),
-              sortOrder: NEW_CATEGORY_ORDER,
             },
           }));
         if (!found) categoriesCreated += 1;
@@ -202,7 +193,7 @@ export class LibraryService {
         if (existing) {
           await tx.libraryEntry.update({
             where: { id: existing.id },
-            data: { ...data, revision: { increment: 1 } },
+            data,
           });
           updated += 1;
         } else {
@@ -239,7 +230,6 @@ export class LibraryService {
         familyId,
         slug: categorySlug,
         name: humanize(categorySlug),
-        sortOrder: NEW_CATEGORY_ORDER,
       },
     });
     return { familyId, categoryId: made.id };

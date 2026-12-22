@@ -42,7 +42,6 @@ export const LibraryScriptsTab = () => {
 			(a, b) =>
 				a.family.localeCompare(b.family) ||
 				a.category.localeCompare(b.category) ||
-				a.sortOrder - b.sortOrder ||
 				a.name.localeCompare(b.name),
 		)
 
@@ -88,9 +87,6 @@ export const LibraryScriptsTab = () => {
 							</span>
 							<span className="text-xs text-muted-foreground">
 								{nameOf.get(`${entry.family}/${entry.category}`) ?? entry.category}
-							</span>
-							<span className="text-xs text-muted-foreground">
-								{copy.library.revision} {entry.revision}
 							</span>
 							<span
 								className={

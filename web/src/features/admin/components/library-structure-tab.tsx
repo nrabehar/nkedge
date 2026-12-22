@@ -23,7 +23,7 @@ const FamilyCard = ({ family }: { family: AdminFamily }) => {
 	})
 	const own = (categories.data ?? [])
 		.filter((item) => item.family === family.slug)
-		.toSorted((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+		.toSorted((a, b) => a.name.localeCompare(b.name))
 
 	return (
 		<div className="flex flex-col gap-2 rounded-lg border p-3">
@@ -116,9 +116,7 @@ const FamilyCard = ({ family }: { family: AdminFamily }) => {
 export const LibraryStructureTab = () => {
 	const families = useLibraryFamilies()
 	const [adding, setAdding] = useState(false)
-	const sorted = (families.data ?? []).toSorted(
-		(a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name),
-	)
+	const sorted = (families.data ?? []).toSorted((a, b) => a.name.localeCompare(b.name))
 
 	return (
 		<div className="flex flex-col gap-3">

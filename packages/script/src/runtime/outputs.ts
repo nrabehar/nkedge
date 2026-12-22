@@ -68,8 +68,8 @@ export interface ShadeOutput {
   active: boolean[];
 }
 
-export interface PaintOutput {
-  kind: 'paint';
+export interface PaintbarOutput {
+  kind: 'paintbar';
   id: number;
   title: string;
   color: number;
@@ -125,7 +125,7 @@ export type Output =
   | LevelOutput
   | BandOutput
   | ShadeOutput
-  | PaintOutput
+  | PaintbarOutput
   | MarkOutput
   | DrawOutput;
 
