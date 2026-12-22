@@ -76,3 +76,36 @@ describe('paintbar', () => {
     });
   });
 });
+
+describe('paths and cells', () => {
+  it('collects one vertex per qualifying bar into a path', () => {
+    const result = execute(
+      'indicator "T"\ndraw path (time, close) when close > 2 { closed: true, width: 3 }',
+      [1, 2, 3, 4, 5],
+    );
+    const [path] = result.outputs;
+    expect(path).toMatchObject({
+      kind: 'draw',
+      shape: 'path',
+      closed: true,
+      width: 3,
+    });
+    expect(
+      path?.kind === 'draw' ? path.items.map((item) => item.y1) : [],
+    ).toEqual([3, 4, 5]);
+  });
+
+  it('places a text cell in a corner of the chart', () => {
+    const result = execute(
+      'indicator "T"\ndraw cell (0, 1) { text: fmt(close, "0.0"), corner: bottomLeft }',
+      [1, 2, 3],
+    );
+    const [cell] = result.outputs;
+    expect(cell).toMatchObject({ shape: 'cell', corner: 'bottomLeft' });
+    expect(
+      cell?.kind === 'draw'
+        ? cell.items.map((item) => [item.x1, item.y1, item.text])
+        : [],
+    ).toEqual([[0, 1, '3.0']]);
+  });
+});

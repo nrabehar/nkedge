@@ -128,6 +128,8 @@ describe('buildRenderModels', () => {
 			arrow: 'end',
 			size: 'normal',
 			place: 'right',
+			corner: 'topRight',
+			closed: false,
 			items: [
 				{
 					bar: 3,

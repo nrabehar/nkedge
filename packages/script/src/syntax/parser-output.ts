@@ -41,18 +41,20 @@ export abstract class OutputParser extends StatementParser {
       properties: [],
     };
     if (output === 'draw') {
-      const shape = this.expectIdentifier('shape: line, box, ellipse or note');
+      const shape = this.expectIdentifier(
+        'shape: line, box, ellipse, note, path or cell',
+      );
       const known = findIn(DRAW_SHAPES, shape.name);
       if (!known) {
         return this.fail(
           'P005',
-          'A drawing is a line, a box, an ellipse or a note',
+          'A drawing is a line, a box, an ellipse, a note, a path or a cell',
           shape.span,
         );
       }
       statement.shape = known;
       statement.subject = this.parseExpression();
-      if (known !== 'note') {
+      if (known !== 'note' && known !== 'path' && known !== 'cell') {
         this.expectKeyword('to');
         statement.target = this.parseExpression();
       }

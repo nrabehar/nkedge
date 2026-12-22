@@ -31,6 +31,8 @@ export const DRAW_SHAPES: readonly DrawShape[] = [
   'box',
   'ellipse',
   'note',
+  'path',
+  'cell',
 ];
 export const ASSIGNMENT_OPERATORS: readonly AssignmentOperator[] = [
   '=',
