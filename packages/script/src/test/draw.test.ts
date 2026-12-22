@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { constrainAnchors } from '../semantic/anchor-locks';
 import { analyze } from '../compile';
 import { run } from '../runtime/run';
 import { parse } from '../syntax/parse';
@@ -181,6 +182,18 @@ describe('anchors', () => {
       (output): output is DrawOutput => output.kind === 'draw',
     );
     expect(line?.items[0]).toMatchObject({ x1: 100, y1: 12, x2: 300, y2: 10 });
+  });
+
+  it('rebuilds a missing tied anchor from the others', () => {
+    const rebuilt = constrainAnchors(
+      { base: [100, 10], stop: [300, 12] },
+      {
+        stop: { axis: 'price', along: 'base' },
+        span: { axis: 'time', along: 'base' },
+      },
+    );
+    expect(rebuilt['stop']).toEqual([100, 12]);
+    expect(rebuilt['span']).toEqual([300, 10]);
   });
 
   it('rejects a tie to an unknown anchor or axis', () => {
