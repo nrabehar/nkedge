@@ -41,6 +41,7 @@ export type NoteShape = {
 	text: string
 	color: string
 	fill: string
+	border: string
 	size: number
 	place: NotePlace
 }
@@ -155,6 +156,7 @@ const projectNote = (
 		text: item.text,
 		color: item.color,
 		fill: item.fill,
+		border: model.border,
 		size: FONT_SIZES[model.size],
 		place: model.place,
 	}
@@ -182,11 +184,17 @@ export const projectModel = (model: DrawModel, projection: Projection): Shape[] 
 		return shape ? [shape] : []
 	})
 
-export const estimateTextWidth = (text: string, size: number): number => text.length * size * 0.6
+export const noteLines = (text: string): string[] => text.split('\n')
+
+export const noteLineHeight = (size: number): number => Math.round(size * 1.35)
+
+export const estimateTextWidth = (text: string, size: number): number =>
+	Math.max(...noteLines(text).map((line) => line.length)) * size * 0.6
 
 export const noteRect = (shape: NoteShape, textWidth: number): Rect => {
 	const width = textWidth + NOTE_PADDING * 2
-	const height = shape.size + NOTE_PADDING * 2
+	const height =
+		noteLineHeight(shape.size) * noteLines(shape.text).length + (NOTE_PADDING - 2) * 2
 	const { x, y } = shape.at
 	switch (shape.place) {
 		case 'left':

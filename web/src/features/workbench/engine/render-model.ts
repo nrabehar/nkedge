@@ -86,6 +86,7 @@ export type DrawModel = {
 	id: number
 	title: string
 	shape: DrawKind
+	border: string
 	width: number
 	style: LineStyle
 	extend: DrawExtend
@@ -224,6 +225,7 @@ const drawModel = (output: Extract<Output, { kind: 'draw' }>): DrawModel => {
 		id: output.id,
 		title: output.title,
 		shape: output.shape,
+		border: rgbaToCss(output.border),
 		width: output.width,
 		style: output.style,
 		extend: output.extend,

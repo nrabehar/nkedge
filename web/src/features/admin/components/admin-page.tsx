@@ -1,11 +1,12 @@
 import { useState } from 'react'
 
 import { useAdminCopy } from '../locales'
+import { LibraryTab } from './library-tab'
 import { SecretsTab } from './secrets-tab'
 import { SourcesTab } from './sources-tab'
 import { TargetsTab } from './targets-tab'
 
-const TABS = ['sources', 'secrets', 'targets'] as const
+const TABS = ['sources', 'secrets', 'targets', 'library'] as const
 type Tab = (typeof TABS)[number]
 
 export const AdminPage = () => {
@@ -37,6 +38,7 @@ export const AdminPage = () => {
 			{tab === 'sources' && <SourcesTab />}
 			{tab === 'secrets' && <SecretsTab />}
 			{tab === 'targets' && <TargetsTab />}
+			{tab === 'library' && <LibraryTab />}
 		</div>
 	)
 }

@@ -100,6 +100,7 @@ export interface DrawOutput {
   shape: DrawKind;
   color: number;
   fill: number;
+  border: number;
   width: number;
   style: LineStyle;
   extend: DrawExtend;
