@@ -2,7 +2,8 @@ import { analyze, hasErrors, optimize, OptimizeError } from '@nkedge/script'
 import type { Optimization, StrategySettings, Value } from '@nkedge/script'
 
 import type { Bar } from './bar'
-import { priceDigits } from './format'
+import { runSymbol } from './script-symbol'
+import type { ScriptSymbol } from './script-symbol'
 import type { FrameSet } from './frames'
 import { toCandles } from './run-script'
 
@@ -10,7 +11,7 @@ export type OptimizeJob = {
 	source: string
 	bars: readonly Bar[]
 	step: number
-	ticker: string
+	symbol: ScriptSymbol
 	params: Readonly<Record<string, Value>>
 	properties: Partial<StrategySettings>
 	frames: FrameSet
@@ -31,11 +32,7 @@ export const runOptimization = (
 		{
 			candles: toCandles(job.bars),
 			params: { ...job.params },
-			symbol: {
-				ticker: job.ticker,
-				timeframeSeconds: job.step,
-				mintick: 10 ** -priceDigits(job.bars.at(-1)?.close),
-			},
+			symbol: runSymbol(job.symbol, job.step, job.bars),
 			frames: job.frames,
 		},
 		job.properties,

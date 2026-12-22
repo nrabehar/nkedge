@@ -32,10 +32,10 @@ export const useDrawingSession = (state: WorkbenchState, data: ChartData) => {
 		setDrawingSettings(undefined)
 	}
 
-	const { bars, step, symbol } = data
+	const { bars, step, scriptSymbol } = data
 	const stored = drawingsOf(state, state.instrumentId)
 	const shown = useMemo(() => mergeDraft(stored, draft), [stored, draft])
-	const drawingReports = useDrawings(shown, state.scripts, bars, step, symbol ?? 'SYMBOL')
+	const drawingReports = useDrawings(shown, state.scripts, bars, step, scriptSymbol)
 	const hidden = state.drawingOptions.hidden
 	const lockAll = state.drawingOptions.locked
 

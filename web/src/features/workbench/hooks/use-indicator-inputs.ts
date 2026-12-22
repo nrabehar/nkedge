@@ -10,6 +10,7 @@ import type { FrameSet } from '../engine/frames'
 import type { ResolutionCode } from '../engine/resolutions'
 import { executeStrategy, strategySettings } from '../engine/run-strategy'
 import type { StrategyRun } from '../engine/run-strategy'
+import type { ScriptSymbol } from '../engine/script-symbol'
 import { executeScript } from '../engine/run-script'
 import { findScript } from '../library/script-library'
 import type { IndicatorInstance, UserScript } from '../state/workbench-state'
@@ -59,7 +60,7 @@ export const useIndicatorInputs = (
 	scripts: readonly UserScript[],
 	bars: readonly Bar[],
 	step: number,
-	ticker: string,
+	symbol: ScriptSymbol,
 	frames: FrameSet = NO_FRAMES,
 ): { inputs: IndicatorInput[]; reports: InstanceReport[] } =>
 	useMemo(() => {
@@ -93,12 +94,12 @@ export const useIndicatorInputs = (
 						bars,
 						step,
 						values,
-						ticker,
+						symbol,
 						instance.properties,
 						frames,
 					)
 				: {
-						...executeScript(compiled.analysis, bars, step, values, ticker, {}, frames),
+						...executeScript(compiled.analysis, bars, step, values, symbol, {}, frames),
 						result: undefined,
 					}
 			if (compiled.strategy) {
@@ -119,7 +120,7 @@ export const useIndicatorInputs = (
 			}
 		}
 		return { inputs, reports }
-	}, [indicators, scripts, bars, step, ticker, frames])
+	}, [indicators, scripts, bars, step, symbol, frames])
 
 const sameCodes = (a: readonly ResolutionCode[], b: readonly ResolutionCode[]): boolean =>
 	a.length === b.length && a.every((code, index) => code === b[index])

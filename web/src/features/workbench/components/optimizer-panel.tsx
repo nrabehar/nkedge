@@ -19,6 +19,7 @@ import {
 	trend,
 } from '../engine/format-stats'
 import type { FrameSet } from '../engine/frames'
+import type { ScriptSymbol } from '../engine/script-symbol'
 import type { OptimizeJob } from '../engine/optimize-run'
 import { useOptimizer } from '../hooks/use-optimizer'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
@@ -28,7 +29,7 @@ type OptimizerPanelProps = {
 	report: InstanceReport
 	bars: readonly Bar[]
 	step: number
-	ticker: string
+	symbol: ScriptSymbol
 	frames: FrameSet
 	onApply: (instanceId: string, params: Record<string, Value>) => void
 }
@@ -136,7 +137,7 @@ export const OptimizerPanel = ({
 	report,
 	bars,
 	step,
-	ticker,
+	symbol,
 	frames,
 	onApply,
 }: OptimizerPanelProps) => {
@@ -176,7 +177,7 @@ export const OptimizerPanel = ({
 			source,
 			bars,
 			step,
-			ticker,
+			symbol,
 			params: report.values,
 			properties: report.properties ?? {},
 			frames,

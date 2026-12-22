@@ -1,6 +1,6 @@
 import { BOOL, TEXT } from '../semantic/types';
 import type { Value } from '../runtime/value';
-import { pure, required, type FunctionSpec } from './spec';
+import { optional, pure, required, type FunctionSpec } from './spec';
 
 const SESSION = /^(\d{2})(\d{2})-(\d{2})(\d{2})$/;
 
@@ -16,9 +16,23 @@ export const isSession = (value: string): boolean => {
   );
 };
 
+const OFFSET = /^(?:UTC|GMT)([+-])(\d{1,2})(?::?(\d{2}))?$/;
+
+const offsetMinutes = (timezone: string): number | undefined => {
+  if (timezone === 'UTC' || timezone === 'GMT') return 0;
+  const match = OFFSET.exec(timezone);
+  if (!match) return undefined;
+  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
+  return match[1] === '-' ? -minutes : minutes;
+};
+
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 const minutesOfDay = (time: number, timezone: string): number => {
+  const fixed = offsetMinutes(timezone);
+  if (fixed !== undefined) {
+    return (((Math.floor(time / 60_000) + fixed) % 1440) + 1440) % 1440;
+  }
   let formatter = formatters.get(timezone);
   if (!formatter) {
     try {
@@ -63,14 +77,24 @@ export const sessionFunctions: readonly FunctionSpec[] = [
     name: 'inSession',
     category: 'time',
     summary:
-      'True when the bar opens inside a session such as 0930-1600, read in the timezone of the symbol',
-    params: [required('session', TEXT, 'param')],
+      'True when the bar opens inside a session such as 0930-1600. Read in the timezone given as a second argument (America/New_York, UTC+5:30) or, by default, the timezone of the symbol',
+    params: [
+      required('session', TEXT, 'param'),
+      optional('timezone', TEXT, 'param'),
+    ],
     returns: BOOL,
     result: 'bar',
     stateful: false,
     create: pure((args, context) => {
       const time = context.runtime.candles[context.bar]?.time ?? 0;
-      return inSessionAt(args[0], time, context.runtime.symbol.timezone);
+      const zone = args[1];
+      return inSessionAt(
+        args[0],
+        time,
+        typeof zone === 'string' && zone !== ''
+          ? zone
+          : context.runtime.symbol.timezone,
+      );
     }),
   },
 ];

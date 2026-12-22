@@ -68,7 +68,7 @@ export const BottomPanels = ({
 					strategies={data.strategies}
 					bars={data.bars}
 					step={data.step}
-					ticker={data.symbol ?? 'SYMBOL'}
+					symbol={data.scriptSymbol}
 					frames={data.frames}
 					onApply={(instanceId, params) =>
 						update((current) => {

@@ -10,7 +10,8 @@ import type {
 } from '@nkedge/script'
 
 import type { Bar } from './bar'
-import { priceDigits } from './format'
+import { runSymbol } from './script-symbol'
+import type { ScriptSymbol } from './script-symbol'
 import { NO_FRAMES } from './frames'
 import type { FrameSet } from './frames'
 import { buildRenderModels } from './render-model'
@@ -148,7 +149,7 @@ export const executeStrategy = (
 	bars: readonly Bar[],
 	step: number,
 	params: Readonly<Record<string, Value>>,
-	ticker: string,
+	symbol: ScriptSymbol,
 	properties: Partial<StrategySettings> = {},
 	frames: FrameSet = NO_FRAMES,
 ): StrategyRun => {
@@ -158,11 +159,7 @@ export const executeStrategy = (
 		frames,
 		strategy: properties,
 		liveLastBar: true,
-		symbol: {
-			ticker,
-			timeframeSeconds: step,
-			mintick: 10 ** -priceDigits(bars.at(-1)?.close),
-		},
+		symbol: runSymbol(symbol, step, bars),
 	})
 	return {
 		models: buildRenderModels(

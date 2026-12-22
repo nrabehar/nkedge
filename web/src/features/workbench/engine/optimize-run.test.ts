@@ -1,3 +1,4 @@
+import { symbolFor } from './script-symbol'
 import { describe, expect, it } from 'vitest'
 
 import type { Bar } from './bar'
@@ -30,7 +31,7 @@ const job = {
 	source: SOURCE,
 	bars,
 	step: 3600,
-	ticker: 'T',
+	symbol: symbolFor('T', undefined),
 	params: {},
 	properties: {},
 	frames: {},

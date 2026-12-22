@@ -6,6 +6,7 @@ import type { Bar } from '../engine/bar'
 import { compileCached } from '../engine/compile-cache'
 import type { DrawModel } from '../engine/render-model'
 import { executeScript } from '../engine/run-script'
+import type { ScriptSymbol } from '../engine/script-symbol'
 import type { ScriptRun } from '../engine/run-script'
 import { findScript } from '../library/script-library'
 import type { Drawing, UserScript } from '../state/workbench-state'
@@ -50,7 +51,7 @@ export const runDrawings = (
 	scripts: readonly UserScript[],
 	bars: readonly Bar[],
 	step: number,
-	ticker: string,
+	symbol: ScriptSymbol,
 ): DrawingReport[] => {
 	const signature = barsKey(bars)
 	return drawings.map((drawing): DrawingReport => {
@@ -80,11 +81,12 @@ export const runDrawings = (
 			JSON.stringify(drawing.anchors),
 			JSON.stringify(values),
 			String(step),
-			ticker,
+			symbol.ticker,
+			symbol.timezone,
 			signature,
 		].join('\u0000')
 		const run = remembered(key, () =>
-			executeScript(compiled.analysis, bars, step, values, ticker, drawing.anchors),
+			executeScript(compiled.analysis, bars, step, values, symbol, drawing.anchors),
 		)
 		report.status = run.error ? 'failed' : 'ok'
 		report.models = drawModels(run)
@@ -97,9 +99,9 @@ export const useDrawings = (
 	scripts: readonly UserScript[],
 	bars: readonly Bar[],
 	step: number,
-	ticker: string,
+	symbol: ScriptSymbol,
 ): DrawingReport[] =>
 	useMemo(
-		() => runDrawings(drawings, scripts, bars, step, ticker),
-		[drawings, scripts, bars, step, ticker],
+		() => runDrawings(drawings, scripts, bars, step, symbol),
+		[drawings, scripts, bars, step, symbol],
 	)

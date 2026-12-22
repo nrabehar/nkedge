@@ -1,3 +1,4 @@
+import { symbolFor } from './script-symbol'
 import { analyze } from '@nkedge/script'
 import { describe, expect, it } from 'vitest'
 
@@ -53,7 +54,7 @@ describe('executeScript with frames', () => {
 			chart,
 			60,
 			{},
-			'X',
+			symbolFor('X', undefined),
 			{},
 			frameSetOf({ H1: frame }),
 		)
