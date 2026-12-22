@@ -68,6 +68,7 @@ export abstract class Mql5ParamEmitter extends Mql5StatementEmitter {
         );
         return;
       case 'number':
+      case 'percent':
         this.inputs.push(
           `input double ${name} = ${numberLiteral(Number(fallback))}; // ${label}`,
         );

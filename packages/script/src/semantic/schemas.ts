@@ -184,6 +184,7 @@ const labelling: Schema = {
   label: { type: 'text', needs: 'const', fallback: '' },
   group: { type: 'text', needs: 'const', fallback: '' },
   inline: { type: 'text', needs: 'const', fallback: '' },
+  tab: { type: 'text', needs: 'const', fallback: '' },
   tooltip: { type: 'text', needs: 'const', fallback: '' },
 };
 
@@ -204,4 +205,6 @@ export const PARAM_SCHEMAS: Readonly<Record<string, Schema>> = {
   },
   color: labelling,
   source: labelling,
+  percent: numeric,
+  session: labelling,
 };

@@ -91,6 +91,15 @@ export abstract class DeclarationChecker extends StatementChecker {
     );
     const annotation = statement.typeAnnotation;
     if (annotation?.name === 'source') return 'source';
+    if (annotation?.name === 'percent' || annotation?.name === 'session') {
+      this.expect(
+        annotation.name === 'percent' ? NUMBER : TEXT,
+        inferred,
+        statement.defaultValue.span,
+        'The default value',
+      );
+      return annotation.name;
+    }
     if (annotation) {
       const resolved = resolveTypeNode(annotation);
       const kind = resolved ? kindOfType(resolved) : undefined;
@@ -135,7 +144,7 @@ export abstract class DeclarationChecker extends StatementChecker {
       const value = props[key];
       if (typeof value === 'number') definition[key] = value;
     }
-    for (const key of ['group', 'inline', 'tooltip'] as const) {
+    for (const key of ['group', 'inline', 'tab', 'tooltip'] as const) {
       const value = props[key];
       if (typeof value === 'string' && value !== '') definition[key] = value;
     }

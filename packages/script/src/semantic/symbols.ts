@@ -68,7 +68,9 @@ export type ParamKind =
   | 'text'
   | 'color'
   | 'source'
-  | 'choice';
+  | 'choice'
+  | 'percent'
+  | 'session';
 
 export interface ParamDefinition {
   name: string;
@@ -81,6 +83,7 @@ export interface ParamDefinition {
   options?: string[];
   group?: string;
   inline?: string;
+  tab?: string;
   tooltip?: string;
 }
 

@@ -421,6 +421,9 @@ export const en = {
 		reset: 'Reset to defaults',
 		close: 'Close',
 		none: 'This script has no inputs.',
+		tabs: { inputs: 'Inputs', style: 'Style' },
+		sessionFrom: 'Session start',
+		sessionTo: 'Session end',
 	},
 	watchlist: {
 		title: 'Watchlist',

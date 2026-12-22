@@ -49,6 +49,8 @@ export const PARAM_TYPES: Readonly<Record<ParamKind, Type>> = {
   choice: TEXT,
   color: COLOR,
   source: NUMBER,
+  percent: NUMBER,
+  session: TEXT,
 };
 
 export const SOURCE_SET: ReadonlySet<string> = new Set(SOURCE_NAMES);

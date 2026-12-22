@@ -2,13 +2,16 @@
 // @seed target=0.16,-0.12 stop=0.16,0.06
 tool "Short position" { overlay: true }
 
-param gain: color = #26A69A33 { label: "Profit zone" }
-param pain: color = #EF535033 { label: "Loss zone" }
-param gainHit: color = #26A69A73 { label: "Profit zone reached" }
-param painHit: color = #EF535073 { label: "Loss zone reached" }
-param gainLine: color = #26A69A { label: "Profit border" }
-param painLine: color = #EF5350 { label: "Loss border" }
-param ink: color = #FFFFFF { label: "Label text" }
+param account: number = 1000 { label: "Account size", group: "Account", min: 0 }
+param riskPercent: percent = 1 { label: "Risk", group: "Account", min: 0, max: 100, step: 0.25 }
+
+param gain: color = #26A69A33 { label: "Profit zone", group: "Zones" }
+param pain: color = #EF535033 { label: "Loss zone", group: "Zones" }
+param gainHit: color = #26A69A73 { label: "Profit zone reached", group: "Zones" }
+param painHit: color = #EF535073 { label: "Loss zone reached", group: "Zones" }
+param gainLine: color = #26A69A { label: "Profit border", group: "Borders" }
+param painLine: color = #EF5350 { label: "Loss border", group: "Borders" }
+param ink: color = #FFFFFF { label: "Label text", group: "Labels" }
 
 anchor entry
 anchor target
@@ -20,7 +23,9 @@ let (stopTime, stopPrice) = stop
 
 let direction = if targetPrice >= entryPrice { 1 } else { -1 }
 let reward = abs(targetPrice - entryPrice)
-let risk = abs(entryPrice - stopPrice)
+let loss = abs(entryPrice - stopPrice)
+let stake = account * riskPercent / 100
+let quantity = if loss > 0 { stake / loss } else { 0 }
 
 fn reached(price, upward: bool) {
   if upward { high >= price } else { low <= price }
@@ -52,6 +57,6 @@ draw box (entryTime, entryPrice) to (exitTime, exitPrice) when isLast && closed 
 draw line (entryTime, entryPrice) to (targetTime, entryPrice) as "Entry" { color: gainLine, width: 1, style: dashed }
 draw line (entryTime, entryPrice) to (exitTime, exitPrice) when isLast && closed as "Result" { color: tone, width: 1, style: dashed }
 
-draw note (targetTime, targetPrice) { text: "Target " + fmtPrice(reward) + " (" + fmt(reward / entryPrice * 100 ?? 0, "0.00") + "%)", color: ink, fill: gainLine, place: below, size: small }
-draw note (targetTime, stopPrice) { text: "Stop " + fmtPrice(risk) + " (" + fmt(risk / entryPrice * 100 ?? 0, "0.00") + "%)", color: ink, fill: painLine, place: above, size: small }
-draw note ((entryTime + labelEnd) / 2, entryPrice) { text: verdict + fmtPrice(pnl) + " · R:R " + fmt(reward / risk ?? 0, "0.00"), color: ink, fill: tone, place: center, size: small }
+draw note (targetTime, targetPrice) { text: "Target: " + fmtPrice(reward) + " (" + fmt(reward / entryPrice * 100 ?? 0, "0.00") + "%) · Amount: " + fmt(quantity * reward, "0.00"), color: ink, fill: gainLine, place: below, size: small }
+draw note (targetTime, stopPrice) { text: "Stop: " + fmtPrice(loss) + " (" + fmt(loss / entryPrice * 100 ?? 0, "0.00") + "%) · Amount: " + fmt(stake, "0.00"), color: ink, fill: painLine, place: above, size: small }
+draw note ((entryTime + labelEnd) / 2, entryPrice) { text: verdict + fmt(pnl * quantity, "0.00") + " · Qty: " + fmt(quantity, "0.00") + " · R:R " + fmt(reward / loss ?? 0, "0.00"), color: ink, fill: tone, place: center, size: small }

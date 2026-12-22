@@ -3,6 +3,7 @@ import { indicatorFunctions, indicatorValues } from './indicators';
 import { marketValues } from './market';
 import { mathFunctions, mathValues } from './math';
 import type { FunctionSpec, ValueSpec } from './spec';
+import { sessionFunctions } from './session';
 import { textFunctions } from './text';
 
 const index = <T extends { name: string }>(
@@ -14,6 +15,7 @@ const allFunctions: readonly FunctionSpec[] = [
   ...indicatorFunctions,
   ...colorFunctions,
   ...textFunctions,
+  ...sessionFunctions,
 ];
 
 const allValues: readonly ValueSpec[] = [
