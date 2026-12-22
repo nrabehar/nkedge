@@ -13,7 +13,9 @@ import {
 } from '@ui/dropdown-menu'
 
 import { toolShortcutKeys } from '../engine/shortcuts'
+import { useLanguage } from '@/shared/i18n'
 import { useCatalog } from '../library/catalog'
+import { categoryLabel } from '../library/script-library'
 import { builtinTools, toolLabel } from '../library/builtin-tools'
 import type { BuiltinTool, ToolbarButton } from '../library/builtin-tools'
 import { useWorkbenchCopy } from '../locales'
@@ -121,6 +123,8 @@ const ToolItem = ({
 	)
 }
 
+const TOOL_KINDS = ['tool']
+
 const toolsOf = (button: ToolbarButton): BuiltinTool[] =>
 	builtinTools().filter((tool) => button.sections.includes(tool.group))
 
@@ -138,6 +142,7 @@ export const ToolsButton = ({
 	onFavorite: (id: string) => void
 }) => {
 	useCatalog()
+	const { current: language } = useLanguage()
 	const { drawings: copy } = useWorkbenchCopy()
 	const [last, setLast] = useState<string>()
 	const tools = toolsOf(button)
@@ -163,7 +168,9 @@ export const ToolsButton = ({
 				return (
 					<div key={section}>
 						{index > 0 && <DropdownMenuSeparator />}
-						<DropdownMenuLabel>{copy.groups[section]}</DropdownMenuLabel>
+						<DropdownMenuLabel>
+							{categoryLabel(copy.groups, section, language, TOOL_KINDS)}
+						</DropdownMenuLabel>
 						{members.map((tool) => (
 							<ToolItem
 								key={tool.id}

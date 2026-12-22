@@ -1,13 +1,55 @@
+model LibraryFamily {
+  id String @id @default(uuid(7)) @db.Uuid
+
+  slug       String @unique
+  scriptKind String @map("script_kind")
+  name       String
+  labels     Json   @default("{}")
+  icon       String?
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  categories LibraryCategory[]
+  entries    LibraryEntry[]
+
+  @@map("families")
+  @@schema("library")
+}
+
+model LibraryCategory {
+  id String @id @default(uuid(7)) @db.Uuid
+
+  familyId  String  @map("family_id") @db.Uuid
+  slug      String
+  name      String
+  labels    Json    @default("{}")
+  icon      String?
+  sortOrder Int     @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  family  LibraryFamily  @relation(fields: [familyId], references: [id], onDelete: Restrict)
+  entries LibraryEntry[]
+
+  @@unique([familyId, slug])
+  @@unique([id, familyId])
+  @@map("categories")
+  @@schema("library")
+}
+
 model LibraryEntry {
   id String @id @default(uuid(7)) @db.Uuid
 
-  kind     String
-  slug     String
-  category String
-  name     String
-  source   String
-  icon     String?
-  seed     Json?
+  familyId   String @map("family_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+  slug       String
+  name       String
+  source     String
+  icon       String?
+  seed       Json?
 
   sortOrder Int     @default(0) @map("sort_order")
   enabled   Boolean @default(true)
@@ -16,8 +58,11 @@ model LibraryEntry {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  @@unique([kind, slug])
-  @@index([kind, category, sortOrder])
+  family   LibraryFamily   @relation(fields: [familyId], references: [id], onDelete: Restrict)
+  category LibraryCategory @relation(fields: [categoryId, familyId], references: [id, familyId], onDelete: Restrict)
+
+  @@unique([familyId, slug])
+  @@index([categoryId, sortOrder])
   @@map("entries")
   @@schema("library")
 }

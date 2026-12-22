@@ -24,7 +24,11 @@ import {
   type UpdateEntry,
 } from './library.schemas';
 import { LibraryService } from './library.service';
-import type { ImportResult, LibraryEntryView } from './library.types';
+import type {
+  ImportResult,
+  LibraryCatalogView,
+  LibraryEntryView,
+} from './library.types';
 
 @ApiTags('library')
 @Controller()
@@ -32,10 +36,8 @@ export class LibraryController {
   constructor(private readonly library: LibraryService) {}
 
   @Get('library')
-  published(
-    @Query({ schema: listQuerySchema }) query: ListQuery,
-  ): Promise<LibraryEntryView[]> {
-    return this.library.published(query);
+  catalog(): Promise<LibraryCatalogView> {
+    return this.library.catalog();
   }
 
   @Get('admin/library')

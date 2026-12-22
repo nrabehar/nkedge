@@ -4,6 +4,7 @@ import { cn } from '$/cn'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 import { Input } from '@ui/input'
 
+import { useLanguage } from '@/shared/i18n'
 import { useCatalog } from '../library/catalog'
 import { categoryLabel, groupBuiltins } from '../library/script-library'
 import { compileCached } from '../engine/compile-cache'
@@ -18,6 +19,8 @@ type IndicatorsDialogProps = {
 }
 
 type View = string
+
+const SCRIPT_KINDS = ['indicator', 'strategy']
 
 const Row = ({ label, onClick }: { label: string; onClick: () => void }) => (
 	<li>
@@ -34,6 +37,7 @@ const Row = ({ label, onClick }: { label: string; onClick: () => void }) => (
 export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: IndicatorsDialogProps) => {
 	const { indicators: copy } = useWorkbenchCopy()
 	useCatalog()
+	const { current: language } = useLanguage()
 	const [view, setView] = useState<View>('all')
 	const [filter, setFilter] = useState('')
 	const groups = groupBuiltins(filter)
@@ -42,7 +46,7 @@ export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: Indicat
 		{ id: 'all', label: copy.all },
 		...groups.map((group) => ({
 			id: group.category,
-			label: categoryLabel(copy.categories, group.category),
+			label: categoryLabel(copy.categories, group.category, language, SCRIPT_KINDS),
 		})),
 		{ id: 'mine', label: copy.mine },
 	]
@@ -95,7 +99,12 @@ export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: Indicat
 							shown.map((group) => (
 								<section key={group.category} className="mb-3">
 									<h3 className="px-2 py-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-										{categoryLabel(copy.categories, group.category)}
+										{categoryLabel(
+											copy.categories,
+											group.category,
+											language,
+											SCRIPT_KINDS,
+										)}
 									</h3>
 									<ul>
 										{group.scripts.map((script) => (

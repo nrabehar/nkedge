@@ -1,13 +1,24 @@
 import { useSyncExternalStore } from 'react'
 
 import { BUNDLED_SCRIPTS, BUNDLED_TOOLS } from './bundled-library'
-import type { LibraryEntry } from '../api/library-api'
+import type { LibraryCatalogPayload } from '../api/library-api'
 import { isToolGroup, isToolIcon } from './tool-types'
 import type { BuiltinScript, BuiltinTool } from './tool-types'
 
-export type Catalog = { tools: readonly BuiltinTool[]; scripts: readonly BuiltinScript[] }
+export type CatalogCategory = {
+	scriptKind: string
+	slug: string
+	name: string
+	labels: Readonly<Record<string, string>>
+}
 
-let current: Catalog = { tools: BUNDLED_TOOLS, scripts: BUNDLED_SCRIPTS }
+export type Catalog = {
+	tools: readonly BuiltinTool[]
+	scripts: readonly BuiltinScript[]
+	categories: readonly CatalogCategory[]
+}
+
+let current: Catalog = { tools: BUNDLED_TOOLS, scripts: BUNDLED_SCRIPTS, categories: [] }
 const listeners = new Set<() => void>()
 
 const subscribe = (listener: () => void): (() => void) => {
@@ -19,10 +30,17 @@ export const catalog = (): Catalog => current
 
 export const useCatalog = (): Catalog => useSyncExternalStore(subscribe, catalog, catalog)
 
-export const catalogFrom = (entries: readonly LibraryEntry[]): Catalog => {
-	const tools = entries.flatMap((entry): BuiltinTool[] => {
+export const catalogFrom = (payload: LibraryCatalogPayload): Catalog => {
+	const kinds = new Map(payload.families.map((family) => [family.slug, family.scriptKind]))
+	const tools = payload.entries.flatMap((entry): BuiltinTool[] => {
 		const icon = entry.icon ?? undefined
-		if (entry.kind !== 'tool' || !isToolGroup(entry.category) || !isToolIcon(icon)) return []
+		if (
+			kinds.get(entry.family) !== 'tool' ||
+			!isToolGroup(entry.category) ||
+			!isToolIcon(icon)
+		) {
+			return []
+		}
 		return [
 			{
 				id: `builtin:tool:${entry.slug}`,
@@ -34,8 +52,9 @@ export const catalogFrom = (entries: readonly LibraryEntry[]): Catalog => {
 			},
 		]
 	})
-	const scripts = entries.flatMap((entry): BuiltinScript[] =>
-		entry.kind === 'indicator' || entry.kind === 'strategy'
+	const scripts = payload.entries.flatMap((entry): BuiltinScript[] => {
+		const kind = kinds.get(entry.family)
+		return kind === 'indicator' || kind === 'strategy'
 			? [
 					{
 						id: `builtin:${entry.slug}`,
@@ -44,26 +63,37 @@ export const catalogFrom = (entries: readonly LibraryEntry[]): Catalog => {
 						source: `${entry.source}\n`,
 					},
 				]
-			: [],
-	)
-	return { tools, scripts }
+			: []
+	})
+	const categories = payload.categories.flatMap((category): CatalogCategory[] => {
+		const scriptKind = kinds.get(category.family)
+		return scriptKind === undefined
+			? []
+			: [{ scriptKind, slug: category.slug, name: category.name, labels: category.labels }]
+	})
+	return { tools, scripts, categories }
 }
 
-const sameCatalog = (a: Catalog, b: Catalog): boolean =>
-	a.tools.length === b.tools.length &&
-	a.scripts.length === b.scripts.length &&
-	a.tools.every(
-		(tool, index) => tool.id === b.tools[index]?.id && tool.source === b.tools[index]?.source,
-	) &&
-	a.scripts.every(
-		(script, index) =>
-			script.id === b.scripts[index]?.id && script.source === b.scripts[index]?.source,
-	)
+const sameList = <Item extends { id: string; source: string }>(
+	a: readonly Item[],
+	b: readonly Item[],
+): boolean =>
+	a.length === b.length &&
+	a.every((item, index) => item.id === b[index]?.id && item.source === b[index]?.source)
 
-export const setCatalog = (entries: readonly LibraryEntry[]): void => {
-	const next = catalogFrom(entries)
+const sameCategories = (a: readonly CatalogCategory[], b: readonly CatalogCategory[]): boolean =>
+	JSON.stringify(a) === JSON.stringify(b)
+
+export const setCatalog = (payload: LibraryCatalogPayload): void => {
+	const next = catalogFrom(payload)
 	if (next.tools.length === 0 && next.scripts.length === 0) return
-	if (sameCatalog(current, next)) return
+	if (
+		sameList(current.tools, next.tools) &&
+		sameList(current.scripts, next.scripts) &&
+		sameCategories(current.categories, next.categories)
+	) {
+		return
+	}
 	current = next
 	for (const listener of listeners) listener()
 }

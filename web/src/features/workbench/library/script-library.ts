@@ -1,4 +1,5 @@
 import { builtinScripts, findBuiltin } from './builtin-scripts'
+import { catalog } from './catalog'
 import type { BuiltinScript } from './builtin-scripts'
 import { findBuiltinTool } from './builtin-tools'
 
@@ -49,15 +50,26 @@ export const findScript = (
 const CATEGORY_ORDER = ['trend', 'momentum', 'volatility', 'volume', 'timeframe', 'strategy']
 
 const rankOf = (category: string): number => {
+	const known = catalog().categories.findIndex((item) => item.slug === category)
+	if (known !== -1) return known
 	const index = CATEGORY_ORDER.indexOf(category)
-	return index === -1 ? CATEGORY_ORDER.length : index
+	return (catalog().categories.length || CATEGORY_ORDER.length) + (index === -1 ? 1000 : index)
 }
 
 export const humanize = (slug: string): string =>
 	slug.replace(/[-_]+/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase())
 
-export const categoryLabel = (labels: Readonly<Record<string, string>>, category: string): string =>
-	labels[category] ?? humanize(category)
+export const categoryLabel = (
+	fallbacks: Readonly<Record<string, string>>,
+	category: string,
+	language: string,
+	scriptKinds: readonly string[],
+): string => {
+	const stored = catalog().categories.find(
+		(item) => item.slug === category && scriptKinds.includes(item.scriptKind),
+	)
+	return stored?.labels[language] ?? fallbacks[category] ?? stored?.name ?? humanize(category)
+}
 
 export const groupBuiltins = (filter: string): { category: string; scripts: BuiltinScript[] }[] => {
 	const needle = filter.trim().toLowerCase()

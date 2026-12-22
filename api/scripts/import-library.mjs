@@ -40,7 +40,7 @@ for (const area of ['tools', 'indicators']) {
       if (!header) throw new Error(`${file}: no header`);
       const info = meta(source);
       entries.push({
-        kind: header[1],
+        family: header[1],
         slug: match[2],
         category,
         name: header[2],
