@@ -45,11 +45,13 @@ const HANDLE_RADIUS = 5
 const HANDLE_TOLERANCE = 8
 const BODY_TOLERANCE = 5
 const ACCENT = '#2962ff'
+const HOVER_FILL = '#131722'
 
 export class DrawingsPrimitive implements ISeriesPrimitive {
 	private attachedTo: Attached | undefined
 	private objects: readonly ChartObject[] = []
 	private axis: TimeAxis = { times: [], step: 60 }
+	private hovered: ObjectHit | undefined
 
 	attached(parameter: SeriesAttachedParameter): void {
 		this.attachedTo = {
@@ -70,6 +72,12 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 
 	setAxis(axis: TimeAxis): void {
 		this.axis = axis
+		this.attachedTo?.requestUpdate()
+	}
+
+	setHovered(hit: ObjectHit | undefined): void {
+		if (this.hovered?.id === hit?.id && this.hovered?.anchor === hit?.anchor) return
+		this.hovered = hit
 		this.attachedTo?.requestUpdate()
 	}
 
@@ -102,7 +110,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 		const point = { x, y }
 		for (let index = this.objects.length - 1; index >= 0; index -= 1) {
 			const object = this.objects[index]
-			if (object?.selected) {
+			if (object && (object.selected || object.id === this.hovered?.id)) {
 				const handle = this.hitAnchor(object, projection, point)
 				if (handle) return { id: object.id, anchor: handle }
 			}
@@ -169,9 +177,16 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 				for (const model of object.models) {
 					for (const shape of projectModel(model, projection)) paintShape(context, shape)
 				}
-				if (!object.selected) continue
-				for (const { point } of this.anchorPoints(object, projection))
-					paintHandle(context, point)
+				const hovering = object.id === this.hovered?.id
+				if (!object.selected && !hovering) continue
+				for (const { name, point } of this.anchorPoints(object, projection)) {
+					paintHandle(
+						context,
+						point,
+						object.selected,
+						hovering && this.hovered?.anchor === name,
+					)
+				}
 			}
 		})
 	}
@@ -258,11 +273,16 @@ const paintHead = (context: CanvasRenderingContext2D, head: ArrowHead, width: nu
 	context.restore()
 }
 
-const paintHandle = (context: CanvasRenderingContext2D, point: Point): void => {
+const paintHandle = (
+	context: CanvasRenderingContext2D,
+	point: Point,
+	selected: boolean,
+	active: boolean,
+): void => {
 	context.save()
 	context.beginPath()
-	context.arc(point.x, point.y, HANDLE_RADIUS, 0, Math.PI * 2)
-	context.fillStyle = '#ffffff'
+	context.arc(point.x, point.y, active ? HANDLE_RADIUS + 2 : HANDLE_RADIUS, 0, Math.PI * 2)
+	context.fillStyle = selected ? '#ffffff' : active ? ACCENT : HOVER_FILL
 	context.fill()
 	context.lineWidth = 2
 	context.strokeStyle = ACCENT

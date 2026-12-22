@@ -1,3 +1,4 @@
+import { grip } from './icons/grip';
 import { abcd } from './icons/abcd';
 import { alert } from './icons/alert';
 import { arrow } from './icons/arrow';
@@ -167,6 +168,7 @@ export const icons = {
   gannBox,
   gannFan,
   gannSquare,
+  grip,
   headShoulders,
   horizontal,
   horizontalRay,

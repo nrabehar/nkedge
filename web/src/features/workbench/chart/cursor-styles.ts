@@ -108,6 +108,7 @@ export const CURSOR_STYLES: Readonly<Record<CursorMode, string>> = {
 }
 
 export const CURSOR_ATTRIBUTE = 'data-nk-cursor'
+const HOVER_ATTRIBUTE = 'data-nk-hover'
 const SHEET_ID = 'nk-cursor-styles'
 
 export const installCursorStyles = (): void => {
@@ -120,6 +121,12 @@ export const installCursorStyles = (): void => {
 				`[${CURSOR_ATTRIBUTE}="${mode}"] > td:nth-child(2) canvas { cursor: ${value}; }`,
 		)
 		.concat(`[${CURSOR_ATTRIBUTE}] > td:nth-child(3) canvas { cursor: ns-resize; }`)
+		.concat(
+			['pointer', 'move', 'grabbing'].map(
+				(state) =>
+					`[${CURSOR_ATTRIBUTE}][${HOVER_ATTRIBUTE}="${state}"] > td:nth-child(2) canvas { cursor: ${state}; }`,
+			),
+		)
 		.join('\n')
 	document.head.append(sheet)
 }
