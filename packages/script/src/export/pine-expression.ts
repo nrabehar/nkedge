@@ -32,8 +32,12 @@ export abstract class PineExpressionEmitter extends PineEmitterBase {
       case 'color':
         return atom(colorLiteral(node.rgba));
       case 'identifier':
-      case 'member':
-        return this.reference(node);
+      case 'member': {
+        const member = this.analysis.enums.get(node.id);
+        return member === undefined
+          ? this.reference(node)
+          : atom(quote(member));
+      }
       case 'unary': {
         const operand = this.expression(node.operand);
         const text = wrap(operand, UNARY);

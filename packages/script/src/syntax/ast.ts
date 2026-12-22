@@ -293,6 +293,7 @@ export interface TypeDeclaration extends NodeBase {
   kind: 'typeDeclaration';
   name: string;
   fields: FieldDeclaration[];
+  members?: string[];
   exported: boolean;
 }
 

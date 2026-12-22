@@ -135,6 +135,7 @@ export interface Analysis {
   declarations: ReadonlyMap<number, readonly VariableSymbol[]>;
   functions: ReadonlyMap<number, FunctionSymbol>;
   fields: ReadonlyMap<number, number>;
+  enums: ReadonlyMap<number, string>;
   params: readonly ParamDefinition[];
   outputs: readonly OutputPlan[];
   anchors: readonly string[];

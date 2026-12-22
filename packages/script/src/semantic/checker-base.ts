@@ -52,6 +52,8 @@ export abstract class CheckerBase {
   protected readonly records = new Map<string, RecordSymbol>();
 
   protected readonly recordNames = new Set<string>();
+  protected readonly enums = new Map<string, readonly string[]>();
+  protected readonly enumMembers = new Map<number, string>();
 
   protected readonly fieldIndices = new Map<number, number>();
 

@@ -25,6 +25,7 @@ import {
   isPrimitive,
   listOf,
   maxQualifier,
+  recordOf,
   tupleOf,
   typeToString,
   unify,
@@ -148,6 +149,22 @@ export abstract class ExpressionChecker extends CheckerBase {
       }
       this.error('S001', `Unknown name '${name}'`, node.span);
       return info(ANY, 'const');
+    }
+    const enumName =
+      node.object.kind === 'identifier' && !this.lookup(node.object.name)
+        ? node.object.name
+        : undefined;
+    const members = enumName ? this.enums.get(enumName) : undefined;
+    if (enumName && members) {
+      if (!members.includes(node.property)) {
+        this.error(
+          'S024',
+          `The enum ${enumName} has no member '${node.property}'`,
+          node.propertySpan,
+        );
+      }
+      this.enumMembers.set(node.id, node.property);
+      return info(recordOf(enumName), 'const');
     }
     const object = this.check(node.object);
     if (object.type.kind === 'record') {

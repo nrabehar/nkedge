@@ -427,6 +427,12 @@ class Printer {
 
   private typeDeclaration(statement: TypeDeclaration): void {
     const prefix = statement.exported ? 'export ' : '';
+    if (statement.members) {
+      this.emit(
+        `${prefix}enum ${statement.name}: ${statement.members.join(', ')}`,
+      );
+      return;
+    }
     this.emit(`${prefix}class ${statement.name}:`);
     this.indented(() => {
       for (const field of statement.fields) this.emit(this.field(field));
