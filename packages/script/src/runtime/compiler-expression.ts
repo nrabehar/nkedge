@@ -1,5 +1,5 @@
 import type { Expression } from '../syntax/ast';
-import { isMissing, MISSING, toNumber } from './value';
+import { isMissing, MISSING, RecordValue, toNumber } from './value';
 import { textOf, ARITHMETIC } from './compiler-support';
 import type { Eval, Unit } from './compiler-support';
 import { CompilerBase } from './compiler-base';
@@ -19,8 +19,18 @@ export abstract class ExpressionCompiler extends CompilerBase {
       }
       case 'none':
         return () => MISSING;
+      case 'member': {
+        const index = this.analysis.fields.get(node.id);
+        if (index === undefined) return this.reference(node, unit);
+        const object = this.expression(node.object, unit);
+        return (frame) => {
+          const record = object(frame);
+          return record instanceof RecordValue
+            ? (record.fields[index] ?? MISSING)
+            : MISSING;
+        };
+      }
       case 'identifier':
-      case 'member':
         return this.reference(node, unit);
       case 'unary':
         return this.unary(node.operator, this.expression(node.operand, unit));

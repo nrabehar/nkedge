@@ -1,7 +1,7 @@
 import type { FunctionSymbol } from '../semantic/symbols';
 import { isPrimitive } from '../semantic/types';
 import type { Block, CallExpression, HistoryExpression } from '../syntax/ast';
-import { MISSING, toNumber, type Value } from './value';
+import { MISSING, RecordValue, toNumber, type Value } from './value';
 import { NORMAL, RETURN, newFrame } from './compiler-support';
 import type { Frame, Eval, Unit } from './compiler-support';
 import { TimeframeCompiler } from './compiler-timeframe';
@@ -79,6 +79,21 @@ export abstract class CallCompiler extends TimeframeCompiler {
         const values = args.map((argument) => argument?.(frame));
         return impl(values, this.callContext());
       };
+    }
+    if (info.callee.kind === 'record') {
+      const symbol = info.callee.symbol;
+      const defaults = symbol.fields.map((field) =>
+        field.defaultValue
+          ? this.expression(field.defaultValue, unit)
+          : undefined,
+      );
+      return (frame) =>
+        new RecordValue(
+          symbol.name,
+          symbol.fields.map((_, index) =>
+            args[index] ? args[index](frame) : defaults[index]?.(frame),
+          ),
+        );
     }
     if (info.callee.kind === 'function')
       return this.userCall(info.callee.symbol, args);

@@ -10,6 +10,7 @@ import {
   VOID,
   isPrimitive,
   maxQualifier,
+  recordOf,
   resolveTypeNode,
   unify,
   type Type,
@@ -44,7 +45,18 @@ export abstract class CallChecker extends ExpressionChecker {
       checkArguments();
       return info(ANY, 'bar');
     }
-    const user = this.userFunctions.get(name);
+    if (callee.kind === 'identifier' && !receiver && this.records.has(name)) {
+      return this.finishRecordCall(node, name);
+    }
+    const receiverType =
+      receiver && (receiver.kind !== 'identifier' || this.lookup(receiver.name))
+        ? this.check(receiver).type
+        : undefined;
+    const method =
+      receiverType?.kind === 'record'
+        ? this.userFunctions.get(`${receiverType.name}.${name}`)
+        : undefined;
+    const user = method ?? this.userFunctions.get(name);
     const builtin = user ? undefined : findFunction(name);
     if (!user && !builtin) {
       this.error('S001', `Unknown function '${name}'`, nameSpan);
@@ -60,6 +72,42 @@ export abstract class CallChecker extends ExpressionChecker {
     return builtin
       ? this.finishBuiltinCall(node, builtin, receiver, argumentInfos)
       : info(ANY, 'bar');
+  }
+
+  protected finishRecordCall(node: CallExpression, name: string): ExprInfo {
+    const symbol = this.records.get(name);
+    if (!symbol) return info(ANY, 'bar');
+    for (const argument of node.args) this.check(argument.value);
+    const bound = bindArguments(
+      name,
+      symbol.fields.map((field) => ({
+        name: field.name,
+        optional: field.defaultValue !== undefined,
+      })),
+      undefined,
+      undefined,
+      node.args,
+      node.span,
+      this.diagnostics,
+    );
+    const type = recordOf(name);
+    if (!bound) return info(type, 'bar');
+    this.calls.set(node.id, {
+      callee: { kind: 'record', symbol },
+      args: bound.ordered,
+      rest: [],
+    });
+    symbol.fields.forEach((field, index) => {
+      const expression = bound.ordered[index];
+      if (!expression) return;
+      this.expect(
+        field.type,
+        this.check(expression).type,
+        expression.span,
+        `The field '${field.name}'`,
+      );
+    });
+    return info(type, 'bar');
   }
 
   protected finishBuiltinCall(
@@ -227,8 +275,12 @@ export abstract class CallChecker extends ExpressionChecker {
     this.frames.push(frame);
     this.pushScope();
     symbol.params = declaration.params.map((param) => {
+      const receiverType =
+        declaration.receiver && declaration.params[0] === param
+          ? recordOf(declaration.receiver)
+          : undefined;
       const annotated = param.typeAnnotation
-        ? resolveTypeNode(param.typeAnnotation)
+        ? resolveTypeNode(param.typeAnnotation, this.recordNames)
         : undefined;
       if (param.typeAnnotation && !annotated) {
         this.error(
@@ -241,7 +293,10 @@ export abstract class CallChecker extends ExpressionChecker {
         ? this.check(param.defaultValue).type
         : NUMBER;
       const widened = isPrimitive(fromDefault, 'int') ? NUMBER : fromDefault;
-      const type = annotated ?? (widened.kind === 'any' ? NUMBER : widened);
+      const type =
+        receiverType ??
+        annotated ??
+        (widened.kind === 'any' ? NUMBER : widened);
       return this.declare(
         param.name,
         'argument',
@@ -269,7 +324,7 @@ export abstract class CallChecker extends ExpressionChecker {
   ): void {
     const declaration = symbol.declaration;
     const declared = declaration.returnType
-      ? resolveTypeNode(declaration.returnType)
+      ? resolveTypeNode(declaration.returnType, this.recordNames)
       : undefined;
     let type: Type = declared ?? ANY;
     for (const item of returned) {

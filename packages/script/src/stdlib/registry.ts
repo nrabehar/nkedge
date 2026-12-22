@@ -1,5 +1,6 @@
 import { colorFunctions, colorValues } from './color';
 import { indicatorFunctions, indicatorValues } from './indicators';
+import { listFunctions as listSpecs } from './lists';
 import { marketValues } from './market';
 import { mathFunctions, mathValues } from './math';
 import type { FunctionSpec, ValueSpec } from './spec';
@@ -16,6 +17,7 @@ const allFunctions: readonly FunctionSpec[] = [
   ...colorFunctions,
   ...textFunctions,
   ...sessionFunctions,
+  ...listSpecs,
 ];
 
 const allValues: readonly ValueSpec[] = [

@@ -1,3 +1,4 @@
+import { plainValue } from '../runtime/value';
 import type { FunctionSymbol, ParamDefinition } from '../semantic/symbols';
 import type { Expression, Statement } from '../syntax/ast';
 import { atom, quote, TERNARY, wrap, type Emitted } from './emit';
@@ -94,7 +95,7 @@ export abstract class PineParamEmitter extends PineStatementEmitter {
       if (value !== undefined) options.push(`${key}=${value}`);
     };
     const label = quote(definition.label);
-    const fallback = definition.defaultValue;
+    const fallback = plainValue(definition.defaultValue);
     let base: string;
     switch (definition.kind) {
       case 'int':

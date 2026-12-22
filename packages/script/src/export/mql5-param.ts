@@ -1,3 +1,4 @@
+import { plainValue } from '../runtime/value';
 import type { VariableSymbol } from '../semantic/symbols';
 import type { Statement } from '../syntax/ast';
 import { quote, TERNARY, wrap } from './emit';
@@ -60,7 +61,7 @@ export abstract class Mql5ParamEmitter extends Mql5StatementEmitter {
       this.lastGroup = group;
     }
     const label = definition.label.replaceAll('\n', ' ');
-    const fallback = definition.defaultValue;
+    const fallback = plainValue(definition.defaultValue);
     switch (definition.kind) {
       case 'int':
         this.inputs.push(

@@ -15,6 +15,7 @@ import type {
   ExprInfo,
   FunctionSymbol,
   OutputPlan,
+  RecordSymbol,
   ParamDefinition,
   Resolution,
   ScriptInfo,
@@ -46,6 +47,12 @@ export abstract class CheckerBase {
   >();
 
   protected readonly functions = new Map<number, FunctionSymbol>();
+
+  protected readonly records = new Map<string, RecordSymbol>();
+
+  protected readonly recordNames = new Set<string>();
+
+  protected readonly fieldIndices = new Map<number, number>();
 
   protected readonly userFunctions = new Map<string, FunctionSymbol>();
 

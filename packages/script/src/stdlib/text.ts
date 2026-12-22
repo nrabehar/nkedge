@@ -1,9 +1,18 @@
-import { isMissing, MISSING, toNumber, type Value } from '../runtime/value';
+import {
+  isMissing,
+  MISSING,
+  RecordValue,
+  toNumber,
+  type Value,
+} from '../runtime/value';
 import { ANY, BOOL, INT, NUMBER, TEXT } from '../semantic/types';
 import { optional, pure, required, type FunctionSpec } from './spec';
 
 export const formatValue = (value: Value, pattern?: string): string => {
   if (isMissing(value)) return 'none';
+  if (value instanceof RecordValue) return value.name;
+  if (Array.isArray(value))
+    return value.map((item) => formatValue(item)).join(',');
   if (typeof value !== 'number') return String(value);
   if (pattern === undefined || pattern === '') return String(value);
   const decimals = /\.(#+|0+)$/.exec(pattern)?.[1]?.length;

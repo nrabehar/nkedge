@@ -3,13 +3,14 @@ import { DiagnosticBag } from '../syntax/diagnostics';
 import type { SourceFile } from '../syntax/source';
 import { HEADER_SCHEMAS } from './schemas';
 import type { Analysis, FunctionSymbol } from './symbols';
-import { ANY, isPrimitive } from './types';
+import { ANY, isPrimitive, resolveTypeNode } from './types';
 import { strategySettings } from './check-support';
 import { OutputChecker } from './output-checker';
 
 class Checker extends OutputChecker {
   run(): Analysis {
     this.checkHeader();
+    this.predeclareRecords();
     this.predeclareFunctions();
     for (const statement of this.program.body) this.checkTopLevel(statement);
     return {
@@ -21,6 +22,7 @@ class Checker extends OutputChecker {
       calls: this.calls,
       declarations: this.declarations,
       functions: this.functions,
+      fields: this.fieldIndices,
       params: this.paramDefinitions,
       outputs: this.outputPlans,
       anchors: this.anchorNames,
@@ -60,21 +62,73 @@ class Checker extends OutputChecker {
     };
   }
 
-  protected predeclareFunctions(): void {
-    for (const statement of this.program.body) {
-      if (statement.kind !== 'function') continue;
-      if (statement.receiver) {
+  protected predeclareRecords(): void {
+    const declared = this.program.body.flatMap((statement) =>
+      statement.kind === 'typeDeclaration' ? [statement] : [],
+    );
+    for (const statement of declared) {
+      if (this.records.has(statement.name)) {
         this.error(
-          'S900',
-          'Methods on record types are not available yet',
+          'S003',
+          `The type '${statement.name}' is already defined`,
           statement.span,
         );
         continue;
       }
-      if (this.userFunctions.has(statement.name)) {
+      this.records.set(statement.name, {
+        kind: 'record',
+        name: statement.name,
+        fields: [],
+      });
+      this.recordNames.add(statement.name);
+    }
+    for (const statement of declared) {
+      const symbol = this.records.get(statement.name);
+      if (!symbol || symbol.fields.length > 0) continue;
+      symbol.fields = statement.fields.map((field) => {
+        const resolved = resolveTypeNode(
+          field.typeAnnotation,
+          this.recordNames,
+        );
+        if (!resolved) {
+          this.error(
+            'S004',
+            `Unknown type '${field.typeAnnotation.name}'`,
+            field.typeAnnotation.span,
+          );
+        }
+        const type = resolved ?? ANY;
+        if (field.defaultValue) {
+          this.expect(
+            type,
+            this.check(field.defaultValue).type,
+            field.defaultValue.span,
+            `The default of '${field.name}'`,
+          );
+        }
+        return { name: field.name, type, defaultValue: field.defaultValue };
+      });
+    }
+  }
+
+  protected predeclareFunctions(): void {
+    for (const statement of this.program.body) {
+      if (statement.kind !== 'function') continue;
+      const key = statement.receiver
+        ? `${statement.receiver}.${statement.name}`
+        : statement.name;
+      if (statement.receiver && !this.records.has(statement.receiver)) {
+        this.error(
+          'S004',
+          `Unknown type '${statement.receiver}'`,
+          statement.span,
+        );
+        continue;
+      }
+      if (this.userFunctions.has(key)) {
         this.error(
           'S003',
-          `The function '${statement.name}' is already defined`,
+          `The function '${key}' is already defined`,
           statement.span,
         );
         continue;
@@ -82,7 +136,7 @@ class Checker extends OutputChecker {
       const symbol: FunctionSymbol = {
         kind: 'function',
         id: this.nextSymbol++,
-        name: statement.name,
+        name: key,
         declaration: statement,
         params: [],
         returnType: ANY,
@@ -91,7 +145,7 @@ class Checker extends OutputChecker {
         stateful: false,
         state: 'pending',
       };
-      this.userFunctions.set(statement.name, symbol);
+      this.userFunctions.set(key, symbol);
       this.functions.set(statement.id, symbol);
     }
   }
@@ -116,11 +170,10 @@ class Checker extends OutputChecker {
         this.checkOutput(statement);
         break;
       case 'typeDeclaration':
-        this.error(
-          'S900',
-          'Record types are not available yet',
-          statement.span,
-        );
+        break;
+      case 'assignment':
+      case 'expressionStatement':
+        this.checkLocalStatement(statement);
         break;
       default:
         this.error(

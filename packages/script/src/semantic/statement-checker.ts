@@ -180,7 +180,7 @@ export abstract class StatementChecker extends CallChecker {
   ): void {
     const initializer = this.check(statement.initializer);
     const annotated = statement.typeAnnotation
-      ? resolveTypeNode(statement.typeAnnotation)
+      ? resolveTypeNode(statement.typeAnnotation, this.recordNames)
       : undefined;
     if (statement.typeAnnotation && !annotated) {
       this.error(
@@ -289,13 +289,17 @@ export abstract class StatementChecker extends CallChecker {
       this.expectAssignable(statement, symbol.type, value.type);
       return;
     }
+    if (target.kind === 'member') {
+      this.expectAssignable(statement, this.check(target).type, value.type);
+      return;
+    }
     if (target.kind === 'index') {
       this.expectAssignable(statement, this.check(target).type, value.type);
       return;
     }
     this.error(
       'S015',
-      'Only mutable variables and list elements can be assigned',
+      'Only mutable variables, list elements and record fields can be assigned',
       target.span,
     );
   }

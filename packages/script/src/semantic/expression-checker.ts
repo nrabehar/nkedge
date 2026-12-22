@@ -150,6 +150,16 @@ export abstract class ExpressionChecker extends CheckerBase {
       return info(ANY, 'const');
     }
     const object = this.check(node.object);
+    if (object.type.kind === 'record') {
+      const record = this.records.get(object.type.name);
+      const index =
+        record?.fields.findIndex((field) => field.name === node.property) ?? -1;
+      const field = record?.fields[index];
+      if (field) {
+        this.fieldIndices.set(node.id, index);
+        return info(field.type, 'bar', object.params);
+      }
+    }
     this.error(
       'S024',
       `A value of type ${typeToString(object.type)} has no member '${node.property}'`,

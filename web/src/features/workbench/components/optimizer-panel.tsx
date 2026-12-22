@@ -1,4 +1,4 @@
-import { MAX_COMBINATIONS, OPTIMIZE_METRICS } from '@nkedge/script'
+import { MAX_COMBINATIONS, OPTIMIZE_METRICS, plainValue } from '@nkedge/script'
 import type { Value } from '@nkedge/script'
 import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
@@ -43,7 +43,7 @@ const isValidation = (value: string): value is ValidationKey =>
 
 const describe = (params: Readonly<Record<string, Value>>): string =>
 	Object.entries(params)
-		.map(([name, value]) => `${name}=${String(value)}`)
+		.map(([name, value]) => `${name}=${String(plainValue(value))}`)
 		.join(', ')
 
 const NumberField = ({
