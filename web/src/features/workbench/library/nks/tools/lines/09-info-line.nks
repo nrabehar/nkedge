@@ -1,0 +1,18 @@
+// @icon info
+tool "Info line" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let move = pb - pa
+let bars = round(abs(tb - ta) / (frame.seconds * 1000))
+
+draw line a to b as "Info line" { color: stroke, width: thickness, style: look }
+draw note (tb, pb) { text: fmtPrice(move) + " (" + fmt(move / pa * 100 ?? 0, "0.00") + "%) · " + fmt(bars, "0") + " bars", color: stroke, place: right, size: small }

@@ -1,0 +1,26 @@
+strategy(
+    "Moving Average Cross",
+    overlay=True,
+    short="MA Cross",
+    capital=10000,
+    size=100,
+    commission=0.05,
+)
+
+fastLength: int = input(9, min=1, max=200)
+slowLength: int = input(21, min=2, max=400)
+stopAtr = input(2.0, min=0, max=20, step=0.1, label="Stop (ATR multiple, 0 = none)")
+shorts = input(False, label="Trade short")
+
+fast = ema(close, fastLength)
+slow = ema(close, slowLength)
+risk = atr(14) * stopAtr
+
+show fast as "Fast", color=#2962FF
+show slow as "Slow", color=#FF6D00
+
+enter long when crossover(fast, slow) as "Long", stop=close - risk if stopAtr > 0 else None
+enter short when crossunder(fast, slow) and shorts as "Short",
+    stop=close + risk if stopAtr > 0 else None
+exit long when crossunder(fast, slow)
+exit short when crossover(fast, slow)

@@ -1,0 +1,13 @@
+indicator("True Strength Index", overlay=False, short="TSI", precision=2)
+
+longLength: int = input(25, min=2, max=200)
+shortLength: int = input(13, min=1, max=100)
+signalLength: int = input(13, min=1, max=100)
+src: source = input(close)
+
+move = change(src)
+value = 100 * ema(ema(move, longLength), shortLength) / ema(ema(abs(move), longLength), shortLength)
+
+show value as "TSI", color=#2962FF
+show ema(value, signalLength) as "Signal", color=#FF6D00
+level 0, color=gray, style=dotted

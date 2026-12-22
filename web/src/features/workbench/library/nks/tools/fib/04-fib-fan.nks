@@ -1,0 +1,32 @@
+// @icon fibFan
+tool "Fib speed resistance fan" { overlay: true }
+
+param stroke: color = #787B86 { label: "Levels color" }
+param edge: color = #2962FF { label: "Edge color" }
+param thickness: int = 1 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param reach = "right" { label: "Extend", options: ["none", "right"] }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let dt = tb - ta
+let dp = pb - pa
+
+draw box a to b as "Frame" { color: edge, width: 1, style: dashed }
+draw line a to (tb, pa + dp * 0.25) as "0.25 price" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (ta + dt * 0.25, pb) as "0.25 time" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (tb, pa + dp * 0.382) as "0.382 price" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (ta + dt * 0.382, pb) as "0.382 time" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (tb, pa + dp * 0.5) as "0.5 price" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (ta + dt * 0.5, pb) as "0.5 time" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (tb, pa + dp * 0.618) as "0.618 price" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (ta + dt * 0.618, pb) as "0.618 time" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (tb, pa + dp * 0.75) as "0.75 price" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (ta + dt * 0.75, pb) as "0.75 time" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (tb, pa + dp * 1) as "1 price" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to (ta + dt * 1, pb) as "1 time" { color: stroke, width: thickness, style: look, extend: reach }
+draw line a to b as "Diagonal" { color: edge, width: thickness, style: look, extend: reach }

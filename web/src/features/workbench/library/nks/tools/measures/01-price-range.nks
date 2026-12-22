@@ -1,0 +1,19 @@
+// @icon priceRange
+tool "Price range" { overlay: true }
+
+param up: color = #26A69A { label: "Up color" }
+param down: color = #EF5350 { label: "Down color" }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let move = pb - pa
+let rise = move >= 0
+
+draw line (ta, pa) to (tb, pa) as "From" { color: if rise { up } else { down }, width: 1, style: dashed }
+draw line (ta, pb) to (tb, pb) as "To" { color: if rise { up } else { down }, width: 1, style: dashed }
+draw line (tb, pa) to (tb, pb) as "Range" { color: if rise { up } else { down }, width: 2 }
+draw note (tb, pb) { text: fmtPrice(move) + " (" + fmt(move / pa * 100 ?? 0, "0.00") + "%)", color: if rise { up } else { down }, place: right, size: small }

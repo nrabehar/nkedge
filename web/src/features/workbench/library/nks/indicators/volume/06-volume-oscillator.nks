@@ -1,0 +1,9 @@
+indicator("Volume Oscillator", overlay=False, short="VO", precision=2)
+
+fast: int = input(5, min=1, max=100)
+slow: int = input(10, min=2, max=200)
+
+slowAverage = ema(volume, slow)
+
+show (ema(volume, fast) - slowAverage) / slowAverage * 100 as "Oscillator", style=columns, color=#2962FF99
+level 0, color=gray, style=dotted

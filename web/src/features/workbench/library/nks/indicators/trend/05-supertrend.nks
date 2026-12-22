@@ -1,0 +1,23 @@
+indicator("Supertrend", overlay=True, short="ST")
+
+factor = input(3.0, min=0.1, max=20, step=0.1)
+length: int = input(10, min=1, max=200)
+
+line, direction = supertrend(factor, length)
+up = line if direction < 0 else None
+down = None if direction < 0 else line
+
+show up as "Up", color=#26A69A, width=2
+show down as "Down", color=#EF5350, width=2
+fill up to mid, color=#26A69A1A
+fill down to mid, color=#EF53501A
+mark when direction < 0 and direction.prev > 0,
+    shape=arrowUp,
+    place=below,
+    color=#26A69A,
+    text="Buy"
+mark when direction > 0 and direction.prev < 0,
+    shape=arrowDown,
+    place=above,
+    color=#EF5350,
+    text="Sell"

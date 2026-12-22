@@ -1,0 +1,41 @@
+// @icon curve
+tool "Curve" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor a
+anchor b
+anchor c
+
+let (ta, pa) = a
+let (tb, pb) = b
+let (tc, pc) = c
+
+draw line (1.000000 * ta + 0.000000 * tb + 0.000000 * tc, 1.000000 * pa + 0.000000 * pb + 0.000000 * pc) to (0.918403 * ta + 0.079861 * tb + 0.001736 * tc, 0.918403 * pa + 0.079861 * pb + 0.001736 * pc) as "Curve 1" { color: stroke, width: thickness, style: look }
+draw line (0.918403 * ta + 0.079861 * tb + 0.001736 * tc, 0.918403 * pa + 0.079861 * pb + 0.001736 * pc) to (0.840278 * ta + 0.152778 * tb + 0.006944 * tc, 0.840278 * pa + 0.152778 * pb + 0.006944 * pc) as "Curve 2" { color: stroke, width: thickness, style: look }
+draw line (0.840278 * ta + 0.152778 * tb + 0.006944 * tc, 0.840278 * pa + 0.152778 * pb + 0.006944 * pc) to (0.765625 * ta + 0.218750 * tb + 0.015625 * tc, 0.765625 * pa + 0.218750 * pb + 0.015625 * pc) as "Curve 3" { color: stroke, width: thickness, style: look }
+draw line (0.765625 * ta + 0.218750 * tb + 0.015625 * tc, 0.765625 * pa + 0.218750 * pb + 0.015625 * pc) to (0.694444 * ta + 0.277778 * tb + 0.027778 * tc, 0.694444 * pa + 0.277778 * pb + 0.027778 * pc) as "Curve 4" { color: stroke, width: thickness, style: look }
+draw line (0.694444 * ta + 0.277778 * tb + 0.027778 * tc, 0.694444 * pa + 0.277778 * pb + 0.027778 * pc) to (0.626736 * ta + 0.329861 * tb + 0.043403 * tc, 0.626736 * pa + 0.329861 * pb + 0.043403 * pc) as "Curve 5" { color: stroke, width: thickness, style: look }
+draw line (0.626736 * ta + 0.329861 * tb + 0.043403 * tc, 0.626736 * pa + 0.329861 * pb + 0.043403 * pc) to (0.562500 * ta + 0.375000 * tb + 0.062500 * tc, 0.562500 * pa + 0.375000 * pb + 0.062500 * pc) as "Curve 6" { color: stroke, width: thickness, style: look }
+draw line (0.562500 * ta + 0.375000 * tb + 0.062500 * tc, 0.562500 * pa + 0.375000 * pb + 0.062500 * pc) to (0.501736 * ta + 0.413194 * tb + 0.085069 * tc, 0.501736 * pa + 0.413194 * pb + 0.085069 * pc) as "Curve 7" { color: stroke, width: thickness, style: look }
+draw line (0.501736 * ta + 0.413194 * tb + 0.085069 * tc, 0.501736 * pa + 0.413194 * pb + 0.085069 * pc) to (0.444444 * ta + 0.444444 * tb + 0.111111 * tc, 0.444444 * pa + 0.444444 * pb + 0.111111 * pc) as "Curve 8" { color: stroke, width: thickness, style: look }
+draw line (0.444444 * ta + 0.444444 * tb + 0.111111 * tc, 0.444444 * pa + 0.444444 * pb + 0.111111 * pc) to (0.390625 * ta + 0.468750 * tb + 0.140625 * tc, 0.390625 * pa + 0.468750 * pb + 0.140625 * pc) as "Curve 9" { color: stroke, width: thickness, style: look }
+draw line (0.390625 * ta + 0.468750 * tb + 0.140625 * tc, 0.390625 * pa + 0.468750 * pb + 0.140625 * pc) to (0.340278 * ta + 0.486111 * tb + 0.173611 * tc, 0.340278 * pa + 0.486111 * pb + 0.173611 * pc) as "Curve 10" { color: stroke, width: thickness, style: look }
+draw line (0.340278 * ta + 0.486111 * tb + 0.173611 * tc, 0.340278 * pa + 0.486111 * pb + 0.173611 * pc) to (0.293403 * ta + 0.496528 * tb + 0.210069 * tc, 0.293403 * pa + 0.496528 * pb + 0.210069 * pc) as "Curve 11" { color: stroke, width: thickness, style: look }
+draw line (0.293403 * ta + 0.496528 * tb + 0.210069 * tc, 0.293403 * pa + 0.496528 * pb + 0.210069 * pc) to (0.250000 * ta + 0.500000 * tb + 0.250000 * tc, 0.250000 * pa + 0.500000 * pb + 0.250000 * pc) as "Curve 12" { color: stroke, width: thickness, style: look }
+draw line (0.250000 * ta + 0.500000 * tb + 0.250000 * tc, 0.250000 * pa + 0.500000 * pb + 0.250000 * pc) to (0.210069 * ta + 0.496528 * tb + 0.293403 * tc, 0.210069 * pa + 0.496528 * pb + 0.293403 * pc) as "Curve 13" { color: stroke, width: thickness, style: look }
+draw line (0.210069 * ta + 0.496528 * tb + 0.293403 * tc, 0.210069 * pa + 0.496528 * pb + 0.293403 * pc) to (0.173611 * ta + 0.486111 * tb + 0.340278 * tc, 0.173611 * pa + 0.486111 * pb + 0.340278 * pc) as "Curve 14" { color: stroke, width: thickness, style: look }
+draw line (0.173611 * ta + 0.486111 * tb + 0.340278 * tc, 0.173611 * pa + 0.486111 * pb + 0.340278 * pc) to (0.140625 * ta + 0.468750 * tb + 0.390625 * tc, 0.140625 * pa + 0.468750 * pb + 0.390625 * pc) as "Curve 15" { color: stroke, width: thickness, style: look }
+draw line (0.140625 * ta + 0.468750 * tb + 0.390625 * tc, 0.140625 * pa + 0.468750 * pb + 0.390625 * pc) to (0.111111 * ta + 0.444444 * tb + 0.444444 * tc, 0.111111 * pa + 0.444444 * pb + 0.444444 * pc) as "Curve 16" { color: stroke, width: thickness, style: look }
+draw line (0.111111 * ta + 0.444444 * tb + 0.444444 * tc, 0.111111 * pa + 0.444444 * pb + 0.444444 * pc) to (0.085069 * ta + 0.413194 * tb + 0.501736 * tc, 0.085069 * pa + 0.413194 * pb + 0.501736 * pc) as "Curve 17" { color: stroke, width: thickness, style: look }
+draw line (0.085069 * ta + 0.413194 * tb + 0.501736 * tc, 0.085069 * pa + 0.413194 * pb + 0.501736 * pc) to (0.062500 * ta + 0.375000 * tb + 0.562500 * tc, 0.062500 * pa + 0.375000 * pb + 0.562500 * pc) as "Curve 18" { color: stroke, width: thickness, style: look }
+draw line (0.062500 * ta + 0.375000 * tb + 0.562500 * tc, 0.062500 * pa + 0.375000 * pb + 0.562500 * pc) to (0.043403 * ta + 0.329861 * tb + 0.626736 * tc, 0.043403 * pa + 0.329861 * pb + 0.626736 * pc) as "Curve 19" { color: stroke, width: thickness, style: look }
+draw line (0.043403 * ta + 0.329861 * tb + 0.626736 * tc, 0.043403 * pa + 0.329861 * pb + 0.626736 * pc) to (0.027778 * ta + 0.277778 * tb + 0.694444 * tc, 0.027778 * pa + 0.277778 * pb + 0.694444 * pc) as "Curve 20" { color: stroke, width: thickness, style: look }
+draw line (0.027778 * ta + 0.277778 * tb + 0.694444 * tc, 0.027778 * pa + 0.277778 * pb + 0.694444 * pc) to (0.015625 * ta + 0.218750 * tb + 0.765625 * tc, 0.015625 * pa + 0.218750 * pb + 0.765625 * pc) as "Curve 21" { color: stroke, width: thickness, style: look }
+draw line (0.015625 * ta + 0.218750 * tb + 0.765625 * tc, 0.015625 * pa + 0.218750 * pb + 0.765625 * pc) to (0.006944 * ta + 0.152778 * tb + 0.840278 * tc, 0.006944 * pa + 0.152778 * pb + 0.840278 * pc) as "Curve 22" { color: stroke, width: thickness, style: look }
+draw line (0.006944 * ta + 0.152778 * tb + 0.840278 * tc, 0.006944 * pa + 0.152778 * pb + 0.840278 * pc) to (0.001736 * ta + 0.079861 * tb + 0.918403 * tc, 0.001736 * pa + 0.079861 * pb + 0.918403 * pc) as "Curve 23" { color: stroke, width: thickness, style: look }
+draw line (0.001736 * ta + 0.079861 * tb + 0.918403 * tc, 0.001736 * pa + 0.079861 * pb + 0.918403 * pc) to (0.000000 * ta + 0.000000 * tb + 1.000000 * tc, 0.000000 * pa + 0.000000 * pb + 1.000000 * pc) as "Curve 24" { color: stroke, width: thickness, style: look }
+draw line a to b as "Guide 1" { color: stroke, width: 1, style: dotted }
+draw line b to c as "Guide 2" { color: stroke, width: 1, style: dotted }

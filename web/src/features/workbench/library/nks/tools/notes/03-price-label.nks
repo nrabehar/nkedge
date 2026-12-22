@@ -1,0 +1,11 @@
+// @icon label
+tool "Price label" { overlay: true }
+
+param ink: color = #FFFFFF { label: "Text color" }
+param backdrop: color = #2962FF { label: "Background" }
+
+anchor a
+
+let (t, p) = a
+
+draw note a { text: fmtPrice(p), color: ink, fill: backdrop, place: right, size: small }

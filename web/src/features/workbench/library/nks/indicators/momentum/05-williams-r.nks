@@ -1,0 +1,12 @@
+indicator("Williams %R", overlay=False, short="%R", precision=2)
+
+length: int = input(14, min=1, max=200)
+
+top = highest(high, length)
+bottom = lowest(low, length)
+value = (close - top) / (top - bottom) * 100
+
+show value as "%R", color=#7E57C2
+level -20, color=gray, style=dashed
+level -50, color=gray, style=dotted
+level -80, color=gray, style=dashed

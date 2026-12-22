@@ -1,0 +1,13 @@
+indicator("Support and Resistance (Swings)", overlay=True, short="S/R")
+
+left: int = input(10, min=1, max=100)
+right: int = input(10, min=1, max=100)
+
+resistance = carry(pivotHigh(high, left, right))
+support = carry(pivotLow(low, left, right))
+
+show resistance as "Resistance", color=#EF5350, width=2
+show support as "Support", color=#26A69A, width=2
+
+alert when crossover(close, resistance) as "Price broke above resistance"
+alert when crossunder(close, support) as "Price broke below support"

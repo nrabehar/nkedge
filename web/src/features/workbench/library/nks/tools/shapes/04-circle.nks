@@ -1,0 +1,19 @@
+// @icon circle
+tool "Circle" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param tint: color = #2962FF26 { label: "Fill" }
+
+anchor center
+anchor edge
+
+let (tc, pc) = center
+let (te, pe) = edge
+
+let reachTime = abs(te - tc)
+let reachPrice = abs(pe - pc)
+
+draw ellipse (tc - reachTime, pc - reachPrice) to (tc + reachTime, pc + reachPrice) as "Circle" { color: stroke, fill: tint, width: thickness, style: look }
+draw line center to edge as "Radius" { color: stroke, width: 1, style: dashed }

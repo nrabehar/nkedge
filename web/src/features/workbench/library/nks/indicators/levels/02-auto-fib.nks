@@ -1,0 +1,15 @@
+indicator("Auto Fib Retracement", overlay=True, short="Fib")
+
+length: int = input(100, min=5, max=1000)
+
+top = highest(high, length)
+bottom = lowest(low, length)
+span = top - bottom
+
+show top as "100%", color=#787B86
+show bottom + span * 0.786 as "78.6%", color=#9C27B0
+show bottom + span * 0.618 as "61.8%", color=#FF9800
+show bottom + span * 0.5 as "50%", color=#26A69A
+show bottom + span * 0.382 as "38.2%", color=#2962FF
+show bottom + span * 0.236 as "23.6%", color=#EF5350
+show bottom as "0%", color=#787B86

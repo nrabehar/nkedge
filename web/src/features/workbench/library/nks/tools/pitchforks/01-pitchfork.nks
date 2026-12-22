@@ -1,0 +1,22 @@
+// @icon pitchfork
+tool "Pitchfork" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor a
+anchor b
+anchor c
+
+let (ta, pa) = a
+let (tb, pb) = b
+let (tc, pc) = c
+
+let tm = (tb + tc) / 2
+let pm = (pb + pc) / 2
+
+draw line (ta, pa) to (tm, pm) as "Median" { color: stroke, width: thickness, style: look, extend: right }
+draw line (tb, pb) to (tb + tm - ta, pb + pm - pa) as "Upper" { color: stroke, width: thickness, style: look, extend: right }
+draw line (tc, pc) to (tc + tm - ta, pc + pm - pa) as "Lower" { color: stroke, width: thickness, style: look, extend: right }
+draw line b to c as "Handle" { color: stroke, width: 1, style: dashed }

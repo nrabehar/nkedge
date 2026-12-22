@@ -1,0 +1,7 @@
+indicator("Momentum", overlay=False, short="MOM", precision=4)
+
+length: int = input(10, min=1, max=200)
+src: source = input(close)
+
+show change(src, length) as "Momentum", color=#FF6D00
+level 0, color=gray, style=dotted

@@ -1,0 +1,29 @@
+// @icon headShoulders
+tool "Head and shoulders" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor ls
+anchor n1
+anchor head
+anchor n2
+anchor rs
+
+let (tls, pls) = ls
+let (tn1, pn1) = n1
+let (thead, phead) = head
+let (tn2, pn2) = n2
+let (trs, prs) = rs
+
+draw line ls to n1 as "Leg 1" { color: stroke, width: thickness, style: look }
+draw line n1 to head as "Leg 2" { color: stroke, width: thickness, style: look }
+draw line head to n2 as "Leg 3" { color: stroke, width: thickness, style: look }
+draw line n2 to rs as "Leg 4" { color: stroke, width: thickness, style: look }
+draw line n1 to n2 as "Neckline" { color: stroke, width: thickness, style: dashed, extend: right }
+draw note (tls, pls) { text: "Left shoulder", color: stroke, place: below, size: small }
+draw note (tn1, pn1) { text: "", color: stroke, place: above, size: small }
+draw note (thead, phead) { text: "Head", color: stroke, place: below, size: small }
+draw note (tn2, pn2) { text: "", color: stroke, place: above, size: small }
+draw note (trs, prs) { text: "Right shoulder", color: stroke, place: below, size: small }

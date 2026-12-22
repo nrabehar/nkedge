@@ -1,0 +1,9 @@
+indicator("Awesome Oscillator", overlay=False, short="AO", precision=4)
+
+fast: int = input(5, min=1, max=100)
+slow: int = input(34, min=2, max=300)
+
+value = sma(mid, fast) - sma(mid, slow)
+
+show value as "AO", style=columns, color=#26A69A if value >= value.prev else #EF5350
+level 0, color=gray, style=dotted

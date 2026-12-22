@@ -1,0 +1,31 @@
+strategy(
+    "Multi-Timeframe Trend",
+    overlay=True,
+    short="MTF Trend",
+    capital=10000,
+    size=100,
+    commission=0.05,
+)
+
+tf = input(
+    "4H",
+    options=["5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"],
+    label="Trend timeframe",
+)
+trendLength: int = input(50, min=2, max=400, label="Trend EMA")
+fastLength: int = input(9, min=1, max=200)
+slowLength: int = input(21, min=2, max=400)
+stopAtr = input(2.0, min=0, max=20, step=0.1, label="Stop (ATR multiple, 0 = none)")
+
+trend = on tf: ema(close, trendLength)
+fast = ema(close, fastLength)
+slow = ema(close, slowLength)
+risk = atr(14) * stopAtr
+
+show trend as "Trend", color=#AB47BC, width=2, style=step
+show fast as "Fast", color=#2962FF
+show slow as "Slow", color=#FF6D00
+
+enter long when crossover(fast, slow) and close > trend as "Long",
+    stop=close - risk if stopAtr > 0 else None
+exit long when crossunder(fast, slow) or close < trend

@@ -1,0 +1,9 @@
+indicator("Double Exponential Moving Average", overlay=True, short="DEMA")
+
+length: int = input(20, min=1, max=500)
+src: source = input(close)
+
+first = ema(src, length)
+second = ema(first, length)
+
+show 2 * first - second as "DEMA", color=#00BCD4, width=2

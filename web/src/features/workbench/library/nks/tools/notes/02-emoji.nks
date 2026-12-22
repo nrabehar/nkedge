@@ -1,0 +1,9 @@
+// @icon emoji
+tool "Emoji" { overlay: true }
+
+param glyph = "😀" { label: "Emoji", options: ["😀", "😍", "🚀", "🔥", "💰", "📈", "📉", "⚠️", "✅", "❌", "⭐", "👍", "👎"] }
+param scale = "huge" { label: "Size", options: ["small", "normal", "large", "huge"] }
+
+anchor a
+
+draw note a { text: glyph, size: scale, place: center }

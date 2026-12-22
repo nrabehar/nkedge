@@ -1,0 +1,15 @@
+indicator("Stochastic RSI", overlay=False, short="StochRSI", precision=2)
+
+rsiLength: int = input(14, min=1, max=200)
+length: int = input(14, min=1, max=200)
+smooth: int = input(3, min=1, max=50)
+src: source = input(close)
+
+strength = rsi(src, rsiLength)
+k = sma(stoch(strength, strength, strength, length), smooth)
+d = sma(k, smooth)
+
+show k as "%K", color=#2962FF
+show d as "%D", color=#FF6D00
+level 80, color=gray, style=dashed
+level 20, color=gray, style=dashed

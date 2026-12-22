@@ -1,7 +1,7 @@
 import { nkIcon } from '@/shared/icons'
 import type { NkIcon } from '@/shared/icons'
 
-import type { ToolIcon } from '../library/tool-factory'
+import type { ToolIcon } from '../library/tool-types'
 import type { CursorMode } from '../state/workbench-state'
 
 export const TOOL_ICONS: Record<ToolIcon, NkIcon> = {

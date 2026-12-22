@@ -1,0 +1,9 @@
+indicator("Cycle Oscillator", overlay=False, short="Cycle", precision=4)
+
+length: int = input(20, min=2, max=500)
+src: source = input(close)
+
+value = src - sma(src, length)
+
+show value as "Cycle", color=#2962FF
+level 0, color=gray, style=dotted

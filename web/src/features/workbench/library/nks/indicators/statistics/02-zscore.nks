@@ -1,0 +1,11 @@
+indicator("Z-Score", overlay=False, short="Z", precision=2)
+
+length: int = input(20, min=2, max=500)
+src: source = input(close)
+
+value = (src - sma(src, length)) / stdev(src, length)
+
+show value as "Z-Score", color=#2962FF
+level 2, color=gray, style=dashed
+level 0, color=gray, style=dotted
+level -2, color=gray, style=dashed

@@ -1,0 +1,57 @@
+// @icon short
+// @seed target=0.16,-0.12 stop=0.16,0.06
+tool "Short position" { overlay: true }
+
+param gain: color = #26A69A33 { label: "Profit zone" }
+param pain: color = #EF535033 { label: "Loss zone" }
+param gainHit: color = #26A69A73 { label: "Profit zone reached" }
+param painHit: color = #EF535073 { label: "Loss zone reached" }
+param gainLine: color = #26A69A { label: "Profit border" }
+param painLine: color = #EF5350 { label: "Loss border" }
+param ink: color = #FFFFFF { label: "Label text" }
+
+anchor entry
+anchor target
+anchor stop
+
+let (entryTime, entryPrice) = entry
+let (targetTime, targetPrice) = target
+let (stopTime, stopPrice) = stop
+
+let direction = if targetPrice >= entryPrice { 1 } else { -1 }
+let reward = abs(targetPrice - entryPrice)
+let risk = abs(entryPrice - stopPrice)
+
+fn reached(price, upward: bool) {
+  if upward { high >= price } else { low <= price }
+}
+
+fn firstTouch(touched: bool) {
+  let count = running(if touched { 1 } else { 0 })
+  carry(if touched && count == 1 { time } else { none })
+}
+
+let open = time >= entryTime
+let targetHit = firstTouch(open && reached(targetPrice, direction > 0)) ?? 1e18
+let stopHit = firstTouch(open && reached(stopPrice, direction < 0)) ?? 1e18
+
+let closed = min(targetHit, stopHit) < 1e18
+let won = targetHit < stopHit
+let exitTime = min(targetHit, stopHit)
+let exitPrice = if won { targetPrice } else { stopPrice }
+
+let last = if closed { exitPrice } else { close }
+let pnl = (last - entryPrice) * direction
+let tone = if pnl >= 0 { gainLine } else { painLine }
+let verdict = if closed { "Closed PnL: " } else { "Open PnL: " }
+let labelEnd = if closed { exitTime } else { targetTime }
+
+draw box (entryTime, entryPrice) to (targetTime, targetPrice) as "Profit" { color: gainLine, fill: gain, width: 1 }
+draw box (entryTime, entryPrice) to (stopTime, stopPrice) as "Loss" { color: painLine, fill: pain, width: 1 }
+draw box (entryTime, entryPrice) to (exitTime, exitPrice) when isLast && closed as "Result zone" { color: tone, fill: if won { gainHit } else { painHit }, width: 1 }
+draw line (entryTime, entryPrice) to (targetTime, entryPrice) as "Entry" { color: gainLine, width: 1, style: dashed }
+draw line (entryTime, entryPrice) to (exitTime, exitPrice) when isLast && closed as "Result" { color: tone, width: 1, style: dashed }
+
+draw note (targetTime, targetPrice) { text: "Target " + fmtPrice(reward) + " (" + fmt(reward / entryPrice * 100 ?? 0, "0.00") + "%)", color: ink, fill: gainLine, place: below, size: small }
+draw note (targetTime, stopPrice) { text: "Stop " + fmtPrice(risk) + " (" + fmt(risk / entryPrice * 100 ?? 0, "0.00") + "%)", color: ink, fill: painLine, place: above, size: small }
+draw note ((entryTime + labelEnd) / 2, entryPrice) { text: verdict + fmtPrice(pnl) + " · R:R " + fmt(reward / risk ?? 0, "0.00"), color: ink, fill: tone, place: center, size: small }

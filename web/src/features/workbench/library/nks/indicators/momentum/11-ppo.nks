@@ -1,0 +1,15 @@
+indicator("Percentage Price Oscillator", overlay=False, short="PPO", precision=3)
+
+fast: int = input(12, min=1, max=200)
+slow: int = input(26, min=2, max=400)
+smooth: int = input(9, min=1, max=100)
+src: source = input(close)
+
+slowAverage = ema(src, slow)
+line = (ema(src, fast) - slowAverage) / slowAverage * 100
+signal = ema(line, smooth)
+
+show line as "PPO", color=#2962FF
+show signal as "Signal", color=#FF6D00
+show line - signal as "Histogram", style=columns, color=#26A69A66
+level 0, color=gray, style=dotted

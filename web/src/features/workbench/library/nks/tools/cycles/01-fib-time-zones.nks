@@ -1,0 +1,35 @@
+// @icon timeZones
+tool "Fib time zones" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let span = max(abs(tb - ta), frame.seconds * 1000)
+
+draw line (ta + span * 0, pa) to (ta + span * 0, pa + symbol.tick) as "0" { color: stroke, width: thickness, style: look, extend: both }
+draw note (ta + span * 0, pa) { text: "0", color: stroke, place: above, size: small }
+draw line (ta + span * 1, pa) to (ta + span * 1, pa + symbol.tick) as "1" { color: stroke, width: thickness, style: look, extend: both }
+draw note (ta + span * 1, pa) { text: "1", color: stroke, place: above, size: small }
+draw line (ta + span * 2, pa) to (ta + span * 2, pa + symbol.tick) as "2" { color: stroke, width: thickness, style: look, extend: both }
+draw note (ta + span * 2, pa) { text: "2", color: stroke, place: above, size: small }
+draw line (ta + span * 3, pa) to (ta + span * 3, pa + symbol.tick) as "3" { color: stroke, width: thickness, style: look, extend: both }
+draw note (ta + span * 3, pa) { text: "3", color: stroke, place: above, size: small }
+draw line (ta + span * 5, pa) to (ta + span * 5, pa + symbol.tick) as "5" { color: stroke, width: thickness, style: look, extend: both }
+draw note (ta + span * 5, pa) { text: "5", color: stroke, place: above, size: small }
+draw line (ta + span * 8, pa) to (ta + span * 8, pa + symbol.tick) as "8" { color: stroke, width: thickness, style: look, extend: both }
+draw note (ta + span * 8, pa) { text: "8", color: stroke, place: above, size: small }
+draw line (ta + span * 13, pa) to (ta + span * 13, pa + symbol.tick) as "13" { color: stroke, width: thickness, style: look, extend: both }
+draw note (ta + span * 13, pa) { text: "13", color: stroke, place: above, size: small }
+draw line (ta + span * 21, pa) to (ta + span * 21, pa + symbol.tick) as "21" { color: stroke, width: thickness, style: look, extend: both }
+draw note (ta + span * 21, pa) { text: "21", color: stroke, place: above, size: small }
+draw line (ta + span * 34, pa) to (ta + span * 34, pa + symbol.tick) as "34" { color: stroke, width: thickness, style: look, extend: both }
+draw note (ta + span * 34, pa) { text: "34", color: stroke, place: above, size: small }
+draw line (ta + span * 55, pa) to (ta + span * 55, pa + symbol.tick) as "55" { color: stroke, width: thickness, style: look, extend: both }
+draw note (ta + span * 55, pa) { text: "55", color: stroke, place: above, size: small }

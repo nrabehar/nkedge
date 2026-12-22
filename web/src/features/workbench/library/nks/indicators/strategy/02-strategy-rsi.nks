@@ -1,0 +1,25 @@
+strategy(
+    "RSI Reversion",
+    overlay=False,
+    short="RSI Rev",
+    capital=10000,
+    size=100,
+    commission=0.05,
+    precision=2,
+)
+
+length: int = input(14, min=2, max=200)
+oversold = input(30.0, min=1, max=50)
+overbought = input(70.0, min=50, max=99)
+exitLevel = input(55.0, min=1, max=99, label="Exit level")
+stopPercent = input(3.0, min=0, max=50, step=0.1, label="Stop (%, 0 = none)")
+
+value = rsi(close, length)
+
+show value as "RSI", color=#7E57C2
+level overbought, color=gray, style=dashed
+level oversold, color=gray, style=dashed
+
+enter long when crossover(value, oversold) as "Long",
+    stop=close * (1 - stopPercent / 100) if stopPercent > 0 else None
+exit long when value > exitLevel or crossunder(value, overbought)

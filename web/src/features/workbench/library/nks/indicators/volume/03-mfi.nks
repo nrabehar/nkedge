@@ -1,0 +1,7 @@
+indicator("Money Flow Index", overlay=False, short="MFI", precision=2)
+
+length: int = input(14, min=1, max=200)
+
+show mfi(typical, length, volume) as "MFI", color=#7E57C2
+level 80, color=gray, style=dashed
+level 20, color=gray, style=dashed

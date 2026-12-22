@@ -1,0 +1,3 @@
+indicator("On-Balance Volume", overlay=False, short="OBV", precision=0)
+
+show obv() as "OBV", color=#2962FF

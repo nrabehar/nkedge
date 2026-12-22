@@ -1,0 +1,5 @@
+indicator("Accumulation / Distribution", overlay=False, short="A/D", precision=0)
+
+flow = ((close - low) - (high - close)) / (high - low) * volume
+
+show running(flow) as "A/D", color=#26A69A

@@ -1,0 +1,25 @@
+// @icon gannSquare
+tool "Gann square" { overlay: true }
+
+param stroke: color = #787B86 { label: "Levels color" }
+param edge: color = #2962FF { label: "Edge color" }
+param thickness: int = 1 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+param tint: color = #2962FF14 { label: "Fill" }
+
+anchor a
+anchor b
+
+let (ta, pa) = a
+let (tb, pb) = b
+
+let dirT = if tb >= ta { 1 } else { -1 }
+let dirP = if pb >= pa { 1 } else { -1 }
+let reachTime = abs(tb - ta)
+let reachPrice = abs(pb - pa)
+
+draw box a to (ta + dirT * reachTime, pa + dirP * reachPrice) as "Square" { color: edge, fill: tint, width: thickness, style: look }
+draw line a to (ta + dirT * reachTime, pa + dirP * reachPrice) as "Diagonal" { color: edge, width: thickness, style: look }
+draw line (ta, pa + dirP * reachPrice) to (ta + dirT * reachTime, pa) as "Counter diagonal" { color: edge, width: thickness, style: look }
+draw line (ta + dirT * reachTime / 2, pa) to (ta + dirT * reachTime / 2, pa + dirP * reachPrice) as "Vertical" { color: stroke, width: 1, style: dotted }
+draw line (ta, pa + dirP * reachPrice / 2) to (ta + dirT * reachTime, pa + dirP * reachPrice / 2) as "Horizontal" { color: stroke, width: 1, style: dotted }

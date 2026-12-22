@@ -1,0 +1,18 @@
+// @icon polygon
+tool "Polygon" { overlay: true }
+
+param stroke: color = #2962FF { label: "Color" }
+param thickness: int = 2 { label: "Width", min: 1, max: 8 }
+param look = "solid" { label: "Style", options: ["solid", "dashed", "dotted"] }
+
+anchor a
+anchor b
+anchor c
+anchor d
+anchor e
+
+draw line a to b as "Side 1" { color: stroke, width: thickness, style: look }
+draw line b to c as "Side 2" { color: stroke, width: thickness, style: look }
+draw line c to d as "Side 3" { color: stroke, width: thickness, style: look }
+draw line d to e as "Side 4" { color: stroke, width: thickness, style: look }
+draw line e to a as "Side 5" { color: stroke, width: thickness, style: look }

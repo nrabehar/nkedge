@@ -1,0 +1,11 @@
+// @icon comment
+tool "Comment" { overlay: true }
+
+param label = "Comment" { label: "Text" }
+param ink: color = #131722 { label: "Text color" }
+param backdrop: color = #F7C948 { label: "Background" }
+param scale = "normal" { label: "Size", options: ["tiny", "small", "normal", "large", "huge"] }
+
+anchor a
+
+draw note a { text: label, color: ink, fill: backdrop, size: scale, place: above }

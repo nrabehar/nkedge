@@ -1,0 +1,7 @@
+indicator("Rate of Change", overlay=False, short="ROC", precision=2)
+
+length: int = input(9, min=1, max=200)
+src: source = input(close)
+
+show rate(src, length) as "ROC", color=#2962FF
+level 0, color=gray, style=dotted
