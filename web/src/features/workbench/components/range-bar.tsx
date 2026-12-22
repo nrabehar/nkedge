@@ -1,4 +1,4 @@
-import { IconCalendarSearch } from '@tabler/icons-react'
+import { NkCalendarSearch } from '@/shared/icons'
 import { useState } from 'react'
 
 import { cn } from '$/cn'
@@ -64,7 +64,7 @@ export const RangeBar = ({
 				aria-label={copy.gotoTitle}
 				onClick={() => setGoing(true)}
 			>
-				<IconCalendarSearch />
+				<NkCalendarSearch />
 			</Button>
 			<GotoDateDialog open={going} onOpenChange={setGoing} onGo={onGoto} />
 			<span className="ml-auto font-mono text-muted-foreground tabular-nums">

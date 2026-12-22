@@ -1,11 +1,4 @@
-import {
-	IconChevronUp,
-	IconEye,
-	IconEyeOff,
-	IconLock,
-	IconSettings,
-	IconX,
-} from '@tabler/icons-react'
+import { NkChevronUp, NkClose, NkEye, NkEyeOff, NkLock, NkSettings } from '@/shared/icons'
 import { useState } from 'react'
 
 import { cn } from '$/cn'
@@ -141,11 +134,11 @@ export const ChartLegend = ({
 						aria-label={report.visible ? legend.hide : legend.show}
 						onClick={() => onToggle(report.instanceId)}
 					>
-						{report.visible ? <IconEye /> : <IconEyeOff />}
+						{report.visible ? <NkEye /> : <NkEyeOff />}
 					</Button>
 					{locked.has(report.instanceId) ? (
 						<Button variant="ghost" size="icon-xs" aria-label={legend.locked} disabled>
-							<IconLock />
+							<NkLock />
 						</Button>
 					) : (
 						<>
@@ -155,7 +148,7 @@ export const ChartLegend = ({
 								aria-label={legend.settings}
 								onClick={() => onSettings(report.instanceId)}
 							>
-								<IconSettings />
+								<NkSettings />
 							</Button>
 							<Button
 								variant="ghost"
@@ -163,7 +156,7 @@ export const ChartLegend = ({
 								aria-label={legend.remove}
 								onClick={() => onRemove(report.instanceId)}
 							>
-								<IconX />
+								<NkClose />
 							</Button>
 						</>
 					)}
@@ -277,7 +270,7 @@ export const ChartLegend = ({
 						onClick={() => setCollapsed((current) => !current)}
 						className="pointer-events-auto mt-0.5 h-5 w-7 self-start"
 					>
-						<IconChevronUp
+						<NkChevronUp
 							className={cn('transition-transform', collapsed && 'rotate-180')}
 						/>
 					</Button>
