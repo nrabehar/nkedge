@@ -62,7 +62,7 @@ fn firstTouch(touched: bool) {
 }
 
 fn outcomeOf(plan: Plan) {
-  let live = time >= entryTime
+  let live = time >= entryTime && time <= endTime
   let targetHit = firstTouch(live && reached(targetPrice, plan.direction > 0))
   let stopHit = firstTouch(live && reached(stopPrice, plan.direction < 0))
   let won = targetHit < stopHit
@@ -87,8 +87,9 @@ fn levelLabel(name: text, distance, amount) {
 let plan = planOf(entryPrice, targetPrice, stopPrice)
 let outcome = outcomeOf(plan)
 
-let resultTime = if outcome.closed { outcome.time } else { time }
-let lastPrice = if outcome.closed { outcome.price } else { close }
+let heldPrice = carry(if time >= entryTime && time <= endTime { close } else { none }) ?? close
+let resultTime = if outcome.closed { outcome.time } else { min(time, endTime) }
+let lastPrice = if outcome.closed { outcome.price } else { heldPrice }
 let profit = (lastPrice - entryPrice) * plan.direction * plan.quantity
 let tone = if profit >= 0 { gainLine } else { painLine }
 let resultFill = if profit >= 0 { gainHit } else { painHit }
