@@ -42,5 +42,5 @@ Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, v
 
 ### À améliorer ensuite
 - Renommer le champ discriminant `kind` de l'arbre syntaxique (jugé peu parlant) : changement transversal, à faire en une seule passe.
-- Importeur MQL5, tables Pine, `switch` à effets de bord dans l'importeur Pine, données financières (résultats, dividendes).
+- Importeur MQL5 (mis de côté pour le moment), données financières (résultats, dividendes).
 - Vérification visuelle dans le navigateur de tout ce qui précède.
