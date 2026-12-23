@@ -11,7 +11,7 @@
 
 @theme {
 	--font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
-	--font-data: 'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-data: 'Martian Mono Variable', 'JetBrains Mono Variable', ui-monospace, monospace;
 	--ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 	--ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
 }
@@ -61,82 +61,82 @@
 
 :root,
 .light {
-	--background: #fafaf8;
-	--foreground: #1c1a17;
-	--chrome: #f2f1ee;
+	--background: #f3f6f6;
+	--chrome: #f3f6f6;
+	--foreground: #081316;
 	--card: #ffffff;
-	--card-foreground: #1c1a17;
+	--card-foreground: #081316;
 	--popover: #ffffff;
-	--popover-foreground: #1c1a17;
-	--primary: #1c1a17;
-	--primary-foreground: #fafaf8;
-	--secondary: #ecebe7;
-	--secondary-foreground: #1c1a17;
-	--muted: #efeeea;
-	--muted-foreground: #6b665e;
-	--accent: #e9e7e2;
-	--accent-foreground: #1c1a17;
-	--destructive: #c2412d;
+	--popover-foreground: #081316;
+	--primary: #081316;
+	--primary-foreground: #eef3f3;
+	--secondary: #e6edee;
+	--secondary-foreground: #081316;
+	--muted: #ebf0f1;
+	--muted-foreground: #52636a;
+	--accent: #e3eaeb;
+	--accent-foreground: #081316;
+	--destructive: #c8161b;
 	--destructive-foreground: #ffffff;
-	--border: #e3e0da;
-	--input: #d9d5ce;
-	--ring: #a8670c;
-	--up: #1f7a52;
-	--info: #2f6aa8;
-	--down: #c2412d;
-	--warning: #a8670c;
-	--chart-grid: #f0eeea;
-	--chart-crosshair: #8c867c;
-	--chart-crosshair-label: #2b2823;
+	--border: #d5dfe1;
+	--input: #d5dfe1;
+	--ring: #00987d;
+	--up: #08755f;
+	--info: #1f6fd1;
+	--down: #c8161b;
+	--warning: #a35f00;
+	--chart-grid: #e8eeef;
+	--chart-crosshair: #7d8d93;
+	--chart-crosshair-label: #14242a;
 	--font-sans: 'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif;
 	--font-heading: 'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif;
-	--radius: 0.3125rem;
-	--sidebar: #f2f1ee;
-	--sidebar-foreground: #1c1a17;
-	--sidebar-primary: #1c1a17;
-	--sidebar-primary-foreground: #fafaf8;
-	--sidebar-accent: #e9e7e2;
-	--sidebar-accent-foreground: #1c1a17;
-	--sidebar-border: #e3e0da;
-	--sidebar-ring: #a8670c;
+	--radius: 0.375rem;
+	--sidebar: #ffffff;
+	--sidebar-foreground: #081316;
+	--sidebar-primary: #081316;
+	--sidebar-primary-foreground: #eef3f3;
+	--sidebar-accent: #e3eaeb;
+	--sidebar-accent-foreground: #081316;
+	--sidebar-border: #d5dfe1;
+	--sidebar-ring: #00987d;
 }
 
 .dark {
-	--background: #131210;
-	--foreground: #ebe7df;
-	--chrome: #0e0d0c;
-	--card: #181715;
-	--card-foreground: #ebe7df;
-	--popover: #1b1a17;
-	--popover-foreground: #ebe7df;
-	--primary: #ebe7df;
-	--primary-foreground: #131210;
-	--secondary: #201e1b;
-	--secondary-foreground: #ebe7df;
-	--muted: #1c1a18;
-	--muted-foreground: #8f897f;
-	--accent: #25231f;
-	--accent-foreground: #ebe7df;
-	--destructive: #e0644e;
-	--destructive-foreground: #131210;
-	--border: #262420;
-	--input: #2f2c27;
-	--ring: #e3a03f;
-	--up: #52ad80;
-	--down: #e0644e;
-	--warning: #e3a03f;
-	--info: #7ea6d4;
-	--chart-grid: #1a1916;
-	--chart-crosshair: #6f6a61;
-	--chart-crosshair-label: #2c2a25;
-	--sidebar: #0e0d0c;
-	--sidebar-foreground: #ebe7df;
-	--sidebar-primary: #ebe7df;
-	--sidebar-primary-foreground: #131210;
-	--sidebar-accent: #25231f;
-	--sidebar-accent-foreground: #ebe7df;
-	--sidebar-border: #262420;
-	--sidebar-ring: #e3a03f;
+	--background: #080b0d;
+	--chrome: #080b0d;
+	--foreground: #e2eaec;
+	--card: #0e1316;
+	--card-foreground: #e2eaec;
+	--popover: #0f1518;
+	--popover-foreground: #e2eaec;
+	--primary: #e2eaec;
+	--primary-foreground: #080b0d;
+	--secondary: #151c20;
+	--secondary-foreground: #e2eaec;
+	--muted: #11171a;
+	--muted-foreground: #7f8e94;
+	--accent: #172024;
+	--accent-foreground: #e2eaec;
+	--destructive: #ff5a5d;
+	--destructive-foreground: #080b0d;
+	--border: #1d272c;
+	--input: #222d33;
+	--ring: #00d6b0;
+	--up: #00d6b0;
+	--down: #ff5a5d;
+	--warning: #f0a030;
+	--info: #5aa9ff;
+	--chart-grid: #10171a;
+	--chart-crosshair: #5c6d74;
+	--chart-crosshair-label: #1f2b30;
+	--sidebar: #080b0d;
+	--sidebar-foreground: #e2eaec;
+	--sidebar-primary: #e2eaec;
+	--sidebar-primary-foreground: #080b0d;
+	--sidebar-accent: #172024;
+	--sidebar-accent-foreground: #e2eaec;
+	--sidebar-border: #1d272c;
+	--sidebar-ring: #00d6b0;
 }
 
 :root[data-vision='contrast'],
@@ -197,9 +197,8 @@
 	}
 
 	.font-data {
-		font-stretch: 92%;
-		font-variant-numeric: tabular-nums;
-		letter-spacing: -0.005em;
+		font-stretch: 87.5%;
+		font-variant-numeric: tabular-nums slashed-zero;
 	}
 
 	:focus-visible {

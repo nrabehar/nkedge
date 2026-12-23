@@ -132,8 +132,8 @@ Note : ces commits ont été posés par erreur sur `feat/admin-pages` ; ils ont 
 ## 2026-12-23 Refonte visuelle du graphique
 
 ### Fait et vérifié
-- Palette graphite et laiton : fonds neutres légèrement chauds, une seule couleur d'accent (laiton) pour le focus et l'état actif, hausse et baisse moins saturées. Les barres d'outils prennent une teinte « chrome » plus discrète que la zone du graphique, qui reste au premier plan.
-- Chiffres en Mona Sans à chasse fixe, plus de capitales ni d'espacement élargi sur les libellés, plus de halo lumineux.
+- La palette et les polices de l'application restent celles d'origine. Un jeton « chrome » existe pour les barres d'outils ; il vaut la couleur de fond, donc rien ne change à l'écran tant qu'on ne le modifie pas.
+- Plus de capitales ni d'espacement élargi sur les libellés, plus de halo lumineux.
 - Barre de navigation de l'historique (mini-courbe sous le graphique) supprimée : elle répétait le défilement et le zoom déjà disponibles.
 - Dock d'outils flottant supprimé : les outils de dessin restent dans la colonne de gauche, qui ne recouvre plus le volume.
 - La légende ne répète plus le nom du symbole déjà affiché dans l'en-tête (nouveau mode « aucun », par défaut). Le logo et le statut de marché ne sont proposés que si un titre est affiché.
