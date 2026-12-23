@@ -7,10 +7,8 @@ import { QuoteStreamService } from './quote-stream.service';
 import {
   barsQuerySchema,
   quotesQuerySchema,
-  ticksQuerySchema,
   type BarsQuery,
   type QuotesQuery,
-  type TicksQuery,
 } from './stream.schemas';
 
 const HEARTBEAT_MS = 15_000;
@@ -44,30 +42,6 @@ export class StreamController {
           data: { at: quote.time },
         })),
       ),
-      interval(HEARTBEAT_MS).pipe(
-        map((): MessageEvent => ({ type: 'ping', data: '' })),
-      ),
-    );
-  }
-
-  @Sse('ticks')
-  ticks(
-    @Query({ schema: ticksQuerySchema }) query: TicksQuery,
-  ): Observable<MessageEvent> {
-    return merge(
-      this.barStream
-        .ticks({
-          instrument: query.instrument,
-          ticks: query.count,
-          side: query.price,
-        })
-        .pipe(
-          map((event): MessageEvent =>
-            event.type === 'snapshot'
-              ? { type: 'snapshot', data: event.bars }
-              : { type: 'bar', data: event.bar },
-          ),
-        ),
       interval(HEARTBEAT_MS).pipe(
         map((): MessageEvent => ({ type: 'ping', data: '' })),
       ),

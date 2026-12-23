@@ -1,4 +1,11 @@
-import { infoOf, PRESET_CODES, resolutionCode, TICK_PRESETS } from './resolutions'
+import {
+	infoOf,
+	nativeResolutions,
+	orderOf,
+	PRESET_CODES,
+	resolutionCode,
+	TICK_PRESETS,
+} from './resolutions'
 import type { ResolutionCode, ResolutionInfo, ResolutionUnit } from './resolutions'
 
 export type IntervalGroup = 'ticks' | 'seconds' | 'minutes' | 'hours' | 'days'
@@ -25,7 +32,7 @@ const infosOf = (codes: readonly ResolutionCode[]): ResolutionInfo[] => {
 		seen.add(info.code)
 		infos.push(info)
 	}
-	return infos.toSorted((a, b) => a.seconds - b.seconds)
+	return infos.toSorted((a, b) => orderOf(a) - orderOf(b))
 }
 
 export const barIntervals = (favorites: readonly ResolutionCode[]): ResolutionInfo[] =>
@@ -34,7 +41,12 @@ export const barIntervals = (favorites: readonly ResolutionCode[]): ResolutionIn
 export const menuGroups = (
 	favorites: readonly ResolutionCode[],
 ): { group: IntervalGroup; items: ResolutionInfo[] }[] => {
-	const all = infosOf([...TICK_PRESETS, ...PRESET_CODES, ...favorites])
+	const all = infosOf([
+		...TICK_PRESETS,
+		...PRESET_CODES,
+		...nativeResolutions.get().map((native) => native.code),
+		...favorites,
+	])
 	return GROUPS.map((group) => ({
 		group,
 		items: all.filter((info) => groupOf(info.unit) === group),

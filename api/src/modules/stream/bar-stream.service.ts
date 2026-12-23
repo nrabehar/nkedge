@@ -4,29 +4,29 @@ import { Observable } from 'rxjs';
 import { PrismaService } from '@core/database/prisma.service';
 import { formingCandle } from '#/chart/forming-candle';
 import { toChartCandle } from '#/chart/price-side';
+import { SECOND_RESOLUTION } from '#/market-data/market-data.types';
 import { QuoteStreamService } from './quote-stream.service';
 import { SharedBars, type BarRequest } from './shared-bars';
-import {
-  SharedTickBars,
-  type TickBarRequest,
-  type TickEvent,
-} from './tick-bars';
 import { bucketOf, type LiveBar } from './bar-logic';
 
+const SECOND_MS = 1000;
 const MINUTE_MS = 60_000;
+
+const seedResolution = (stepMs: number): string | undefined =>
+  stepMs > MINUTE_MS
+    ? 'M1'
+    : stepMs > SECOND_MS
+      ? SECOND_RESOLUTION
+      : undefined;
 
 @Injectable()
 export class BarStreamService {
   private readonly shared: SharedBars;
-  private readonly sharedTicks: SharedTickBars;
 
   constructor(
     private readonly prisma: PrismaService,
     quotes: QuoteStreamService,
   ) {
-    this.sharedTicks = new SharedTickBars((instrument) =>
-      quotes.quotes([instrument]),
-    );
     const logger = new Logger(BarStreamService.name);
     this.shared = new SharedBars(
       (instrument) => quotes.quotes([instrument]),
@@ -39,17 +39,14 @@ export class BarStreamService {
     return this.shared.bars(request);
   }
 
-  ticks(request: TickBarRequest): Observable<TickEvent> {
-    return this.sharedTicks.events(request);
-  }
-
   private async seed(request: BarRequest): Promise<LiveBar | undefined> {
-    if (request.stepMs <= MINUTE_MS) return undefined;
+    const resolution = seedResolution(request.stepMs);
+    if (resolution === undefined) return undefined;
     const bucket = bucketOf(Date.now(), request);
     const rows = await this.prisma.candle.findMany({
       where: {
         instrumentId: request.instrument,
-        resolution: 'M1',
+        resolution,
         time: { gte: new Date(bucket) },
       },
       orderBy: { time: 'asc' },

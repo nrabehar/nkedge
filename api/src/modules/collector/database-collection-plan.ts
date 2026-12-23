@@ -5,6 +5,10 @@ import { PrismaService } from '@core/database/prisma.service';
 import { VaultService } from '@core/vault/vault.service';
 import { resolutionSchema } from '#/market-data/market-data.types';
 import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
+import {
+  collectableResolutions,
+  providerResolutions,
+} from '#/market-data/providers/provider-descriptor';
 import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
 import { CollectionPlan, type CollectionTask } from './collector.ports';
 import { collectionWindow } from './retention';
@@ -55,6 +59,13 @@ export class DatabaseCollectionPlan
       const { source } = instrument;
       active.add(source.id);
       if (failed.has(source.id)) continue;
+      const descriptor = this.registry.descriptor(source.provider);
+      if (
+        !descriptor ||
+        !providerResolutions(descriptor).includes(target.resolution)
+      ) {
+        continue;
+      }
       const resolution = resolutionSchema.safeParse(target.resolution);
       if (!resolution.success) {
         this.logger.error(
@@ -89,15 +100,16 @@ export class DatabaseCollectionPlan
       where: { targets: { none: {} }, source: { enabled: true } },
       select: { id: true, source: { select: { provider: true } } },
     });
-    const data = bare.flatMap((instrument) =>
-      (
-        this.registry.descriptor(instrument.source.provider)?.resolutions ?? []
-      ).map((resolution) => ({
-        instrumentId: instrument.id,
-        resolution: resolution.code,
-        since: new Date(0),
-      })),
-    );
+    const data = bare.flatMap((instrument) => {
+      const descriptor = this.registry.descriptor(instrument.source.provider);
+      return (descriptor ? collectableResolutions(descriptor) : []).map(
+        (resolution) => ({
+          instrumentId: instrument.id,
+          resolution,
+          since: new Date(0),
+        }),
+      );
+    });
     if (data.length === 0) return;
     await this.prisma.collectionTarget.createMany({
       data,

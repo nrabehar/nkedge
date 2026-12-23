@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { aggregateBars, isDerived } from './aggregate'
 import type { Bar } from './bar'
+import { setNativeResolutions } from './resolutions'
+
+beforeEach(() => setNativeResolutions(['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1']))
 
 const bar = (time: number, open: number, high: number, low: number, close: number): Bar => ({
 	time,

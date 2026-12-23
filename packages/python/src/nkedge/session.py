@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from .api import Client
-from .engine import Engine
+from .engine import Engine, series_step
 from .errors import NkedgeError
 from .models import Backtest, CandleSeries, Instrument, Optimization, RunResult, ScriptInfo
 
@@ -53,6 +53,9 @@ class Session:
         first = series.candles[0].time if series.candles else 0
         for frame in info.frames:
             if frame.months > 0:
+                monthly = f"MN{frame.months}"
+                if monthly in self.client.resolutions():
+                    frames[-frame.months] = self.client.history(instrument, monthly, start=first, price=series.price)
                 continue
             code = self.client.resolution_for(frame.seconds)
             if code is None:
@@ -71,7 +74,7 @@ class Session:
     ) -> Prepared:
         target = self.resolve(instrument)
         series = self.load(target, resolution, window)
-        info = self.engine.check(source, step=series.seconds, params=params)
+        info = self.engine.check(source, step=series_step(series), params=params)
         if info.errors:
             raise NkedgeError("; ".join(f"{item.line}:{item.column} {item.code} {item.message}" for item in info.errors))
         return Prepared(

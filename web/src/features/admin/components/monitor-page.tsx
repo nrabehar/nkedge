@@ -7,6 +7,7 @@ import { Input } from '@ui/input'
 import { adminApi } from '../api/admin-api'
 import type { AdminTarget } from '../api/admin-api'
 import {
+	columnOrder,
 	countStates,
 	filterTargets,
 	formatLag,
@@ -141,9 +142,7 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 	const everyGroup = groupTargets(all, order)
 	const columns = [
 		...new Set(everyGroup.flatMap((group) => group.targets.map((target) => target.resolution))),
-	].toSorted(
-		(a, b) => (stepOf(a) ?? Number.MAX_SAFE_INTEGER) - (stepOf(b) ?? Number.MAX_SAFE_INTEGER),
-	)
+	].toSorted((a, b) => columnOrder(stepOf(a)) - columnOrder(stepOf(b)))
 	const largest = Math.max(...everyGroup.map((group) => sizeOf(group.targets).bytes), 1)
 	const sourceIds = new Map((sources.data ?? []).map((source) => [source.name, source.id]))
 	const matching = new Set(filterTargets(all, state, '').map((target) => target.id))
@@ -337,7 +336,7 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 				all={all.toSorted((a, b) => order(a) - order(b))}
 				storage={storage.data}
 				sourceId={current ? sourceIds.get(current.source) : undefined}
-				step={current ? stepOf(current.resolution) : undefined}
+				step={current ? (stepOf(current.resolution) ?? undefined) : undefined}
 				busy={setEnabled.isPending}
 				onClose={closeInspector}
 				onToggle={(target: AdminTarget) =>

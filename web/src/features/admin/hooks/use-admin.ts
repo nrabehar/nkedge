@@ -42,10 +42,10 @@ export const useResolutionOrder = () => {
 	const sources = useSources()
 	const providers = useProviders()
 	const resolutions = new Map(
-		(sources.data ?? []).map((source) => [
-			source.name,
-			providers.data?.find((item) => item.type === source.provider)?.resolutions,
-		]),
+		(sources.data ?? []).map((source) => {
+			const provider = providers.data?.find((item) => item.type === source.provider)
+			return [source.name, provider ? [...provider.live, ...provider.resolutions] : undefined]
+		}),
 	)
 	return resolutionOrder((source) => resolutions.get(source))
 }

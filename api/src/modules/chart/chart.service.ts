@@ -3,8 +3,15 @@ import { Injectable } from '@nestjs/common';
 import { notFound } from '@common/errors/api.errors';
 import { PrismaService } from '@core/database/prisma.service';
 import { VaultService } from '@core/vault/vault.service';
+import { Prisma } from '$prisma/client';
+import { liveResolutions } from '#/market-data/providers/provider-descriptor';
 import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
-import { resolutionSeconds } from '#/market-data/market-data.types';
+import {
+  parseResolution,
+  resolutionSeconds,
+  TICK_RESOLUTION,
+  tickCount,
+} from '#/market-data/market-data.types';
 import type { CandleQuery, InstrumentQuery } from './chart.schemas';
 import type {
   CandleSeries,
@@ -16,13 +23,18 @@ import { formingBucket, formingCandle, needsForming } from './forming-candle';
 import { planSession } from './session-plan';
 import type { SessionPlan } from './session-plan';
 import { aggregateBySession } from './session-bars';
-import { toChartCandle } from './price-side';
+import { toChartCandle, type PricedRow } from './price-side';
 
 const DETAILS_TTL_MS = 60_000;
 const DAY_MS = 86_400_000;
 const WEEK_MS = 604_800_000;
 const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
 const MAX_BASE_ROWS = 30_000;
+const MAX_TICK_ROWS = 2_000_000;
+
+const lookbackMs = (targetMs: number): number =>
+  targetMs < MINUTE_MS ? HOUR_MS : targetMs <= HOUR_MS ? DAY_MS : WEEK_MS;
 
 const toConfig = (value: unknown): Record<string, string> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -119,6 +131,8 @@ export class ChartService {
 
   async candles(query: CandleQuery): Promise<CandleSeries> {
     await this.instrument(query.instrument);
+    const ticks = tickCount(query.resolution);
+    if (ticks !== undefined) return this.tickCandles(query, ticks);
     const plan = await this.sessionPlan(query);
     if (plan) return this.sessionCandles(query, plan);
     const rows = await this.prisma.candle.findMany({
@@ -149,12 +163,91 @@ export class ChartService {
   ): Promise<SessionPlan | undefined> {
     const rows = await this.prisma.collectionTarget.findMany({
       where: { instrumentId: query.instrument, enabled: true },
-      select: { resolution: true },
+      select: {
+        resolution: true,
+        instrument: { select: { source: { select: { provider: true } } } },
+      },
     });
+    const descriptor = this.registry.descriptor(
+      rows[0]?.instrument.source.provider ?? '',
+    );
+    const live = descriptor ? liveResolutions(descriptor) : [];
+    const codes = rows.map((row) => row.resolution);
     return planSession(
-      rows.map((row) => row.resolution),
+      {
+        collected: codes.filter((code) => !live.includes(code)),
+        live: codes.filter((code) => live.includes(code)),
+      },
       query.resolution,
     );
+  }
+
+  private async tickCandles(
+    query: CandleQuery,
+    ticks: number,
+  ): Promise<CandleSeries> {
+    const ascending = Boolean(query.from && !query.to);
+    const window = Math.min(ticks * query.limit, MAX_TICK_ROWS);
+    const lower = query.from
+      ? Prisma.sql`AND "time" >= ${query.from}::timestamptz`
+      : Prisma.empty;
+    const upper = query.to
+      ? Prisma.sql`AND "time" < ${query.to}::timestamptz`
+      : Prisma.empty;
+    const order = ascending ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+    const spans = await this.prisma.$queryRaw<
+      { start: Date | null; last: Date | null }[]
+    >`
+      SELECT date_trunc('day', min("time"), 'UTC') AS "start",
+        max("time") AS "last"
+      FROM (
+        SELECT "time" FROM "market"."candles"
+        WHERE "instrument_id" = ${query.instrument}::uuid
+          AND "resolution" = ${TICK_RESOLUTION} ${lower} ${upper}
+        ORDER BY "time" ${order}
+        LIMIT ${window}
+      ) AS "picked"`;
+    const span = spans[0];
+    const rows =
+      span?.start && span.last
+        ? await this.prisma.$queryRaw<PricedRow[]>`
+      SELECT min("time") AS "time",
+        (array_agg("bid_open" ORDER BY "time"))[1] AS "bidOpen",
+        max("bid_high") AS "bidHigh",
+        min("bid_low") AS "bidLow",
+        (array_agg("bid_close" ORDER BY "time" DESC))[1] AS "bidClose",
+        (array_agg("ask_open" ORDER BY "time"))[1] AS "askOpen",
+        max("ask_high") AS "askHigh",
+        min("ask_low") AS "askLow",
+        (array_agg("ask_close" ORDER BY "time" DESC))[1] AS "askClose",
+        count(*)::int AS "volume"
+      FROM (
+        SELECT *,
+          date_trunc('day', "time", 'UTC') AS "day",
+          (row_number() OVER (
+            PARTITION BY date_trunc('day', "time", 'UTC') ORDER BY "time"
+          ) - 1) / ${ticks} AS "slot"
+        FROM "market"."candles"
+        WHERE "instrument_id" = ${query.instrument}::uuid
+          AND "resolution" = ${TICK_RESOLUTION}
+          AND "time" >= ${span.start}::timestamptz
+          AND "time" <= ${span.last}::timestamptz
+      ) AS "numbered"
+      GROUP BY "day", "slot"
+      ORDER BY 1`
+        : [];
+    const bars = rows.map((row) => toChartCandle(row, query.price));
+    const from = query.from?.getTime();
+    const inRange =
+      from === undefined ? bars : bars.filter((bar) => bar.time >= from);
+    return {
+      instrument: query.instrument,
+      resolution: query.resolution,
+      price: query.price,
+      candles: ascending
+        ? inRange.slice(0, query.limit)
+        : inRange.slice(-query.limit),
+    };
   }
 
   private async sessionCandles(
@@ -162,9 +255,7 @@ export class ChartService {
     plan: SessionPlan,
   ): Promise<CandleSeries> {
     const ratio = plan.targetMs / plan.baseMs;
-    const lookback = Math.ceil(
-      (plan.targetMs <= HOUR_MS ? DAY_MS : WEEK_MS) / plan.baseMs,
-    );
+    const lookback = Math.ceil(lookbackMs(plan.targetMs) / plan.baseMs);
     const wanted = Math.min(query.limit * ratio, MAX_BASE_ROWS);
     const ascending = Boolean(query.from && !query.to);
     const rows = await this.prisma.candle.findMany({
@@ -256,16 +347,23 @@ export class ChartService {
     );
   }
 
-  async resolutions(): Promise<{ code: string; seconds: number }[]> {
+  async resolutions(): Promise<{ code: string; seconds: number | null }[]> {
     const rows = await this.prisma.collectionTarget.findMany({
+      where: { enabled: true, instrument: { source: { enabled: true } } },
       distinct: ['resolution'],
       select: { resolution: true },
     });
     return rows
-      .flatMap((row) => {
-        const seconds = resolutionSeconds(row.resolution);
-        return seconds === undefined ? [] : [{ code: row.resolution, seconds }];
-      })
-      .toSorted((a, b) => a.seconds - b.seconds);
+      .flatMap((row) =>
+        parseResolution(row.resolution)
+          ? [
+              {
+                code: row.resolution,
+                seconds: resolutionSeconds(row.resolution) ?? null,
+              },
+            ]
+          : [],
+      )
+      .toSorted((a, b) => (a.seconds ?? 0) - (b.seconds ?? 0));
   }
 }

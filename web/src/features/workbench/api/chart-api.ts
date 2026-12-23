@@ -4,7 +4,7 @@ import { http } from '$api/http-client'
 
 import type { Bar } from '../engine/bar'
 import { aggregateBars } from '../engine/aggregate'
-import { finestNative, infoOf } from '../engine/resolutions'
+import { infoOf } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
 
 export const PRICE_SIDES = ['bid', 'ask', 'mid'] as const
@@ -62,8 +62,8 @@ export type CandleRequest = {
 
 const toBar = ({ end, ...candle }: z.infer<typeof candleSchema>): Bar => ({
 	...candle,
-	time: Math.floor(candle.time / 1000),
-	...(end === undefined ? {} : { end: Math.floor(end / 1000) }),
+	time: candle.time / 1000,
+	...(end === undefined ? {} : { end: end / 1000 }),
 })
 
 const iso = (seconds: number | undefined) =>
@@ -78,12 +78,12 @@ export const fetchInstruments = (query: string, limit = 200) =>
 export const fetchInstrument = (id: string) =>
 	http.get(`/v1/instruments/${id}`, { schema: instrumentSchema })
 
-const nativeResolutionSchema = z.array(z.object({ code: z.string(), seconds: z.number() }))
+const nativeResolutionSchema = z.array(
+	z.object({ code: z.string(), seconds: z.number().nullable() }),
+)
 
 export const fetchNativeResolutions = () =>
 	http.get('/v1/resolutions', { schema: nativeResolutionSchema })
-
-const MONTH_DAYS = 31
 
 const fetchSource = async ({
 	instrument,
@@ -100,15 +100,15 @@ const fetchSource = async ({
 	return series.candles.map(toBar)
 }
 
-export const fetchBars = async (given: CandleRequest): Promise<Bar[]> => {
-	const request =
-		infoOf(given.resolution)?.unit === 'T' ? { ...given, resolution: finestNative() } : given
-	const info = infoOf(request.resolution)
-	const source = info?.source
-	if (!info || !source) return fetchSource(request)
-	const perBucket = info.unit === 'MN' ? MONTH_DAYS * info.count : source.factor
+const MAX_SOURCE_BARS = 20_000
+
+export const fetchBars = async (request: CandleRequest): Promise<Bar[]> => {
+	const source = infoOf(request.resolution)?.source
+	if (!source) return fetchSource(request)
 	const limit =
-		request.limit === undefined ? undefined : Math.min(request.limit * perBucket, 20_000)
+		request.limit === undefined
+			? undefined
+			: Math.min(Math.ceil(request.limit * source.factor), MAX_SOURCE_BARS)
 	const bars = await fetchSource({ ...request, resolution: source.code, limit })
 	return aggregateBars(bars, request.resolution)
 }

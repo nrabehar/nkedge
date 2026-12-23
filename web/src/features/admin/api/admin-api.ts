@@ -42,6 +42,7 @@ const targetSchema = z.object({
 	symbol: z.string(),
 	source: z.string(),
 	resolution: z.string(),
+	live: z.boolean(),
 	since: z.coerce.date(),
 	enabled: z.boolean(),
 	state: z.enum(TARGET_STATES),
@@ -82,13 +83,14 @@ const providerSchema = z.object({
 		}),
 	),
 	resolutions: z.array(z.string()),
+	live: z.array(z.string()),
 })
 
 const closesSchema = z.object({
 	candles: z.array(z.object({ time: z.number(), close: z.number() })),
 })
 
-const resolutionSchema = z.array(z.object({ code: z.string(), seconds: z.number() }))
+const resolutionSchema = z.array(z.object({ code: z.string(), seconds: z.number().nullable() }))
 
 const storageSchema = z.object({
 	bytes: z.number(),
@@ -166,6 +168,11 @@ export const adminApi = {
 				})
 			).map((item) => [item.id, item.closes]),
 		),
+	createTargets: (instrumentIds: string[], resolutions: string[]) =>
+		http.post('/v1/admin/targets', {
+			...options(z.object({ created: z.number() })),
+			body: { instrumentIds, resolutions },
+		}),
 	deleteTarget: (id: string) => http.delete(`/v1/admin/targets/${id}`, options(empty)),
 	closes: async (instrument: string, resolution: string, limit: number) =>
 		(

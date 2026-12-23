@@ -18,13 +18,6 @@ export const barsQuerySchema = z.object({
 });
 export type BarsQuery = z.infer<typeof barsQuerySchema>;
 
-export const ticksQuerySchema = z.object({
-  instrument: z.uuid(),
-  count: z.coerce.number().int().min(1),
-  price: z.enum(['bid', 'ask', 'mid']).default('bid'),
-});
-export type TicksQuery = z.infer<typeof ticksQuerySchema>;
-
 export interface LiveQuote {
   instrument: string;
   time: number;

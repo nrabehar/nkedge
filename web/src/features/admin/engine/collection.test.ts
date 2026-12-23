@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import type { AdminTarget } from '../api/admin-api'
 import {
+	columnOrder,
 	countStates,
 	filterTargets,
 	formatAge,
 	formatLag,
 	groupTargets,
 	healthOf,
+	missingSeries,
 	resolutionOrder,
 	worstState,
 } from './collection'
@@ -23,6 +25,7 @@ const target = (
 	symbol,
 	source,
 	resolution,
+	live: false,
 	since: new Date(0),
 	storedBars: 0,
 	storedBytes: 0,
@@ -139,5 +142,33 @@ describe('formatAge', () => {
 		expect(formatAge(new Date(now - 3 * 3_600_000), now)).toBe('3 hours ago')
 		expect(formatAge(new Date(now - 86_400_000), now)).toBe('yesterday')
 		expect(formatAge(new Date(now - 5000), now)).toBe('now')
+	})
+})
+
+describe('columnOrder', () => {
+	it('puts tick series first and unknown steps last', () => {
+		expect(
+			[60, null, undefined, 1].toSorted((a, b) => columnOrder(a) - columnOrder(b)),
+		).toEqual([null, 1, 60, undefined])
+	})
+})
+
+describe('missingSeries', () => {
+	it('lists the instruments and resolutions a source could still collect', () => {
+		expect(
+			missingSeries(
+				['a', 'b'],
+				['T1', 'S1', 'M1'],
+				[
+					{ instrumentId: 'a', resolution: 'M1' },
+					{ instrumentId: 'b', resolution: 'M1' },
+					{ instrumentId: 'b', resolution: 'T1' },
+				],
+			),
+		).toEqual({ instrumentIds: ['a', 'b'], resolutions: ['T1', 'S1'] })
+		expect(missingSeries(['a'], ['M1'], [{ instrumentId: 'a', resolution: 'M1' }])).toEqual({
+			instrumentIds: [],
+			resolutions: [],
+		})
 	})
 })

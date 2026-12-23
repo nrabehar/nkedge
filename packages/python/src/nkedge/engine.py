@@ -93,11 +93,20 @@ def _wire_frames(frames: Mapping[int, Candles] | None) -> dict[str, list[dict[st
     return {str(int(seconds)): wire_candles(items) for seconds, items in (frames or {}).items()}
 
 
+def _spacing(items: list[Candle]) -> int:
+    gaps = sorted(int(later.time - earlier.time) for earlier, later in zip(items, items[1:]))
+    return max(1, gaps[len(gaps) // 2]) if gaps else 1
+
+
+def series_step(series: CandleSeries) -> int:
+    return series.seconds if series.seconds is not None else _spacing(series.candles)
+
+
 def _step(candles: Candles, step: int | None) -> int:
     if step is not None:
         return step
     if isinstance(candles, CandleSeries):
-        return candles.seconds
+        return series_step(candles)
     return 60
 
 

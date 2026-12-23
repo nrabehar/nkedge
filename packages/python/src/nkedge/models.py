@@ -58,14 +58,14 @@ class Instrument:
 @dataclass(frozen=True, slots=True)
 class Resolution:
     code: str
-    seconds: int
+    seconds: int | None
 
 
 @dataclass(frozen=True, slots=True)
 class CandleSeries:
     instrument: str
     resolution: str
-    seconds: int
+    seconds: int | None
     price: str
     candles: list[Candle]
 
