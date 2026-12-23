@@ -29,8 +29,6 @@ import type { ChartSettings } from '../state/chart-settings'
 
 import { CountdownPrimitive, padToWidth } from './countdown-primitive'
 import { LivePulsePrimitive } from './live-pulse-primitive'
-import { HorizonPrimitive } from './horizon-primitive'
-import { barSigma, HORIZON_LOOKBACK } from '../engine/horizon'
 import { CursorEffects } from './cursor-effects'
 import { DrawingController } from './drawing-controller'
 import type { ControllerEvents, ToolSpec, TrackedDrawing, ZoomBox } from './drawing-controller'
@@ -68,6 +66,7 @@ import type { MainSeries } from './main-series'
 import { CURSOR_ATTRIBUTE, installCursorStyles } from './cursor-styles'
 import { asTime, realTime, setTimeShift } from './time'
 import { latestInView, toLogicalRange, toSavedView, zoomedRange } from './view-range'
+import { futureBars, rightSpace } from './future-reach'
 import type { LogicalRange } from './view-range'
 
 const LINES: Readonly<Record<CursorMode, { vert: boolean; horz: boolean }>> = {
@@ -148,6 +147,7 @@ export class WorkbenchLayer {
 	private settings: ChartSettings = DEFAULT_SETTINGS
 	private cursorMode: CursorMode = 'cross'
 	private rightBars = RIGHT_MARGIN
+	private futureReach = 0
 	private levels: PriceLevel[] = []
 	private levelLines: IPriceLine[] = []
 	private highLowTitles: { high: string; low: string } | undefined
@@ -155,7 +155,6 @@ export class WorkbenchLayer {
 	private watermarkText: string | undefined
 	private readonly countdown = new CountdownPrimitive()
 	private readonly pulse = new LivePulsePrimitive()
-	private readonly horizon = new HorizonPrimitive()
 	private latestVisible: boolean | undefined
 	private latestListener: ((visible: boolean) => void) | undefined
 	private gutter: Gutter = { right: 0, bottom: 0 }
@@ -219,7 +218,7 @@ export class WorkbenchLayer {
 	setSettings(settings: ChartSettings): void {
 		const previous = this.settings
 		this.settings = settings
-		this.rightBars = settings.canvas.marginRight
+		this.rightBars = rightSpace(settings.canvas.marginRight, this.futureReach)
 		const shifted = setTimeShift(
 			zoneOffsetSeconds(marketClock.now() / 1000, settings.symbol.timezone),
 		)
@@ -254,6 +253,7 @@ export class WorkbenchLayer {
 
 	private applyChartSettings(): void {
 		this.chart.applyOptions(chartOptionsFrom(this.settings, this.axis.step < 60))
+		this.chart.applyOptions({ timeScale: { rightOffset: this.rightBars } })
 		this.applyCursor()
 	}
 
@@ -721,6 +721,7 @@ export class WorkbenchLayer {
 			...input,
 			models: input.models.filter((model) => model.kind !== 'paintbar'),
 		}))
+		this.reachFuture()
 		if (repaint) {
 			this.main?.setData(
 				mainSeriesData(this.type, this.bars, this.colors, this.candleStyle, this.paints),
@@ -728,6 +729,22 @@ export class WorkbenchLayer {
 		}
 		this.syncIndicators()
 		this.emit()
+	}
+
+	private reachFuture(): void {
+		const future = futureBars(
+			this.inputs.flatMap((input) => input.models),
+			this.bars.at(-1)?.time,
+			this.axis.step,
+		)
+		if (future === this.futureReach) return
+		this.futureReach = future
+		const space = rightSpace(this.settings.canvas.marginRight, future)
+		if (space === this.rightBars) return
+		const following = this.latestVisible
+		this.rightBars = space
+		this.chart.applyOptions({ timeScale: { rightOffset: space } })
+		if (following) this.chart.timeScale().scrollToPosition(space, false)
 	}
 
 	onClick(listener: (time: number | undefined) => void): void {
@@ -823,7 +840,6 @@ export class WorkbenchLayer {
 		this.main.attachPrimitive(this.drawings)
 		this.main.attachPrimitive(this.countdown)
 		this.main.attachPrimitive(this.pulse)
-		this.main.attachPrimitive(this.horizon)
 		this.controller.attach(this.main, this.drawings)
 		this.applyPrecision()
 		this.restyleMain()
@@ -841,26 +857,7 @@ export class WorkbenchLayer {
 		this.syncPulse()
 	}
 
-	private syncHorizon(): void {
-		const last = this.bars.at(-1)
-		const sigma = this.settings.canvas.horizon
-			? barSigma(this.bars.slice(-HORIZON_LOOKBACK - 1).map((bar) => bar.close))
-			: undefined
-		this.horizon.set(
-			last && sigma !== undefined
-				? {
-						origin: last.close,
-						sigma,
-						index: this.bars.length - 1,
-						color: this.colors?.text ?? LEVEL_COLOR,
-						onBar: plotsAtClose(this.type),
-					}
-				: undefined,
-		)
-	}
-
 	private syncPulse(): void {
-		this.syncHorizon()
 		const last = this.bars.at(-1)
 		if (!last || !this.settings.canvas.livePulse) {
 			this.pulse.set(undefined)
@@ -1140,9 +1137,18 @@ export class WorkbenchLayer {
 			this.pointerListener?.(undefined)
 			return
 		}
-		const index = Math.min(Math.max(Math.round(logical), 0), this.bars.length - 1)
+		const index = Math.round(logical)
+		const bar = this.bars[index]
 		const x = this.chart.timeScale().logicalToCoordinate(index as Logical)
-		this.pointerListener?.({ x: x ?? point.x, y: point.y, pane: parameter.paneIndex ?? 0 })
+		const top = bar ? this.main?.priceToCoordinate(bar.high) : undefined
+		const bottom = bar ? this.main?.priceToCoordinate(bar.low) : undefined
+		this.pointerListener?.({
+			x: x ?? point.x,
+			y: point.y,
+			pane: parameter.paneIndex ?? 0,
+			top: top ?? undefined,
+			bottom: bottom ?? undefined,
+		})
 	}
 
 	private handleCrosshair(parameter: MouseEventParams): void {

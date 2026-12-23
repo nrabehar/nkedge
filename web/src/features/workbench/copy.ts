@@ -386,8 +386,9 @@ export const workbenchCopy = {
 			horzGrid: 'Horizontal grid lines',
 			cursorLines: 'Cursor lines',
 			livePulse: 'Pulse on new price',
-			horizon: 'Volatility horizon (1σ and 2σ range ahead)',
 			cursorReadout: 'Values next to the cursor',
+			lensReach: 'Show the values within this distance of a candle',
+			pixels: 'px',
 			navigator: 'History map under the chart',
 			colorVision: 'Rise and fall colours',
 			colorVisions: {

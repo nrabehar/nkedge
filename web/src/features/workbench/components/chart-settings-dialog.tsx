@@ -11,6 +11,7 @@ import {
 	DATE_FORMATS,
 	LABEL_MODES,
 	LINE_MODES,
+	MAX_LENS_REACH,
 	MAX_MARGIN,
 	MAX_PRECISION,
 	MAX_RIGHT_BARS,
@@ -324,14 +325,17 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								onChange={(livePulse) => patch('canvas', { livePulse })}
 							/>
 							<Toggle
-								label={copy.canvas.horizon}
-								checked={canvas.horizon}
-								onChange={(horizon) => patch('canvas', { horizon })}
-							/>
-							<Toggle
 								label={copy.canvas.cursorReadout}
 								checked={canvas.cursorReadout}
 								onChange={(cursorReadout) => patch('canvas', { cursorReadout })}
+							/>
+							<Amount
+								label={copy.canvas.lensReach}
+								value={canvas.lensReach}
+								min={0}
+								max={MAX_LENS_REACH}
+								suffix={copy.canvas.pixels}
+								onChange={(lensReach) => patch('canvas', { lensReach })}
 							/>
 							<Toggle
 								label={copy.canvas.navigator}

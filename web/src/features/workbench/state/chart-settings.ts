@@ -13,6 +13,7 @@ export const MIN_TEXT_SIZE = 9
 export const MAX_TEXT_SIZE = 20
 export const MAX_PRECISION = 10
 export const MAX_MARGIN = 45
+export const MAX_LENS_REACH = 200
 export const MAX_RIGHT_BARS = 200
 
 const percent = (value: number) => z.number().min(0).max(100).default(value)
@@ -60,8 +61,8 @@ const canvasSchema = z.object({
 	horzGrid: z.boolean().default(true),
 	cursorLines: z.boolean().default(true),
 	livePulse: z.boolean().default(true),
-	horizon: z.boolean().default(true),
 	cursorReadout: z.boolean().default(true),
+	lensReach: z.number().int().min(0).max(MAX_LENS_REACH).default(12),
 	navigator: z.boolean().default(true),
 	colorVision: z.enum(COLOR_VISIONS).default('standard'),
 	watermark: z.enum(WATERMARKS).default('hidden'),

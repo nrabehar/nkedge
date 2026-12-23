@@ -184,7 +184,11 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 			x: (time) => {
 				const logical = timeToLogical(this.axis, time)
 				if (logical === undefined) return undefined
-				return timeScale.logicalToCoordinate(logical as Logical) ?? undefined
+				const low = Math.floor(logical)
+				const from = timeScale.logicalToCoordinate(low as Logical)
+				if (from === null || logical === low) return from ?? undefined
+				const to = timeScale.logicalToCoordinate((low + 1) as Logical)
+				return to === null ? from : from + (to - from) * (logical - low)
 			},
 			y: (price) => series.priceToCoordinate(price) ?? undefined,
 		}

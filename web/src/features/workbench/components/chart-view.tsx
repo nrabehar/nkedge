@@ -513,6 +513,7 @@ export const ChartView = ({
 				{lens && (
 					<CursorLens
 						point={point}
+						reach={settings.canvas.lensReach}
 						snapshot={snapshot}
 						reports={reports}
 						previousClose={hoveredPrevious}
