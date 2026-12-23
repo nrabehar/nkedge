@@ -83,14 +83,17 @@ const fadeGradient = (
 }
 
 export class BandPrimitive extends BasePrimitive<BandSegment[]> {
-	autoscaleInfo(): AutoscaleInfo | null {
-		if (this.data.length === 0) return null
+	autoscaleInfo(first: number, last: number): AutoscaleInfo | null {
+		const timeScale = this.attachedTo?.chart.timeScale()
 		let low = Number.POSITIVE_INFINITY
 		let high = Number.NEGATIVE_INFINITY
 		for (const segment of this.data) {
+			const index = timeScale?.timeToIndex(asTime(segment.time), true)
+			if (index !== null && index !== undefined && (index < first || index > last)) continue
 			low = Math.min(low, segment.upper, segment.lower)
 			high = Math.max(high, segment.upper, segment.lower)
 		}
+		if (low > high) return null
 		return { priceRange: { minValue: low, maxValue: high } }
 	}
 
