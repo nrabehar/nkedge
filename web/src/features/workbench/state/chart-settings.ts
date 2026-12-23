@@ -13,6 +13,7 @@ export const BROWSER_ZONE = 'browser'
 export const BROWSER_LOCALE = 'browser'
 export const UI_SCALES = ['87.5', '100', '112.5', '125', '150'] as const
 export const MOTIONS = ['system', 'reduce'] as const
+export const TOOL_DOCKS = ['dock', 'rail'] as const
 
 export const MIN_TEXT_SIZE = 9
 export const MAX_TEXT_SIZE = 20
@@ -78,7 +79,6 @@ const canvasSchema = z.object({
 	vertGrid: z.boolean().default(true),
 	horzGrid: z.boolean().default(true),
 	cursorLines: z.boolean().default(true),
-	livePulse: z.boolean().default(true),
 	cursorReadout: z.boolean().default(true),
 	lensReach: z.number().int().min(0).max(MAX_LENS_REACH).default(12),
 	navigator: z.boolean().default(true),
@@ -89,7 +89,7 @@ const canvasSchema = z.object({
 	marginTop: z.number().min(0).max(MAX_MARGIN).default(20),
 	marginBottom: z.number().min(0).max(MAX_MARGIN).default(10),
 	marginRight: z.number().min(0).max(MAX_RIGHT_BARS).default(10),
-	volumeOpacity: percent(28),
+	volumeOpacity: percent(18),
 	volumeHeight: z.number().min(MIN_VOLUME_HEIGHT).max(MAX_VOLUME_HEIGHT).default(14),
 	areaOpacity: percent(40),
 	watermarkOpacity: percent(18),
@@ -108,6 +108,7 @@ const alertsSchema = z.object({
 const interfaceSchema = z.object({
 	scale: z.enum(UI_SCALES).default('100'),
 	motion: z.enum(MOTIONS).default('system'),
+	toolDock: z.enum(TOOL_DOCKS).default('dock'),
 	locale: z.string().default(BROWSER_LOCALE),
 	headerPrice: z.boolean().default(true),
 	headerStatus: z.boolean().default(true),

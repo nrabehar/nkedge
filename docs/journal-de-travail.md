@@ -2,6 +2,22 @@
 
 Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, vérifié, et ce qui reste à améliorer.
 
+## 2026-12-23 — Graphique plus calme : outils en dock, plus de point qui pulse
+
+### Fait et vérifié
+- **Point qui pulse retiré** : plus de point animé au dernier prix sur le graphique, et les voyants d'état (flux, marché) ne clignotent plus. Le réglage correspondant disparaît.
+- **Outils de dessin en dock flottant** : par défaut, les outils quittent la colonne de gauche et forment un dock sous le graphique ; leurs menus s'ouvrent vers le haut. Le graphique gagne toute la largeur. Réglage Interface › Disposition › Outils de dessin pour revenir à la colonne de gauche.
+- **Barre du haut** : regroupée par usage (symbole et prix, unité de temps et type de graphique, études, alertes et relecture, annuler/rétablir, réglages) sans traits de séparation ; actions en texte discret qui s'éclaire au survol. Le prix ne s'entoure plus d'un bloc coloré à chaque tick : seule sa couleur change un instant.
+- **Légende** : valeurs O/H/L/C et volume en couleur neutre, libellés discrets ; vente, écart et achat dans une seule pastille fine.
+- **Barre du bas** : plages rapides dans une piste segmentée comme les unités de temps.
+- **Volume** : opacité par défaut 18 % au lieu de 28 %.
+- **Outils de développement** (TanStack) : masqués par défaut, affichés avec `VITE_DEVTOOLS=true` (`DEVTOOLS=true` pour la pile Docker).
+
+### Vérifié dans le vrai navigateur (Edge)
+- Dock affiché sous le graphique en sombre et en clair, menu d'un groupe d'outils ouvert vers le haut.
+- Colonne de gauche rétablie quand le réglage est sur « Column on the left ».
+- Plus de point animé au dernier prix.
+
 ## 2026-12-23 — Cône en indicateur, barre de prix, réglages d'interface
 
 ### Fait et vérifié

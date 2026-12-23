@@ -109,7 +109,11 @@ const toggleFullscreen = () => {
 	else void document.documentElement.requestFullscreen()
 }
 
-const Separator = () => <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+const Group = ({ children }: { children: React.ReactNode }) => (
+	<div className="flex shrink-0 items-center gap-0.5">{children}</div>
+)
+
+const ACTION = 'gap-2 text-muted-foreground hover:text-foreground'
 
 export const TopToolbar = ({
 	readout,
@@ -139,7 +143,7 @@ export const TopToolbar = ({
 	const { canUndo, canRedo } = useHistoryFlags()
 
 	return (
-		<header className="flex h-14 shrink-0 items-center gap-0.5 border-b bg-background px-2">
+		<header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3">
 			<Link
 				to="/"
 				aria-label="NkEdge"
@@ -147,93 +151,98 @@ export const TopToolbar = ({
 			>
 				<Logo className="h-5 w-auto text-foreground" />
 			</Link>
-			{readout}
-			<Tooltip>
-				<TooltipTrigger asChild>
-					<Button
-						variant="ghost"
-						aria-label={toolbar.compare}
-						onClick={onCompare}
-						size="icon"
-					>
-						<NkCirclePlus />
-					</Button>
-				</TooltipTrigger>
-				<TooltipContent>{toolbar.compare}</TooltipContent>
-			</Tooltip>
-			<Separator />
-			<IntervalPicker resolution={resolution} onResolution={onResolution} />
-			<Separator />
-			<DropdownMenu>
+			<Group>
+				{readout}
 				<Tooltip>
 					<TooltipTrigger asChild>
-						<DropdownMenuTrigger asChild>
-							<Button variant="ghost" aria-label={toolbar.chartType}>
-								<ChartIcon />
-							</Button>
-						</DropdownMenuTrigger>
+						<Button
+							variant="ghost"
+							aria-label={toolbar.compare}
+							onClick={onCompare}
+							size="icon"
+						>
+							<NkCirclePlus />
+						</Button>
 					</TooltipTrigger>
-					<TooltipContent>{toolbar.chartType}</TooltipContent>
+					<TooltipContent>{toolbar.compare}</TooltipContent>
 				</Tooltip>
-				<DropdownMenuContent className="w-auto">
-					<DropdownMenuRadioGroup
-						value={chartType}
-						onValueChange={(value) => isChartKind(value) && onChartType(value)}
-					>
-						{CHART_GROUPS.map((group, index) => (
-							<Fragment key={group.join()}>
-								{index > 0 && <DropdownMenuSeparator />}
-								{group.map((type) => {
-									const Icon = CHART_ICONS[type]
-									return (
-										<DropdownMenuRadioItem key={type} value={type}>
-											<Icon className="size-4" /> {chartTypes[type]}
-										</DropdownMenuRadioItem>
-									)
-								})}
-							</Fragment>
-						))}
-					</DropdownMenuRadioGroup>
-				</DropdownMenuContent>
-			</DropdownMenu>
-			<Separator />
-			<Button variant="ghost" onClick={onIndicators} className="gap-2">
-				<NkIndicators /> {toolbar.indicators}
-			</Button>
-			{templates}
-			{layout}
-			<Separator />
-			<Button variant="ghost" onClick={onAlert} className="gap-2">
-				<NkAlert /> {toolbar.alert}
-			</Button>
-			<Button
-				variant="ghost"
-				aria-pressed={replayActive}
-				onClick={onReplay}
-				className={cn('gap-2', replayActive && 'bg-muted text-foreground')}
-			>
-				<NkSkipBack /> {toolbar.replay}
-			</Button>
-			<Separator />
-			<Button
-				variant="ghost"
-				size="icon"
-				aria-label={toolbar.undo}
-				disabled={!canUndo}
-				onClick={onUndo}
-			>
-				<NkUndo />
-			</Button>
-			<Button
-				variant="ghost"
-				size="icon"
-				aria-label={toolbar.redo}
-				disabled={!canRedo}
-				onClick={onRedo}
-			>
-				<NkRedo />
-			</Button>
-			<div className="ml-auto flex items-center gap-1">
+			</Group>
+			<Group>
+				<IntervalPicker resolution={resolution} onResolution={onResolution} />
+				<DropdownMenu>
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<DropdownMenuTrigger asChild>
+								<Button variant="ghost" aria-label={toolbar.chartType}>
+									<ChartIcon />
+								</Button>
+							</DropdownMenuTrigger>
+						</TooltipTrigger>
+						<TooltipContent>{toolbar.chartType}</TooltipContent>
+					</Tooltip>
+					<DropdownMenuContent className="w-auto">
+						<DropdownMenuRadioGroup
+							value={chartType}
+							onValueChange={(value) => isChartKind(value) && onChartType(value)}
+						>
+							{CHART_GROUPS.map((group, index) => (
+								<Fragment key={group.join()}>
+									{index > 0 && <DropdownMenuSeparator />}
+									{group.map((type) => {
+										const Icon = CHART_ICONS[type]
+										return (
+											<DropdownMenuRadioItem key={type} value={type}>
+												<Icon className="size-4" /> {chartTypes[type]}
+											</DropdownMenuRadioItem>
+										)
+									})}
+								</Fragment>
+							))}
+						</DropdownMenuRadioGroup>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			</Group>
+			<Group>
+				<Button variant="ghost" onClick={onIndicators} className={ACTION}>
+					<NkIndicators /> {toolbar.indicators}
+				</Button>
+				{templates}
+				{layout}
+			</Group>
+			<Group>
+				<Button variant="ghost" onClick={onAlert} className={ACTION}>
+					<NkAlert /> {toolbar.alert}
+				</Button>
+				<Button
+					variant="ghost"
+					aria-pressed={replayActive}
+					onClick={onReplay}
+					className={cn(ACTION, replayActive && 'bg-muted text-foreground')}
+				>
+					<NkSkipBack /> {toolbar.replay}
+				</Button>
+			</Group>
+			<Group>
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label={toolbar.undo}
+					disabled={!canUndo}
+					onClick={onUndo}
+				>
+					<NkUndo />
+				</Button>
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label={toolbar.redo}
+					disabled={!canRedo}
+					onClick={onRedo}
+				>
+					<NkRedo />
+				</Button>
+			</Group>
+			<div className="ml-auto flex items-center gap-0.5">
 				<DropdownMenu>
 					<Tooltip>
 						<TooltipTrigger asChild>
@@ -287,7 +296,6 @@ export const TopToolbar = ({
 					</TooltipTrigger>
 					<TooltipContent>{toolbar.fullscreen}</TooltipContent>
 				</Tooltip>
-				<Separator />
 				<ThemeMenu />
 			</div>
 		</header>
