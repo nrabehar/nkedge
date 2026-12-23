@@ -5,7 +5,7 @@ export const STATE_TONE: Record<TargetState, TraceTone> = {
 	lagging: 'warning',
 	pending: 'warning',
 	backfilling: 'info',
-	ok: 'up',
+	ok: 'plain',
 	disabled: 'idle',
 }
 

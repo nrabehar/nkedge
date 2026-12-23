@@ -31,9 +31,9 @@ const NO_LIMIT = 'none'
 const CUSTOM = 'custom'
 
 const pill =
-	'inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 font-mono text-xs tabular-nums transition-colors select-none hover:border-foreground/40 has-checked:border-up has-checked:bg-up/12 has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring'
+	'inline-flex cursor-pointer items-center rounded-md border px-2.5 py-1 text-sm tabular-nums text-muted-foreground transition-colors select-none hover:text-foreground has-checked:border-foreground/60 has-checked:bg-accent has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring'
 
-const caption = 'font-mono text-[0.65rem] tracking-[0.14em] text-muted-foreground uppercase'
+const caption = 'text-xs text-muted-foreground'
 
 const budgetOf = (choice: string, custom: string, unit: SizeUnit): number | null | undefined => {
 	if (choice === NO_LIMIT) return null
@@ -60,7 +60,7 @@ const SplitBar = ({
 				>
 					<div className="h-full flex-1 bg-destructive/10 bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--destructive)_60%,transparent)_0_1.5px,transparent_1.5px_6px)]" />
 					<div
-						className="h-full bg-up/45 transition-[width] duration-300 ease-out motion-reduce:transition-none"
+						className="h-full bg-foreground/35 transition-[width] duration-300 ease-out motion-reduce:transition-none"
 						style={{ width: `${share * 100}%` }}
 					/>
 					<span className="absolute inset-0 flex items-center truncate px-1.5 font-mono text-[0.65rem] font-semibold text-foreground">
@@ -75,7 +75,7 @@ const SplitBar = ({
 const Gauge = ({ used, max }: { used: number; max: number }) => (
 	<div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
 		<div
-			className={cn('h-full rounded-full', used > max ? 'bg-destructive' : 'bg-up')}
+			className={cn('h-full rounded-full', used > max ? 'bg-warning' : 'bg-foreground/50')}
 			style={{ width: `${Math.min(used / max, 1) * 100}%` }}
 		/>
 	</div>
@@ -139,7 +139,7 @@ export const Retention = ({
 
 	return (
 		<section aria-labelledby={`${id}-heading`} className="flex flex-col gap-4">
-			<h3 id={`${id}-heading`} className={caption}>
+			<h3 id={`${id}-heading`} className="text-sm font-medium">
 				{copy.retention.heading}
 			</h3>
 
@@ -177,7 +177,7 @@ export const Retention = ({
 
 			<form
 				aria-labelledby={`${id}-pair`}
-				className="flex flex-col gap-5 rounded-xl border bg-background/60 p-4"
+				className="flex flex-col gap-5 border-t pt-5"
 				onSubmit={(event) => {
 					event.preventDefault()
 					if (removed === 0) apply()
@@ -290,7 +290,7 @@ export const Retention = ({
 					<legend className="mb-2 text-sm font-medium">{copy.retention.applyTo}</legend>
 					<div className="flex flex-wrap gap-1.5">
 						{(['pair', 'all'] as const).map((item) => (
-							<label key={item} className={cn(pill, 'font-sans')}>
+							<label key={item} className={pill}>
 								<input
 									type="radio"
 									name={`${id}-scope`}
@@ -317,7 +317,7 @@ export const Retention = ({
 						</span>
 					</figcaption>
 					<SplitBar series={pair} previews={own} />
-					<table className="w-full font-mono text-xs tabular-nums">
+					<table className="w-full text-xs tabular-nums">
 						<thead className="text-muted-foreground">
 							<tr>
 								<th scope="col" className="py-1 text-left font-normal">
@@ -344,7 +344,10 @@ export const Retention = ({
 										aria-current={item.id === target.id ? 'true' : undefined}
 										className="border-t text-muted-foreground aria-[current=true]:text-foreground"
 									>
-										<th scope="row" className="py-1 text-left font-semibold">
+										<th
+											scope="row"
+											className="py-1 text-left font-mono font-medium"
+										>
 											{item.resolution}
 										</th>
 										<td className="py-1 text-right">

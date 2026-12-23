@@ -13,10 +13,10 @@ type AdminHeaderProps = {
 }
 
 export const AdminHeader = ({ title, description, trail, meta, actions }: AdminHeaderProps) => (
-	<header className="flex flex-col gap-3">
+	<header className="flex flex-col gap-2">
 		{trail && trail.length > 0 && (
 			<nav aria-label={copy.breadcrumb}>
-				<ol className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+				<ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
 					{trail.map((crumb, index) => (
 						<Fragment key={index}>
 							<li className="[&_a]:rounded-sm [&_a]:hover:text-foreground [&_a]:focus-visible:ring-2 [&_a]:focus-visible:ring-ring [&_a]:focus-visible:outline-none">
@@ -34,14 +34,14 @@ export const AdminHeader = ({ title, description, trail, meta, actions }: AdminH
 		)}
 		<div className="flex flex-wrap items-start justify-between gap-3">
 			<div className="flex min-w-0 flex-col gap-1">
-				<h1 className="flex flex-wrap items-center gap-2 text-3xl font-semibold tracking-tight">
+				<h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold tracking-tight">
 					{title}
 				</h1>
 				{description && (
 					<p className="max-w-3xl text-sm text-muted-foreground">{description}</p>
 				)}
 				{meta && (
-					<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+					<div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-sm text-muted-foreground">
 						{meta}
 					</div>
 				)}
@@ -67,10 +67,6 @@ export const AdminSection = ({
 		</div>
 		{children}
 	</section>
-)
-
-export const AdminPanel = ({ children }: { children: ReactNode }) => (
-	<div className="overflow-hidden rounded-lg border bg-card text-card-foreground">{children}</div>
 )
 
 export const AdminNotice = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (

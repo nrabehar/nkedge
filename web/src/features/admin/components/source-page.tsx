@@ -8,13 +8,14 @@ import {
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { InstrumentIcon } from '@ui/instrument-icon'
 import { ProviderLogo } from '@ui/provider-logo'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
-import { resolutionOrder } from '../engine/collection'
+import { needsAttention, resolutionOrder } from '../engine/collection'
 import { secretNameOf } from '../engine/provider-fields'
 import {
 	useAdminInstruments,
@@ -25,11 +26,11 @@ import {
 } from '../hooks/use-admin'
 import { pickMiddle } from '../engine/signal'
 import { adminCopy as copy } from '../copy'
-import { AdminHeader, AdminLoading, AdminNotice, AdminPanel, AdminSection } from './admin-header'
+import { AdminHeader, AdminLoading, AdminNotice, AdminSection } from './admin-header'
 import { ConfirmButton } from './confirm-button'
 import { SeriesTrace } from './channel'
 import { InstrumentBrowser } from './instrument-browser'
-import { EnabledBadge, StateDot } from './state-badge'
+import { EnabledBadge } from './state-badge'
 
 const BackToSources = () => (
 	<Button asChild variant="outline" size="sm">
@@ -159,8 +160,8 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 			/>
 
 			{fields.length > 0 && (
-				<AdminPanel>
-					<dl className="grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+				<section aria-label={copy.sources.settings}>
+					<dl className="grid gap-x-6 gap-y-4 border-y py-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
 						{fields.map((field) => {
 							const value = source.config[field.key]
 							const secret = field.secret ? secretNameOf(value) : undefined
@@ -184,7 +185,7 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 							)
 						})}
 					</dl>
-				</AdminPanel>
+				</section>
 			)}
 
 			<AdminSection
@@ -212,91 +213,84 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 				{own.length === 0 ? (
 					<AdminNotice>{copy.sources.instrumentsEmpty}</AdminNotice>
 				) : (
-					<AdminPanel>
-						<div className="overflow-x-auto">
-							<table className="w-full text-sm">
-								<thead className="border-b text-left text-xs text-muted-foreground">
-									<tr>
-										<th className="px-4 py-2 font-medium">
-											{copy.sources.symbol}
-										</th>
-										<th className="px-4 py-2 font-medium">
-											{copy.sources.type}
-										</th>
-										<th className="hidden w-36 px-4 py-2 font-medium md:table-cell">
-											<span className="sr-only">{copy.sources.trace}</span>
-										</th>
-										<th className="px-4 py-2 font-medium">
-											{copy.sources.series}
-										</th>
-										<th className="relative px-4 py-2">
-											<span className="sr-only">{copy.common.actions}</span>
-										</th>
-									</tr>
-								</thead>
-								<tbody className="divide-y">
-									{own.map((item) => {
-										const series = seriesOf(item.id)
-										const summary = pickMiddle(series)
-										return (
-											<tr key={item.id} className="hover:bg-muted/30">
-												<td className="px-4 py-2">
-													<span className="flex items-center gap-2">
-														<InstrumentIcon instrument={item} />
-														<span className="font-mono">
-															{item.symbol}
-														</span>
-														<span className="truncate text-muted-foreground">
-															{item.name}
-														</span>
+					<div className="relative overflow-x-auto">
+						<table className="w-full min-w-[40rem] border-b text-sm">
+							<thead className="text-left text-xs text-muted-foreground">
+								<tr>
+									<th className="px-4 py-2 font-medium">{copy.sources.symbol}</th>
+									<th className="px-4 py-2 font-medium">{copy.sources.type}</th>
+									<th className="hidden w-36 px-4 py-2 font-medium md:table-cell">
+										<span className="sr-only">{copy.sources.trace}</span>
+									</th>
+									<th className="px-4 py-2 font-medium">{copy.sources.series}</th>
+									<th className="relative px-4 py-2">
+										<span className="sr-only">{copy.common.actions}</span>
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								{own.map((item) => {
+									const series = seriesOf(item.id)
+									const summary = pickMiddle(series)
+									return (
+										<tr key={item.id} className="border-t">
+											<td className="px-4 py-2">
+												<span className="flex items-center gap-2">
+													<InstrumentIcon instrument={item} />
+													<span className="font-mono">{item.symbol}</span>
+													<span className="truncate text-muted-foreground">
+														{item.name}
 													</span>
-												</td>
-												<td className="px-4 py-2 text-xs text-muted-foreground">
-													{item.type}
-												</td>
-												<td className="hidden px-4 py-2 md:table-cell">
-													{summary && (
-														<SeriesTrace
-															target={summary}
-															className="h-7 w-28"
-														/>
-													)}
-												</td>
-												<td className="px-4 py-2">
-													<ul className="flex flex-wrap gap-1">
-														{series.map((target) => (
-															<li key={target.id}>
-																<Link
-																	to="/admin"
-																	search={{ series: target.id }}
-																	aria-label={`${target.symbol} ${target.resolution}: ${copy.monitor.states[target.state]}`}
-																	className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-xs outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
-																>
-																	<StateDot
-																		state={target.state}
-																	/>
-																	{target.resolution}
-																</Link>
-															</li>
-														))}
-													</ul>
-												</td>
-												<td className="px-4 py-2 text-right">
-													<ConfirmButton
-														compact
-														label={`${copy.common.delete} ${item.symbol}`}
-														onConfirm={() =>
-															removeInstrument.mutate(item.id)
-														}
+												</span>
+											</td>
+											<td className="px-4 py-2 text-muted-foreground lowercase first-letter:uppercase">
+												{item.type}
+											</td>
+											<td className="hidden px-4 py-2 md:table-cell">
+												{summary && (
+													<SeriesTrace
+														target={summary}
+														className="h-7 w-28"
 													/>
-												</td>
-											</tr>
-										)
-									})}
-								</tbody>
-							</table>
-						</div>
-					</AdminPanel>
+												)}
+											</td>
+											<td className="px-4 py-2">
+												<ul className="flex flex-wrap gap-x-1 gap-y-0.5">
+													{series.map((target) => (
+														<li key={target.id}>
+															<Link
+																to="/admin"
+																search={{ series: target.id }}
+																aria-label={`${target.symbol} ${target.resolution}: ${copy.monitor.states[target.state]}`}
+																className={cn(
+																	'rounded-sm px-1 py-0.5 font-mono text-xs text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+																	needsAttention(target.state) &&
+																		'text-warning',
+																	!target.enabled &&
+																		'line-through',
+																)}
+															>
+																{target.resolution}
+															</Link>
+														</li>
+													))}
+												</ul>
+											</td>
+											<td className="px-4 py-2 text-right">
+												<ConfirmButton
+													compact
+													label={`${copy.common.delete} ${item.symbol}`}
+													onConfirm={() =>
+														removeInstrument.mutate(item.id)
+													}
+												/>
+											</td>
+										</tr>
+									)
+								})}
+							</tbody>
+						</table>
+					</div>
 				)}
 			</AdminSection>
 		</>

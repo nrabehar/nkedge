@@ -1,18 +1,24 @@
 import { Link } from '@tanstack/react-router'
 
 import { appCopy } from '@/app/copy'
+import { cn } from '$/cn'
 import { env } from '$config/env'
 import { Button } from '@ui/button'
 import { Logo } from '@ui/logo'
 
 import { ThemeMenu } from './theme-menu'
 
-export const AppHeader = () => {
+export const AppHeader = ({ bleed = false }: { bleed?: boolean }) => {
 	const header = appCopy.header
 
 	return (
 		<header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-			<div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
+			<div
+				className={cn(
+					'flex h-14 items-center justify-between gap-4 px-4',
+					bleed ? 'lg:px-5' : 'mx-auto max-w-7xl',
+				)}
+			>
 				<Link
 					to="/"
 					aria-label={header.home}
