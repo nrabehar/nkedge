@@ -3,14 +3,11 @@ import { emitExpression, type EmitContext } from './pine-emit';
 import { declareHeader, declareInput } from './pine-declare';
 import type { PendingOrder, PineHost } from './pine-host';
 import { buildTree, type PineNode } from './pine-lines';
+import { assignmentStart, COMPOUND, parseTokens } from './pine-parse';
+import { runLoop } from './pine-loops';
 import { outputCall } from './pine-outputs';
 import { strategyCall } from './pine-strategy';
-import {
-  dottedName,
-  PineParser,
-  tokenizePine,
-  type PineExpression,
-} from './pine-syntax';
+import { dottedName, tokenizePine, type PineExpression } from './pine-syntax';
 
 export interface PineWarning {
   line: number;
@@ -40,15 +37,7 @@ const TYPES = new Set([
   'line',
   'box',
 ]);
-const UNSUPPORTED = new Set([
-  'for',
-  'while',
-  'switch',
-  'method',
-  'type',
-  'enum',
-  'export',
-]);
+const UNSUPPORTED = new Set(['switch', 'method', 'type', 'enum', 'export']);
 const TYPE_NAMES: Readonly<Record<string, string>> = {
   int: 'int',
   float: 'number',
@@ -58,37 +47,6 @@ const TYPE_NAMES: Readonly<Record<string, string>> = {
 };
 const safe = (name: string): string =>
   KEYWORDS.has(name) || PYTHON_KEYWORDS.has(name) ? `${name}_` : name;
-
-const COMPOUND: Readonly<Record<string, string>> = {
-  '+=': '+',
-  '-=': '-',
-  '*=': '*',
-  '/=': '/',
-  '%=': '%',
-};
-
-const parseTokens = (tokens: Token[], start: number): PineExpression => {
-  const parser = new PineParser(tokens.slice(start));
-  const expression = parser.parseExpression();
-  if (!parser.atEnd()) throw new Error('Unexpected text after the expression');
-  return expression;
-};
-
-const assignmentStart = (tokens: Token[]): number => {
-  let depth = 0;
-  for (const [index, token] of tokens.entries()) {
-    if (token.type !== 'operator') continue;
-    if (token.text === '(' || token.text === '[') depth += 1;
-    else if (token.text === ')' || token.text === ']') depth -= 1;
-    else if (
-      depth === 0 &&
-      (token.text === '=' || token.text === ':=' || token.text in COMPOUND)
-    ) {
-      return index;
-    }
-  }
-  return -1;
-};
 
 const mentions = (text: string, name: string): boolean =>
   new RegExp(`^${name}\\s*(?::=|[-+*/%]=)`).test(text);
@@ -108,10 +66,10 @@ export class PineTranslator implements PineHost {
   readonly plots = new Map<string, string>();
   readonly header: string[] = [];
   readonly warnings: PineWarning[] = [];
-  private env = new Map<string, string>();
+  env = new Map<string, string>();
   private readonly functions = new Set<string>();
   private readonly used = new Set<string>();
-  private readonly pending = new Map<string, Pending>();
+  readonly pending = new Map<string, Pending>();
   private readonly conditions: string[] = [];
   private current = 0;
   private counter = 0;
@@ -158,7 +116,7 @@ export class PineTranslator implements PineHost {
     }
   }
 
-  private fresh(requested: string): string {
+  fresh(requested: string): string {
     const name = safe(requested);
     if (!this.used.has(name)) {
       this.used.add(name);
@@ -266,6 +224,13 @@ export class PineTranslator implements PineHost {
       return;
     }
     if (first.type === 'name' && first.text === 'import') return;
+    if (
+      first.type === 'name' &&
+      (first.text === 'for' || first.text === 'while')
+    ) {
+      runLoop(this, node);
+      return;
+    }
     const functionIndex = this.functionDefinition(tokens);
     if (functionIndex >= 0) {
       this.defineFunction(tokens, functionIndex, node);
