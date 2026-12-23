@@ -99,6 +99,7 @@ export const adminCopy = {
 		invalidName: 'Give it a name.',
 		seedHelp:
 			'Where each point lands, relative to the first one, when the tool is placed with a single click.',
+		seedOrigin: 'Click point (the reference for the others)',
 		seedBars: 'Bars to the right',
 		seedPrice: 'Price offset (fraction, e.g. 0.12 = +12%)',
 		missingSource: 'The source code is empty.',

@@ -42,6 +42,10 @@ export const SeedFields = ({ anchors, value, onChange }: SeedFieldsProps) => {
 				{copy.library.fields.seed}
 			</legend>
 			<p className="text-xs text-muted-foreground">{copy.library.seedHelp}</p>
+			<div className="flex flex-wrap items-end gap-2">
+				<span className="w-20 font-mono text-xs">{anchors[0]}</span>
+				<span className="text-xs text-muted-foreground">{copy.library.seedOrigin}</span>
+			</div>
 			{placed.map((name) => {
 				const offset = value[name] ?? { bars: 0, price: 0 }
 				return (
