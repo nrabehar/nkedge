@@ -22,7 +22,9 @@ import {
   secretNameSchema,
   secretValueSchema,
   updateSourceSchema,
+  signalsQuerySchema,
   updateTargetSchema,
+  updateTargetsSchema,
   type CreateSource,
   type CreateTargets,
   type RegisterInstruments,
@@ -30,7 +32,9 @@ import {
   type RemoteQuery,
   type SecretValue,
   type UpdateSource,
+  type SignalsQuery,
   type UpdateTarget,
+  type UpdateTargets,
 } from './admin.schemas';
 import type { ProviderDescriptorView } from '#/market-data/providers/provider-descriptor';
 import { AdminService } from './admin.service';
@@ -41,6 +45,8 @@ import type {
   RemoteInstrument,
   SecretView,
   SourceView,
+  SignalView,
+  StorageView,
   TargetView,
 } from './admin.types';
 
@@ -152,6 +158,25 @@ export class AdminController {
   @Get('targets')
   targets(): Promise<TargetView[]> {
     return this.admin.targets();
+  }
+
+  @Get('signals')
+  signals(
+    @Query({ schema: signalsQuerySchema }) query: SignalsQuery,
+  ): Promise<SignalView[]> {
+    return this.admin.signals(query.bars);
+  }
+
+  @Get('storage')
+  storage(): Promise<StorageView> {
+    return this.admin.storage();
+  }
+
+  @Patch('targets')
+  updateTargets(
+    @Body({ schema: updateTargetsSchema }) body: UpdateTargets,
+  ): Promise<{ updated: number }> {
+    return this.admin.updateTargets(body);
   }
 
   @Post('targets')

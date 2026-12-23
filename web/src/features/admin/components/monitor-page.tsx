@@ -24,6 +24,7 @@ import {
 	useResolutionSeconds,
 	useSecrets,
 	useSources,
+	useStorage,
 	useTargets,
 } from '../hooks/use-admin'
 import { useLibraryEntries } from '../hooks/use-library-admin'
@@ -32,6 +33,7 @@ import { AdminLoading, AdminNotice } from './admin-header'
 import { InstrumentChannels } from './channel'
 import { Inspector } from './inspector'
 import { StateDot } from './state-badge'
+import { StorageRibbon } from './storage-ribbon'
 
 type MonitorPageProps = {
 	state: TargetState | undefined
@@ -125,10 +127,11 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 	const sources = useSources()
 	const order = useResolutionOrder()
 	const stepOf = useResolutionSeconds()
+	const storage = useStorage()
 
 	const setEnabled = useAdminMutation(
 		(args: { ids: string[]; enabled: boolean }) =>
-			Promise.all(args.ids.map((id) => adminApi.updateTarget(id, { enabled: args.enabled }))),
+			adminApi.updateTargets(args.ids, { enabled: args.enabled }),
 		{ success: () => copy.common.updated },
 	)
 	const remove = useAdminMutation((id: string) => adminApi.deleteTarget(id), {
@@ -210,6 +213,14 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 						{copy.monitor.emptyHint}
 					</p>
 				</section>
+			)}
+
+			{storage.data && storage.data.bars > 0 && (
+				<StorageRibbon
+					groups={groupTargets(all, order)}
+					storage={storage.data}
+					query={query}
+				/>
 			)}
 
 			{all.length > 0 && (
@@ -296,6 +307,8 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 			<Inspector
 				target={current}
 				siblings={siblings}
+				all={all}
+				storage={storage.data}
 				sourceId={current ? sourceIds.get(current.source) : undefined}
 				step={current ? stepOf(current.resolution) : undefined}
 				busy={setEnabled.isPending}

@@ -7,16 +7,9 @@ import { Button } from '@ui/button'
 import type { AdminTarget } from '../api/admin-api'
 import { formatLag, needsAttention } from '../engine/collection'
 import type { TargetGroup } from '../engine/collection'
-import {
-	CELL_BARS,
-	cellId,
-	fadeOf,
-	formatChange,
-	formatPrice,
-	movementOf,
-	pickMiddle,
-} from '../engine/signal'
-import { useCloses } from '../hooks/use-admin'
+import { cellId, fadeOf, formatChange, formatPrice, movementOf, pickMiddle } from '../engine/signal'
+import { formatBars, formatBytes, sizeOf } from '../engine/storage'
+import { useSignal } from '../hooks/use-admin'
 import { adminCopy as copy, fill } from '../copy'
 import { STATE_TONE } from './state-tone'
 import { Trace } from './trace'
@@ -50,7 +43,7 @@ const ChannelCell = ({
 	dimmed: boolean
 	step: number | undefined
 }) => {
-	const closes = useCloses(target.instrumentId, target.resolution, CELL_BARS)
+	const closes = useSignal(target.id)
 	const attention = needsAttention(target.state)
 
 	return (
@@ -91,7 +84,7 @@ const ChannelCell = ({
 }
 
 export const SeriesTrace = ({ target, className }: { target: AdminTarget; className?: string }) => {
-	const closes = useCloses(target.instrumentId, target.resolution, CELL_BARS)
+	const closes = useSignal(target.id)
 	return (
 		<Trace
 			values={closes.isError ? [] : closes.data}
@@ -103,7 +96,7 @@ export const SeriesTrace = ({ target, className }: { target: AdminTarget; classN
 }
 
 const Movement = ({ target }: { target: AdminTarget }) => {
-	const closes = useCloses(target.instrumentId, target.resolution, CELL_BARS)
+	const closes = useSignal(target.id)
 	const movement = closes.data ? movementOf(closes.data) : undefined
 	if (!movement) return <span className="h-5" />
 	return (
@@ -143,6 +136,7 @@ export const InstrumentChannels = ({
 }) => {
 	const running = group.targets.some((target) => target.enabled)
 	const summary = pickMiddle(group.targets)
+	const size = sizeOf(group.targets)
 	const toggleLabel = fill(running ? copy.monitor.pauseAll : copy.monitor.resumeAll, {
 		symbol: group.symbol,
 	})
@@ -173,6 +167,14 @@ export const InstrumentChannels = ({
 						<span className="text-xs text-muted-foreground">{group.source}</span>
 					)}
 					{summary && <Movement target={summary} />}
+					{size.bars > 0 && (
+						<span className="font-mono text-[0.7rem] text-muted-foreground tabular-nums">
+							{fill(copy.monitor.size, {
+								bytes: formatBytes(size.bytes),
+								bars: formatBars(size.bars),
+							})}
+						</span>
+					)}
 				</div>
 				<Button
 					variant="ghost"

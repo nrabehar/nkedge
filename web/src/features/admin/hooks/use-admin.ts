@@ -5,6 +5,7 @@ import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
 import { resolutionOrder } from '../engine/collection'
+import { CELL_BARS } from '../engine/signal'
 import { adminCopy } from '../copy'
 
 const ROOT = 'admin'
@@ -34,6 +35,7 @@ export const useProviders = () => useAdminQuery('providers', adminApi.providers)
 export const useSources = () => useAdminQuery('sources', adminApi.sources)
 export const useSecrets = () => useAdminQuery('secrets', adminApi.secrets)
 export const useTargets = () => useAdminQuery('targets', adminApi.targets)
+export const useStorage = () => useAdminQuery('storage', adminApi.storage)
 export const useAdminInstruments = () => useAdminQuery('instruments', adminApi.instruments)
 
 export const useResolutionOrder = () => {
@@ -66,6 +68,17 @@ export const useCloses = (instrument: string, resolution: string, limit: number)
 		refetchInterval: 60_000,
 		retry: false,
 	})
+
+export const useSignal = (targetId: string) => {
+	const signals = useQuery({
+		queryKey: [SIGNAL, 'all', CELL_BARS],
+		queryFn: () => adminApi.signals(CELL_BARS),
+		staleTime: 30_000,
+		refetchInterval: 60_000,
+		retry: false,
+	})
+	return { data: signals.data?.get(targetId), isError: signals.isError }
+}
 
 export const useRemoteInstruments = (sourceId: string | undefined, query: string) =>
 	useAdminQuery(

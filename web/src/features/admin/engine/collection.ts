@@ -97,8 +97,10 @@ export const formatLag = (seconds: number | null | undefined): string => {
 export const formatDay = (date: Date | null | undefined): string =>
 	date ? date.toISOString().slice(0, 10) : '—'
 
-export const coversAllHistory = (target: AdminTarget): boolean =>
-	target.since.getTime() <= 0 && (target.state === 'ok' || target.state === 'lagging')
+const moment = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
+export const formatMoment = (date: Date | null | undefined): string =>
+	date ? moment.format(date) : '—'
 
 export type Health = {
 	total: number

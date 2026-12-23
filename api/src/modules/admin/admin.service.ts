@@ -13,11 +13,13 @@ import type {
 import { ProviderError } from '#/market-data/providers/provider-error';
 import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
 import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
+import { collectionWindow } from '#/collector/retention';
 import {
   matchSymbols,
   missingFields,
   plainSecretFields,
   secretNames,
+  targetChanges,
   targetRows,
   targetStatus,
   unknownFields,
@@ -29,14 +31,18 @@ import type {
   CreateTargets,
   UpdateSource,
   UpdateTarget,
+  UpdateTargets,
 } from './admin.schemas';
+import { MAX_BARS, MIN_BARS } from './admin.schemas';
 import type {
   ConnectionResult,
   InstrumentView,
   RegisterResult,
   RemoteInstrument,
   SecretView,
+  SignalView,
   SourceView,
+  StorageView,
   TargetView,
 } from './admin.types';
 
@@ -312,7 +318,40 @@ export class AdminService {
     }
   }
 
+  async storage(): Promise<StorageView> {
+    const rows = await this.prisma.$queryRaw<{ bytes: bigint; bars: bigint }[]>`
+      SELECT pg_total_relation_size('"market"."candles"') AS "bytes",
+        (SELECT coalesce(sum("stored_bars"), 0) FROM "collection"."targets") AS "bars"`;
+    const bytes = Number(rows[0]?.bytes ?? 0);
+    const bars = Number(rows[0]?.bars ?? 0);
+    return {
+      bytes,
+      bars,
+      bytesPerBar: bars === 0 ? 0 : bytes / bars,
+      minBars: MIN_BARS,
+      maxBars: MAX_BARS,
+    };
+  }
+
+  async signals(bars: number): Promise<SignalView[]> {
+    const rows = await this.prisma.$queryRaw<
+      { id: string; closes: string[] }[]
+    >`
+      SELECT t."id", array_agg(c."close"::text ORDER BY c."time") AS "closes"
+      FROM "collection"."targets" t
+      CROSS JOIN LATERAL (
+        SELECT "time", ("bid_close" + "ask_close") / 2 AS "close"
+        FROM "market"."candles"
+        WHERE "instrument_id" = t."instrument_id" AND "resolution" = t."resolution"
+        ORDER BY "time" DESC
+        LIMIT ${bars}
+      ) c
+      GROUP BY t."id"`;
+    return rows.map((row) => ({ id: row.id, closes: row.closes.map(Number) }));
+  }
+
   async targets(): Promise<TargetView[]> {
+    const { bytesPerBar } = await this.storage();
     const [rows, intervals] = await Promise.all([
       this.prisma.collectionTarget.findMany({
         include: { instrument: { include: { source: true } } },
@@ -350,7 +389,7 @@ export class AdminService {
           enabled: row.enabled,
           sourceEnabled: row.instrument.source.enabled,
           resolution: resolution.data,
-          since: row.since,
+          since: collectionWindow(row).since,
           coverage: coverage.get(`${row.instrumentId}:${row.resolution}`),
         },
         now,
@@ -366,6 +405,13 @@ export class AdminService {
           since: row.since,
           enabled: row.enabled,
           ...status,
+          maxBars: row.maxBars ?? undefined,
+          retainedFrom: row.retainedFrom ?? undefined,
+          storedBars: row.storedBars,
+          storedBytes: Math.round(row.storedBars * bytesPerBar),
+          storedFrom: row.storedFrom ?? undefined,
+          storedTo: row.storedTo ?? undefined,
+          measuredAt: row.measuredAt ?? undefined,
         },
       ];
     });
@@ -405,15 +451,23 @@ export class AdminService {
     try {
       await this.prisma.collectionTarget.update({
         where: { id },
-        data: {
-          ...(patch.enabled === undefined ? {} : { enabled: patch.enabled }),
-          ...(patch.since === undefined ? {} : { since: patch.since }),
-        },
+        data: targetChanges(patch),
       });
     } catch (error) {
       if (isPrismaError(error, NOT_FOUND)) throw notFound('target_not_found');
       throw error;
     }
+  }
+
+  async updateTargets(input: UpdateTargets): Promise<{ updated: number }> {
+    const result = await this.prisma.collectionTarget.updateMany({
+      where: { id: { in: input.ids } },
+      data: targetChanges(input.patch),
+    });
+    if (result.count !== new Set(input.ids).size) {
+      throw notFound('target_not_found');
+    }
+    return { updated: result.count };
   }
 
   async deleteTarget(id: string): Promise<void> {

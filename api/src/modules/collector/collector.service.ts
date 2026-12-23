@@ -11,6 +11,7 @@ import { ConfigService } from '$config/config.service';
 import { CollectionPlan, type CollectionTask } from './collector.ports';
 import { GapFiller, type FillReport } from './gap-filler.service';
 import { LeaderLock } from './leader-lock';
+import { SeriesKeeper } from './series-keeper.service';
 
 @Injectable()
 export class CollectorService
@@ -28,6 +29,7 @@ export class CollectorService
     private readonly lock: LeaderLock,
     private readonly plan: CollectionPlan,
     private readonly filler: GapFiller,
+    private readonly keeper: SeriesKeeper,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -93,6 +95,7 @@ export class CollectorService
         this.process(task, signal),
       );
       unfinished = reports.some((report) => report?.unfinished);
+      await this.keeper.maintain(signal);
     }
   }
 

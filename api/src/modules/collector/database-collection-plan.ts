@@ -7,6 +7,7 @@ import { resolutionSchema } from '#/market-data/market-data.types';
 import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
 import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
 import { CollectionPlan, type CollectionTask } from './collector.ports';
+import { collectionWindow } from './retention';
 
 const configSchema = z.record(z.string(), z.unknown());
 
@@ -74,8 +75,7 @@ export class DatabaseCollectionPlan
         provider,
         symbol: instrument.symbol,
         resolution: resolution.data,
-        since: target.since,
-        allHistory: target.since.getTime() <= 0,
+        ...collectionWindow(target),
       });
     }
     await this.release(

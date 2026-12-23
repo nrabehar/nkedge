@@ -13,6 +13,7 @@ import { GapFiller } from './gap-filler.service';
 import { LeaderLock } from './leader-lock';
 import { PrismaCandleSink } from './prisma-candle-sink';
 import { PrismaCoverageStore } from './prisma-coverage-store';
+import { SeriesKeeper } from './series-keeper.service';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { PrismaCoverageStore } from './prisma-coverage-store';
   providers: [
     LeaderLock,
     GapFiller,
+    SeriesKeeper,
     CollectorService,
     { provide: CollectionPlan, useClass: DatabaseCollectionPlan },
     { provide: CoverageStore, useClass: PrismaCoverageStore },
