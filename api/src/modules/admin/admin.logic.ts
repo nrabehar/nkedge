@@ -154,3 +154,22 @@ export const targetStatus = (
     ...base,
   };
 };
+
+export interface TargetChanges {
+  enabled?: boolean;
+  since?: Date;
+  maxBars?: number | null;
+  measuredAt?: null;
+}
+
+export const targetChanges = (patch: {
+  enabled?: boolean | undefined;
+  since?: Date | undefined;
+  maxBars?: number | null | undefined;
+}): TargetChanges => ({
+  ...(patch.enabled === undefined ? {} : { enabled: patch.enabled }),
+  ...(patch.since === undefined ? {} : { since: patch.since }),
+  ...(patch.maxBars === undefined
+    ? {}
+    : { maxBars: patch.maxBars, measuredAt: null }),
+});

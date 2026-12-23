@@ -4,6 +4,7 @@ import { resolutionSeconds } from '#/market-data/market-data.types';
 import type { ProviderDescriptor } from '#/market-data/providers/provider-descriptor';
 
 import {
+  targetChanges,
   matchSymbols,
   missingFields,
   plainSecretFields,
@@ -191,5 +192,22 @@ describe('resolution codes', () => {
     expect(resolutionSeconds('M0')).toBeUndefined();
     expect(resolutionSeconds('1M')).toBeUndefined();
     expect(resolutionSeconds('')).toBeUndefined();
+  });
+});
+
+describe('targetChanges', () => {
+  it('keeps only the fields that were sent', () => {
+    expect(targetChanges({ enabled: false })).toEqual({ enabled: false });
+  });
+
+  it('asks for a new measurement when the bar limit changes', () => {
+    expect(targetChanges({ maxBars: 5000 })).toEqual({
+      maxBars: 5000,
+      measuredAt: null,
+    });
+    expect(targetChanges({ maxBars: null })).toEqual({
+      maxBars: null,
+      measuredAt: null,
+    });
   });
 });

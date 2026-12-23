@@ -47,6 +47,21 @@ export interface TargetView {
   coveredFrom: Date | undefined;
   coveredTo: Date | undefined;
   lagSeconds: number | undefined;
+  maxBars: number | undefined;
+  retainedFrom: Date | undefined;
+  storedBars: number;
+  storedBytes: number;
+  storedFrom: Date | undefined;
+  storedTo: Date | undefined;
+  measuredAt: Date | undefined;
+}
+
+export interface StorageView {
+  bytes: number;
+  bars: number;
+  bytesPerBar: number;
+  minBars: number;
+  maxBars: number;
 }
 
 export interface InstrumentView {
@@ -56,4 +71,9 @@ export interface InstrumentView {
   type: string;
   source: string;
   tradeable: boolean;
+}
+
+export interface SignalView {
+  id: string;
+  closes: number[];
 }

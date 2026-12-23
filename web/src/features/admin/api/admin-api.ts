@@ -48,6 +48,13 @@ const targetSchema = z.object({
 	coveredFrom: z.coerce.date().nullish(),
 	coveredTo: z.coerce.date().nullish(),
 	lagSeconds: z.number().nullish(),
+	maxBars: z.number().nullish(),
+	retainedFrom: z.coerce.date().nullish(),
+	storedBars: z.number(),
+	storedBytes: z.number(),
+	storedFrom: z.coerce.date().nullish(),
+	storedTo: z.coerce.date().nullish(),
+	measuredAt: z.coerce.date().nullish(),
 })
 export type AdminTarget = z.infer<typeof targetSchema>
 
@@ -82,6 +89,17 @@ const closesSchema = z.object({
 })
 
 const resolutionSchema = z.array(z.object({ code: z.string(), seconds: z.number() }))
+
+const storageSchema = z.object({
+	bytes: z.number(),
+	bars: z.number(),
+	bytesPerBar: z.number(),
+	minBars: z.number(),
+	maxBars: z.number(),
+})
+export type AdminStorage = z.infer<typeof storageSchema>
+
+export type TargetPatch = { enabled?: boolean; maxBars?: number | null }
 
 const empty = z.undefined()
 
@@ -126,8 +144,23 @@ export const adminApi = {
 	deleteSecret: (name: string) =>
 		http.delete(`/v1/admin/secrets/${encodeURIComponent(name)}`, options(empty)),
 	targets: () => http.get('/v1/admin/targets', options(z.array(targetSchema))),
-	updateTarget: (id: string, body: { enabled: boolean }) =>
+	updateTarget: (id: string, body: TargetPatch) =>
 		http.patch(`/v1/admin/targets/${id}`, { ...options(empty), body }),
+	updateTargets: (ids: string[], patch: TargetPatch) =>
+		http.patch('/v1/admin/targets', {
+			...options(z.object({ updated: z.number() })),
+			body: { ids, patch },
+		}),
+	storage: () => http.get('/v1/admin/storage', options(storageSchema)),
+	signals: async (bars: number) =>
+		new Map(
+			(
+				await http.get('/v1/admin/signals', {
+					...options(z.array(z.object({ id: z.string(), closes: z.array(z.number()) }))),
+					query: { bars },
+				})
+			).map((item) => [item.id, item.closes]),
+		),
 	deleteTarget: (id: string) => http.delete(`/v1/admin/targets/${id}`, options(empty)),
 	closes: async (instrument: string, resolution: string, limit: number) =>
 		(

@@ -23,6 +23,8 @@ const target = (
 	source,
 	resolution,
 	since: new Date(0),
+	storedBars: 0,
+	storedBytes: 0,
 	enabled: state !== 'disabled',
 	state,
 	coveredFrom: null,

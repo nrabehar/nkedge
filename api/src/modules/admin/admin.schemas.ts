@@ -55,12 +55,33 @@ export const createTargetsSchema = z.object({
 });
 export type CreateTargets = z.infer<typeof createTargetsSchema>;
 
-export const updateTargetSchema = z
-  .object({
-    enabled: z.boolean().optional(),
-    since: z.coerce.date().optional(),
-  })
-  .refine((value) => Object.keys(value).length > 0, {
-    message: 'at least one field is required',
-  });
+export const MIN_BARS = 100;
+export const MAX_BARS = 50_000_000;
+
+const targetPatch = z.object({
+  enabled: z.boolean().optional(),
+  since: z.coerce.date().optional(),
+  maxBars: z.number().int().min(MIN_BARS).max(MAX_BARS).nullable().optional(),
+});
+
+const hasField = (value: object) => Object.keys(value).length > 0;
+
+export const updateTargetSchema = targetPatch.refine(hasField, {
+  message: 'at least one field is required',
+});
 export type UpdateTarget = z.infer<typeof updateTargetSchema>;
+
+export const updateTargetsSchema = z.object({
+  ids: z.array(z.uuid()).min(1),
+  patch: targetPatch.refine(hasField, {
+    message: 'at least one field is required',
+  }),
+});
+export type UpdateTargets = z.infer<typeof updateTargetsSchema>;
+
+const MAX_SIGNAL_BARS = 500;
+
+export const signalsQuerySchema = z.object({
+  bars: z.coerce.number().int().min(2).max(MAX_SIGNAL_BARS).default(48),
+});
+export type SignalsQuery = z.infer<typeof signalsQuerySchema>;

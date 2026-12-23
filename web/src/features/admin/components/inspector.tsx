@@ -1,36 +1,30 @@
 import { IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 
-import type { AdminTarget } from '../api/admin-api'
-import { coversAllHistory, formatDay, formatLag } from '../engine/collection'
+import type { AdminStorage, AdminTarget } from '../api/admin-api'
+import { formatLag } from '../engine/collection'
 import { cellId, fadeOf, formatChange, formatPrice, movementOf } from '../engine/signal'
 import { useCloses } from '../hooks/use-admin'
 import { adminCopy as copy, fill } from '../copy'
 import { ConfirmButton } from './confirm-button'
+import { Fact } from './fact'
+import { Retention } from './retention'
 import { StateBadge, StateDot } from './state-badge'
 import { STATE_TONE } from './state-tone'
 import { Trace } from './trace'
 
 const BARS = 160
 
-const Fact = ({ term, children }: { term: string; children: ReactNode }) => (
-	<div className="flex flex-col gap-1 border-t pt-2">
-		<dt className="font-mono text-[0.65rem] tracking-[0.14em] text-muted-foreground uppercase">
-			{term}
-		</dt>
-		<dd className="font-mono text-sm tabular-nums">{children}</dd>
-	</div>
-)
-
 type InspectorProps = {
 	target: AdminTarget | undefined
 	siblings: readonly AdminTarget[]
+	all: readonly AdminTarget[]
+	storage: AdminStorage | undefined
 	sourceId: string | undefined
 	step: number | undefined
 	busy: boolean
@@ -42,6 +36,8 @@ type InspectorProps = {
 const Body = ({
 	target,
 	siblings,
+	all,
+	storage,
 	sourceId,
 	step,
 	busy,
@@ -79,7 +75,7 @@ const Body = ({
 				</div>
 			</header>
 
-			<figure className="graticule relative h-52 overflow-hidden rounded-xl border bg-background">
+			<figure className="graticule relative h-52 shrink-0 overflow-hidden rounded-xl border bg-background">
 				<Trace
 					values={closes.isError ? [] : closes.data}
 					tone={STATE_TONE[target.state]}
@@ -123,12 +119,6 @@ const Body = ({
 						{movement ? formatChange(movement.ratio) : '—'}
 					</span>
 				</Fact>
-				<Fact term={copy.monitor.inspector.from}>
-					{coversAllHistory(target)
-						? copy.monitor.inspector.allHistory
-						: formatDay(target.coveredFrom)}
-				</Fact>
-				<Fact term={copy.monitor.inspector.to}>{formatDay(target.coveredTo)}</Fact>
 				<Fact term={copy.monitor.inspector.lag}>
 					{(target.lagSeconds ?? 0) < 60
 						? copy.monitor.inspector.current
@@ -140,6 +130,8 @@ const Body = ({
 						: copy.monitor.inspector.paused}
 				</Fact>
 			</dl>
+
+			{storage && <Retention key={target.id} target={target} all={all} storage={storage} />}
 
 			{siblings.length > 0 && (
 				<nav aria-label={copy.monitor.inspector.siblings} className="flex flex-col gap-2">
@@ -200,7 +192,7 @@ export const Inspector = ({ target, onClose, ...rest }: InspectorProps) => {
 						event.preventDefault()
 						document.getElementById(cellId(held.id))?.focus()
 					}}
-					className="top-0 right-0 left-auto flex h-dvh max-h-dvh w-[min(30rem,100vw)] translate-x-0 translate-y-0 gap-0 rounded-none border-l p-0 data-open:zoom-in-100 data-open:slide-in-from-right-8 data-closed:zoom-out-100 data-closed:slide-out-to-right-8 sm:rounded-l-2xl"
+					className="top-0 right-0 left-auto flex h-dvh max-h-dvh w-[min(34rem,100vw)] translate-x-0 translate-y-0 gap-0 rounded-none border-l p-0 data-open:zoom-in-100 data-open:slide-in-from-right-8 data-closed:zoom-out-100 data-closed:slide-out-to-right-8 sm:rounded-l-2xl"
 				>
 					<Body target={held} {...rest} />
 				</DialogContent>

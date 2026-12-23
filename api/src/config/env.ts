@@ -60,6 +60,7 @@ const envSchema = z.object({
   COLLECTOR_LOCK_TTL_SECONDS: z.coerce.number().min(5).default(30),
   COLLECTOR_CONSOLIDATE_INTERVAL_HOURS: z.coerce.number().positive().default(6),
   COLLECTOR_CONSOLIDATE_WINDOW_DAYS: z.coerce.number().positive().default(3),
+  COLLECTOR_MEASURE_INTERVAL_MINUTES: z.coerce.number().positive().default(10),
 });
 
 export type Env = z.infer<typeof envSchema>;
