@@ -21,7 +21,7 @@ type SymbolInfoPanelProps = {
 const Row = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
 	<div className="flex items-center justify-between gap-3 px-3 py-1 text-sm">
 		<span className="text-muted-foreground">{label}</span>
-		<span className={cn('text-right font-mono', tone)}>{value}</span>
+		<span className={cn('text-right font-data', tone)}>{value}</span>
 	</div>
 )
 
@@ -65,7 +65,7 @@ export const SymbolInfoPanel = ({ instrument, stats, digits }: SymbolInfoPanelPr
 				<Row label={copy.type} value={instrument.type} />
 				<div className="flex items-center justify-between gap-3 px-3 py-1 text-sm">
 					<span className="text-muted-foreground">{copy.source}</span>
-					<span className="flex items-center gap-2 text-right font-mono">
+					<span className="flex items-center gap-2 text-right font-data">
 						<ProviderLogo label={instrument.source} logo={instrument.logo} />
 						{instrument.source}
 					</span>
@@ -78,7 +78,7 @@ export const SymbolInfoPanel = ({ instrument, stats, digits }: SymbolInfoPanelPr
 				{lines.length > 0 ? (
 					<div className="flex justify-between gap-3 px-3 py-1 text-sm">
 						<span className="text-muted-foreground">{copy.hours}</span>
-						<span className="flex flex-col items-end font-mono text-xs">
+						<span className="flex flex-col items-end font-data text-xs">
 							{lines.map((line) => (
 								<span key={line.days}>
 									{line.days} {line.ranges}

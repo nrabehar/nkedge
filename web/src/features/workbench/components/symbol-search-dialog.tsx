@@ -80,7 +80,7 @@ export const SymbolSearchDialog = ({
 									className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-left outline-none hover:bg-muted focus-visible:bg-muted"
 								>
 									<InstrumentIcon instrument={item} />
-									<span className="w-24 shrink-0 font-mono text-sm font-semibold">
+									<span className="w-24 shrink-0 font-data text-sm font-semibold">
 										{item.symbol}
 									</span>
 									<span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">

@@ -320,7 +320,7 @@ export const ScriptPanel = ({
 							>
 								<span
 									className={cn(
-										'mr-1 font-mono',
+										'mr-1 font-data',
 										item.severity === 'error'
 											? 'text-destructive'
 											: 'text-warning',

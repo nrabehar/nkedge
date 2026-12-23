@@ -19,6 +19,7 @@ import {
 	TITLE_MODES,
 	VISIBILITIES,
 	WATERMARKS,
+	COLOR_VISIONS,
 } from '../state/chart-settings'
 import type { DateFormat, SettingsGroup } from '../state/chart-settings'
 import { chartSettingsStore, useChartSettings } from '../state/chart-settings-store'
@@ -316,6 +317,33 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								label={copy.canvas.cursorLines}
 								checked={canvas.cursorLines}
 								onChange={(cursorLines) => patch('canvas', { cursorLines })}
+							/>
+							<Toggle
+								label={copy.canvas.livePulse}
+								checked={canvas.livePulse}
+								onChange={(livePulse) => patch('canvas', { livePulse })}
+							/>
+							<Toggle
+								label={copy.canvas.horizon}
+								checked={canvas.horizon}
+								onChange={(horizon) => patch('canvas', { horizon })}
+							/>
+							<Toggle
+								label={copy.canvas.cursorReadout}
+								checked={canvas.cursorReadout}
+								onChange={(cursorReadout) => patch('canvas', { cursorReadout })}
+							/>
+							<Toggle
+								label={copy.canvas.navigator}
+								checked={canvas.navigator}
+								onChange={(navigator) => patch('canvas', { navigator })}
+							/>
+							<Choice
+								label={copy.canvas.colorVision}
+								value={canvas.colorVision}
+								options={COLOR_VISIONS}
+								labelOf={(option) => copy.canvas.colorVisions[option]}
+								onChange={(colorVision) => patch('canvas', { colorVision })}
 							/>
 							<Choice
 								label={copy.canvas.watermark}

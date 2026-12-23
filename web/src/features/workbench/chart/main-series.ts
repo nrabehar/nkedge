@@ -20,6 +20,7 @@ import { asTime } from './time'
 export type MainSeries = ISeriesApi<SeriesType>
 
 export const FILL_ALPHA = '66'
+export const VOLUME_ALPHA = '47'
 
 export type CandleStyle = { byPrevClose: boolean; body: boolean; borders: boolean; wick: boolean }
 
@@ -39,6 +40,8 @@ const LINE_TYPES: ReadonlySet<ChartType> = new Set([
 	'area',
 	'baseline',
 ])
+
+export const plotsAtClose = (type: ChartType): boolean => LINE_TYPES.has(type)
 
 const NO_PAINTS: ReadonlyMap<number, string> = new Map()
 

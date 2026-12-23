@@ -11,10 +11,12 @@ import type {
 	IPriceLine,
 	ISeriesApi,
 	ITextWatermarkPluginApi,
+	Logical,
 	MouseEventParams,
 	Time,
 } from 'lightweight-charts'
 
+import { CHART_FONT } from '@/shared/charts'
 import type { ChartColors } from '@/shared/charts'
 import type { Bar } from '../engine/bar'
 
@@ -26,6 +28,9 @@ import { DEFAULT_SETTINGS } from '../state/chart-settings'
 import type { ChartSettings } from '../state/chart-settings'
 
 import { CountdownPrimitive, padToWidth } from './countdown-primitive'
+import { LivePulsePrimitive } from './live-pulse-primitive'
+import { HorizonPrimitive } from './horizon-primitive'
+import { barSigma, HORIZON_LOOKBACK } from '../engine/horizon'
 import { CursorEffects } from './cursor-effects'
 import { DrawingController } from './drawing-controller'
 import type { ControllerEvents, ToolSpec, TrackedDrawing, ZoomBox } from './drawing-controller'
@@ -39,6 +44,8 @@ import type {
 	CompareInput,
 	PriceLevel,
 	CrosshairSnapshot,
+	CursorPoint,
+	Gutter,
 	PriceHover,
 	CursorMode,
 	PriceMarker,
@@ -49,17 +56,18 @@ import type { MagnetMode } from './magnet'
 import {
 	applyMainColors,
 	createMainSeries,
-	FILL_ALPHA,
 	futureSlots,
 	mainSeriesData,
+	plotsAtClose,
 	samePaints,
+	VOLUME_ALPHA,
 } from './main-series'
 import type { CandleStyle } from './main-series'
 import { chartOptionsFrom } from './settings-options'
 import type { MainSeries } from './main-series'
 import { CURSOR_ATTRIBUTE, installCursorStyles } from './cursor-styles'
 import { asTime, realTime, setTimeShift } from './time'
-import { toLogicalRange, toSavedView } from './view-range'
+import { latestInView, toLogicalRange, toSavedView, zoomedRange } from './view-range'
 import type { LogicalRange } from './view-range'
 
 const LINES: Readonly<Record<CursorMode, { vert: boolean; horz: boolean }>> = {
@@ -85,6 +93,8 @@ const LEVEL_COLOR = '#787b86'
 const WATERMARK_COLOR = 'rgba(128, 128, 128, 0.18)'
 const WATERMARK_SIZE = 48
 const COUNTDOWN_PAD = 5
+const KEYBOARD_MARGIN = 0.2
+const SCROLL_SHARE = 0.25
 
 const barAt = (bars: readonly Bar[], time: number): Bar | undefined => {
 	let low = 0
@@ -144,6 +154,14 @@ export class WorkbenchLayer {
 	private watermark: ITextWatermarkPluginApi<Time> | undefined
 	private watermarkText: string | undefined
 	private readonly countdown = new CountdownPrimitive()
+	private readonly pulse = new LivePulsePrimitive()
+	private readonly horizon = new HorizonPrimitive()
+	private latestVisible: boolean | undefined
+	private latestListener: ((visible: boolean) => void) | undefined
+	private gutter: Gutter = { right: 0, bottom: 0 }
+	private gutterListener: ((gutter: Gutter) => void) | undefined
+	private pointerListener: ((point: CursorPoint | undefined) => void) | undefined
+	private rangeListener: ((range: LogicalRange | undefined) => void) | undefined
 	private readonly effects: CursorEffects
 	private snapIndicators = false
 	private countdownTimer: number | undefined
@@ -170,6 +188,11 @@ export class WorkbenchLayer {
 		chart.chartElement().addEventListener('wheel', this.recheck)
 		window.addEventListener('pointerup', this.recheck)
 		chart.timeScale().subscribeVisibleLogicalRangeChange(() => this.scheduleExtremes())
+		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => this.checkLatest(range))
+		chart.timeScale().subscribeSizeChange(() => this.measureGutter())
+		chart
+			.timeScale()
+			.subscribeVisibleLogicalRangeChange((range) => this.rangeListener?.(range ?? undefined))
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
 			if (!range || !first || range.from > 100) return
@@ -210,6 +233,7 @@ export class WorkbenchLayer {
 		this.applyLevels()
 		this.applyWatermark()
 		this.syncCountdown()
+		this.syncPulse()
 	}
 
 	private styleChanged(previous: ChartSettings, next: ChartSettings): boolean {
@@ -358,7 +382,7 @@ export class WorkbenchLayer {
 			text: padToWidth(
 				formatCountdown(Math.ceil(remaining)),
 				groupedNumber(last.close, this.precision ?? 2),
-				`${this.settings.canvas.textSize}px Geist Variable, system-ui, sans-serif`,
+				`${String(this.settings.canvas.textSize)}px ${CHART_FONT}`,
 			),
 			color:
 				(last.close >= last.open ? this.colors?.bodyUp : this.colors?.bodyDown) ??
@@ -484,6 +508,7 @@ export class WorkbenchLayer {
 			this.chart.timeScale().scrollToPosition(this.rightBars, false)
 			this.restoreAutoScale()
 		}
+		this.syncPulse()
 		this.emit()
 	}
 
@@ -530,6 +555,19 @@ export class WorkbenchLayer {
 		this.drawings.setAxis(axis)
 		this.controller.setAxis(axis)
 		for (const group of this.groups.values()) group.setAxis(axis)
+	}
+
+	onGutter(listener: (gutter: Gutter) => void): void {
+		this.gutterListener = listener
+		this.measureGutter()
+	}
+
+	private measureGutter(): void {
+		const right = Math.round(this.chart.priceScale('right').width())
+		const bottom = Math.round(this.chart.timeScale().height())
+		if (right === this.gutter.right && bottom === this.gutter.bottom) return
+		this.gutter = { right, bottom }
+		this.gutterListener?.(this.gutter)
 	}
 
 	onLayout(listener: (tops: number[]) => void): void {
@@ -784,6 +822,8 @@ export class WorkbenchLayer {
 		this.main = createMainSeries(this.chart, this.type)
 		this.main.attachPrimitive(this.drawings)
 		this.main.attachPrimitive(this.countdown)
+		this.main.attachPrimitive(this.pulse)
+		this.main.attachPrimitive(this.horizon)
 		this.controller.attach(this.main, this.drawings)
 		this.applyPrecision()
 		this.restyleMain()
@@ -798,6 +838,112 @@ export class WorkbenchLayer {
 		this.applyWatermark()
 		this.syncCountdown()
 		this.syncCompare()
+		this.syncPulse()
+	}
+
+	private syncHorizon(): void {
+		const last = this.bars.at(-1)
+		const sigma = this.settings.canvas.horizon
+			? barSigma(this.bars.slice(-HORIZON_LOOKBACK - 1).map((bar) => bar.close))
+			: undefined
+		this.horizon.set(
+			last && sigma !== undefined
+				? {
+						origin: last.close,
+						sigma,
+						index: this.bars.length - 1,
+						color: this.colors?.text ?? LEVEL_COLOR,
+						onBar: plotsAtClose(this.type),
+					}
+				: undefined,
+		)
+	}
+
+	private syncPulse(): void {
+		this.syncHorizon()
+		const last = this.bars.at(-1)
+		if (!last || !this.settings.canvas.livePulse) {
+			this.pulse.set(undefined)
+			return
+		}
+		this.pulse.set({
+			index: this.bars.length - 1,
+			price: last.close,
+			color:
+				(last.close >= last.open ? this.colors?.bodyUp : this.colors?.bodyDown) ??
+				LEVEL_COLOR,
+			onBar: plotsAtClose(this.type),
+		})
+	}
+
+	moveCursor(target: number | 'first' | 'last'): void {
+		const main = this.main
+		const count = this.bars.length
+		if (!main || count === 0) return
+		const current =
+			this.hoverTime === undefined
+				? count - 1
+				: this.bars.findIndex((bar) => bar.time === this.hoverTime)
+		const wanted =
+			target === 'first'
+				? 0
+				: target === 'last'
+					? count - 1
+					: (current < 0 ? count - 1 : current) + target
+		const index = Math.min(Math.max(wanted, 0), count - 1)
+		const bar = this.bars[index]
+		if (!bar) return
+		const timeScale = this.chart.timeScale()
+		const range = timeScale.getVisibleLogicalRange()
+		if (range && (index < range.from || index > range.to)) {
+			const span = range.to - range.from
+			const from =
+				index < range.from
+					? index - span * KEYBOARD_MARGIN
+					: index - span * (1 - KEYBOARD_MARGIN)
+			timeScale.setVisibleLogicalRange({ from, to: from + span })
+		}
+		this.chart.setCrosshairPosition(bar.close, asTime(bar.time), main)
+	}
+
+	onRange(listener: (range: LogicalRange | undefined) => void): void {
+		this.rangeListener = listener
+		listener(this.chart.timeScale().getVisibleLogicalRange() ?? undefined)
+	}
+
+	setRange(range: LogicalRange): void {
+		this.chart.timeScale().setVisibleLogicalRange(range)
+	}
+
+	clearCursor(): void {
+		this.chart.clearCrosshairPosition()
+	}
+
+	onLatestVisible(listener: (visible: boolean) => void): void {
+		this.latestListener = listener
+		if (this.latestVisible !== undefined) listener(this.latestVisible)
+	}
+
+	private checkLatest(range: LogicalRange | null): void {
+		if (!range || this.bars.length === 0) return
+		const visible = latestInView(range, this.bars.length)
+		if (visible === this.latestVisible) return
+		this.latestVisible = visible
+		this.latestListener?.(visible)
+	}
+
+	zoom(direction: 1 | -1): void {
+		const timeScale = this.chart.timeScale()
+		const range = timeScale.getVisibleLogicalRange()
+		if (range) timeScale.setVisibleLogicalRange(zoomedRange(range, direction))
+	}
+
+	scrollBars(direction: 1 | -1): void {
+		const timeScale = this.chart.timeScale()
+		const range = timeScale.getVisibleLogicalRange()
+		if (!range) return
+		const shift = Math.max(Math.round((range.to - range.from) * SCROLL_SHARE), 1)
+		timeScale.scrollToPosition(timeScale.scrollPosition() + direction * shift, true)
 	}
 
 	private applyMarkers(): void {
@@ -817,6 +963,7 @@ export class WorkbenchLayer {
 	}
 
 	private restyleMain(): void {
+		this.syncPulse()
 		if (this.colors && this.main)
 			applyMainColors(
 				this.main,
@@ -875,12 +1022,10 @@ export class WorkbenchLayer {
 		if (!point) return false
 		main.update(point)
 		if (this.volume && this.showVolume) {
-			const up = `${this.colors?.bodyUp ?? '#26a69a'}${FILL_ALPHA}`
-			const down = `${this.colors?.bodyDown ?? '#ef5350'}${FILL_ALPHA}`
 			this.volume.update({
 				time: asTime(last.time),
 				value: last.volume,
-				color: last.close >= last.open ? up : down,
+				color: this.volumeColor(last),
 			})
 		}
 		if (grew === 1) this.pushFuture()
@@ -911,18 +1056,22 @@ export class WorkbenchLayer {
 		this.chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } })
 	}
 
+	private volumeColor(bar: Bar): string {
+		const up = this.colors?.bodyUp ?? '#26a69a'
+		const down = this.colors?.bodyDown ?? '#ef5350'
+		return `${bar.close >= bar.open ? up : down}${VOLUME_ALPHA}`
+	}
+
 	private applyVolume(): void {
 		const volume = this.volume
 		if (!volume) return
 		volume.applyOptions({ visible: this.showVolume })
 		if (!this.showVolume) return
-		const up = `${this.colors?.bodyUp ?? '#26a69a'}${FILL_ALPHA}`
-		const down = `${this.colors?.bodyDown ?? '#ef5350'}${FILL_ALPHA}`
 		volume.setData(
 			this.bars.map((bar) => ({
 				time: asTime(bar.time),
 				value: bar.volume,
-				color: bar.close >= bar.open ? up : down,
+				color: this.volumeColor(bar),
 			})),
 		)
 	}
@@ -980,7 +1129,24 @@ export class WorkbenchLayer {
 		)
 	}
 
+	onPointer(listener: (point: CursorPoint | undefined) => void): void {
+		this.pointerListener = listener
+	}
+
+	private emitPointer(parameter: MouseEventParams): void {
+		const point = parameter.point
+		const logical = parameter.logical
+		if (!point || logical === undefined || this.bars.length === 0) {
+			this.pointerListener?.(undefined)
+			return
+		}
+		const index = Math.min(Math.max(Math.round(logical), 0), this.bars.length - 1)
+		const x = this.chart.timeScale().logicalToCoordinate(index as Logical)
+		this.pointerListener?.({ x: x ?? point.x, y: point.y, pane: parameter.paneIndex ?? 0 })
+	}
+
 	private handleCrosshair(parameter: MouseEventParams): void {
+		this.emitPointer(parameter)
 		this.emitPriceHover(parameter)
 		const time = typeof parameter.time === 'number' ? realTime(parameter.time) : undefined
 		if (time === this.hoverTime) return

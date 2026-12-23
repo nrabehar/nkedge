@@ -47,7 +47,7 @@ export const RailButton = ({
 			{keys && (
 				<kbd
 					data-slot="kbd"
-					className="rounded-sm bg-background/20 px-1.5 font-mono text-[10px]"
+					className="rounded-sm bg-background/20 px-1.5 font-data text-[10px]"
 				>
 					{keys.join(' ')}
 				</kbd>

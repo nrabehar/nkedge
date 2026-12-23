@@ -59,14 +59,14 @@ export const WatchlistPanel = ({
 								>
 									<InstrumentIcon instrument={item} />
 									<span className="min-w-0 flex-1">
-										<span className="block truncate font-mono text-sm font-semibold">
+										<span className="block truncate font-data text-sm font-semibold">
 											{item.symbol}
 										</span>
 										<span className="block truncate text-xs text-muted-foreground">
 											{item.name}
 										</span>
 									</span>
-									<span className="text-right font-mono text-xs">
+									<span className="text-right font-data text-xs">
 										<span className="block">
 											{formatPrice(quote?.last, digits)}
 										</span>

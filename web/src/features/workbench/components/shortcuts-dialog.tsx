@@ -19,7 +19,7 @@ const ShortcutList = () => {
 						{shortcutKeys(shortcut).map((key) => (
 							<kbd
 								key={key}
-								className="min-w-6 rounded border bg-muted px-1.5 py-0.5 text-center font-mono text-xs"
+								className="min-w-6 rounded border bg-muted px-1.5 py-0.5 text-center font-data text-xs"
 							>
 								{key}
 							</kbd>

@@ -15,7 +15,7 @@ type DataWindowPanelProps = {
 const Row = ({ label, value, color }: { label: string; value: string; color?: string }) => (
 	<div className="flex items-center justify-between gap-3 px-3 py-1 text-sm">
 		<span className="text-muted-foreground">{label}</span>
-		<span className="font-mono" style={color ? { color } : undefined}>
+		<span className="font-data" style={color ? { color } : undefined}>
 			{value}
 		</span>
 	</div>
@@ -37,7 +37,7 @@ const LogList = ({ reports }: { reports: readonly InstanceReport[] }) => {
 				<div
 					key={`${line.key}-${line.time}-${index}`}
 					className={cn(
-						'font-mono',
+						'font-data',
 						line.level === 'error' && 'text-destructive',
 						line.level === 'warn' && 'text-amber-500',
 					)}

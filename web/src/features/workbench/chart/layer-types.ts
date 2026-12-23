@@ -49,3 +49,7 @@ export type PriceLevel = {
 	price: number
 	title: string
 }
+
+export type Gutter = { right: number; bottom: number }
+
+export type CursorPoint = { x: number; y: number; pane: number }

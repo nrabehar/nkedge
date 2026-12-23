@@ -26,9 +26,17 @@ type Props = {
 	session: DrawingSession
 	alerts: AlertForm
 	indicatorSettings: IndicatorSettings
+	onChooseSymbol: () => void
 }
 
-export const ChartPane = ({ state, data, session, alerts, indicatorSettings }: Props) => {
+export const ChartPane = ({
+	state,
+	data,
+	session,
+	alerts,
+	indicatorSettings,
+	onChooseSymbol,
+}: Props) => {
 	const { replay, instrument, bars } = data
 	const { indicators } = state
 	const lockAll = state.drawingOptions.lockIndicators
@@ -117,6 +125,7 @@ export const ChartPane = ({ state, data, session, alerts, indicatorSettings }: P
 			loadingOlder={data.loadingOlder}
 			onNeedOlder={data.loadOlder}
 			onRetry={data.reload}
+			onChooseSymbol={onChooseSymbol}
 			onToggle={(id) =>
 				update((current) => {
 					const target = current.indicators.find((item) => item.id === id)

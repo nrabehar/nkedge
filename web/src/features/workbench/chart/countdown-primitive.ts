@@ -8,6 +8,18 @@ import type {
 
 export type CountdownState = { price: number; text: string; color: string; offset: number }
 
+const DARK_TEXT = '#000000'
+const LIGHT_TEXT = '#ffffff'
+const LUMINANCE_SPLIT = 160
+
+export const contrastText = (color: string | undefined): string => {
+	const hex = color === undefined ? undefined : /^#([0-9a-f]{6})/i.exec(color)?.[1]
+	if (!hex) return LIGHT_TEXT
+	const channel = (offset: number) => Number.parseInt(hex.slice(offset, offset + 2), 16)
+	const luminance = 0.199 * channel(0) + 0.687 * channel(2) + 0.114 * channel(4)
+	return luminance > LUMINANCE_SPLIT ? DARK_TEXT : LIGHT_TEXT
+}
+
 export class CountdownPrimitive implements ISeriesPrimitive {
 	private series: ISeriesApi<SeriesType> | undefined
 	private request: (() => void) | undefined
@@ -18,7 +30,7 @@ export class CountdownPrimitive implements ISeriesPrimitive {
 		coordinate: () => this.y ?? 0,
 		fixedCoordinate: () => this.y ?? 0,
 		text: () => this.state?.text ?? '',
-		textColor: () => '#ffffff',
+		textColor: () => contrastText(this.state?.color),
 		backColor: () => this.state?.color ?? '#787b86',
 		visible: () => this.y !== undefined && this.state !== undefined,
 		tickVisible: () => false,

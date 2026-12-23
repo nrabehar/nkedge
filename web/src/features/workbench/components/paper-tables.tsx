@@ -38,7 +38,7 @@ export const PositionsTable = ({
 		return <p className="p-4 text-sm text-muted-foreground">{copy.noPositions}</p>
 	}
 	return (
-		<table className="w-full font-mono text-sm">
+		<table className="w-full font-data text-sm">
 			<Head labels={copy.columns.position} />
 			<tbody>
 				{account.positions.map((item) => {
@@ -88,7 +88,7 @@ export const OrdersTable = ({
 		return <p className="p-4 text-sm text-muted-foreground">{copy.noOrders}</p>
 	}
 	return (
-		<table className="w-full font-mono text-sm">
+		<table className="w-full font-data text-sm">
 			<Head labels={copy.columns.order} />
 			<tbody>
 				{account.orders.map((item) => (
@@ -125,7 +125,7 @@ export const HistoryTable = ({ account }: { account: PaperAccount }) => {
 		return <p className="p-4 text-sm text-muted-foreground">{copy.noHistory}</p>
 	}
 	return (
-		<table className="w-full font-mono text-sm">
+		<table className="w-full font-data text-sm">
 			<Head labels={copy.columns.history} />
 			<tbody>
 				{account.history.toReversed().map((item) => {

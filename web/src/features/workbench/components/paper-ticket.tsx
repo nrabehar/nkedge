@@ -48,7 +48,7 @@ export const PaperTicket = ({ symbol, last, rejection, onSubmit }: PaperTicketPr
 		<div className="flex flex-wrap items-end gap-3 p-3">
 			<div className="flex flex-col gap-1">
 				<span className="text-xs text-muted-foreground">{copy.ticket.symbol}</span>
-				<span className="flex h-8 items-center font-mono text-sm">
+				<span className="flex h-8 items-center font-data text-sm">
 					{symbol ?? '—'} {last === undefined ? '' : last.toFixed(5)}
 				</span>
 			</div>

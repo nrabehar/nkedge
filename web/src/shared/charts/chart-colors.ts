@@ -7,7 +7,7 @@ export const themeChartColors = ({
 	up,
 	down,
 	text,
-	border,
+	grid,
 	background,
 }: ChartPalette): ChartColors => ({
 	bodyUp: up,
@@ -17,7 +17,7 @@ export const themeChartColors = ({
 	wickUp: up,
 	wickDown: down,
 	background,
-	grid: border,
+	grid,
 	text,
 })
 

@@ -37,7 +37,7 @@ export const usePageShortcuts = (
 		undo: always(workbenchStore.undo),
 		redo: always(workbenchStore.redo),
 		redoShift: always(workbenchStore.redo),
-		search: always(() => dialogs.setSearching(true)),
+		search: always(() => dialogs.setCommanding(true)),
 		indicators: always(() => dialogs.setAdding(true)),
 		alert: always(() => alerts.setAlertForm({ editing: undefined })),
 		replay: always(() => (replay.state.active ? replay.stop() : replay.start())),
@@ -63,4 +63,5 @@ export const usePageShortcuts = (
 		helpMod: always(() => dialogs.setHelping(true)),
 	}
 	useShortcuts((id) => shortcuts[id]())
+	return shortcuts
 }

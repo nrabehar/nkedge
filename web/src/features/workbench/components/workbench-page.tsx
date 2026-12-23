@@ -1,8 +1,11 @@
+import { useEffect } from 'react'
+
 import { cn } from '$/cn'
 import { TooltipProvider } from '@ui/tooltip'
 
 import type { LayoutId } from '../state/workbench-state'
 import { useWorkbench } from '../state/workbench-store'
+import { useChartSettings } from '../state/chart-settings-store'
 import { BottomPanels } from '../page/bottom-panels'
 import { ChartPane } from '../page/chart-pane'
 import { PageDialogs } from '../page/dialogs'
@@ -43,7 +46,16 @@ export const WorkbenchPage = () => {
 	const prices = usePaperFeed(state.paper, state.instrumentId, state.price)
 	const paper = usePaperActions(data, state.instrumentId, prices)
 	const indicatorSettings = useIndicatorSettings(data.reports)
-	usePageShortcuts(data, session, alerts, dialogs)
+	const shortcuts = usePageShortcuts(data, session, alerts, dialogs)
+	const vision = useChartSettings().canvas.colorVision
+
+	useEffect(() => {
+		const root = document.documentElement
+		root.dataset.vision = vision
+		return () => {
+			delete root.dataset.vision
+		}
+	}, [vision])
 
 	return (
 		<TooltipProvider>
@@ -60,6 +72,7 @@ export const WorkbenchPage = () => {
 									session={session}
 									alerts={alerts}
 									indicatorSettings={indicatorSettings}
+									onChooseSymbol={() => dialogs.setSearching(true)}
 								/>
 							</div>
 							{state.panes.map((_, index) => (
@@ -92,6 +105,7 @@ export const WorkbenchPage = () => {
 					dialogs={dialogs}
 					scripts={scripts}
 					indicatorSettings={indicatorSettings}
+					shortcuts={shortcuts}
 				/>
 			</div>
 		</TooltipProvider>

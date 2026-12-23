@@ -67,7 +67,7 @@ export const RangeBar = ({
 				<NkCalendarSearch />
 			</Button>
 			<GotoDateDialog open={going} onOpenChange={setGoing} onGo={onGoto} />
-			<span className="ml-auto font-mono text-muted-foreground tabular-nums">
+			<span className="ml-auto font-data text-muted-foreground tabular-nums">
 				{clock.time} {clock.zone}
 			</span>
 			<span className={cn('flex', visibilityClass(scaleButtons))}>
