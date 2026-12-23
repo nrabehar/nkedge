@@ -38,6 +38,16 @@ export const capitalDescriptor: ProviderDescriptor = {
   type: PROVIDER,
   label: 'Capital.com',
   logo: 'https://capital.com/favicon.ico',
+  categories: {
+    CURRENCIES: 'forex',
+    CRYPTOCURRENCIES: 'crypto',
+    SHARES: 'stocks',
+    INDICES: 'indices',
+    COMMODITIES: 'commodities',
+    BONDS: 'bonds',
+    RATES: 'bonds',
+    ETF: 'funds',
+  },
   fields: [
     {
       key: 'baseUrl',
@@ -64,6 +74,7 @@ export const capitalDescriptor: ProviderDescriptor = {
     { code: 'D1', native: 'DAY' },
     { code: 'W1', native: 'WEEK' },
   ],
+  quotes: true,
 };
 
 interface Session {

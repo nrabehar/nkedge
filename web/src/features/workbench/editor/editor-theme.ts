@@ -5,7 +5,7 @@ export const editorTheme = EditorView.theme({
 		height: '100%',
 		backgroundColor: 'var(--background)',
 		color: 'var(--foreground)',
-		fontSize: '12.5px',
+		fontSize: 'var(--editor-font)',
 	},
 	'&.cm-focused': { outline: 'none' },
 	'.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
@@ -31,7 +31,10 @@ export const editorTheme = EditorView.theme({
 		borderRadius: '8px',
 		overflow: 'hidden',
 	},
-	'.cm-tooltip-autocomplete ul': { fontFamily: 'var(--font-mono)', fontSize: '12px' },
+	'.cm-tooltip-autocomplete ul': {
+		fontFamily: 'var(--font-mono)',
+		fontSize: 'calc(var(--editor-font) * 0.92)',
+	},
 	'.cm-tooltip-autocomplete ul li[aria-selected]': {
 		backgroundColor: 'var(--accent)',
 		color: 'var(--accent-foreground)',
@@ -54,11 +57,14 @@ export const editorTheme = EditorView.theme({
 	'.cm-nk-hover, .cm-nk-signature': {
 		padding: '6px 10px',
 		maxWidth: '420px',
-		fontSize: '12px',
+		fontSize: 'calc(var(--editor-font) * 0.92)',
 		fontFamily: 'var(--font-mono)',
 	},
 	'.cm-nk-hover-title': { fontWeight: '600' },
-	'.cm-nk-hover-detail': { color: 'var(--muted-foreground)', fontSize: '11px' },
+	'.cm-nk-hover-detail': {
+		color: 'var(--muted-foreground)',
+		fontSize: 'calc(var(--editor-font) * 0.85)',
+	},
 	'.cm-nk-hover-summary': {
 		color: 'var(--muted-foreground)',
 		fontFamily: 'var(--font-sans)',

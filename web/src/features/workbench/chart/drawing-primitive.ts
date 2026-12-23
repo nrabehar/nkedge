@@ -49,25 +49,31 @@ type Attached = {
 
 const DASHES: Readonly<Record<string, number[]>> = { solid: [], dashed: [6, 4], dotted: [2, 3] }
 const NOTE_RADIUS = 4
-const HANDLE_RADIUS = 5
-const HANDLE_TOLERANCE = 8
-const BODY_TOLERANCE = 5
-const ACCENT = '#2962ff'
-const HOVER_FILL = '#131722'
-const noteFont = (size: number): string => `500 ${size}px sans-serif`
 
-const measurer = (): ((line: string, size: number) => number) => {
+export type DrawingStyle = {
+	handleSize: number
+	handleReach: number
+	lineReach: number
+	accent: string
+	surface: string
+	ink: string
+	font: string
+}
+
+const noteFont = (size: number, family: string): string => `500 ${size}px ${family}`
+
+const measurer = (): ((line: string, size: number, family: string) => number) => {
 	const context =
 		typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d')
 	const widths = new Map<string, number>()
-	return (line, size) => {
-		const key = `${size}|${line}`
+	return (line, size, family) => {
+		const key = `${family}|${size}|${line}`
 		const known = widths.get(key)
 		if (known !== undefined) return known
 		if (widths.size > 4000) widths.clear()
 		let width = estimateTextWidth(line, size)
 		if (context) {
-			context.font = noteFont(size)
+			context.font = noteFont(size, family)
 			width = context.measureText(line).width || width
 		}
 		widths.set(key, width)
@@ -78,6 +84,16 @@ const measurer = (): ((line: string, size: number) => number) => {
 const measureLine = measurer()
 
 export class DrawingsPrimitive implements ISeriesPrimitive {
+	private readonly styleOf: () => DrawingStyle
+
+	constructor(styleOf: () => DrawingStyle) {
+		this.styleOf = styleOf
+	}
+
+	private get style(): DrawingStyle {
+		return this.styleOf()
+	}
+
 	private attachedTo: Attached | undefined
 	private objects: readonly ChartObject[] = []
 	private axis: TimeAxis = { times: [], step: 60 }
@@ -97,6 +113,10 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 
 	setObjects(objects: readonly ChartObject[]): void {
 		this.objects = objects
+		this.attachedTo?.requestUpdate()
+	}
+
+	refresh(): void {
 		this.attachedTo?.requestUpdate()
 	}
 
@@ -157,7 +177,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 			const object = this.objects[index]
 			if (!object) continue
 			const shapes = this.shapesOf(object, projection)
-			if (shapes.some((shape) => hitShape(shape, point, BODY_TOLERANCE))) {
+			if (shapes.some((shape) => hitShape(shape, point, this.style.lineReach))) {
 				return { id: object.id, anchor: undefined }
 			}
 		}
@@ -170,7 +190,12 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 			object.models.filter((model) => revealed || !model.detail),
 			projection,
 		)
-		return projection.viewport ? placeNotes(shapes, projection.viewport, measureLine) : shapes
+		const family = this.style.font
+		return projection.viewport
+			? placeNotes(shapes, projection.viewport, (line, size) =>
+					measureLine(line, size, family),
+				)
+			: shapes
 	}
 
 	private projection(): Projection | undefined {
@@ -217,7 +242,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 				name: item.name,
 				distance: distanceToSegment(point, item.point, item.point),
 			}))
-			.filter((item) => item.distance <= HANDLE_TOLERANCE)
+			.filter((item) => item.distance <= this.style.handleReach)
 			.toSorted((a, b) => a.distance - b.distance)
 		return candidates[0]?.name
 	}
@@ -227,12 +252,15 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 		if (!projection) return
 		target.useMediaCoordinateSpace(({ context }) => {
 			for (const object of this.objects) {
-				for (const shape of this.shapesOf(object, projection)) paintShape(context, shape)
+				for (const shape of this.shapesOf(object, projection)) {
+					paintShape(context, shape, this.style.font)
+				}
 				const hovering = object.id === this.hovered?.id
 				if (!object.selected && !hovering) continue
 				for (const { name, point, axis } of this.anchorPoints(object, projection)) {
 					paintHandle(
 						context,
+						this.style,
 						point,
 						axis !== undefined,
 						object.selected,
@@ -244,7 +272,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 	}
 }
 
-const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
+const paintShape = (context: CanvasRenderingContext2D, shape: Shape, family: string): void => {
 	context.save()
 	switch (shape.kind) {
 		case 'line':
@@ -325,7 +353,7 @@ const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
 					rect.bottom - rect.top,
 				)
 			}
-			context.font = noteFont(shape.size)
+			context.font = noteFont(shape.size, family)
 			context.textBaseline = 'middle'
 			context.textAlign = 'center'
 			context.fillStyle = shape.color
@@ -338,7 +366,7 @@ const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
 			break
 		}
 		default: {
-			context.font = noteFont(shape.size)
+			context.font = noteFont(shape.size, family)
 			context.textBaseline = 'middle'
 			context.textAlign = 'center'
 			const lines = noteLines(shape.text)
@@ -385,20 +413,21 @@ const paintHead = (context: CanvasRenderingContext2D, head: ArrowHead, width: nu
 
 const paintHandle = (
 	context: CanvasRenderingContext2D,
+	style: DrawingStyle,
 	point: Point,
 	square: boolean,
 	selected: boolean,
 	active: boolean,
 ): void => {
-	const radius = active ? HANDLE_RADIUS + 2 : HANDLE_RADIUS
+	const radius = active ? style.handleSize + 2 : style.handleSize
 	context.save()
 	context.beginPath()
 	if (square) context.rect(point.x - radius, point.y - radius, radius * 2, radius * 2)
 	else context.arc(point.x, point.y, radius, 0, Math.PI * 2)
-	context.fillStyle = selected ? '#ffffff' : active ? ACCENT : HOVER_FILL
+	context.fillStyle = selected ? style.ink : active ? style.accent : style.surface
 	context.fill()
 	context.lineWidth = 2
-	context.strokeStyle = ACCENT
+	context.strokeStyle = style.accent
 	context.stroke()
 	context.restore()
 }

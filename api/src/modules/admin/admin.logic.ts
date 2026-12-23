@@ -3,7 +3,10 @@ import {
   type InstrumentInfo,
   type Resolution,
 } from '#/market-data/market-data.types';
-import type { ProviderDescriptor } from '#/market-data/providers/provider-descriptor';
+import {
+  collectableResolutions,
+  type ProviderDescriptor,
+} from '#/market-data/providers/provider-descriptor';
 
 const SECRET_REFERENCE = /^\{\{secret:[A-Za-z0-9_.-]+\}\}$/;
 
@@ -42,7 +45,7 @@ export const unsupportedResolutions = (
   descriptor: ProviderDescriptor,
   resolutions: readonly string[],
 ): string[] => {
-  const supported = new Set(descriptor.resolutions.map((item) => item.code));
+  const supported = new Set(collectableResolutions(descriptor));
   return resolutions.filter((code) => !supported.has(code));
 };
 
@@ -153,6 +156,29 @@ export const targetStatus = (
     state: lagMs > Math.max(LAG_STEPS * stepMs, 2 * cycleMs) ? 'lagging' : 'ok',
     ...base,
   };
+};
+
+export interface LiveStatusInput {
+  enabled: boolean;
+  sourceEnabled: boolean;
+  storedFrom: Date | null;
+  storedTo: Date | null;
+}
+
+export const liveStatus = (
+  input: LiveStatusInput,
+  now: number,
+): TargetStatus => {
+  const base = {
+    coveredFrom: input.storedFrom ?? undefined,
+    coveredTo: input.storedTo ?? undefined,
+    lagSeconds: input.storedTo
+      ? Math.max(0, Math.round((now - input.storedTo.getTime()) / 1000))
+      : undefined,
+  };
+  if (!input.enabled || !input.sourceEnabled)
+    return { state: 'disabled', ...base };
+  return { state: input.storedTo ? 'ok' : 'pending', ...base };
 };
 
 export interface TargetChanges {

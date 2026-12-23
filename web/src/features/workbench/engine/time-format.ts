@@ -1,6 +1,8 @@
 import { BROWSER_ZONE } from '../state/chart-settings'
 import type { DateFormat } from '../state/chart-settings'
 
+import { displayLocale } from './format'
+
 export type TimeFormat = {
 	timezone: string
 	dateFormat: DateFormat
@@ -16,6 +18,7 @@ type Fields = {
 	monthIndex: string
 	day: string
 	weekday: string
+	period: string
 	hour: number
 	minute: string
 	second: string
@@ -26,59 +29,71 @@ const formatters = new Map<string, Intl.DateTimeFormat>()
 const zoneOf = (timezone: string): string | undefined =>
 	timezone === BROWSER_ZONE ? undefined : timezone
 
-const formatterFor = (timezone: string): Intl.DateTimeFormat => {
-	const cached = formatters.get(timezone)
+const cachedFormat = (
+	locale: string,
+	timezone: string,
+	options: Intl.DateTimeFormatOptions,
+	kind: string,
+): Intl.DateTimeFormat => {
+	const key = `${kind}|${locale}|${timezone}`
+	const cached = formatters.get(key)
 	if (cached) return cached
-	const options: Intl.DateTimeFormatOptions = {
-		year: 'numeric',
-		month: 'short',
-		day: '2-digit',
-		weekday: 'short',
-		hour: '2-digit',
-		minute: '2-digit',
-		second: '2-digit',
-		hourCycle: 'h23',
-	}
 	const zone = zoneOf(timezone)
 	const created = (() => {
 		try {
-			return new Intl.DateTimeFormat('en-US', zone ? { ...options, timeZone: zone } : options)
+			return new Intl.DateTimeFormat(locale, zone ? { ...options, timeZone: zone } : options)
 		} catch {
-			return new Intl.DateTimeFormat('en-US', options)
+			return new Intl.DateTimeFormat(locale, options)
 		}
 	})()
-	formatters.set(timezone, created)
+	formatters.set(key, created)
 	return created
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const NUMERIC: Intl.DateTimeFormatOptions = {
+	year: 'numeric',
+	month: '2-digit',
+	day: '2-digit',
+	hour: '2-digit',
+	minute: '2-digit',
+	second: '2-digit',
+	hourCycle: 'h23',
+	numberingSystem: 'latn',
+}
+
+const NAMES: Intl.DateTimeFormatOptions = {
+	month: 'short',
+	weekday: 'short',
+	hour: 'numeric',
+	hourCycle: 'h12',
+}
+
+const partsOf = (format: Intl.DateTimeFormat, date: Date): Map<string, string> =>
+	new Map(format.formatToParts(date).map((part) => [part.type, part.value] as const))
 
 const fieldsOf = (seconds: number, timezone: string): Fields => {
-	const parts = new Map(
-		formatterFor(timezone)
-			.formatToParts(new Date(seconds * 1000))
-			.map((part) => [part.type, part.value] as const),
-	)
-	const month = parts.get('month') ?? ''
-	const monthIndex = MONTHS.indexOf(month)
+	const date = new Date(seconds * 1000)
+	const locale = displayLocale()
+	const numbers = partsOf(cachedFormat(locale, timezone, NUMERIC, 'numeric'), date)
+	const names = partsOf(cachedFormat(locale, timezone, NAMES, 'names'), date)
 	return {
-		year: parts.get('year') ?? '',
-		month,
-		monthIndex: String(monthIndex + 1).padStart(2, '0'),
-		day: parts.get('day') ?? '',
-		weekday: parts.get('weekday') ?? '',
-		hour: Number(parts.get('hour') ?? 0),
-		minute: parts.get('minute') ?? '00',
-		second: parts.get('second') ?? '00',
+		year: numbers.get('year') ?? '',
+		month: names.get('month') ?? '',
+		monthIndex: numbers.get('month') ?? '01',
+		day: numbers.get('day') ?? '',
+		weekday: names.get('weekday') ?? '',
+		period: names.get('dayPeriod') ?? '',
+		hour: Number(numbers.get('hour') ?? 0),
+		minute: numbers.get('minute') ?? '00',
+		second: numbers.get('second') ?? '00',
 	}
 }
 
 const clock = (fields: Fields, hours12: boolean, withSeconds: boolean): string => {
 	const tail = withSeconds ? `:${fields.second}` : ''
 	if (!hours12) return `${String(fields.hour).padStart(2, '0')}:${fields.minute}${tail}`
-	const suffix = fields.hour >= 12 ? 'PM' : 'AM'
 	const hour = fields.hour % 12 === 0 ? 12 : fields.hour % 12
-	return `${String(hour)}:${fields.minute}${tail} ${suffix}`
+	return `${String(hour)}:${fields.minute}${tail} ${fields.period}`.trimEnd()
 }
 
 const date = (fields: Fields, format: DateFormat): string => {
@@ -136,34 +151,24 @@ export const zoneOffsetSeconds = (seconds: number, timezone: string): number => 
 	return Math.round(local / 1000 - Math.floor(seconds))
 }
 
-const labelFormatters = new Map<string, Intl.DateTimeFormat>()
 const labels = new Map<string, string>()
 
-const labelFormatterFor = (timezone: string): Intl.DateTimeFormat => {
-	const cached = labelFormatters.get(timezone)
-	if (cached) return cached
-	const zone = zoneOf(timezone)
-	const created = (() => {
-		try {
-			return new Intl.DateTimeFormat('en-US', {
-				...(zone ? { timeZone: zone } : {}),
-				timeZoneName: 'shortOffset',
-			})
-		} catch {
-			return new Intl.DateTimeFormat('en-US', { timeZoneName: 'shortOffset' })
-		}
-	})()
-	labelFormatters.set(timezone, created)
-	return created
-}
+const labelFormatterFor = (timezone: string): Intl.DateTimeFormat =>
+	cachedFormat(
+		displayLocale(),
+		timezone,
+		{ timeZoneName: 'shortOffset', numberingSystem: 'latn' },
+		'zone',
+	)
 
 export const zoneLabel = (seconds: number, timezone: string): string => {
-	const key = `${timezone}|${Math.floor(seconds / 3600)}`
+	const key = `${displayLocale()}|${timezone}|${Math.floor(seconds / 3600)}`
 	const cached = labels.get(key)
 	if (cached) return cached
 	const parts = labelFormatterFor(timezone).formatToParts(new Date(seconds * 1000))
-	const name = parts.find((part) => part.type === 'timeZoneName')?.value ?? 'GMT'
-	const label = /^GMT(\+0)?$/.test(name) ? 'UTC' : name.replace('GMT', 'UTC')
+	const name = parts.find((part) => part.type === 'timeZoneName')?.value ?? ''
+	const offset = /(?:GMT|UTC)([+-][\d:]+)?$/.exec(name)
+	const label = offset ? `UTC${offset[1] && offset[1] !== '+0' ? offset[1] : ''}` : name
 	if (labels.size > 200) labels.clear()
 	labels.set(key, label)
 	return label

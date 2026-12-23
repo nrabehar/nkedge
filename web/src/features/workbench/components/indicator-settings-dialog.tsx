@@ -52,7 +52,7 @@ export const IndicatorSettingsDialog = ({
 					)}
 					{report?.properties && onProperties && (
 						<section className="mt-4 border-t pt-3">
-							<h3 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+							<h3 className="mb-3 text-xs font-medium text-muted-foreground">
 								{tester.settings.title}
 							</h3>
 							<StrategyPropertiesForm

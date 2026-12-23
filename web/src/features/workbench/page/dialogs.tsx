@@ -13,6 +13,7 @@ import { SymbolSearchDialog } from '../components/symbol-search-dialog'
 import { workbenchCopy } from '../copy'
 import { saveAlert } from '../state/alert-state'
 import { addCompare } from '../state/compare-state'
+import { chartSettingsStore } from '../state/chart-settings-store'
 import { workbenchStore } from '../state/workbench-store'
 import { toggleWatch, updateIndicator } from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
@@ -119,7 +120,15 @@ const PageDialogsView = ({
 				onOpenChange={dialogs.setComparing}
 				title={symbolSearchCopy.compareTitle}
 				watched={watched}
-				onSelect={(item) => update((current) => addCompare(current, toWatchItem(item)))}
+				onSelect={(item) =>
+					update((current) =>
+						addCompare(
+							current,
+							toWatchItem(item),
+							chartSettingsStore.get().trading.maxCompare,
+						),
+					)
+				}
 				onToggleWatch={toggleWatched}
 			/>
 			<IndicatorsDialog

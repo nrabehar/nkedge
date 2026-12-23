@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Any
@@ -13,6 +14,7 @@ from .models import Candle, CandleSeries, Instrument, Resolution, build
 
 DEFAULT_URL = "http://localhost:8090/api/v1"
 PAGE = 20_000
+TOKEN_ENV = "NKEDGE_TOKEN"
 
 
 def _epoch(value: datetime | float | int) -> float:
@@ -27,17 +29,21 @@ def _iso(value: datetime | float | int | None) -> str | None:
 
 
 class Client:
-    def __init__(self, base_url: str = DEFAULT_URL, timeout: float = 30.0) -> None:
+    def __init__(self, base_url: str = DEFAULT_URL, timeout: float = 30.0, token: str | None = None) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
-        self._resolutions: dict[str, int] | None = None
+        self.token = token or os.environ.get(TOKEN_ENV) or None
+        self._resolutions: dict[str, int | None] | None = None
 
     def _get(self, path: str, query: Mapping[str, Any] | None = None) -> Any:
         pairs = {key: value for key, value in (query or {}).items() if value is not None}
         url = f"{self.base_url}{path}"
         if pairs:
             url = f"{url}?{urlencode(pairs)}"
-        request = Request(url, headers={"Accept": "application/json"})
+        headers = {"Accept": "application/json"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        request = Request(url, headers=headers)
         try:
             with urlopen(request, timeout=self.timeout) as response:
                 return json.load(response)
@@ -76,13 +82,13 @@ class Client:
             return rows[0]
         raise NkedgeError(f"No instrument called {symbol}" if not rows else f"{symbol} is ambiguous: {len(rows)} matches")
 
-    def resolutions(self) -> dict[str, int]:
+    def resolutions(self) -> dict[str, int | None]:
         if self._resolutions is None:
             rows = self._get("/resolutions")
             self._resolutions = {item.code: item.seconds for item in (build(Resolution, row) for row in rows)}
         return self._resolutions
 
-    def seconds_of(self, resolution: str) -> int:
+    def seconds_of(self, resolution: str) -> int | None:
         known = self.resolutions()
         if resolution not in known:
             raise NkedgeError(f"Unknown resolution {resolution}. Choose one of {', '.join(known)}")

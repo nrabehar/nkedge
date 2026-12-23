@@ -7,10 +7,8 @@ import { QuoteStreamService } from './quote-stream.service';
 import {
   barsQuerySchema,
   quotesQuerySchema,
-  ticksQuerySchema,
   type BarsQuery,
   type QuotesQuery,
-  type TicksQuery,
 } from './stream.schemas';
 import { Allow, fromQuery } from '@core/auth/access.decorators';
 
@@ -46,31 +44,6 @@ export class StreamController {
           data: { at: quote.time },
         })),
       ),
-      interval(HEARTBEAT_MS).pipe(
-        map((): MessageEvent => ({ type: 'ping', data: '' })),
-      ),
-    );
-  }
-
-  @Allow(['instrument', 'view', fromQuery('instrument')])
-  @Sse('ticks')
-  ticks(
-    @Query({ schema: ticksQuerySchema }) query: TicksQuery,
-  ): Observable<MessageEvent> {
-    return merge(
-      this.barStream
-        .ticks({
-          instrument: query.instrument,
-          ticks: query.count,
-          side: query.price,
-        })
-        .pipe(
-          map((event): MessageEvent =>
-            event.type === 'snapshot'
-              ? { type: 'snapshot', data: event.bars }
-              : { type: 'bar', data: event.bar },
-          ),
-        ),
       interval(HEARTBEAT_MS).pipe(
         map((): MessageEvent => ({ type: 'ping', data: '' })),
       ),

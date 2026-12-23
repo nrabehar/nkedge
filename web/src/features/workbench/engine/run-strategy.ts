@@ -25,12 +25,17 @@ import type { ScriptRun } from './run-script'
 
 export type StrategyRun = ScriptRun & { result: BacktestResult | undefined }
 
-const WIN = 0x26a69aff
-const LOSS = 0xef5350ff
+export type TradeColors = { win: number; loss: number }
+
 const MAX_LINES = 500
 const OVERLAY_BASE = 100_000
 
-const entryMarks = (result: BacktestResult, side: 'long' | 'short', id: number): MarkOutput => {
+const entryMarks = (
+	result: BacktestResult,
+	side: 'long' | 'short',
+	id: number,
+	{ win, loss }: TradeColors,
+): MarkOutput => {
 	const long = side === 'long'
 	const entries = [...result.trades, ...result.openTrades].filter((trade) => trade.side === side)
 	return {
@@ -39,8 +44,8 @@ const entryMarks = (result: BacktestResult, side: 'long' | 'short', id: number):
 		title: long ? 'Long' : 'Short',
 		shape: long ? 'arrowUp' : 'arrowDown',
 		place: long ? 'below' : 'above',
-		color: long ? WIN : LOSS,
-		textColor: long ? WIN : LOSS,
+		color: long ? win : loss,
+		textColor: long ? win : loss,
 		text: '',
 		size: 'normal',
 		bars: entries.map((trade) => trade.entryBar),
@@ -48,28 +53,28 @@ const entryMarks = (result: BacktestResult, side: 'long' | 'short', id: number):
 	}
 }
 
-const exitMarks = (result: BacktestResult, id: number): MarkOutput => ({
+const exitMarks = (result: BacktestResult, id: number, { win, loss }: TradeColors): MarkOutput => ({
 	kind: 'mark',
 	id,
 	title: 'Exit',
 	shape: 'circle',
 	place: 'above',
-	color: WIN,
-	textColor: WIN,
+	color: win,
+	textColor: win,
 	text: '',
 	size: 'tiny',
 	bars: result.trades.map((trade) => trade.exitBar),
-	colors: result.trades.map((trade) => (trade.pnl >= 0 ? WIN : LOSS)),
+	colors: result.trades.map((trade) => (trade.pnl >= 0 ? win : loss)),
 })
 
-const tradeLines = (result: BacktestResult, id: number): Output => {
+const tradeLines = (result: BacktestResult, id: number, { win, loss }: TradeColors): Output => {
 	const items: DrawItem[] = result.trades.slice(-MAX_LINES).map((trade) => ({
 		bar: trade.exitBar,
 		x1: trade.entryTime,
 		y1: trade.entryPrice,
 		x2: trade.exitTime,
 		y2: trade.exitPrice,
-		color: trade.pnl >= 0 ? WIN : LOSS,
+		color: trade.pnl >= 0 ? win : loss,
 		fill: undefined,
 		text: '',
 	}))
@@ -78,7 +83,7 @@ const tradeLines = (result: BacktestResult, id: number): Output => {
 		id,
 		title: 'Trades',
 		shape: 'line',
-		color: WIN,
+		color: win,
 		fill: 0,
 		border: 0,
 		detail: false,
@@ -99,6 +104,7 @@ const orderLines = (
 	bars: readonly Bar[],
 	step: number,
 	id: number,
+	{ win, loss }: TradeColors,
 ): Output => {
 	const last = bars.at(-1)
 	const items: DrawItem[] = []
@@ -113,7 +119,7 @@ const orderLines = (
 				y1: price,
 				x2: (last.time + step) * 1000,
 				y2: price,
-				color: order.side === 'long' ? WIN : LOSS,
+				color: order.side === 'long' ? win : loss,
 				fill: undefined,
 				text: '',
 			})
@@ -124,7 +130,7 @@ const orderLines = (
 		id,
 		title: 'Orders',
 		shape: 'line',
-		color: WIN,
+		color: win,
 		fill: 0,
 		border: 0,
 		detail: false,
@@ -142,14 +148,15 @@ const orderLines = (
 
 export const tradeOutputs = (
 	result: BacktestResult,
+	colors: TradeColors,
 	bars: readonly Bar[] = [],
 	step = 0,
 ): Output[] => [
-	tradeLines(result, OVERLAY_BASE),
-	entryMarks(result, 'long', OVERLAY_BASE + 1),
-	entryMarks(result, 'short', OVERLAY_BASE + 2),
-	exitMarks(result, OVERLAY_BASE + 3),
-	orderLines(result, bars, step, OVERLAY_BASE + 4),
+	tradeLines(result, OVERLAY_BASE, colors),
+	entryMarks(result, 'long', OVERLAY_BASE + 1, colors),
+	entryMarks(result, 'short', OVERLAY_BASE + 2, colors),
+	exitMarks(result, OVERLAY_BASE + 3, colors),
+	orderLines(result, bars, step, OVERLAY_BASE + 4, colors),
 ]
 
 export const strategySettings = (
@@ -163,6 +170,7 @@ export const executeStrategy = (
 	step: number,
 	params: Readonly<Record<string, Value>>,
 	symbol: ScriptSymbol,
+	colors: TradeColors,
 	properties: Partial<StrategySettings> = {},
 	frames: FrameSet = NO_FRAMES,
 	feeds: FeedSet = feedRows(),
@@ -184,7 +192,7 @@ export const executeStrategy = (
 	if (shapes) ({ run, backtest: result } = attempt({ ...feeds, ...shapes }))
 	return {
 		models: buildRenderModels(
-			[...run.outputs, ...tradeOutputs(result, bars, step)],
+			[...run.outputs, ...tradeOutputs(result, colors, bars, step)],
 			bars.map((bar) => bar.time),
 			step,
 		),

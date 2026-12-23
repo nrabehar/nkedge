@@ -10,6 +10,7 @@ import {
   plainSecretFields,
   secretNames,
   targetRows,
+  liveStatus,
   targetStatus,
   unknownFields,
   unsupportedResolutions,
@@ -35,6 +36,7 @@ const multi: ProviderDescriptor = {
     { code: 'M1', native: 'a' },
     { code: 'H2', native: 'b' },
   ],
+  quotes: false,
 };
 
 const single: ProviderDescriptor = {
@@ -73,6 +75,13 @@ describe('source credentials', () => {
     expect(unsupportedResolutions(multi, ['M1', 'H2', 'D1'])).toEqual(['D1']);
   });
 
+  it('accepts the tick and second series a quoting provider can feed live', () => {
+    expect(unsupportedResolutions(multi, ['T1', 'S1'])).toEqual(['T1', 'S1']);
+    expect(
+      unsupportedResolutions({ ...multi, quotes: true }, ['T1', 'S1', 'M1']),
+    ).toEqual([]);
+  });
+
   it('finds every secret a configuration refers to', () => {
     expect(
       secretNames({
@@ -103,6 +112,31 @@ describe('targetRows', () => {
     const rows = targetRows(['a', 'b', 'a'], ['M1', 'H1', 'M1'], since);
     expect(rows).toHaveLength(4);
     expect(rows[0]).toEqual({ instrumentId: 'a', resolution: 'M1', since });
+  });
+});
+
+describe('liveStatus', () => {
+  const at = new Date(1_000_000);
+
+  it('waits for the first recorded tick, then reports the recording', () => {
+    const base = { enabled: true, sourceEnabled: true, storedFrom: null };
+    expect(liveStatus({ ...base, storedTo: null }, 2_000_000).state).toBe(
+      'pending',
+    );
+    expect(liveStatus({ ...base, storedTo: at }, 1_005_000)).toMatchObject({
+      state: 'ok',
+      coveredTo: at,
+      lagSeconds: 5,
+    });
+  });
+
+  it('shows a stopped source as disabled', () => {
+    expect(
+      liveStatus(
+        { enabled: true, sourceEnabled: false, storedFrom: at, storedTo: at },
+        1_000_000,
+      ).state,
+    ).toBe('disabled');
   });
 });
 

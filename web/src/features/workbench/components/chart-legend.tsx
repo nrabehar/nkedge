@@ -9,6 +9,7 @@ import type { CrosshairSnapshot } from '../chart/layer-types'
 import { formatChange, formatPrice, formatVolume } from '../engine/format'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import type { Spread } from '../hooks/use-spread'
+import { requestTicket } from '../state/ticket-store'
 import { infoOf } from '../engine/resolutions'
 import { workbenchCopy } from '../copy'
 import type { ChartSettings } from '../state/chart-settings'
@@ -38,9 +39,9 @@ type ChartLegendProps = {
 }
 
 const MARKET_DOT = {
-	open: 'bg-up ring-up/25',
-	closed: 'bg-down ring-down/25',
-	unknown: 'bg-muted-foreground ring-muted-foreground/25',
+	open: 'bg-up',
+	closed: 'bg-down',
+	unknown: 'bg-muted-foreground',
 } as const
 
 const trendClass = { up: 'text-up', down: 'text-down', flat: 'text-muted-foreground' } as const
@@ -187,36 +188,41 @@ export const ChartLegend = ({
 			>
 				{symbol && (
 					<div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-						<span className="flex items-center gap-2">
-							{status.logo && (
-								<InstrumentIcon
-									instrument={{ symbol, type: instrumentType }}
-									className="size-5"
-								/>
-							)}
-							<span className="font-sans text-sm font-semibold tracking-tight text-foreground [font-stretch:112.5%]">
-								{title}
-							</span>
-							<span className="font-sans text-xs text-muted-foreground">
-								{timeframe}
-								{source && (
-									<span className="text-muted-foreground/70"> · {source}</span>
+						{status.title !== 'hidden' && (
+							<span className="flex items-center gap-2">
+								{status.logo && (
+									<InstrumentIcon
+										instrument={{ symbol, type: instrumentType }}
+										className="size-5"
+									/>
+								)}
+								<span className="font-sans text-sm font-semibold tracking-tight text-foreground [font-stretch:112.5%]">
+									{title}
+								</span>
+								<span className="font-sans text-xs text-muted-foreground">
+									{timeframe}
+									{source && (
+										<span className="text-muted-foreground/70">
+											{' '}
+											· {source}
+										</span>
+									)}
+								</span>
+								{status.marketStatus && (
+									<span
+										title={legend.market[marketStatus ?? 'unknown']}
+										className={cn(
+											'size-1.5 rounded-full',
+											MARKET_DOT[marketStatus ?? 'unknown'],
+										)}
+									>
+										<span className="sr-only">
+											{legend.market[marketStatus ?? 'unknown']}
+										</span>
+									</span>
 								)}
 							</span>
-							{status.marketStatus && (
-								<span
-									title={legend.market[marketStatus ?? 'unknown']}
-									className={cn(
-										'size-1.5 rounded-full ring-3',
-										MARKET_DOT[marketStatus ?? 'unknown'],
-									)}
-								>
-									<span className="sr-only">
-										{legend.market[marketStatus ?? 'unknown']}
-									</span>
-								</span>
-							)}
-						</span>
+						)}
 						{bar && status.chartValues && (
 							<span className="flex flex-wrap gap-x-3">
 								<Value label="O" value={formatPrice(bar.open, digits)} />
@@ -246,25 +252,34 @@ export const ChartLegend = ({
 					</div>
 				)}
 				{symbol && spread && status.buySell && (
-					<div className="flex h-6 w-fit items-center gap-2 rounded-md border bg-background/90 px-2 [text-shadow:none]">
-						<span className="flex items-baseline gap-1.5 text-down">
-							<span className="font-sans text-[10px] font-medium text-muted-foreground">
-								{legend.sell}
-							</span>
+					<div className="pointer-events-auto flex h-7 w-fit items-stretch overflow-hidden rounded-md border bg-background/90 font-data [text-shadow:none]">
+						<button
+							type="button"
+							aria-label={`${legend.sell} ${formatPrice(spread.sell, digits)}`}
+							onClick={() => requestTicket('sell')}
+							className="flex cursor-pointer items-baseline gap-1.5 px-2 pt-1.5 text-down outline-none hover:bg-down/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-down/15"
+						>
+							<span className="font-sans text-[10px] font-medium">{legend.sell}</span>
 							{formatPrice(spread.sell, digits)}
-						</span>
-						<span className="rounded-sm bg-muted px-1 text-[10px] text-muted-foreground">
+						</button>
+						<span
+							title={legend.spread}
+							className="flex items-center border-x bg-muted/60 px-1.5 text-[10px] text-muted-foreground"
+						>
 							{formatPrice(
 								Math.abs(spread.buy - spread.sell),
 								Math.max(digits - 1, 2),
 							)}
 						</span>
-						<span className="flex items-baseline gap-1.5 text-up">
+						<button
+							type="button"
+							aria-label={`${legend.buy} ${formatPrice(spread.buy, digits)}`}
+							onClick={() => requestTicket('buy')}
+							className="flex cursor-pointer items-baseline gap-1.5 px-2 pt-1.5 text-up outline-none hover:bg-up/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-up/15"
+						>
 							{formatPrice(spread.buy, digits)}
-							<span className="font-sans text-[10px] font-medium text-muted-foreground">
-								{legend.buy}
-							</span>
-						</span>
+							<span className="font-sans text-[10px] font-medium">{legend.buy}</span>
+						</button>
 					</div>
 				)}
 				{!collapsed && bar && showVolume && status.volume && (

@@ -43,3 +43,29 @@ export const applyTick = (
 	const opened: Bar = { time, open: price, high: price, low: price, close: price, volume: count }
 	return [...bars, session ? { ...opened, end: time + step } : opened]
 }
+
+const DAY = 86_400
+const TICK_GAP = 0.001
+
+export const applyTickCount = (
+	bars: readonly Bar[],
+	tick: LiveTick,
+	side: PriceSide,
+	ticks: number,
+): readonly Bar[] => {
+	const price = tickPrice(tick, side)
+	const at = tick.time / 1000
+	const last = bars.at(-1)
+	if (last && last.volume < ticks && Math.floor(at / DAY) <= Math.floor(last.time / DAY)) {
+		const updated: Bar = {
+			...last,
+			high: Math.max(last.high, price),
+			low: Math.min(last.low, price),
+			close: price,
+			volume: last.volume + 1,
+		}
+		return [...bars.slice(0, -1), updated]
+	}
+	const time = last ? Math.max(at, last.time + TICK_GAP) : at
+	return [...bars, { time, open: price, high: price, low: price, close: price, volume: 1 }]
+}

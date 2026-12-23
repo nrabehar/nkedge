@@ -75,3 +75,14 @@ def test_errors(api) -> None:
     assert "Instrument not found" in raised.value.message
     with pytest.raises(NkedgeError, match="Cannot reach"):
         Client("http://127.0.0.1:1/api/v1", timeout=1).resolutions()
+
+
+def test_token_is_sent_as_bearer(api, monkeypatch) -> None:
+    monkeypatch.delenv(module.TOKEN_ENV, raising=False)
+    Client(api.url).resolutions()
+    assert api.authorizations[-1] is None
+    Client(api.url, token="nkt_explicit").resolutions()
+    assert api.authorizations[-1] == "Bearer nkt_explicit"
+    monkeypatch.setenv(module.TOKEN_ENV, "nkt_from_env")
+    Client(api.url).resolutions()
+    assert api.authorizations[-1] == "Bearer nkt_from_env"

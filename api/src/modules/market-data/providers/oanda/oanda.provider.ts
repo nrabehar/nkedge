@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-import type {
-  Candle,
-  CandleRequest,
-  InstrumentInfo,
-  Quote,
+import {
+  isCalendarResolution,
+  type Candle,
+  type CandleRequest,
+  type InstrumentInfo,
+  type Quote,
 } from '#/market-data/market-data.types';
 import { assertOk, parseBody, requestJson } from '../http';
 import type { MarketDataProvider } from '../market-data-provider';
@@ -52,6 +53,7 @@ export const oandaDescriptor: ProviderDescriptor = {
   type: PROVIDER,
   label: 'OANDA',
   logo: 'https://www.oanda.com/favicon.ico',
+  categories: { CURRENCY: 'forex', CFD: 'cfd', METAL: 'commodities' },
   fields: [
     {
       key: 'baseUrl',
@@ -71,7 +73,9 @@ export const oandaDescriptor: ProviderDescriptor = {
     ...NATIVE_RESOLUTIONS.map((code) => ({ code, native: code })),
     { code: 'D1', native: 'D' },
     { code: 'W1', native: 'W' },
+    { code: 'MN1', native: 'M' },
   ],
+  quotes: true,
 };
 
 export class OandaProvider implements MarketDataProvider {
@@ -116,14 +120,18 @@ export class OandaProvider implements MarketDataProvider {
     const path = `/v3/accounts/${encodeURIComponent(
       this.config.accountId,
     )}/instruments/${encodeURIComponent(request.symbol)}/candles`;
+    const granularity = nativeResolution(oandaDescriptor, request.resolution);
     let cursor = from;
     let lastTime = -Infinity;
     while (cursor < until) {
       const query = new URLSearchParams({
         price: 'BA',
-        granularity: nativeResolution(oandaDescriptor, request.resolution),
+        granularity,
         count: String(PAGE_SIZE),
         from: new Date(cursor).toISOString(),
+        ...(isCalendarResolution(request.resolution)
+          ? { dailyAlignment: '0', alignmentTimezone: 'UTC' }
+          : {}),
       });
       const body = await this.get(`${path}?${query}`, candlesResponseSchema);
       const page = body.candles

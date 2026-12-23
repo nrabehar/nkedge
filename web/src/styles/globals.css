@@ -30,6 +30,7 @@
 	--color-destructive: var(--destructive);
 	--color-destructive-foreground: var(--destructive-foreground);
 	--color-border: var(--border);
+	--color-chrome: var(--chrome);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
 	--color-up: var(--up);
@@ -61,6 +62,7 @@
 :root,
 .light {
 	--background: #f3f6f6;
+	--chrome: #f3f6f6;
 	--foreground: #081316;
 	--card: #ffffff;
 	--card-foreground: #081316;
@@ -101,6 +103,7 @@
 
 .dark {
 	--background: #080b0d;
+	--chrome: #080b0d;
 	--foreground: #e2eaec;
 	--card: #0e1316;
 	--card-foreground: #e2eaec;

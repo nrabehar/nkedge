@@ -16,7 +16,7 @@ import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
 import { barIntervals, customInterval, menuGroups } from '../engine/interval-groups'
-import { infoOf } from '../engine/resolutions'
+import { infoOf, orderOf } from '../engine/resolutions'
 import type { ResolutionCode, ResolutionInfo, ResolutionUnit } from '../engine/resolutions'
 import { workbenchCopy } from '../copy'
 import { useNativeResolutions } from '../hooks/use-native-resolutions'
@@ -119,7 +119,7 @@ export const IntervalPicker = ({ resolution, onResolution }: Props) => {
 	const current = infoOf(resolution)
 	const extra = current && !shown.some((info) => info.code === current.code) ? current : undefined
 	const bar: ResolutionInfo[] = extra
-		? [...shown, extra].toSorted((a, b) => a.seconds - b.seconds)
+		? [...shown, extra].toSorted((a, b) => orderOf(a) - orderOf(b))
 		: shown
 
 	return (

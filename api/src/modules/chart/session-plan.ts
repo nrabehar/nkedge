@@ -1,4 +1,7 @@
-import { resolutionSeconds } from '#/market-data/market-data.types';
+import {
+  isCalendarResolution,
+  resolutionSeconds,
+} from '#/market-data/market-data.types';
 
 export interface SessionPlan {
   base: string;
@@ -6,16 +9,18 @@ export interface SessionPlan {
   targetMs: number;
 }
 
+export interface StoredSeries {
+  collected: readonly string[];
+  live: readonly string[];
+}
+
 const BASE_MAX_SECONDS = 3600;
 
-export const planSession = (
-  stored: readonly string[],
-  target: string,
-): SessionPlan | undefined => {
-  const targetSeconds = resolutionSeconds(target);
-  if (targetSeconds === undefined) return undefined;
-  const candidates = stored.flatMap((code) => {
-    const seconds = resolutionSeconds(code);
+const candidatesFor = (codes: readonly string[], targetSeconds: number) =>
+  codes.flatMap((code) => {
+    const seconds = isCalendarResolution(code)
+      ? undefined
+      : resolutionSeconds(code);
     return seconds !== undefined &&
       seconds < targetSeconds &&
       seconds <= BASE_MAX_SECONDS &&
@@ -23,6 +28,19 @@ export const planSession = (
       ? [{ code, seconds }]
       : [];
   });
+
+export const planSession = (
+  stored: StoredSeries,
+  target: string,
+): SessionPlan | undefined => {
+  if (isCalendarResolution(target)) return undefined;
+  const targetSeconds = resolutionSeconds(target);
+  if (targetSeconds === undefined) return undefined;
+  const collected = candidatesFor(stored.collected, targetSeconds);
+  const candidates =
+    collected.length > 0 || stored.collected.includes(target)
+      ? collected
+      : candidatesFor(stored.live, targetSeconds);
   const best = candidates.toSorted((a, b) => b.seconds - a.seconds)[0];
   return best
     ? {

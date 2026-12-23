@@ -128,7 +128,7 @@ export const InstrumentRow = ({
 	columns: readonly string[]
 	selected: string | undefined
 	matching: ReadonlySet<string>
-	stepOf: (resolution: string) => number | undefined
+	stepOf: (resolution: string) => number | null | undefined
 	sourceId: string | undefined
 	largest: number
 	busy: boolean
@@ -197,7 +197,7 @@ export const InstrumentRow = ({
 								target={target}
 								selected={target.id === selected}
 								dimmed={!matching.has(target.id)}
-								step={stepOf(target.resolution)}
+								step={stepOf(target.resolution) ?? undefined}
 							/>
 						) : null}
 					</td>

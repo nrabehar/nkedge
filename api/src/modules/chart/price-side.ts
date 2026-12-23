@@ -2,7 +2,21 @@ import type { Candle } from '$prisma/client';
 import type { PriceSide } from './chart.schemas';
 import type { ChartCandle } from './chart.types';
 
-export const toChartCandle = (row: Candle, side: PriceSide): ChartCandle => {
+export type PricedRow = Pick<
+  Candle,
+  | 'time'
+  | 'bidOpen'
+  | 'bidHigh'
+  | 'bidLow'
+  | 'bidClose'
+  | 'askOpen'
+  | 'askHigh'
+  | 'askLow'
+  | 'askClose'
+  | 'volume'
+>;
+
+export const toChartCandle = (row: PricedRow, side: PriceSide): ChartCandle => {
   const pick = (bid: unknown, ask: unknown): number => {
     const low = Number(bid);
     const high = Number(ask);

@@ -10,6 +10,7 @@ Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, v
 - **Accès par relations, sans rôles** : chaque droit vient d'une relation (« propriétaire de la plateforme », « membre du groupe », « gestionnaire des accès »…), avec groupes, accès temporaires et explication de « pourquoi telle personne a ce droit ». Tout est refusé par défaut : l'API refuse de démarrer si une route ne déclare pas qui peut l'appeler.
 - **Sécurité des sessions** : sessions navigateur par cookie, jetons d'application à durée courte renouvelés avec détection de vol, confirmation d'identité demandée avant les actions sensibles, protection contre les requêtes venant d'un autre site, limitation des tentatives.
 - **Intégrations** : jetons d'API personnels limités aux portées choisies, comptes de service pour les scripts et automatisations, applications mobiles déclarées.
+- **Bibliothèque Python** : le client envoie un jeton d’API (paramètre `token` ou variable `NKEDGE_TOKEN`) pour fonctionner contre une instance protégée.
 - **Mobile** : connexion par code échangé avec preuve (PKCE), jetons d'accès et de renouvellement, fichiers d'association iOS et Android servis sous `/.well-known/`.
 - **Espace Compte** : profil, clés d'accès, comptes liés, appareils, sessions (avec déconnexion à distance), jetons d'API, accès détenus, activité récente, export des données et suppression du compte.
 - **Administration › Accès** : utilisateurs, groupes, permissions (accorder, retirer, expliquer, lister qui a accès), comptes de service, invitations, méthodes de connexion, applications mobiles, réglages de sécurité, journal d'audit. Chaque page et chaque action n'apparaît que si la personne a le droit correspondant.
@@ -23,6 +24,17 @@ Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, v
 ### Mise en service
 - Appliquer la migration `20261224000000_auth_foundation` (nouveaux schémas `auth` et `authz`), puis créer la première invitation propriétaire avec `node scripts/auth-invite.mjs --relation owner`.
 - Le proxy de production doit transmettre `/.well-known/` à l'API.
+
+## 2026-12-23 — Fin des valeurs fixées dans le code
+
+### Fait et vérifié
+- **Catégories de marché fournies par le serveur** : chaque fournisseur déclare à quelle catégorie correspond chacun de ses types (devises, crypto, indices…). Le filtre de la recherche et l'état du marché s'appuient dessus au lieu de deviner à partir de mots-clés.
+- **Limites du serveur publiées** (`GET /api/v1/limits`) : nombre maximal de bougies et de symboles par requête ; les réglages ne peuvent pas les dépasser.
+- **Nouvel onglet Données** : bougies par chargement, bougies des symboles comparés et des autres unités de temps, symboles par recherche, fréquence de vérification des dernières bougies et de rafraîchissement des comparaisons, nombre d'annulations, de mises en page et de modèles conservés.
+- **Onglet Trading** : couleurs des trades gagnants et perdants, part des bougies gardée de côté pour valider une optimisation (en %), taille d'ordre par défaut, nombre maximal de symboles comparés, vitesse de départ et durée d'une bougie en relecture.
+- **Onglet Alertes** : fréquence de vérification, hauteur, volume et durée du son, avec un bouton pour l'écouter.
+- **Canevas** : police du graphique, couleurs des repères, des niveaux de prix, du dessin sélectionné, du stylo de présentation, du curseur et de son contour, palette des symboles comparés, taille et zone de prise des poignées de dessin.
+- **Interface** : taille du texte de l'éditeur de scripts, nombre de résultats par groupe dans la barre de commande. Les dates (mois, jours, AM/PM, fuseau) suivent la langue choisie pour les nombres.
 
 ## 2026-12-23 — Graphique plus calme : outils en dock, plus de point qui pulse
 
@@ -139,3 +151,15 @@ Corrigé :
 - Le journal de la fenêtre de données affiche les traces les plus récentes en premier.
 
 Note : ces commits ont été posés par erreur sur `feat/admin-pages` ; ils ont été repris sur `develop` (ea63af1, 9e1e1f8).
+
+## 2026-12-23 Refonte visuelle du graphique
+
+### Fait et vérifié
+- La palette et les polices de l'application restent celles d'origine. Un jeton « chrome » existe pour les barres d'outils ; il vaut la couleur de fond, donc rien ne change à l'écran tant qu'on ne le modifie pas.
+- Plus de capitales ni d'espacement élargi sur les libellés, plus de halo lumineux.
+- Barre de navigation de l'historique (mini-courbe sous le graphique) supprimée : elle répétait le défilement et le zoom déjà disponibles.
+- Dock d'outils flottant supprimé : les outils de dessin restent dans la colonne de gauche, qui ne recouvre plus le volume.
+- La légende ne répète plus le nom du symbole déjà affiché dans l'en-tête (nouveau mode « aucun », par défaut). Le logo et le statut de marché ne sont proposés que si un titre est affiché.
+- Boutons Vendre et Acheter de la légende : un clic ouvre le ticket de trading fictif, sélectionne le côté choisi et lui donne le focus ; Entrée confirme. L'ordre des boutons est le même partout (vendre à gauche, acheter à droite).
+- Taille d'ordre par défaut exprimée en part de la marge libre (10 %), arrondie à deux chiffres significatifs : la même valeur convient au bitcoin comme aux devises. Le prix du ticket suit la précision du symbole.
+- Vérifié dans Edge en thème sombre et clair : clic sur Acheter, ticket ouvert, Entrée, position créée.

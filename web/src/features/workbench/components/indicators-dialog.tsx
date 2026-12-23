@@ -96,7 +96,7 @@ export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: Indicat
 						{view !== 'mine' &&
 							shown.map((group) => (
 								<section key={group.category} className="mb-3">
-									<h3 className="px-2 py-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+									<h3 className="px-2 py-1 text-xs font-medium text-muted-foreground">
 										{categoryLabel(
 											copy.categories,
 											group.category,

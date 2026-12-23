@@ -9,9 +9,11 @@ import { VaultService } from '@core/vault/vault.service';
 import { ConfigService } from '$config/config.service';
 import { Prisma } from '$prisma/client';
 import { resolutionSchema, stepMs } from '#/market-data/market-data.types';
-import type {
-  ProviderDescriptor,
-  ProviderDescriptorView,
+import {
+  collectableResolutions,
+  liveResolutions,
+  type ProviderDescriptor,
+  type ProviderDescriptorView,
 } from '#/market-data/providers/provider-descriptor';
 import { ProviderError } from '#/market-data/providers/provider-error';
 import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
@@ -22,6 +24,7 @@ import {
   matchSymbols,
   missingFields,
   plainSecretFields,
+  liveStatus,
   secretNames,
   targetChanges,
   targetRows,
@@ -295,7 +298,7 @@ export class AdminService {
       await this.prisma.collectionTarget.createMany({
         data: targetRows(
           instrumentIds,
-          descriptor.resolutions.map((item) => item.code),
+          collectableResolutions(descriptor),
           new Date(0),
         ),
         skipDuplicates: true,
@@ -451,17 +454,33 @@ export class AdminService {
     return rows.flatMap((row) => {
       const resolution = resolutionSchema.safeParse(row.resolution);
       if (!resolution.success) return [];
-      const status = targetStatus(
-        {
-          enabled: row.enabled,
-          sourceEnabled: row.instrument.source.enabled,
-          resolution: resolution.data,
-          since: collectionWindow(row).since,
-          coverage: coverage.get(`${row.instrumentId}:${row.resolution}`),
-        },
-        now,
-        cycleMs,
+      const descriptor = this.registry.descriptor(
+        row.instrument.source.provider,
       );
+      const live =
+        descriptor !== undefined &&
+        liveResolutions(descriptor).includes(resolution.data);
+      const status = live
+        ? liveStatus(
+            {
+              enabled: row.enabled,
+              sourceEnabled: row.instrument.source.enabled,
+              storedFrom: row.storedFrom,
+              storedTo: row.storedTo,
+            },
+            now,
+          )
+        : targetStatus(
+            {
+              enabled: row.enabled,
+              sourceEnabled: row.instrument.source.enabled,
+              resolution: resolution.data,
+              since: collectionWindow(row).since,
+              coverage: coverage.get(`${row.instrumentId}:${row.resolution}`),
+            },
+            now,
+            cycleMs,
+          );
       return [
         {
           id: row.id,
@@ -469,6 +488,7 @@ export class AdminService {
           symbol: row.instrument.symbol,
           source: row.instrument.source.name,
           resolution: resolution.data,
+          live,
           since: row.since,
           enabled: row.enabled,
           ...status,

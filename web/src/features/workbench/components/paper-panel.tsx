@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 
-import { equity, floating, freeMargin, marginUsed } from '../engine/paper'
+import { equity, floating, freeMargin, marginUsed, suggestedQuantity } from '../engine/paper'
 import type { Rejection } from '../engine/paper'
 import { formatMoney, formatSigned, trend } from '../engine/format-stats'
 import { workbenchCopy } from '../copy'
 import type { Ticket } from '../page/use-paper-actions'
 import type { PaperAccount, PaperSettings } from '../state/paper-schema'
+import { useChartSettings } from '../state/chart-settings-store'
+import { useTicketIntent } from '../state/ticket-store'
 
 import { PaperPortfolio } from './paper-portfolio'
 import { PaperSettingsForm } from './paper-settings'
@@ -55,6 +57,13 @@ export const PaperPanel = ({
 }: PaperPanelProps) => {
 	const copy = workbenchCopy.paper
 	const [tab, setTab] = useState<Tab>('trade')
+	const intent = useTicketIntent()
+	const share = useChartSettings().trading.orderShare
+	const [answered, setAnswered] = useState(intent)
+	if (intent !== answered) {
+		setAnswered(intent)
+		setTab('trade')
+	}
 	const open = floating(account, prices)
 	const locked =
 		account.positions.length > 0 || account.orders.length > 0 || account.history.length > 0
@@ -113,6 +122,8 @@ export const PaperPanel = ({
 					<PaperTicket
 						symbol={symbol}
 						last={last}
+						intent={intent}
+						suggested={suggestedQuantity(account, prices, last, share)}
 						rejection={rejection}
 						onSubmit={onSubmit}
 					/>

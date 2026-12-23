@@ -1,3 +1,4 @@
+import { LIVE_RESOLUTIONS } from '#/market-data/market-data.types';
 import { ProviderError } from './provider-error';
 
 interface ProviderField {
@@ -8,6 +9,20 @@ interface ProviderField {
   default?: string;
   suggestions?: readonly string[];
 }
+
+const INSTRUMENT_CATEGORIES = [
+  'stocks',
+  'funds',
+  'futures',
+  'forex',
+  'crypto',
+  'indices',
+  'bonds',
+  'commodities',
+  'cfd',
+] as const;
+
+export type InstrumentCategory = (typeof INSTRUMENT_CATEGORIES)[number];
 
 interface ProviderResolution {
   code: string;
@@ -20,6 +35,8 @@ export interface ProviderDescriptor {
   logo?: string;
   fields: readonly ProviderField[];
   resolutions: readonly ProviderResolution[];
+  quotes: boolean;
+  categories?: Readonly<Record<string, InstrumentCategory>>;
 }
 
 export interface ProviderDescriptorView {
@@ -28,7 +45,28 @@ export interface ProviderDescriptorView {
   logo?: string;
   fields: readonly ProviderField[];
   resolutions: readonly string[];
+  live: readonly string[];
 }
+
+export const providerResolutions = (
+  descriptor: ProviderDescriptor,
+): readonly string[] => descriptor.resolutions.map((item) => item.code);
+
+export const liveResolutions = (
+  descriptor: ProviderDescriptor,
+): readonly string[] =>
+  descriptor.quotes
+    ? LIVE_RESOLUTIONS.filter(
+        (code) => !providerResolutions(descriptor).includes(code),
+      )
+    : [];
+
+export const collectableResolutions = (
+  descriptor: ProviderDescriptor,
+): readonly string[] => [
+  ...providerResolutions(descriptor),
+  ...liveResolutions(descriptor),
+];
 
 export const describe = (
   descriptor: ProviderDescriptor,
@@ -37,8 +75,14 @@ export const describe = (
   label: descriptor.label,
   ...(descriptor.logo === undefined ? {} : { logo: descriptor.logo }),
   fields: descriptor.fields,
-  resolutions: descriptor.resolutions.map((item) => item.code),
+  resolutions: providerResolutions(descriptor),
+  live: liveResolutions(descriptor),
 });
+
+export const categoryOf = (
+  descriptor: ProviderDescriptor | undefined,
+  type: string,
+): InstrumentCategory | undefined => descriptor?.categories?.[type];
 
 export const nativeResolution = (
   descriptor: ProviderDescriptor,

@@ -23,9 +23,8 @@ import type { AlertOptions, AlertRule } from '../state/alert-schema'
 import { applyEvaluation, updateAlert } from '../state/alert-state'
 import type { UserScript } from '../state/workbench-state'
 import { workbenchStore } from '../state/workbench-store'
-
-const BAR_LIMIT = 600
-const POLL_MS = 10_000
+import { useChartSettings } from '../state/chart-settings-store'
+import { useChartLimits, within } from '../hooks/use-chart-limits'
 
 type AlertWatcherProps = {
 	rule: AlertRule
@@ -44,6 +43,10 @@ export const AlertWatcher = ({ rule, scripts, options }: AlertWatcherProps) => {
 	const copy = workbenchCopy.alerts
 	const step = secondsOf(rule.resolution)
 	const condition = rule.condition
+	const settings = useChartSettings()
+	const { pitch, volume, length, poll } = settings.alerts
+	const limit = within(settings.data.pageSize, useChartLimits()?.candles.max)
+	const every = poll * 1000
 
 	const analysis = useMemo(() => {
 		if (condition.kind !== 'script') return undefined
@@ -65,17 +68,17 @@ export const AlertWatcher = ({ rule, scripts, options }: AlertWatcherProps) => {
 	const framesReady = codes.length === 0 || Object.keys(frames).length > 0
 
 	const query = useQuery({
-		queryKey: ['alert-bars', rule.instrumentId, rule.resolution, rule.price],
+		queryKey: ['alert-bars', rule.instrumentId, rule.resolution, rule.price, limit],
 		queryFn: () =>
 			fetchBars({
 				instrument: rule.instrumentId,
 				resolution: rule.resolution,
 				price: rule.price,
-				limit: BAR_LIMIT,
+				limit,
 			}),
-		refetchInterval: POLL_MS,
+		refetchInterval: every,
 		refetchIntervalInBackground: true,
-		staleTime: POLL_MS / 2,
+		staleTime: every / 2,
 	})
 	const bars = query.data
 
@@ -128,8 +131,22 @@ export const AlertWatcher = ({ rule, scripts, options }: AlertWatcherProps) => {
 			toast.info(rule.name, text)
 			if (options.notify) showNotification(rule.name, text)
 		}
-		if (evaluation.fires.length > 0 && options.sound) playBeep()
-	}, [bars, rule, condition, analysis, frames, framesReady, step, options, copy, zone])
+		if (evaluation.fires.length > 0 && options.sound) playBeep({ pitch, volume, length })
+	}, [
+		bars,
+		rule,
+		condition,
+		analysis,
+		frames,
+		framesReady,
+		step,
+		options,
+		copy,
+		zone,
+		pitch,
+		volume,
+		length,
+	])
 
 	return null
 }

@@ -60,6 +60,7 @@ class FakeApi:
         base = hourly()
         self.data = {code: aggregate(base, seconds) for code, seconds in RESOLUTIONS.items()}
         self.requests: list[tuple[str, dict[str, str]]] = []
+        self.authorizations: list[str | None] = []
         self.instruments = [
             {"id": INSTRUMENT, "symbol": "EURUSD", "name": "Euro / US Dollar", "type": "forex", "source": "demo"},
             {"id": OTHER, "symbol": "GBPUSD", "name": "Pound / US Dollar", "type": "forex", "source": "demo"},
@@ -84,6 +85,7 @@ def make_handler(api: FakeApi) -> type[BaseHTTPRequestHandler]:
             query = {key: values[0] for key, values in parse_qs(parsed.query).items()}
             path = parsed.path.removeprefix("/api/v1")
             api.requests.append((path, query))
+            api.authorizations.append(self.headers.get("Authorization"))
             if path == "/resolutions":
                 self.reply(200, [{"code": code, "seconds": seconds} for code, seconds in RESOLUTIONS.items()])
             elif path == "/instruments":

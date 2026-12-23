@@ -23,6 +23,8 @@ export const setNumberLocale = (locale: string): void => {
 	grouped.clear()
 }
 
+export const displayLocale = (): string => numberLocale
+
 export const groupedNumber = (value: number, digits: number): string => {
 	const cached = grouped.get(digits)
 	const format =

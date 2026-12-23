@@ -4,6 +4,13 @@ import { resolutionSchema } from '#/market-data/market-data.types';
 
 const MAX_CANDLES = 20_000;
 const DEFAULT_CANDLES = 5000;
+const MAX_INSTRUMENTS = 200;
+const DEFAULT_INSTRUMENTS = 50;
+
+export const CHART_LIMITS = {
+  candles: { max: MAX_CANDLES, default: DEFAULT_CANDLES },
+  instruments: { max: MAX_INSTRUMENTS, default: DEFAULT_INSTRUMENTS },
+} as const;
 
 const timestamp = z.coerce.date();
 
@@ -35,7 +42,12 @@ export const instrumentQuerySchema = z.object({
   q: z.string().trim().min(1).max(64).optional(),
   type: z.string().trim().min(1).max(32).optional(),
   source: z.uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(50),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_INSTRUMENTS)
+    .default(DEFAULT_INSTRUMENTS),
 });
 
 export type InstrumentQuery = z.infer<typeof instrumentQuerySchema>;
