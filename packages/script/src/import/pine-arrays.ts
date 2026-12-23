@@ -96,3 +96,40 @@ export const arrayCall = (
     }
   }
 };
+
+const MAP_FUNCTIONS: Readonly<Record<string, string>> = {
+  put: 'put',
+  get: 'get',
+  contains: 'hasKey',
+  remove: 'removeKey',
+  keys: 'keys',
+  values: 'values',
+  size: 'size',
+  clear: 'clear',
+};
+
+const SCALARS: Readonly<Record<string, string>> = {
+  float: 'number',
+  int: 'int',
+  bool: 'bool',
+  string: 'text',
+  color: 'color',
+};
+
+export const mapTypes = (property: string): string | undefined => {
+  const match = /^new_(\w+?)_(\w+)$/.exec(property);
+  if (!match) return undefined;
+  const key = SCALARS[match[1] ?? ''] ?? match[1];
+  const value = SCALARS[match[2] ?? ''] ?? match[2];
+  return `map<${key}, ${value}>`;
+};
+
+export const mapCall = (
+  property: string,
+  args: PineArgument[],
+  emitter: ArrayEmitter,
+): string | undefined => {
+  const mapped = MAP_FUNCTIONS[property];
+  if (mapped === undefined) return undefined;
+  return `${mapped}(${args.map((item) => emitter.expression(item.value)).join(', ')})`;
+};

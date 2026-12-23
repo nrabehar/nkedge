@@ -49,28 +49,27 @@ const exit = (host: PineHost, args: PineArgument[]): void => {
   );
   const stop = argument(args, 'stop', 5);
   const limit = argument(args, 'limit', 4);
-  for (const name of [
-    'profit',
-    'loss',
-    'trail_price',
-    'trail_points',
-    'trail_offset',
-  ]) {
+  for (const name of ['profit', 'loss']) {
     if (argument(args, name, 99)) {
       host.warn(
         `strategy.exit: '${name}' is expressed in ticks, use stop and limit prices`,
       );
     }
   }
-  if (matching.length === 0 || (!stop && !limit)) {
-    host.lines.push(
-      `exit when ${host.withCondition(argument(args, 'when', 99))}`,
-    );
+  const offset = argument(args, 'trail_offset', 99);
+  const points = argument(args, 'trail_points', 99);
+  const distance = offset ?? points;
+  if (!stop && !limit && !distance) return;
+  if (matching.length === 0) {
+    host.warn(`strategy.exit refers to an unknown entry '${from}'`);
     return;
   }
   for (const order of matching) {
     if (stop) order.properties.set('stop', host.emit(stop));
     if (limit) order.properties.set('target', host.emit(limit));
+    if (distance) {
+      order.properties.set('trail', `(${host.emit(distance)}) * symbol.tick`);
+    }
   }
   if (id === '') host.warn('strategy.exit without an id');
 };

@@ -58,6 +58,7 @@ const quoted = (text: string): string => JSON.stringify(text);
 
 export class DrawingBook {
   private readonly items = new Map<string, Drawing>();
+  private readonly tables = new Map<string, string>();
 
   private readonly host: PineHost;
 
@@ -192,6 +193,41 @@ export class DrawingBook {
       drawing.x2 === undefined ? '' : ` to (${drawing.x2}, ${drawing.y2})`;
     this.host.lines.push(
       `draw ${drawing.shape} (${drawing.x1}, ${drawing.y1})${target} when ${this.host.withCondition(undefined)}${properties(items)}`,
+    );
+  }
+
+  table(handle: string, args: PineArgument[]): void {
+    const place = tail(argument(args, 'position', 0));
+    const corner = place.replaceAll(/_(\w)/g, (_match, letter: string) =>
+      letter.toUpperCase(),
+    );
+    this.tables.set(handle, corner || 'topRight');
+  }
+
+  cell(args: PineArgument[]): void {
+    const handle = args[0]?.value;
+    const corner =
+      handle?.form === 'name' ? this.tables.get(handle.name) : undefined;
+    if (!corner) {
+      this.host.warn('table.cell needs a table created in this script');
+      return;
+    }
+    const column = argument(args, 'column', 1);
+    const row = argument(args, 'row', 2);
+    const text = argument(args, 'text', 3);
+    const textColor = argument(args, 'text_color', 6);
+    const background = argument(args, 'bgcolor', 10);
+    const size = SIZES[tail(argument(args, 'text_size', 9))];
+    this.host.lines.push(
+      `draw cell (${column ? this.host.emit(column) : '0'}, ${row ? this.host.emit(row) : '0'}) when ${this.host.withCondition(undefined)}${properties(
+        [
+          ['text', text ? this.host.emit(text) : undefined],
+          ['color', textColor ? this.host.emit(textColor) : undefined],
+          ['fill', background ? this.host.emit(background) : undefined],
+          ['size', size ? quoted(size) : undefined],
+          ['corner', quoted(corner)],
+        ],
+      )}`,
     );
   }
 

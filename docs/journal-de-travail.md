@@ -32,11 +32,13 @@ Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, v
 - Les boucles `for` (avec `by`, décomptes inclus) et `while` sont traduites : chaque boucle devient une fonction qui renvoie les variables qu'elle modifie (`if`/`else`, `break`, `continue` et boucles imbriquées compris). Vérifié par exécution (sommes, compteurs).
 - Les tableaux Pine (`array.*`, style fonction et style méthode, constructeurs génériques `array.new<float>()`) deviennent des listes ; `var` donne une liste persistante d'une barre à l'autre.
 - `label.new`, `line.new`, `box.new` deviennent des dessins (note, ligne, boîte) ; les poignées gardent une clé, ce qui permet `set_text`, `set_xy`, `set_y2`, `delete`… (position en barres convertie en temps).
-- `switch` en expression (avec ou sans sujet) devient une chaîne de conditions.
+- `switch` (en expression ou en instruction avec effets de bord) devient une chaîne de conditions.
+- Types utilisateur (`type`, `Type.new`, mise à jour de champ), méthodes, dictionnaires (`map.*`), tables (`table.new`/`table.cell`), bibliothèques (`import`, `export`), règles de risque `strategy.risk.*`, trailing stop, `plotcandle`/`plotbar`/`plotarrow`, `display.none`, `time(tf)` / `time(tf, session)`.
+- Les conditions numériques d'un `plotshape`/`alertcondition` (série avec `na`) sont réparées automatiquement en `!missing(...)` d'après les diagnostics de l'analyseur.
 - Les noms qui sont des mots réservés de NkScript sont renommés (`level` devient `level_`).
 - Ce qui n'est pas traduit est signalé, jamais ignoré en silence : une ligne de commentaire en tête du script donne la ligne Pine et la raison.
 - Dans l'éditeur web, le bouton Importer accepte les fichiers `.pine` (ou tout fichier contenant `//@version`) et affiche le nombre de points à vérifier.
-- Tests : `test/pine-import.test.ts` (16 cas), tous les scripts produits sont validés par l'analyseur.
+- Tests : `test/pine-import.test.ts` (22 cas), tous les scripts produits sont validés par l'analyseur.
 
 ### À améliorer ensuite
 - Renommer le champ discriminant `kind` de l'arbre syntaxique (jugé peu parlant) : changement transversal, à faire en une seule passe.

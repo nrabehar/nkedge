@@ -14,12 +14,32 @@ export interface PineImportResult {
   ok: boolean;
 }
 
+const NUMBER_CONDITION = 'The condition must be bool, but this is number';
+
+const repairConditions = (script: string): string => {
+  let current = script;
+  for (let round = 0; round < 8; round += 1) {
+    const targets = analyze(current)
+      .diagnostics.filter((item) => item.message.startsWith(NUMBER_CONDITION))
+      .toSorted((left, right) => right.span.start - left.span.start);
+    if (targets.length === 0) return current;
+    let last = Infinity;
+    for (const target of targets) {
+      if (target.span.end > last) continue;
+      const text = current.slice(target.span.start, target.span.end);
+      current = `${current.slice(0, target.span.start)}!missing(${text})${current.slice(target.span.end)}`;
+      last = target.span.start;
+    }
+  }
+  return current;
+};
+
 export const importPine = (
   source: string,
   options: PineImportOptions = {},
 ): PineImportResult => {
   const translator = new PineTranslator();
-  const classic = translator.translate(source);
+  const classic = repairConditions(translator.translate(source));
   const analysis = analyze(classic);
   const diagnostics = analysis.diagnostics;
   const ok =

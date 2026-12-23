@@ -33,6 +33,7 @@ const plot = (host: PineHost, args: PineArgument[], handle?: string): void => {
   const width = argument(args, 'linewidth', 3);
   const offset = argument(args, 'offset', 7);
   if (handle) host.plots.set(handle, text);
+  if (tail(argument(args, 'display', 99)) === 'none') return;
   host.lines.push(
     `show ${text}${titled(host, argument(args, 'title', 1))}${properties([
       ['color', colorOf(host, argument(args, 'color', 2))],
@@ -139,17 +140,60 @@ const alert = (host: PineHost, args: PineArgument[]): void => {
   const condition = argument(args, 'condition', 0);
   if (!condition) return;
   const title = argument(args, 'title', 1);
-  const message = argument(args, 'message', 2);
+  const text = argument(args, 'message', 2) ?? title;
   host.lines.push(
-    `alert when ${host.emit(condition)}${titled(host, title)}${properties([['message', message ? host.emit(message) : undefined]])}`,
+    `alert when ${host.emit(condition)} as ${text ? host.emit(text) : '"Alert"'}`,
   );
 };
 
 const message = (host: PineHost, args: PineArgument[]): void => {
   const text = argument(args, 'message', 0);
   if (!text) return;
+  host.lines.push(`alert when ${host.condition()} as ${host.emit(text)}`);
+};
+
+const candle = (host: PineHost, args: PineArgument[], bars: boolean): void => {
+  const prices = [0, 1, 2, 3].map((position) =>
+    argument(args, ['open', 'high', 'low', 'close'][position] ?? '', position),
+  );
+  if (prices.some((price) => !price)) {
+    host.warn('plotcandle needs open, high, low and close');
+    return;
+  }
+  const list = prices
+    .map((price) => (price ? host.emit(price) : 'none'))
+    .join(', ');
+  const wick = bars ? undefined : colorOf(host, argument(args, 'wickcolor', 6));
+  const border = bars
+    ? undefined
+    : colorOf(host, argument(args, 'bordercolor', 7));
   host.lines.push(
-    `alert when ${host.condition()}${properties([['message', host.emit(text)]])}`,
+    `candle (${list})${titled(host, argument(args, 'title', 4))}${properties([
+      ['color', colorOf(host, argument(args, 'color', 5))],
+      ['wick', wick],
+      ['border', border],
+      ['style', bars ? '"bars"' : undefined],
+    ])}`,
+  );
+};
+
+const arrows = (host: PineHost, args: PineArgument[]): void => {
+  const series = argument(args, 'series', 0);
+  if (!series) return;
+  const value = host.emit(series);
+  const up = colorOf(host, argument(args, 'colorup', 2));
+  const down = colorOf(host, argument(args, 'colordown', 3));
+  host.lines.push(
+    `mark when ${value} > 0${properties([
+      ['shape', '"arrowUp"'],
+      ['place', '"below"'],
+      ['color', up],
+    ])}`,
+    `mark when ${value} < 0${properties([
+      ['shape', '"arrowDown"'],
+      ['place', '"above"'],
+      ['color', down],
+    ])}`,
   );
 };
 
@@ -180,6 +224,15 @@ export const outputCall = (
       return true;
     case 'plotchar':
       shape(host, args, true);
+      return true;
+    case 'plotcandle':
+      candle(host, args, false);
+      return true;
+    case 'plotbar':
+      candle(host, args, true);
+      return true;
+    case 'plotarrow':
+      arrows(host, args);
       return true;
     case 'alertcondition':
       alert(host, args);

@@ -242,4 +242,108 @@ box.new(bar_index - 3, high, bar_index, low, border_color=color.blue, bgcolor=co
     expect(result.script).toContain('draw box');
     expect(result.script).toContain('key: "ln"');
   });
+
+  it('translates trailing exits, candles, arrows and hidden plots', () => {
+    const result = importPine(`//@version=5
+strategy("Tr")
+if close > open
+    strategy.entry("L", strategy.long)
+strategy.exit("X", "L", trail_points=100, trail_offset=50)
+base = plot(close, display=display.none)
+plotcandle(open, high, low, close, title="C")
+plotarrow(close - open)
+alertcondition(close > open, "Up")
+sig = ta.pivothigh(2, 2)
+plotshape(sig)
+d = ta.change(time("D")) != 0
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    expect(result.script).toContain('trail: (50) * symbol.tick');
+    expect(result.script).toContain('candle (open, high, low, close)');
+    expect(result.script).toContain('mark when !missing(sig)');
+    expect(result.script).not.toContain('show close');
+  });
+
+  it('translates tables and risk rules', () => {
+    const result = importPine(`//@version=5
+strategy("Risk", overlay=true)
+strategy.risk.max_drawdown(20, strategy.percent_of_equity)
+strategy.risk.allow_entry_in(strategy.direction.long)
+var table info = table.new(position.top_right, 1, 1)
+if barstate.islast
+    table.cell(info, 0, 0, "Equity " + str.tostring(strategy.equity), text_color=color.white, bgcolor=color.gray)
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    expect(result.script).toContain('maxDrawdown: 20');
+    expect(result.script).toContain('allow: long');
+    expect(result.script).toContain('corner: "topRight"');
+  });
+
+  it('translates a library with exported functions and its consumer', () => {
+    const library = importPine(`//@version=5
+library("MyMath")
+export double2(float x) =>
+    x * 2
+`);
+    expect(library.script).toContain('library "MyMath"');
+    expect(library.script).toContain('export fn double2(x: number)');
+    expect(errors(library.script)).toEqual([]);
+    const consumer = importPine(`//@version=5
+indicator("Use")
+import me/MyMath/1 as m
+plot(m.double2(close))
+`);
+    expect(consumer.script).toContain('import "MyMath" as m');
+    expect(consumer.script).toContain('show m.double2(close)');
+  });
+
+  it('translates user types, methods and field updates', () => {
+    const result = importPine(`//@version=5
+indicator("UDT")
+type Level
+    float price
+    int hits = 0
+method spread(Level this, float other) =>
+    this.price - other
+lv = Level.new(close, 1)
+lv.price := lv.price + 1
+plot(lv.spread(close))
+plot(lv.hits)
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    const run = execute(result.script, [4, 5]);
+    expect(values(seriesOf(run.outputs, 0)).at(-1)).toBe(1);
+  });
+
+  it('translates maps', () => {
+    const result = importPine(`//@version=5
+indicator("Maps")
+var seen = map.new<string, float>()
+map.put(seen, close > open ? "up" : "down", close)
+seen.put("fixed", 7)
+plot(map.size(seen) + seen.get("fixed"))
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    const run = execute(result.script, [1, 2, 3]);
+    expect(values(seriesOf(run.outputs, 0)).at(-1)).toBeGreaterThanOrEqual(9);
+  });
+
+  it('translates a switch statement with side effects', () => {
+    const result = importPine(`//@version=5
+strategy("SwitchOrders")
+mode = input.int(1)
+switch mode
+    1 => strategy.entry("A", strategy.long)
+    2 => strategy.entry("B", strategy.short)
+    => strategy.close_all()
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    expect(result.script).toContain('enter long when');
+    expect(result.script).toContain('enter short when');
+  });
 });

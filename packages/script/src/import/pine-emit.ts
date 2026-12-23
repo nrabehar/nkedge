@@ -1,4 +1,4 @@
-import { arrayCall, arrayLiteral } from './pine-arrays';
+import { arrayCall, arrayLiteral, mapCall } from './pine-arrays';
 import {
   COLOR_NAMES,
   PINE_FUNCTIONS,
@@ -13,6 +13,10 @@ import {
 
 export interface EmitContext {
   isArray(name: string): boolean;
+  isAlias(name: string): boolean;
+  isMap(name: string): boolean;
+  isMethod(name: string): boolean;
+  typeFields(name: string): string[] | undefined;
   resolve(name: string): string | undefined;
   isFunction(name: string): boolean;
   warn(message: string): void;
@@ -107,6 +111,38 @@ const emitCall = (
     const text = arrayCall(property, args, emitter);
     if (text !== undefined) return text;
   }
+  if (segments.length === 2 && first === 'map') {
+    const property = segments[1] ?? '';
+    if (property.startsWith('new')) return 'map()';
+    const text = mapCall(property, args, emitter);
+    if (text !== undefined) return text;
+  }
+  if (segments.length === 2 && context.isMap(first)) {
+    const receiver = { form: 'name', name: first } as const;
+    const text = mapCall(
+      segments[1] ?? '',
+      [{ value: receiver }, ...args],
+      emitter,
+    );
+    if (text !== undefined) return text;
+  }
+  if (segments.length === 2 && segments[1] === 'new') {
+    const fields = context.typeFields(first);
+    if (fields) {
+      const named = args.map((item, position) => {
+        const field = item.name ?? fields[position] ?? `f${position}`;
+        return `${field}: ${emitExpression(item.value, context)}`;
+      });
+      return `${first}(${named.join(', ')})`;
+    }
+  }
+  if (callee.form === 'member' && context.isMethod(callee.property)) {
+    const receiver = emitExpression(callee.object, context);
+    return `${callee.property}(${[receiver, ...positional(args, context)].join(', ')})`;
+  }
+  if (segments.length === 2 && context.isAlias(first)) {
+    return `${dotted}(${positional(args, context).join(', ')})`;
+  }
   if (segments.length === 2 && context.isArray(first)) {
     const receiver = { form: 'name', name: first } as const;
     const text = arrayCall(
@@ -156,6 +192,18 @@ const emitCall = (
       }
       context.warn('request.security needs a literal timeframe');
       return emitExpression(body, context);
+    }
+    case 'time': {
+      const frame = args[0]?.value;
+      const session = args[1]?.value;
+      const base =
+        frame?.form === 'string' && timeframeText(frame.text)
+          ? `(on "${timeframeText(frame.text)}" { time })`
+          : 'time';
+      if (session?.form === 'string') {
+        return `(if inSession(${JSON.stringify(session.text)}) { ${base} } else { none })`;
+      }
+      return base;
     }
     case 'math.round_to_mintick':
       return `roundTick(${positional(args, context, 1).join('')})`;

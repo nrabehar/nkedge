@@ -1,15 +1,20 @@
 import { KEYWORDS, PYTHON_KEYWORDS } from '../syntax/tokens';
 import { emitExpression, type EmitContext } from './pine-emit';
 import { declareHeader, declareInput } from './pine-declare';
-import type { PendingOrder, PineHost } from './pine-host';
+import { tail, type PendingOrder, type PineHost } from './pine-host';
 import { buildTree, type PineNode } from './pine-lines';
 import { assignmentStart, COMPOUND, parseTokens } from './pine-parse';
-import { arrayType } from './pine-arrays';
+import { arrayType, mapTypes } from './pine-arrays';
 import { DrawingBook } from './pine-drawings';
 import { runLoop } from './pine-loops';
 import { outputCall } from './pine-outputs';
 import { strategyCall } from './pine-strategy';
-import { dottedName, tokenizePine, type PineExpression } from './pine-syntax';
+import {
+  dottedName,
+  tokenizePine,
+  type PineArgument,
+  type PineExpression,
+} from './pine-syntax';
 
 export interface PineWarning {
   line: number;
@@ -38,8 +43,9 @@ const TYPES = new Set([
   'label',
   'line',
   'box',
+  'table',
 ]);
-const UNSUPPORTED = new Set(['switch', 'method', 'type', 'enum', 'export']);
+const UNSUPPORTED = new Set(['switch', 'enum']);
 const TYPE_NAMES: Readonly<Record<string, string>> = {
   int: 'int',
   float: 'number',
@@ -50,6 +56,7 @@ const TYPE_NAMES: Readonly<Record<string, string>> = {
 const prepare = (source: string): string =>
   source
     .replaceAll(/array\.new<(\w+)>/g, 'array.new_$1')
+    .replaceAll(/map\.new<(\w+),\s*(\w+)>/g, 'map.new_$1_$2')
     .replaceAll(/\b(?:array|matrix|map)<[^>]*>\s+(?=\w+\s*=)/g, '');
 
 const safe = (name: string): string =>
@@ -80,8 +87,15 @@ export class PineTranslator implements PineHost {
   readonly orders: PendingOrder[] = [];
   readonly plots = new Map<string, string>();
   private readonly arrays = new Map<string, string>();
+  private readonly aliases = new Set<string>();
+  private readonly maps = new Set<string>();
+  private readonly types = new Map<string, string[]>();
+  private readonly methods = new Set<string>();
+  private readonly instances = new Map<string, string>();
+  private exporting = false;
   private readonly drawings = new DrawingBook(this);
   readonly header: string[] = [];
+  private readonly risk = new Map<string, string>();
   readonly warnings: PineWarning[] = [];
   env = new Map<string, string>();
   private readonly functions = new Set<string>();
@@ -95,6 +109,10 @@ export class PineTranslator implements PineHost {
     resolve: (name) => this.env.get(name),
     isFunction: (name) => this.functions.has(name),
     isArray: (name) => this.arrays.has(name),
+    isAlias: (name) => this.aliases.has(name),
+    isMap: (name) => this.maps.has(name),
+    isMethod: (name) => this.methods.has(name),
+    typeFields: (name) => this.types.get(name),
     warn: (message) => this.warn(message),
   };
 
@@ -120,7 +138,36 @@ export class PineTranslator implements PineHost {
     const tree = buildTree(prepare(source));
     this.block(tree, tree);
     this.flushOrders();
+    this.applyRisk();
     return [...this.header, ...this.lines].join('\n');
+  }
+
+  private applyRisk(): void {
+    if (this.risk.size === 0 || this.header.length === 0) return;
+    const extra = [...this.risk].map(([key, value]) => `${key}: ${value}`);
+    const head = this.header[0] ?? '';
+    this.header[0] = head.endsWith(' }')
+      ? `${head.slice(0, -2)}, ${extra.join(', ')} }`
+      : `${head} { ${extra.join(', ')} }`;
+  }
+
+  private riskCall(name: string, args: PineArgument[]): boolean {
+    const value = args[0]?.value;
+    const table: Record<string, string> = {
+      'strategy.risk.max_drawdown': 'maxDrawdown',
+      'strategy.risk.max_intraday_loss': 'maxDailyLoss',
+      'strategy.risk.max_intraday_filled_orders': 'maxDailyOrders',
+    };
+    const key = table[name];
+    if (name === 'strategy.risk.allow_entry_in') {
+      const side = tail(value);
+      const allow = side === 'long' ? 'long' : side === 'short' ? 'short' : '';
+      if (allow) this.risk.set('allow', allow);
+      return true;
+    }
+    if (!key || !value) return false;
+    this.risk.set(key, this.emit(value));
+    return true;
   }
 
   private flushOrders(): void {
@@ -152,7 +199,9 @@ export class PineTranslator implements PineHost {
       if (!node) continue;
       this.current = node.line;
       try {
-        if (/^if\b/.test(node.text)) {
+        if (/^switch\b/.test(node.text) && node.children.length > 0) {
+          this.branches(this.switchChain(node), scope);
+        } else if (/^if\b/.test(node.text)) {
           const chain = [node];
           while (/^else\b/.test(nodes[index + 1]?.text ?? '')) {
             index += 1;
@@ -170,6 +219,28 @@ export class PineTranslator implements PineHost {
       }
       if (this.conditions.length === 0) this.settle();
     }
+  }
+
+  private switchChain(node: PineNode): PineNode[] {
+    const subject = node.text.replace(/^switch\s*/, '').trim();
+    return node.children.map((arm, position) => {
+      const at = arm.text.indexOf('=>');
+      if (at < 0) throw new Error('A switch case must contain =>');
+      const pattern = arm.text.slice(0, at).trim();
+      const rest = arm.text.slice(at + 2).trim();
+      const children: PineNode[] =
+        rest === ''
+          ? arm.children
+          : [{ text: rest, line: arm.line, children: [] }];
+      let text = 'else';
+      if (pattern !== '') {
+        const test = subject === '' ? pattern : `(${subject}) == (${pattern})`;
+        text = position === 0 ? `if ${test}` : `else if ${test}`;
+      } else if (position === 0) {
+        text = 'if true';
+      }
+      return { text, line: arm.line, children };
+    });
   }
 
   private settle(): void {
@@ -229,19 +300,92 @@ export class PineTranslator implements PineHost {
     }
   }
 
+  private defineType(tokens: Token[], node: PineNode): void {
+    const name = tokens[1]?.text;
+    if (!name) throw new Error('Cannot read the type name');
+    const scalars: Record<string, string> = {
+      float: 'number',
+      int: 'int',
+      bool: 'bool',
+      string: 'text',
+      color: 'color',
+    };
+    const fields: string[] = [];
+    const rows: string[] = [];
+    for (const child of node.children) {
+      this.current = child.line;
+      const parts = tokenizePine(child.text).filter(
+        (token) => token.type !== 'end',
+      );
+      let typeName = parts[0]?.text ?? '';
+      let cursor = 1;
+      if (typeName === 'array' && parts[1]?.text === '<') {
+        const element = parts[2]?.text ?? 'float';
+        typeName = `list<${scalars[element] ?? element}>`;
+        cursor = 4;
+      } else {
+        typeName = scalars[typeName] ?? typeName;
+      }
+      const field = parts[cursor]?.text;
+      if (!field) throw new Error('Cannot read the field');
+      const equals = parts.findIndex((token) => token.text === '=');
+      const fallback =
+        equals >= 0
+          ? ` = ${this.emit(parseTokens([...parts.slice(equals + 1), { type: 'end', text: '' }], 0))}`
+          : '';
+      fields.push(field);
+      rows.push(`  ${safe(field)}: ${typeName}${fallback}`);
+    }
+    this.types.set(name, fields);
+    this.lines.push(`type ${name} {\n${rows.join('\n')}\n}`);
+  }
+
+  private importLibrary(tokens: Token[]): void {
+    const body = tokens.filter((token) => token.type !== 'end');
+    const alias = body.at(-1)?.text;
+    const path = body
+      .slice(1, -2)
+      .filter((token) => token.type === 'name')
+      .map((token) => token.text);
+    const library = path.length >= 2 ? path[1] : path[0];
+    if (!alias || !library) {
+      this.warn('Cannot read the library import');
+      return;
+    }
+    this.aliases.add(alias);
+    this.lines.push(`import ${JSON.stringify(library)} as ${alias}`);
+  }
+
   private parseTail(text: string, skip: number): PineExpression {
     return parseTokens(tokenizePine(text), skip);
   }
 
   private statement(node: PineNode, scope: PineNode[]): void {
-    const tokens = tokenizePine(node.text);
+    const all = tokenizePine(node.text);
+    this.exporting = all[0]?.text === 'export';
+    const tokens = this.exporting ? all.slice(1) : all;
     const first = tokens[0];
     if (!first) return;
     if (first.type === 'name' && UNSUPPORTED.has(first.text)) {
       this.warn(`'${first.text}' is not supported and was skipped`);
       return;
     }
-    if (first.type === 'name' && first.text === 'import') return;
+    if (first.type === 'name' && first.text === 'type') {
+      this.defineType(tokens, node);
+      return;
+    }
+    if (first.type === 'name' && first.text === 'method') {
+      const rest = tokens.slice(1);
+      const close = this.functionDefinition(rest);
+      if (close < 0) throw new Error('Cannot read the method');
+      this.methods.add(rest[0]?.text ?? '');
+      this.defineFunction(rest, close, node);
+      return;
+    }
+    if (first.type === 'name' && first.text === 'import') {
+      this.importLibrary(tokens);
+      return;
+    }
     if (
       first.type === 'name' &&
       (first.text === 'for' || first.text === 'while')
@@ -281,12 +425,21 @@ export class PineTranslator implements PineHost {
 
   private defineFunction(tokens: Token[], close: number, node: PineNode): void {
     const name = tokens[0]?.text ?? 'fn';
+    const exported = this.exporting ? 'export ' : '';
     const params: string[] = [];
+    const labels: string[] = [];
     let segment: Token[] = [];
     const flush = () => {
       const names = segment.filter((token) => token.type === 'name');
       const last = names.at(-1);
-      if (last) params.push(last.text);
+      if (last) {
+        params.push(last.text);
+        const declared = names.length > 1 ? names.at(-2)?.text : undefined;
+        const kind = declared
+          ? (TYPE_NAMES[declared] ?? (this.types.has(declared) ? declared : ''))
+          : '';
+        labels.push(kind ? `${safe(last.text)}: ${kind}` : safe(last.text));
+      }
       segment = [];
     };
     for (const token of tokens.slice(2, close)) {
@@ -301,7 +454,7 @@ export class PineTranslator implements PineHost {
     const rest = tokens.slice(close + 2);
     let body: string;
     if (rest.length > 1) {
-      body = `fn ${name}(${params.map(safe).join(', ')}) = ${this.emit(parseTokens(rest, 0))}`;
+      body = `${exported}fn ${name}(${labels.join(', ')}) = ${this.emit(parseTokens(rest, 0))}`;
     } else {
       const inner = node.children;
       const last = inner.at(-1);
@@ -310,7 +463,7 @@ export class PineTranslator implements PineHost {
         ? this.emit(parseTokens(tokenizePine(last.text), 0))
         : 'none';
       const statements = this.lines.splice(0, this.lines.length);
-      body = `fn ${name}(${params.map(safe).join(', ')}) {\n${[...statements, result].map((line) => `  ${line}`).join('\n')}\n}`;
+      body = `${exported}fn ${name}(${labels.join(', ')}) {\n${[...statements, result].map((line) => `  ${line}`).join('\n')}\n}`;
     }
     this.lines.push(...savedLines);
     this.env = saved;
@@ -334,6 +487,10 @@ export class PineTranslator implements PineHost {
         names.map((token) => token.text),
         parseTokens(tokens, at + 1),
       );
+      return;
+    }
+    if (left.length === 3 && left[1]?.text === '.') {
+      this.assignField(left, operator, parseTokens(tokens, at + 1));
       return;
     }
     const words = left.filter((token) => token.type === 'name');
@@ -438,6 +595,24 @@ export class PineTranslator implements PineHost {
       this.drawings.create(callee, right.args, name, keyed);
       return;
     }
+    if (right.form === 'call' && callee === 'table.new') {
+      this.drawings.table(name, right.args);
+      return;
+    }
+    if (right.form === 'call' && callee.startsWith('map.new')) {
+      const annotation =
+        mapTypes(callee.split('.')[1] ?? '') ?? 'map<any, any>';
+      const target = this.fresh(name);
+      this.maps.add(name);
+      this.env.set(name, target);
+      const suffix = persistent ? ` then ${target}.prev` : '';
+      this.lines.push(`let ${target}: ${annotation} = map()${suffix}`);
+      return;
+    }
+    if (right.form === 'call' && callee.endsWith('.new')) {
+      const owner = callee.slice(0, -4);
+      if (this.types.has(owner)) this.instances.set(name, owner);
+    }
     if (
       right.form === 'call' &&
       (callee === 'array.from' || callee.startsWith('array.new'))
@@ -511,7 +686,36 @@ export class PineTranslator implements PineHost {
     const base = COMPOUND[operator];
     const previous = this.env.get(name) ?? name;
     const value = this.emit(right);
-    const next = base ? `${previous} ${base} (${value})` : value;
+    this.store(name, base ? `${previous} ${base} (${value})` : value);
+  }
+
+  private assignField(
+    left: Token[],
+    operator: string,
+    right: PineExpression,
+  ): void {
+    const object = left[0]?.text ?? '';
+    const field = left[2]?.text ?? '';
+    const type = this.instances.get(object);
+    const fields = type ? this.types.get(type) : undefined;
+    if (!type || !fields || !this.env.has(object)) {
+      this.warn(
+        `'${object}.${field}' can only be changed on a '${object}' created with ${type ?? 'Type'}.new`,
+      );
+      return;
+    }
+    const current = this.env.get(object) ?? object;
+    const base = COMPOUND[operator];
+    const value = this.emit(right);
+    const updated = base ? `${current}.${field} ${base} (${value})` : value;
+    const parts = fields.map(
+      (item) =>
+        `${safe(item)}: ${item === field ? updated : `${current}.${safe(item)}`}`,
+    );
+    this.store(object, `${type}(${parts.join(', ')})`);
+  }
+
+  private store(name: string, next: string): void {
     const state = this.pending.get(name);
     if (state) {
       state.current = next;
@@ -535,6 +739,11 @@ export class PineTranslator implements PineHost {
       return;
     }
     if (outputCall(this, name, expression.args)) return;
+    if (name === 'table.cell') {
+      this.drawings.cell(expression.args);
+      return;
+    }
+    if (this.riskCall(name, expression.args)) return;
     if (this.drawings.update(name, expression.args)) return;
     if (
       ['label.new', 'line.new', 'box.new'].includes(name) &&
@@ -543,7 +752,12 @@ export class PineTranslator implements PineHost {
       return;
     }
     const receiver = name.split('.')[0] ?? '';
-    if (name.startsWith('array.') || this.arrays.has(receiver)) {
+    if (
+      name.startsWith('array.') ||
+      name.startsWith('map.') ||
+      this.arrays.has(receiver) ||
+      this.maps.has(receiver)
+    ) {
       this.sideEffect(this.emit(expression));
       return;
     }
