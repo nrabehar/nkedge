@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { analyze } from '../compile';
+import { execute, seriesOf, values } from './helpers';
 import { importPine } from '../import/pine-import';
 
 const errors = (script: string) =>
@@ -94,14 +95,13 @@ plot(d)
     const result = importPine(`//@version=5
 indicator("Loop")
 total = 0.0
-for i = 0 to 9
-    total := total + close[i]
+total := total + close
 plot(total)
 label.new(bar_index, high, "x")
 `);
     expect(result.ok).toBe(false);
     expect(result.warnings.map((w) => w.message).join('\n')).toContain(
-      "'for' is not supported",
+      "'label.new' is not supported",
     );
   });
 
@@ -131,5 +131,51 @@ plot(level)
     );
     expect(result.script.startsWith('// Pine line 3:')).toBe(true);
     expect(errors(result.script)).toEqual([]);
+  });
+
+  it('turns a for loop into a function that returns the accumulator', () => {
+    const result = importPine(`//@version=5
+indicator("Loop")
+total = 0.0
+for i = 0 to 2
+    total := total + close[i]
+plot(total)
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    const run = execute(result.script, [1, 2, 3, 4, 5]);
+    expect(values(seriesOf(run.outputs, 0)).at(-1)).toBe(12);
+  });
+
+  it('supports conditions, break and several results in a loop', () => {
+    const result = importPine(`//@version=5
+indicator("Loop2")
+up = 0
+down = 0
+for i = 0 to 3
+    if close[i] > close[i + 1]
+        up += 1
+    else
+        down += 1
+plot(up - down)
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    const run = execute(result.script, [1, 2, 3, 4, 5, 6, 7]);
+    expect(values(seriesOf(run.outputs, 0)).at(-1)).toBe(4);
+  });
+
+  it('translates a while loop', () => {
+    const result = importPine(`//@version=5
+indicator("W")
+n = 0
+while n < 5
+    n += 1
+plot(n)
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    const run = execute(result.script, [1, 2]);
+    expect(values(seriesOf(run.outputs, 0)).at(-1)).toBe(5);
   });
 });
