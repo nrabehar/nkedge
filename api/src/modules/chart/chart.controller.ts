@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 
 import {
+  CHART_LIMITS,
   candleQuerySchema,
   instrumentQuerySchema,
   type CandleQuery,
@@ -41,6 +42,11 @@ export class ChartController {
     @Param('id', { schema: idSchema }) id: string,
   ): Promise<InstrumentDetails> {
     return this.chart.instrumentDetails(id);
+  }
+
+  @Get('limits')
+  limits(): typeof CHART_LIMITS {
+    return CHART_LIMITS;
   }
 
   @Get('resolutions')

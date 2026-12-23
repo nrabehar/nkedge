@@ -6,6 +6,7 @@ import type { Bar } from '../engine/bar'
 import { aggregateBars } from '../engine/aggregate'
 import { infoOf } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
+import { MARKET_CATEGORIES } from '../engine/instrument-category'
 
 export const PRICE_SIDES = ['bid', 'ask', 'mid'] as const
 export type PriceSide = (typeof PRICE_SIDES)[number]
@@ -18,6 +19,7 @@ export const instrumentSchema = z.object({
 	source: z.string(),
 	provider: z.string().optional(),
 	logo: z.string().optional(),
+	category: z.enum(MARKET_CATEGORIES).optional(),
 })
 
 export type Instrument = z.infer<typeof instrumentSchema>
@@ -69,7 +71,7 @@ const toBar = ({ end, ...candle }: z.infer<typeof candleSchema>): Bar => ({
 const iso = (seconds: number | undefined) =>
 	seconds === undefined ? undefined : new Date(seconds * 1000).toISOString()
 
-export const fetchInstruments = (query: string, limit = 200) =>
+export const fetchInstruments = (query: string, limit: number) =>
 	http.get('/v1/instruments', {
 		schema: z.array(instrumentSchema),
 		query: { q: query.trim() || undefined, limit },
@@ -77,6 +79,14 @@ export const fetchInstruments = (query: string, limit = 200) =>
 
 export const fetchInstrument = (id: string) =>
 	http.get(`/v1/instruments/${id}`, { schema: instrumentSchema })
+
+const boundSchema = z.object({ max: z.number().int().positive(), default: z.number().int() })
+
+const limitsSchema = z.object({ candles: boundSchema, instruments: boundSchema })
+
+export type ChartLimits = z.infer<typeof limitsSchema>
+
+export const fetchLimits = () => http.get('/v1/limits', { schema: limitsSchema })
 
 const nativeResolutionSchema = z.array(
 	z.object({ code: z.string(), seconds: z.number().nullable() }),
@@ -100,7 +110,15 @@ const fetchSource = async ({
 	return series.candles.map(toBar)
 }
 
-const MAX_SOURCE_BARS = 20_000
+let limits: Promise<ChartLimits> | undefined
+
+const candleCap = async (): Promise<number> => {
+	limits ??= fetchLimits().catch((error: unknown) => {
+		limits = undefined
+		throw error
+	})
+	return (await limits).candles.max
+}
 
 export const fetchBars = async (request: CandleRequest): Promise<Bar[]> => {
 	const source = infoOf(request.resolution)?.source
@@ -108,7 +126,7 @@ export const fetchBars = async (request: CandleRequest): Promise<Bar[]> => {
 	const limit =
 		request.limit === undefined
 			? undefined
-			: Math.min(Math.ceil(request.limit * source.factor), MAX_SOURCE_BARS)
+			: Math.min(Math.ceil(request.limit * source.factor), await candleCap())
 	const bars = await fetchSource({ ...request, resolution: source.code, limit })
 	return aggregateBars(bars, request.resolution)
 }

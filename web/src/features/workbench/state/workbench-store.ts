@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
+import { chartSettingsStore } from './chart-settings-store'
 import { EMPTY_HISTORY, record, redo, undo } from './history'
 import type { History, Travel } from './history'
 import { DEFAULT_STATE, parseState } from './workbench-state'
@@ -63,7 +64,13 @@ export const workbenchStore = {
 	update: (change: (state: WorkbenchState) => WorkbenchState) => {
 		const before = current
 		current = change(current)
-		history = record(history, before, current, Date.now())
+		history = record(
+			history,
+			before,
+			current,
+			Date.now(),
+			chartSettingsStore.get().data.undoSteps,
+		)
 		syncFlags()
 		persist()
 		notify()

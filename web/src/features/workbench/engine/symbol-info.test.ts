@@ -47,9 +47,10 @@ describe('marketStatus', () => {
 		expect(marketStatus('continuous', new Date('2026-12-19T12:00:00Z'))).toBe('open')
 		expect(marketStatus('unknown', new Date())).toBe('unknown')
 	})
-	it('derives the session kind from the instrument type', () => {
+	it('derives the session kind from the instrument category', () => {
 		expect(sessionKindOf('forex')).toBe('forex')
-		expect(sessionKindOf('Crypto')).toBe('continuous')
-		expect(sessionKindOf('stock')).toBe('unknown')
+		expect(sessionKindOf('crypto')).toBe('continuous')
+		expect(sessionKindOf('stocks')).toBe('unknown')
+		expect(sessionKindOf(undefined)).toBe('unknown')
 	})
 })

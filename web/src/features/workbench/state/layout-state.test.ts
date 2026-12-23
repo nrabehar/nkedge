@@ -56,9 +56,11 @@ describe('layout state', () => {
 	})
 	it('saves, restores and removes named layouts', () => {
 		const grid = setPaneSymbol(setLayout(base, 'grid4'), 1, 'z')
-		const saved = saveLayout(grid, '  Majors ', 'id1')
+		const saved = saveLayout(grid, '  Majors ', 'id1', 20)
 		expect(saved.layouts).toHaveLength(1)
-		expect(saveLayout(saved, 'Majors', 'id2').layouts.map((item) => item.id)).toEqual(['id2'])
+		expect(saveLayout(saved, 'Majors', 'id2', 20).layouts.map((item) => item.id)).toEqual([
+			'id2',
+		])
 		const restored = applySavedLayout(
 			{ ...setLayout(saved, 'single'), resolution: 'D1', instrumentId: 'q' },
 			'id1',
@@ -68,6 +70,6 @@ describe('layout state', () => {
 		expect(restored.instrumentId).toBe('a')
 		expect(restored.resolution).toBe('H1')
 		expect(removeSavedLayout(saved, 'id1').layouts).toEqual([])
-		expect(saveLayout(base, '   ', 'x').layouts).toEqual([])
+		expect(saveLayout(base, '   ', 'x', 20).layouts).toEqual([])
 	})
 })

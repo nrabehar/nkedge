@@ -23,6 +23,8 @@ const bars: Bar[] = Array.from({ length: 60 }, (_, index) => {
 	}
 })
 
+const COLORS = { win: 0x26a69aff, loss: 0xef5350ff }
+
 describe('strategies in the workbench', () => {
 	it('are runnable and not tools', () => {
 		const compiled = compileScript(SOURCE)
@@ -32,7 +34,14 @@ describe('strategies in the workbench', () => {
 	})
 
 	it('give a backtest and chart overlays for the trades', () => {
-		const run = executeStrategy(analyze(SOURCE), bars, 3600, {}, symbolFor('EURUSD', undefined))
+		const run = executeStrategy(
+			analyze(SOURCE),
+			bars,
+			3600,
+			{},
+			symbolFor('EURUSD', undefined),
+			COLORS,
+		)
 		expect(run.error).toBeUndefined()
 		expect(run.result?.trades.length).toBeGreaterThan(3)
 		const kinds = run.models.map((model) => model.kind)
@@ -47,7 +56,14 @@ describe('strategies in the workbench', () => {
 enter long when isLast as "Dip" { limit: close - 5, expire: 4 }
 enter short when isLast as "Break" { trigger: low - 2, limit: low - 3 }
 `
-		const run = executeStrategy(analyze(source), bars, 3600, {}, symbolFor('X', undefined))
+		const run = executeStrategy(
+			analyze(source),
+			bars,
+			3600,
+			{},
+			symbolFor('X', undefined),
+			COLORS,
+		)
 		expect(run.result?.pending).toHaveLength(2)
 		const levels = run.models.filter((model) => model.kind === 'draw').at(-1)
 		const items = levels?.kind === 'draw' ? levels.items : []
@@ -64,14 +80,21 @@ enter short when isLast as "Break" { trigger: low - 2, limit: low - 3 }
 		const analysis = analyze(SOURCE)
 		expect(strategySettings(analysis).capital).toBe(1000)
 		expect(strategySettings(analysis, { capital: 5000 }).capital).toBe(5000)
-		const run = executeStrategy(analysis, bars, 3600, {}, symbolFor('X', undefined), {
+		const run = executeStrategy(analysis, bars, 3600, {}, symbolFor('X', undefined), COLORS, {
 			size: 3,
 		})
 		expect(run.result?.trades[0]?.qty).toBe(3)
 	})
 
 	it('return nothing to show without candles', () => {
-		const run = executeStrategy(analyze(SOURCE), [], 3600, {}, symbolFor('X', undefined))
+		const run = executeStrategy(
+			analyze(SOURCE),
+			[],
+			3600,
+			{},
+			symbolFor('X', undefined),
+			COLORS,
+		)
 		expect(run.models).toEqual([])
 		expect(run.result).toBeUndefined()
 	})

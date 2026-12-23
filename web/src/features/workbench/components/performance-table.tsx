@@ -136,7 +136,7 @@ const Section = ({
 		<tr className="bg-muted/40">
 			<th
 				scope="colgroup"
-				className="px-3 py-1 text-left text-xs font-medium tracking-wide text-muted-foreground uppercase"
+				className="px-3 py-1 text-left text-xs font-medium text-muted-foreground"
 			>
 				{title}
 			</th>

@@ -12,7 +12,6 @@ import {
 	BROWSER_LOCALE,
 	BROWSER_ZONE,
 	MOTIONS,
-	TOOL_DOCKS,
 	UI_SCALES,
 	DATE_FORMATS,
 	LABEL_MODES,
@@ -36,13 +35,43 @@ import {
 	VISIBILITIES,
 	WATERMARKS,
 	COLOR_VISIONS,
+	MAX_COMMAND_RESULTS,
+	MAX_COMPARE,
+	MAX_EDITOR_FONT,
+	MAX_HANDLE_SIZE,
+	MAX_PITCH,
+	MAX_POLL_SECONDS,
+	MAX_REACH,
+	MAX_REPLAY_STEP,
+	MAX_SAVED,
+	MAX_SOUND_LENGTH,
+	MAX_UNDO_STEPS,
+	MIN_EDITOR_FONT,
+	MIN_PITCH,
+	MIN_REPLAY_STEP,
+	MIN_SOUND_LENGTH,
 } from '../state/chart-settings'
 import type { DateFormat, SettingsGroup } from '../state/chart-settings'
 import { chartSettingsStore, useChartSettings } from '../state/chart-settings-store'
 
-import { Amount, Choice, Section, Slider, Toggle } from './settings-fields'
+import { CHART_FONT_IDS } from '@/shared/charts/chart-options'
 
-const TABS = ['symbol', 'statusLine', 'scales', 'canvas', 'trading', 'alerts', 'interface'] as const
+import { playBeep } from '../engine/alert-notify'
+import { REPLAY_SPEEDS } from '../engine/replay'
+import { useChartLimits } from '../hooks/use-chart-limits'
+
+import { Amount, Choice, Paint, Palette, Section, Slider, Toggle } from './settings-fields'
+
+const TABS = [
+	'symbol',
+	'statusLine',
+	'scales',
+	'canvas',
+	'trading',
+	'alerts',
+	'data',
+	'interface',
+] as const
 type Tab = (typeof TABS)[number]
 
 const GROUP_OF: Readonly<Record<Tab, SettingsGroup>> = {
@@ -50,8 +79,9 @@ const GROUP_OF: Readonly<Record<Tab, SettingsGroup>> = {
 	statusLine: 'statusLine',
 	scales: 'scales',
 	canvas: 'canvas',
-	trading: 'statusLine',
+	trading: 'trading',
 	alerts: 'alerts',
+	data: 'data',
 	interface: 'interface',
 }
 
@@ -80,6 +110,7 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 	const copy = workbenchCopy.chartSettings
 	const settings = useChartSettings()
+	const limits = useChartLimits()
 	const [tab, setTab] = useState<Tab>('symbol')
 	const { patch } = chartSettingsStore
 	const zones = [BROWSER_ZONE, ...timezones()]
@@ -188,11 +219,6 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 				return (
 					<>
 						<Section title={copy.statusLine.instrument}>
-							<Toggle
-								label={copy.statusLine.logo}
-								checked={line.logo}
-								onChange={(logo) => patch('statusLine', { logo })}
-							/>
 							<Choice
 								label={copy.statusLine.title}
 								value={line.title}
@@ -200,11 +226,22 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								labelOf={(option) => copy.statusLine.titles[option]}
 								onChange={(title) => patch('statusLine', { title })}
 							/>
-							<Toggle
-								label={copy.statusLine.marketStatus}
-								checked={line.marketStatus}
-								onChange={(marketStatus) => patch('statusLine', { marketStatus })}
-							/>
+							{line.title !== 'hidden' && (
+								<>
+									<Toggle
+										label={copy.statusLine.logo}
+										checked={line.logo}
+										onChange={(logo) => patch('statusLine', { logo })}
+									/>
+									<Toggle
+										label={copy.statusLine.marketStatus}
+										checked={line.marketStatus}
+										onChange={(marketStatus) =>
+											patch('statusLine', { marketStatus })
+										}
+									/>
+								</>
+							)}
 							<Toggle
 								label={copy.statusLine.chartValues}
 								checked={line.chartValues}
@@ -387,11 +424,6 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								suffix={copy.interface.pixels}
 								onChange={(lensReach) => patch('canvas', { lensReach })}
 							/>
-							<Toggle
-								label={copy.canvas.navigator}
-								checked={canvas.navigator}
-								onChange={(navigator) => patch('canvas', { navigator })}
-							/>
 							<Choice
 								label={copy.canvas.colorVision}
 								value={canvas.colorVision}
@@ -529,20 +561,236 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								onChange={(magnetRange) => patch('canvas', { magnetRange })}
 							/>
 						</Section>
+						<Section title={copy.canvas.colors}>
+							<Choice
+								label={copy.canvas.font}
+								value={canvas.font}
+								options={CHART_FONT_IDS}
+								labelOf={(option) => copy.canvas.fonts[option]}
+								onChange={(font) => patch('canvas', { font })}
+							/>
+							<Paint
+								label={copy.canvas.markerColor}
+								value={canvas.markerColor}
+								onChange={(markerColor) => patch('canvas', { markerColor })}
+							/>
+							<Paint
+								label={copy.canvas.levelColor}
+								value={canvas.levelColor}
+								onChange={(levelColor) => patch('canvas', { levelColor })}
+							/>
+							<Paint
+								label={copy.canvas.drawingAccent}
+								value={canvas.drawingAccent}
+								onChange={(drawingAccent) => patch('canvas', { drawingAccent })}
+							/>
+							<Paint
+								label={copy.canvas.penColor}
+								value={canvas.penColor}
+								onChange={(penColor) => patch('canvas', { penColor })}
+							/>
+							<Paint
+								label={copy.canvas.cursorInk}
+								value={canvas.cursorInk}
+								onChange={(cursorInk) => patch('canvas', { cursorInk })}
+							/>
+							<Paint
+								label={copy.canvas.cursorHalo}
+								value={canvas.cursorHalo}
+								onChange={(cursorHalo) => patch('canvas', { cursorHalo })}
+							/>
+							<Palette
+								label={copy.canvas.compareColors}
+								values={canvas.compareColors}
+								itemLabel={copy.canvas.compareColor}
+								onChange={(compareColors) => patch('canvas', { compareColors })}
+							/>
+						</Section>
+						<Section title={copy.canvas.handles}>
+							<Amount
+								label={copy.canvas.handleSize}
+								value={canvas.handleSize}
+								min={2}
+								max={MAX_HANDLE_SIZE}
+								suffix={copy.interface.pixels}
+								onChange={(handleSize) => patch('canvas', { handleSize })}
+							/>
+							<Amount
+								label={copy.canvas.handleReach}
+								value={canvas.handleReach}
+								min={2}
+								max={MAX_REACH}
+								suffix={copy.interface.pixels}
+								onChange={(handleReach) => patch('canvas', { handleReach })}
+							/>
+							<Amount
+								label={copy.canvas.lineReach}
+								value={canvas.lineReach}
+								min={1}
+								max={MAX_REACH}
+								suffix={copy.interface.pixels}
+								onChange={(lineReach) => patch('canvas', { lineReach })}
+							/>
+						</Section>
 					</>
 				)
 			}
-			case 'trading':
+			case 'trading': {
+				const trading = settings.trading
 				return (
-					<Section title={copy.trading.general}>
-						<Toggle
-							label={copy.statusLine.buySell}
-							hint={copy.statusLine.buySellHint}
-							checked={settings.statusLine.buySell}
-							onChange={(buySell) => patch('statusLine', { buySell })}
-						/>
-					</Section>
+					<>
+						<Section title={copy.trading.general}>
+							<Toggle
+								label={copy.statusLine.buySell}
+								hint={copy.statusLine.buySellHint}
+								checked={settings.statusLine.buySell}
+								onChange={(buySell) => patch('statusLine', { buySell })}
+							/>
+						</Section>
+						<Section title={copy.trading.results}>
+							<Paint
+								label={copy.trading.win}
+								value={trading.winColor}
+								onChange={(winColor) => patch('trading', { winColor })}
+							/>
+							<Paint
+								label={copy.trading.loss}
+								value={trading.lossColor}
+								onChange={(lossColor) => patch('trading', { lossColor })}
+							/>
+							<Amount
+								label={copy.trading.holdOut}
+								value={trading.holdOut}
+								min={0}
+								max={90}
+								suffix={copy.canvas.percent}
+								onChange={(holdOut) => patch('trading', { holdOut })}
+							/>
+						</Section>
+						<Section title={copy.trading.orders}>
+							<Amount
+								label={copy.trading.orderShare}
+								value={trading.orderShare}
+								min={1}
+								max={100}
+								suffix={copy.canvas.percent}
+								onChange={(orderShare) => patch('trading', { orderShare })}
+							/>
+						</Section>
+						<Section title={copy.trading.compare}>
+							<Amount
+								label={copy.trading.maxCompare}
+								value={trading.maxCompare}
+								min={1}
+								max={MAX_COMPARE}
+								onChange={(maxCompare) => patch('trading', { maxCompare })}
+							/>
+						</Section>
+						<Section title={copy.trading.replay}>
+							<Choice
+								label={copy.trading.replaySpeed}
+								value={String(trading.replaySpeed)}
+								options={REPLAY_SPEEDS.map(String)}
+								labelOf={copy.trading.replaySpeedOf}
+								onChange={(raw) => {
+									const replaySpeed = REPLAY_SPEEDS.find(
+										(speed) => String(speed) === raw,
+									)
+									if (replaySpeed) patch('trading', { replaySpeed })
+								}}
+							/>
+							<Amount
+								label={copy.trading.replayStep}
+								value={trading.replayStep}
+								min={MIN_REPLAY_STEP}
+								max={MAX_REPLAY_STEP}
+								suffix={copy.trading.milliseconds}
+								onChange={(replayStep) => patch('trading', { replayStep })}
+							/>
+						</Section>
+					</>
 				)
+			}
+			case 'data': {
+				const data = settings.data
+				const candles = limits?.candles.max ?? Number.MAX_SAFE_INTEGER
+				const instruments = limits?.instruments.max ?? Number.MAX_SAFE_INTEGER
+				return (
+					<>
+						<Section title={copy.data.loading}>
+							<Amount
+								label={copy.data.pageSize}
+								value={data.pageSize}
+								min={50}
+								max={candles}
+								suffix={copy.data.bars}
+								onChange={(pageSize) => patch('data', { pageSize })}
+							/>
+							<Amount
+								label={copy.data.extraBars}
+								value={data.extraBars}
+								min={50}
+								max={candles}
+								suffix={copy.data.bars}
+								onChange={(extraBars) => patch('data', { extraBars })}
+							/>
+							<Amount
+								label={copy.data.searchResults}
+								value={data.searchResults}
+								min={5}
+								max={instruments}
+								onChange={(searchResults) => patch('data', { searchResults })}
+							/>
+							{limits && (
+								<p className="text-xs text-muted-foreground">
+									{copy.data.serverMax(limits.candles.max)}
+								</p>
+							)}
+						</Section>
+						<Section title={copy.data.refreshing}>
+							<Amount
+								label={copy.data.reconcile}
+								value={data.reconcile}
+								min={5}
+								max={MAX_POLL_SECONDS}
+								suffix={copy.data.seconds}
+								onChange={(reconcile) => patch('data', { reconcile })}
+							/>
+							<Amount
+								label={copy.data.refresh}
+								value={data.refresh}
+								min={2}
+								max={MAX_POLL_SECONDS}
+								suffix={copy.data.seconds}
+								onChange={(refresh) => patch('data', { refresh })}
+							/>
+						</Section>
+						<Section title={copy.data.keeping}>
+							<Amount
+								label={copy.data.undoSteps}
+								value={data.undoSteps}
+								min={10}
+								max={MAX_UNDO_STEPS}
+								onChange={(undoSteps) => patch('data', { undoSteps })}
+							/>
+							<Amount
+								label={copy.data.savedLayouts}
+								value={data.savedLayouts}
+								min={1}
+								max={MAX_SAVED}
+								onChange={(savedLayouts) => patch('data', { savedLayouts })}
+							/>
+							<Amount
+								label={copy.data.savedTemplates}
+								value={data.savedTemplates}
+								min={1}
+								max={MAX_SAVED}
+								onChange={(savedTemplates) => patch('data', { savedTemplates })}
+							/>
+						</Section>
+					</>
+				)
+			}
 			case 'interface': {
 				const choices = settings.interface
 				const locales = [
@@ -576,12 +824,22 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 							/>
 						</Section>
 						<Section title={copy.interface.layout}>
-							<Choice
-								label={copy.interface.toolDock}
-								value={choices.toolDock}
-								options={TOOL_DOCKS}
-								labelOf={(option) => copy.interface.toolDocks[option]}
-								onChange={(toolDock) => patch('interface', { toolDock })}
+							<Amount
+								label={copy.interface.editorFont}
+								value={choices.editorFont}
+								min={MIN_EDITOR_FONT}
+								max={MAX_EDITOR_FONT}
+								suffix={copy.interface.pixels}
+								onChange={(editorFont) => patch('interface', { editorFont })}
+							/>
+							<Amount
+								label={copy.interface.commandResults}
+								value={choices.commandResults}
+								min={1}
+								max={MAX_COMMAND_RESULTS}
+								onChange={(commandResults) =>
+									patch('interface', { commandResults })
+								}
 							/>
 						</Section>
 						<Section title={copy.interface.header}>
@@ -649,6 +907,46 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 							checked={settings.alerts.onlyActive}
 							onChange={(onlyActive) => patch('alerts', { onlyActive })}
 						/>
+						<Amount
+							label={copy.alerts.poll}
+							value={settings.alerts.poll}
+							min={2}
+							max={MAX_POLL_SECONDS}
+							suffix={copy.data.seconds}
+							onChange={(poll) => patch('alerts', { poll })}
+						/>
+						<Amount
+							label={copy.alerts.pitch}
+							value={settings.alerts.pitch}
+							min={MIN_PITCH}
+							max={MAX_PITCH}
+							suffix={copy.alerts.hertz}
+							onChange={(pitch) => patch('alerts', { pitch })}
+						/>
+						<Amount
+							label={copy.alerts.volume}
+							value={settings.alerts.volume}
+							min={0}
+							max={100}
+							suffix={copy.canvas.percent}
+							onChange={(volume) => patch('alerts', { volume })}
+						/>
+						<Amount
+							label={copy.alerts.length}
+							value={settings.alerts.length}
+							min={MIN_SOUND_LENGTH}
+							max={MAX_SOUND_LENGTH}
+							suffix={copy.trading.milliseconds}
+							onChange={(length) => patch('alerts', { length })}
+						/>
+						<Button
+							variant="outline"
+							size="sm"
+							className="w-fit"
+							onClick={() => playBeep(settings.alerts)}
+						>
+							{copy.alerts.test}
+						</Button>
 					</Section>
 				)
 		}

@@ -109,7 +109,7 @@ export const ObjectTreePanel = ({
 				<div className="min-h-0 flex-1 overflow-y-auto">
 					{indicators.length > 0 && (
 						<section>
-							<h3 className="px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+							<h3 className="px-3 pt-3 pb-1 text-[11px] font-semibold text-muted-foreground">
 								{copy.indicators}
 							</h3>
 							<ul>
@@ -129,7 +129,7 @@ export const ObjectTreePanel = ({
 					)}
 					{drawings.length > 0 && (
 						<section>
-							<h3 className="px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+							<h3 className="px-3 pt-3 pb-1 text-[11px] font-semibold text-muted-foreground">
 								{copy.drawings}
 							</h3>
 							<ul>

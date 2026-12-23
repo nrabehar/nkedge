@@ -1,11 +1,13 @@
-import { MAX_COMPARE } from '../engine/compare'
-
 import type { WatchItem, WorkbenchState } from './workbench-state'
 
-export const addCompare = (state: WorkbenchState, item: WatchItem): WorkbenchState => {
+export const addCompare = (
+	state: WorkbenchState,
+	item: WatchItem,
+	most: number,
+): WorkbenchState => {
 	if (item.id === state.instrumentId) return state
 	if (state.compare.some((entry) => entry.id === item.id)) return state
-	if (state.compare.length >= MAX_COMPARE) return state
+	if (state.compare.length >= most) return state
 	return { ...state, compare: [...state.compare, item] }
 }
 

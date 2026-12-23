@@ -16,8 +16,9 @@ import type {
 	Time,
 } from 'lightweight-charts'
 
-import { CHART_FONT } from '@/shared/charts'
+import { CHART_FONTS } from '@/shared/charts'
 import type { ChartColors } from '@/shared/charts'
+import { rgbaToCss, rgbaToHex } from '../engine/colors'
 import type { Bar } from '../engine/bar'
 
 import type { TimeAxis } from '../drawings/time-axis'
@@ -29,11 +30,12 @@ import type { ChartSettings } from '../state/chart-settings'
 
 import { CountdownPrimitive, padToWidth } from './countdown-primitive'
 import { CursorEffects } from './cursor-effects'
+import type { EffectStyle } from './cursor-effects'
 import { DrawingController } from './drawing-controller'
 import type { ControllerEvents, ToolSpec, TrackedDrawing, ZoomBox } from './drawing-controller'
 import type { SavedView } from '../state/viewport-store'
 import { DrawingsPrimitive } from './drawing-primitive'
-import type { ChartObject } from './drawing-primitive'
+import type { ChartObject, DrawingStyle } from './drawing-primitive'
 import { IndicatorGroup, signatureOf } from './indicator-group'
 import type { IndicatorInput } from './indicator-group'
 import type {
@@ -85,8 +87,6 @@ const untilNextSecond = (): number => 1005 - (marketClock.now() % 1000)
 const RIGHT_MARGIN = 10
 const isSubMinute = (step: number): boolean => step < 60
 const VIEW_SAVE_MS = 300
-const MARKER_COLOR = '#f59e0b'
-const LEVEL_COLOR = '#787b86'
 const COUNTDOWN_PAD = 5
 const KEYBOARD_MARGIN = 0.2
 
@@ -131,7 +131,7 @@ export class WorkbenchLayer {
 	private syncing = false
 	private precision: number | undefined
 	private axis: TimeAxis = { times: [], step: 60 }
-	private readonly drawings = new DrawingsPrimitive()
+	private readonly drawings = new DrawingsPrimitive(() => this.drawingStyle)
 	private readonly controller: DrawingController
 	private readonly observer: ResizeObserver
 	private layoutListener: ((tops: number[]) => void) | undefined
@@ -155,7 +155,6 @@ export class WorkbenchLayer {
 	private gutter: Gutter = { right: 0, bottom: 0 }
 	private gutterListener: ((gutter: Gutter) => void) | undefined
 	private pointerListener: ((point: CursorPoint | undefined) => void) | undefined
-	private rangeListener: ((range: LogicalRange | undefined) => void) | undefined
 	private readonly effects: CursorEffects
 	private snapIndicators = false
 	private countdownTimer: number | undefined
@@ -166,7 +165,7 @@ export class WorkbenchLayer {
 	constructor(chart: IChartApi) {
 		this.chart = chart
 		this.controller = new DrawingController(chart)
-		this.effects = new CursorEffects(chart.chartElement())
+		this.effects = new CursorEffects(chart.chartElement(), this.effectStyle)
 		this.controller.setSnapExtras((time) => this.indicatorLevels(time))
 		this.observer = new ResizeObserver(() => this.measure())
 		chart.applyOptions({ timeScale: { rightOffset: this.rightBars } })
@@ -184,9 +183,6 @@ export class WorkbenchLayer {
 		chart.timeScale().subscribeVisibleLogicalRangeChange(() => this.scheduleExtremes())
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => this.checkLatest(range))
 		chart.timeScale().subscribeSizeChange(() => this.measureGutter())
-		chart
-			.timeScale()
-			.subscribeVisibleLogicalRangeChange((range) => this.rangeListener?.(range ?? undefined))
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
 			if (!range || !first || range.from > 100) return
@@ -228,8 +224,11 @@ export class WorkbenchLayer {
 		this.controller.setMagnet(this.magnetMode, settings.canvas.magnetRange)
 		this.applyMainLabels()
 		this.applyLevels()
+		this.applyMarkers()
 		this.applyWatermark()
 		this.syncCountdown()
+		this.drawings.refresh()
+		this.effects.setStyle(this.effectStyle)
 	}
 
 	private styleChanged(previous: ChartSettings, next: ChartSettings): boolean {
@@ -243,6 +242,28 @@ export class WorkbenchLayer {
 			previous.canvas.areaOpacity !== next.canvas.areaOpacity ||
 			previous.canvas.volumeOpacity !== next.canvas.volumeOpacity
 		)
+	}
+
+	private get fontFamily(): string {
+		return CHART_FONTS[this.settings.canvas.font]
+	}
+
+	private get effectStyle(): EffectStyle {
+		return { pen: this.settings.canvas.penColor, font: this.fontFamily }
+	}
+
+	private get drawingStyle(): DrawingStyle {
+		const { handleSize, handleReach, lineReach, drawingAccent, levelColor } =
+			this.settings.canvas
+		return {
+			handleSize,
+			handleReach,
+			lineReach,
+			accent: rgbaToCss(drawingAccent),
+			surface: this.colors?.background ?? rgbaToCss(levelColor),
+			ink: this.colors?.text ?? rgbaToCss(levelColor),
+			font: this.fontFamily,
+		}
 	}
 
 	private get candleStyle(): CandleStyle {
@@ -325,7 +346,7 @@ export class WorkbenchLayer {
 			main.createPriceLine({
 				price: level.price,
 				title: level.title,
-				color: LEVEL_COLOR,
+				color: rgbaToCss(this.settings.canvas.levelColor),
 				lineWidth: 1,
 				lineStyle: LineStyle.Dotted,
 				axisLabelVisible: true,
@@ -346,7 +367,7 @@ export class WorkbenchLayer {
 			return
 		}
 		const { watermarkOpacity, watermarkSize } = this.settings.canvas
-		const color = `${this.colors?.text ?? LEVEL_COLOR}${alphaHex(watermarkOpacity)}`
+		const color = `${this.colors?.text ?? rgbaToHex(this.settings.canvas.levelColor)}${alphaHex(watermarkOpacity)}`
 		const lines = [{ text, color, fontSize: watermarkSize }]
 		if (this.watermark) {
 			this.watermark.applyOptions({ lines })
@@ -389,11 +410,11 @@ export class WorkbenchLayer {
 			text: padToWidth(
 				formatCountdown(Math.ceil(remaining)),
 				groupedNumber(last.close, this.precision ?? 2),
-				`${String(this.settings.canvas.textSize)}px ${CHART_FONT}`,
+				`${String(this.settings.canvas.textSize)}px ${this.fontFamily}`,
 			),
 			color:
 				(last.close >= last.open ? this.colors?.bodyUp : this.colors?.bodyDown) ??
-				LEVEL_COLOR,
+				rgbaToCss(this.settings.canvas.levelColor),
 			offset: this.settings.canvas.textSize + COUNTDOWN_PAD,
 		})
 	}
@@ -700,7 +721,8 @@ export class WorkbenchLayer {
 	}
 
 	private paintCursor(): void {
-		installCursorStyles()
+		const { cursorInk, cursorHalo } = this.settings.canvas
+		installCursorStyles({ ink: cursorInk, halo: cursorHalo })
 		for (const pane of this.chart.panes()) {
 			pane.getHTMLElement()?.setAttribute(CURSOR_ATTRIBUTE, this.cursorMode)
 		}
@@ -892,15 +914,6 @@ export class WorkbenchLayer {
 		this.chart.setCrosshairPosition(bar.close, asTime(bar.time), main)
 	}
 
-	onRange(listener: (range: LogicalRange | undefined) => void): void {
-		this.rangeListener = listener
-		listener(this.chart.timeScale().getVisibleLogicalRange() ?? undefined)
-	}
-
-	setRange(range: LogicalRange): void {
-		this.chart.timeScale().setVisibleLogicalRange(range)
-	}
-
 	clearCursor(): void {
 		this.chart.clearCrosshairPosition()
 	}
@@ -946,7 +959,7 @@ export class WorkbenchLayer {
 			main.createPriceLine({
 				price: marker.price,
 				title: marker.title,
-				color: MARKER_COLOR,
+				color: rgbaToCss(this.settings.canvas.markerColor),
 				lineWidth: 1,
 				lineStyle: LineStyle.Dashed,
 				axisLabelVisible: true,
@@ -1056,8 +1069,8 @@ export class WorkbenchLayer {
 	}
 
 	private volumeColor(bar: Bar): string {
-		const up = this.colors?.bodyUp ?? '#26a69a'
-		const down = this.colors?.bodyDown ?? '#ef5350'
+		const up = this.colors?.bodyUp ?? rgbaToHex(this.settings.trading.winColor)
+		const down = this.colors?.bodyDown ?? rgbaToHex(this.settings.trading.lossColor)
 		return `${bar.close >= bar.open ? up : down}${alphaHex(this.settings.canvas.volumeOpacity)}`
 	}
 
@@ -1095,7 +1108,14 @@ export class WorkbenchLayer {
 				this.groups.delete(input.instanceId)
 				this.groups.set(
 					input.instanceId,
-					new IndicatorGroup(this.chart, main, input, pane, this.axis),
+					new IndicatorGroup(
+						this.chart,
+						main,
+						input,
+						pane,
+						this.axis,
+						() => this.drawingStyle,
+					),
 				)
 			}
 			if (!input.overlay) {

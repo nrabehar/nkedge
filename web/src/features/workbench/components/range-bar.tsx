@@ -53,7 +53,7 @@ export const RangeBar = ({
 	const clock = useClock(format)
 	const [going, setGoing] = useState(false)
 	return (
-		<div className="flex h-8 shrink-0 items-center gap-0.5 border-t bg-background px-2 text-xs">
+		<div className="flex h-8 shrink-0 items-center gap-0.5 border-t bg-chrome px-2 text-xs">
 			<fieldset className="m-0 flex items-center gap-0.5 rounded-md border-0 bg-muted/50 p-0.5">
 				<legend className="sr-only">{copy.title}</legend>
 				{ranges.map((id) => (

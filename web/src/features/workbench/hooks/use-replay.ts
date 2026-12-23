@@ -12,11 +12,11 @@ import {
 	visibleBars,
 } from '../engine/replay'
 import type { ReplayState } from '../engine/replay'
-
-const BASE_MS = 1000
+import { useChartSettings } from '../state/chart-settings-store'
 
 export const useReplay = (bars: readonly Bar[]) => {
-	const [state, setState] = useState<ReplayState>(IDLE_REPLAY)
+	const { replaySpeed, replayStep } = useChartSettings().trading
+	const [state, setState] = useState<ReplayState>(() => ({ ...IDLE_REPLAY, speed: replaySpeed }))
 
 	const view = useMemo(() => visibleBars(bars, state), [bars, state])
 
@@ -24,17 +24,17 @@ export const useReplay = (bars: readonly Bar[]) => {
 		if (!state.playing) return undefined
 		const timer = window.setInterval(
 			() => setState((current) => stepReplay(current, bars, 1)),
-			BASE_MS / state.speed,
+			replayStep / state.speed,
 		)
 		return () => window.clearInterval(timer)
-	}, [state.playing, state.speed, bars])
+	}, [state.playing, state.speed, bars, replayStep])
 
 	return {
 		state,
 		view,
 		selecting: state.active && state.cursor === undefined,
 		start: useCallback(() => setState(startReplay), []),
-		stop: useCallback(() => setState(stopReplay()), []),
+		stop: useCallback(() => setState({ ...stopReplay(), speed: replaySpeed }), [replaySpeed]),
 		select: useCallback(
 			(time: number) => setState((current) => selectBar(current, bars, time)),
 			[bars],

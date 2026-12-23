@@ -18,7 +18,7 @@ import { TemplatesMenu } from '../components/templates-menu'
 import { TopToolbar } from '../components/top-toolbar'
 import { TickerReadout } from '../components/ticker-readout'
 import { useInstrumentDetails } from '../hooks/use-instruments'
-import { useChartSettings } from '../state/chart-settings-store'
+import { chartSettingsStore, useChartSettings } from '../state/chart-settings-store'
 
 import { sameShallow } from './helpers'
 import type { AlertForm } from './use-alert-form'
@@ -81,7 +81,14 @@ const TopBarView = ({ state, data, dialogs, alerts }: Props) => {
 					sync={state.sync}
 					saved={state.layouts}
 					onSave={(name) =>
-						update((current) => saveLayout(current, name, crypto.randomUUID()))
+						update((current) =>
+							saveLayout(
+								current,
+								name,
+								crypto.randomUUID(),
+								chartSettingsStore.get().data.savedLayouts,
+							),
+						)
 					}
 					onApply={(id) => update((current) => applySavedLayout(current, id))}
 					onRemove={(id) => update((current) => removeSavedLayout(current, id))}
@@ -93,7 +100,14 @@ const TopBarView = ({ state, data, dialogs, alerts }: Props) => {
 				<TemplatesMenu
 					templates={state.templates}
 					onSave={(name) =>
-						update((current) => saveTemplate(current, name, crypto.randomUUID()))
+						update((current) =>
+							saveTemplate(
+								current,
+								name,
+								crypto.randomUUID(),
+								chartSettingsStore.get().data.savedTemplates,
+							),
+						)
 					}
 					onApply={(id) =>
 						update((current) =>
