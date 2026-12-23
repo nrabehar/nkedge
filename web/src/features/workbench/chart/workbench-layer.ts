@@ -58,7 +58,7 @@ import {
 	mainSeriesData,
 	plotsAtClose,
 	samePaints,
-	VOLUME_ALPHA,
+	alphaHex,
 } from './main-series'
 import type { CandleStyle } from './main-series'
 import { chartOptionsFrom } from './settings-options'
@@ -89,11 +89,8 @@ const isSubMinute = (step: number): boolean => step < 60
 const VIEW_SAVE_MS = 300
 const MARKER_COLOR = '#f59e0b'
 const LEVEL_COLOR = '#787b86'
-const WATERMARK_COLOR = 'rgba(128, 128, 128, 0.18)'
-const WATERMARK_SIZE = 48
 const COUNTDOWN_PAD = 5
 const KEYBOARD_MARGIN = 0.2
-const SCROLL_SHARE = 0.25
 
 const barAt = (bars: readonly Bar[], time: number): Bar | undefined => {
 	let low = 0
@@ -148,6 +145,7 @@ export class WorkbenchLayer {
 	private cursorMode: CursorMode = 'cross'
 	private rightBars = RIGHT_MARGIN
 	private futureReach = 0
+	private magnetMode: MagnetMode = 'off'
 	private levels: PriceLevel[] = []
 	private levelLines: IPriceLine[] = []
 	private highLowTitles: { high: string; low: string } | undefined
@@ -227,7 +225,10 @@ export class WorkbenchLayer {
 			this.restyleMain()
 			this.pushData()
 			this.syncCompare()
+			this.applyVolume()
 		}
+		this.applyVolumeHeight()
+		this.controller.setMagnet(this.magnetMode, settings.canvas.magnetRange)
 		this.applyMainLabels()
 		this.applyLevels()
 		this.applyWatermark()
@@ -242,13 +243,21 @@ export class WorkbenchLayer {
 			before.colorByPrevClose !== after.colorByPrevClose ||
 			before.body !== after.body ||
 			before.borders !== after.borders ||
-			before.wick !== after.wick
+			before.wick !== after.wick ||
+			previous.canvas.areaOpacity !== next.canvas.areaOpacity ||
+			previous.canvas.volumeOpacity !== next.canvas.volumeOpacity
 		)
 	}
 
 	private get candleStyle(): CandleStyle {
 		const { colorByPrevClose, body, borders, wick } = this.settings.symbol
-		return { byPrevClose: colorByPrevClose, body, borders, wick }
+		return {
+			byPrevClose: colorByPrevClose,
+			body,
+			borders,
+			wick,
+			fill: this.settings.canvas.areaOpacity,
+		}
 	}
 
 	private applyChartSettings(): void {
@@ -340,7 +349,9 @@ export class WorkbenchLayer {
 			this.watermark = undefined
 			return
 		}
-		const lines = [{ text, color: WATERMARK_COLOR, fontSize: WATERMARK_SIZE }]
+		const { watermarkOpacity, watermarkSize } = this.settings.canvas
+		const color = `${this.colors?.text ?? LEVEL_COLOR}${alphaHex(watermarkOpacity)}`
+		const lines = [{ text, color, fontSize: watermarkSize }]
 		if (this.watermark) {
 			this.watermark.applyOptions({ lines })
 			return
@@ -613,7 +624,8 @@ export class WorkbenchLayer {
 	}
 
 	setMagnet(mode: MagnetMode): void {
-		this.controller.setMagnet(mode)
+		this.magnetMode = mode
+		this.controller.setMagnet(mode, this.settings.canvas.magnetRange)
 	}
 
 	setSnapIndicators(enabled: boolean): void {
@@ -932,14 +944,20 @@ export class WorkbenchLayer {
 	zoom(direction: 1 | -1): void {
 		const timeScale = this.chart.timeScale()
 		const range = timeScale.getVisibleLogicalRange()
-		if (range) timeScale.setVisibleLogicalRange(zoomedRange(range, direction))
+		if (range)
+			timeScale.setVisibleLogicalRange(
+				zoomedRange(range, direction, this.settings.canvas.zoomStep),
+			)
 	}
 
 	scrollBars(direction: 1 | -1): void {
 		const timeScale = this.chart.timeScale()
 		const range = timeScale.getVisibleLogicalRange()
 		if (!range) return
-		const shift = Math.max(Math.round((range.to - range.from) * SCROLL_SHARE), 1)
+		const shift = Math.max(
+			Math.round(((range.to - range.from) * this.settings.canvas.scrollShare) / 100),
+			1,
+		)
 		timeScale.scrollToPosition(timeScale.scrollPosition() + direction * shift, true)
 	}
 
@@ -1050,13 +1068,21 @@ export class WorkbenchLayer {
 			lastValueVisible: false,
 			priceLineVisible: false,
 		})
-		this.chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } })
+		this.applyVolumeHeight()
+	}
+
+	private applyVolumeHeight(): void {
+		if (!this.volume) return
+		const share = this.settings.canvas.volumeHeight / 100
+		this.chart
+			.priceScale('volume')
+			.applyOptions({ scaleMargins: { top: 1 - share, bottom: 0 } })
 	}
 
 	private volumeColor(bar: Bar): string {
 		const up = this.colors?.bodyUp ?? '#26a69a'
 		const down = this.colors?.bodyDown ?? '#ef5350'
-		return `${bar.close >= bar.open ? up : down}${VOLUME_ALPHA}`
+		return `${bar.close >= bar.open ? up : down}${alphaHex(this.settings.canvas.volumeOpacity)}`
 	}
 
 	private applyVolume(): void {

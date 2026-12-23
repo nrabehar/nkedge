@@ -1,7 +1,7 @@
 import type { Bar } from './bar'
 import { brickSize } from './brick-size'
 
-const REVERSAL_BOXES = 3
+export const DEFAULT_REVERSAL_BOXES = 3
 
 const MAX_BARS_PER_TICK = 500
 
@@ -110,7 +110,11 @@ export const kagi = (bars: readonly Bar[], size = brickSize(bars) * 2): Bar[] =>
 	return spread(segments)
 }
 
-export const pointFigure = (bars: readonly Bar[], box = brickSize(bars)): Bar[] => {
+export const pointFigure = (
+	bars: readonly Bar[],
+	box = brickSize(bars),
+	reversal = DEFAULT_REVERSAL_BOXES,
+): Bar[] => {
 	const first = bars[0]
 	if (!first || box <= 0) return []
 	const snap = (value: number) => Math.round(value / box) * box
@@ -140,14 +144,14 @@ export const pointFigure = (bars: readonly Bar[], box = brickSize(bars)): Bar[] 
 			bottom = price
 			direction = -1
 			time = bar.time
-		} else if (direction === 1 && price <= top - box * REVERSAL_BOXES) {
+		} else if (direction === 1 && price <= top - box * reversal) {
 			flush()
 			const base = top - box
 			top = base
 			bottom = price
 			direction = -1
 			time = bar.time
-		} else if (direction === -1 && price >= bottom + box * REVERSAL_BOXES) {
+		} else if (direction === -1 && price >= bottom + box * reversal) {
 			flush()
 			const base = bottom + box
 			bottom = base

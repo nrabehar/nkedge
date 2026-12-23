@@ -5,10 +5,10 @@ import { cn } from '$/cn'
 import { Button } from '@ui/button'
 
 import type { ScaleMode } from '../chart/layer-types'
-import { RANGE_IDS } from '../engine/ranges'
 import type { RangeId } from '../engine/ranges'
 import type { TimeFormat } from '../engine/time-format'
 import { useClock } from '../hooks/use-clock'
+import type { FeedState } from '../hooks/use-live-bars'
 import { workbenchCopy } from '../copy'
 import type { Visibility } from '../state/chart-settings'
 import type { ScaleOptions } from '../state/workbench-state'
@@ -16,6 +16,13 @@ import type { ScaleOptions } from '../state/workbench-state'
 import { GotoDateDialog } from './goto-date-dialog'
 import { PriceScaleMenu } from './price-scale-menu'
 import { visibilityClass } from './visibility'
+
+const FEED_LED: Readonly<Record<FeedState, string>> = {
+	idle: 'bg-muted-foreground',
+	connecting: 'bg-warning led-live text-warning',
+	live: 'bg-up led-live text-up',
+	reconnecting: 'bg-warning led-live text-warning',
+}
 
 type RangeBarProps = {
 	onRange: (id: RangeId) => void
@@ -26,6 +33,8 @@ type RangeBarProps = {
 	onScaleOptions: (options: ScaleOptions) => void
 	format: TimeFormat
 	scaleButtons: Visibility
+	ranges: readonly RangeId[]
+	feed: FeedState | undefined
 }
 
 export const RangeBar = ({
@@ -37,6 +46,8 @@ export const RangeBar = ({
 	onScaleOptions,
 	format,
 	scaleButtons,
+	ranges,
+	feed,
 }: RangeBarProps) => {
 	const copy = workbenchCopy.rangeBar
 	const clock = useClock(format)
@@ -45,7 +56,7 @@ export const RangeBar = ({
 		<div className="flex h-8 shrink-0 items-center gap-0.5 border-t bg-background px-2 text-xs">
 			<fieldset className="m-0 flex items-center border-0 p-0">
 				<legend className="sr-only">{copy.title}</legend>
-				{RANGE_IDS.map((id) => (
+				{ranges.map((id) => (
 					<Button
 						key={id}
 						variant="ghost"
@@ -67,7 +78,19 @@ export const RangeBar = ({
 				<NkCalendarSearch />
 			</Button>
 			<GotoDateDialog open={going} onOpenChange={setGoing} onGo={onGoto} />
-			<span className="ml-auto font-data text-muted-foreground tabular-nums">
+			{feed && (
+				<output
+					aria-live="polite"
+					aria-label={copy.feedLabel(copy.feed[feed])}
+					className="ml-auto flex items-center gap-1.5 pr-2 text-muted-foreground"
+				>
+					<span aria-hidden className={cn('size-1.5 rounded-full', FEED_LED[feed])} />
+					{copy.feed[feed]}
+				</output>
+			)}
+			<span
+				className={cn('font-data text-muted-foreground tabular-nums', !feed && 'ml-auto')}
+			>
 				{clock.time} {clock.zone}
 			</span>
 			<span className={cn('flex', visibilityClass(scaleButtons))}>

@@ -35,6 +35,7 @@ import { viewKey, viewportStore } from '../state/viewport-store'
 import type { TimeAxis } from '../drawings/time-axis'
 import { useLightweightChart } from '@/shared/charts'
 import type { BarsStatus } from '../hooks/use-bars'
+import type { FeedState } from '../hooks/use-live-bars'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import type { Spread } from '../hooks/use-spread'
 import { downloadBlob } from '../engine/download'
@@ -76,6 +77,7 @@ type ChartViewProps = {
 	step: number
 	drawing: DrawingLayerProps
 	status: BarsStatus
+	feed: FeedState
 	hasInstrument: boolean
 	symbol: string | undefined
 	instrumentId?: string | undefined
@@ -116,13 +118,12 @@ type ChartViewProps = {
 
 const createLayer = (chart: IChartApi) => new WorkbenchLayer(chart)
 
-const KEYBOARD_JUMP = 10
-
 export const ChartView = ({
 	bars,
 	step,
 	drawing,
 	status,
+	feed,
 	hasInstrument,
 	symbol,
 	instrumentId,
@@ -193,7 +194,7 @@ export const ChartView = ({
 	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
 		if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey)
 			return
-		const jump = event.shiftKey ? KEYBOARD_JUMP : 1
+		const jump = event.shiftKey ? settings.canvas.keyboardJump : 1
 		const replaying = banner !== undefined
 		const actions: Record<string, (() => void) | undefined> = {
 			ArrowLeft: replaying ? undefined : () => layer.current?.moveCursor(-jump),
@@ -649,6 +650,8 @@ export const ChartView = ({
 				onScaleOptions={onScaleOptions}
 				format={format}
 				scaleButtons={settings.scales.scaleButtons}
+				ranges={settings.interface.ranges}
+				feed={settings.interface.feedStatus ? feed : undefined}
 				onGoto={(seconds) => layer.current?.goToDate(seconds)}
 				onRange={(id) => {
 					const latest = bars.at(-1)

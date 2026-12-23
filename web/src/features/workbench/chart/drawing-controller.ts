@@ -88,6 +88,7 @@ export class DrawingController {
 	private axis: TimeAxis = { times: [], step: 60 }
 	private bars: readonly Bar[] = []
 	private magnet: MagnetMode = 'off'
+	private magnetRange = 0
 	private extras: (time: number) => readonly number[] = () => []
 	private stay = false
 	private eraser = false
@@ -136,8 +137,9 @@ export class DrawingController {
 		this.bars = bars
 	}
 
-	setMagnet(mode: MagnetMode): void {
+	setMagnet(mode: MagnetMode, range: number): void {
 		this.magnet = mode
+		this.magnetRange = range
 	}
 
 	setSnapExtras(extras: (time: number) => readonly number[]): void {
@@ -219,6 +221,7 @@ export class DrawingController {
 			[bar.open, bar.high, bar.low, bar.close, ...this.extras(bar.time)],
 			(level) => series.priceToCoordinate(level),
 			this.magnet,
+			this.magnetRange,
 		)
 	}
 

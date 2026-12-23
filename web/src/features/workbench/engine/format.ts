@@ -7,13 +7,27 @@ export const priceDigits = (reference: number | undefined): number => {
 	return 5
 }
 
+const DEFAULT_LOCALE = 'en-US'
 const grouped = new Map<number, Intl.NumberFormat>()
+let numberLocale = DEFAULT_LOCALE
+
+export const resolveLocale = (choice: string, browser: readonly string[]): string => {
+	const wanted = choice === 'browser' ? browser[0] : choice
+	if (!wanted) return DEFAULT_LOCALE
+	return Intl.NumberFormat.supportedLocalesOf([wanted])[0] ?? DEFAULT_LOCALE
+}
+
+export const setNumberLocale = (locale: string): void => {
+	if (locale === numberLocale) return
+	numberLocale = locale
+	grouped.clear()
+}
 
 export const groupedNumber = (value: number, digits: number): string => {
 	const cached = grouped.get(digits)
 	const format =
 		cached ??
-		new Intl.NumberFormat('en-US', {
+		new Intl.NumberFormat(numberLocale, {
 			minimumFractionDigits: digits,
 			maximumFractionDigits: digits,
 		})
@@ -28,10 +42,10 @@ export const formatPrice = (value: number | undefined, digits: number): string =
 
 export const formatVolume = (value: number): string => {
 	const size = Math.abs(value)
-	if (size >= 1e9) return `${(value / 1e9).toFixed(2)}B`
-	if (size >= 1e6) return `${(value / 1e6).toFixed(2)}M`
-	if (size >= 1e3) return `${(value / 1e3).toFixed(2)}K`
-	return value.toFixed(0)
+	if (size >= 1e9) return `${groupedNumber(value / 1e9, 2)}B`
+	if (size >= 1e6) return `${groupedNumber(value / 1e6, 2)}M`
+	if (size >= 1e3) return `${groupedNumber(value / 1e3, 2)}K`
+	return groupedNumber(value, 0)
 }
 
 export const formatChange = (close: number, previous: number | undefined, digits: number) => {
@@ -40,7 +54,7 @@ export const formatChange = (close: number, previous: number | undefined, digits
 	const percent = (delta / previous) * 100
 	const sign = delta > 0 ? '+' : ''
 	return {
-		text: `${sign}${groupedNumber(delta, digits)} (${sign}${percent.toFixed(2)}%)`.replaceAll(
+		text: `${sign}${groupedNumber(delta, digits)} (${sign}${groupedNumber(percent, 2)}%)`.replaceAll(
 			'-',
 			'\u2212',
 		),

@@ -19,16 +19,25 @@ import { asTime } from './time'
 
 export type MainSeries = ISeriesApi<SeriesType>
 
-export const FILL_ALPHA = '66'
-export const VOLUME_ALPHA = '47'
+export const alphaHex = (percent: number): string =>
+	Math.round((Math.min(Math.max(percent, 0), 100) / 100) * 255)
+		.toString(16)
+		.padStart(2, '0')
 
-export type CandleStyle = { byPrevClose: boolean; body: boolean; borders: boolean; wick: boolean }
+export type CandleStyle = {
+	byPrevClose: boolean
+	body: boolean
+	borders: boolean
+	wick: boolean
+	fill: number
+}
 
 export const DEFAULT_CANDLE_STYLE: CandleStyle = {
 	byPrevClose: false,
 	body: true,
 	borders: true,
 	wick: true,
+	fill: 40,
 }
 
 const PREV_CLOSE_TYPES: ReadonlySet<ChartType> = new Set(['candles', 'heikin', 'bars'])
@@ -167,7 +176,7 @@ export const applyMainColors = (
 		case 'area':
 			main.applyOptions({
 				lineColor: colors.bodyUp,
-				topColor: `${colors.bodyUp}${FILL_ALPHA}`,
+				topColor: `${colors.bodyUp}${alphaHex(style.fill)}`,
 				bottomColor: 'transparent',
 			})
 			return
@@ -176,10 +185,10 @@ export const applyMainColors = (
 				baseValue: { type: 'price', price: bars[0]?.close ?? 0 },
 				topLineColor: colors.bodyUp,
 				bottomLineColor: colors.bodyDown,
-				topFillColor1: `${colors.bodyUp}${FILL_ALPHA}`,
+				topFillColor1: `${colors.bodyUp}${alphaHex(style.fill)}`,
 				topFillColor2: 'transparent',
 				bottomFillColor1: 'transparent',
-				bottomFillColor2: `${colors.bodyDown}${FILL_ALPHA}`,
+				bottomFillColor2: `${colors.bodyDown}${alphaHex(style.fill)}`,
 			})
 			return
 		default:

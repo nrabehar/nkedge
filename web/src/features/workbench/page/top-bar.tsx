@@ -16,6 +16,9 @@ import {
 } from '../state/layout-state'
 import { TemplatesMenu } from '../components/templates-menu'
 import { TopToolbar } from '../components/top-toolbar'
+import { TickerReadout } from '../components/ticker-readout'
+import { useInstrumentDetails } from '../hooks/use-instruments'
+import { useChartSettings } from '../state/chart-settings-store'
 
 import { sameShallow } from './helpers'
 import type { AlertForm } from './use-alert-form'
@@ -33,15 +36,27 @@ type Props = {
 
 const TopBarView = ({ state, data, dialogs, alerts }: Props) => {
 	const { replay } = data
+	const settings = useChartSettings()
+	const details = useInstrumentDetails(state.instrumentId)
 	return (
 		<TopToolbar
-			symbol={data.symbol}
+			readout={
+				<TickerReadout
+					instrument={data.instrument.data}
+					bars={data.bars}
+					precision={settings.symbol.precision}
+					timezone={settings.symbol.timezone}
+					status={details.data?.status}
+					showPrice={settings.interface.headerPrice}
+					showStatus={settings.interface.headerStatus}
+					onSearch={() => dialogs.setSearching(true)}
+				/>
+			}
 			resolution={state.resolution}
 			chartType={state.chartType}
 			price={state.price}
 			volume={state.volume}
 			replayActive={replay.state.active}
-			onSearch={() => dialogs.setSearching(true)}
 			onCompare={() => dialogs.setComparing(true)}
 			onUndo={workbenchStore.undo}
 			onRedo={workbenchStore.redo}
@@ -101,7 +116,8 @@ export const TopBar = memo(
 	TopBarView,
 	(previous, next) =>
 		previous.state === next.state &&
-		previous.data.symbol === next.data.symbol &&
+		previous.data.instrument === next.data.instrument &&
+		previous.data.bars === next.data.bars &&
 		previous.data.replay.state === next.data.replay.state &&
 		previous.data.replay.start === next.data.replay.start &&
 		previous.data.replay.stop === next.data.replay.stop &&

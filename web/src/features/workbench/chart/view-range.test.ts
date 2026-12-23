@@ -5,7 +5,6 @@ import {
 	MIN_VISIBLE_BARS,
 	toLogicalRange,
 	toSavedView,
-	ZOOM_STEP,
 	zoomedRange,
 } from './view-range'
 
@@ -53,21 +52,21 @@ describe('saved view', () => {
 
 describe('zoomedRange', () => {
 	it('keeps the right edge and narrows the span when zooming in', () => {
-		expect(zoomedRange({ from: 0, to: 100 }, 1)).toEqual({
-			from: 100 - 100 / ZOOM_STEP,
+		expect(zoomedRange({ from: 0, to: 100 }, 1, 1.25)).toEqual({
+			from: 100 - 100 / 1.25,
 			to: 100,
 		})
 	})
 
 	it('widens the span when zooming out', () => {
-		expect(zoomedRange({ from: 50, to: 100 }, -1)).toEqual({
-			from: 100 - 50 * ZOOM_STEP,
+		expect(zoomedRange({ from: 50, to: 100 }, -1, 1.25)).toEqual({
+			from: 100 - 50 * 1.25,
 			to: 100,
 		})
 	})
 
 	it('never shows fewer bars than the minimum', () => {
-		expect(zoomedRange({ from: 95, to: 100 }, 1)).toEqual({
+		expect(zoomedRange({ from: 95, to: 100 }, 1, 1.25)).toEqual({
 			from: 100 - MIN_VISIBLE_BARS,
 			to: 100,
 		})

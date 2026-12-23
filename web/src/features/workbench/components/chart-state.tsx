@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { Button } from '@ui/button'
 
 import { workbenchCopy } from '../copy'
+import { reducedMotion } from '@/shared/theme/motion'
 
 export type ChartStateKind = 'choose' | 'loading' | 'error' | 'empty'
 
@@ -27,12 +28,9 @@ const skeleton = Array.from({ length: SKELETON_BARS }, (_, index) => {
 	return { x: index * slot + slot * 0.2, width: slot * 0.6, mid, body, wick }
 })
 
-const prefersReducedMotion = (): boolean =>
-	window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
 const CandleSkeleton = () => {
 	const gradient = `skeleton${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-	const still = prefersReducedMotion()
+	const still = reducedMotion()
 	return (
 		<svg
 			aria-hidden

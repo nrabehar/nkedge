@@ -2,6 +2,24 @@
 
 Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, vérifié, et ce qui reste à améliorer.
 
+## 2026-12-23 — Cône en indicateur, barre de prix, réglages d'interface
+
+### Fait et vérifié
+- **Volatility Horizon** devient un indicateur de la bibliothèque (catégorie volatilité) au lieu d'un dessin imposé sur tous les graphiques. Réglages : période de mesure, nombre de bougies dans le futur, deux largeurs de zone, couleur. Chaque bord porte la probabilité de rester dedans (68 %, 95 %) et le prix atteint.
+- **Langage** : `draw path` accepte une liste de points donnée sur une seule bougie (équivalent de `polyline` en Pine).
+- **Graphique** : la marge de droite s'agrandit seule quand un indicateur dessine au-delà de la dernière bougie ; les dessins placés entre deux bougies futures ne partent plus vers le bord gauche.
+- **Loupe** : n'apparaît que sur une bougie ou à une distance réglable (12 px par défaut).
+- **Barre du haut** : symbole avec son nom et sa source, dernier prix en grand (bref éclair vert ou rouge à chaque changement, désactivé en mouvement réduit), variation du jour, état du marché. Les unités de temps sont dans un sélecteur segmenté.
+- **Barre du bas** : état du flux de prix (en direct, connexion, reconnexion, pas de flux), annoncé aux lecteurs d'écran ; plages rapides au choix.
+- **Onglet Interface** : taille de l'interface (87,5 à 150 %), format des nombres (langue du navigateur ou au choix, appliqué aux prix, axes, volumes et statistiques), mouvement (suivre le système ou réduire), éléments des barres du haut et du bas.
+- **Ce qui était fixé dans le code et devient réglable** : opacité et hauteur du volume, opacité des aires, opacité et taille du filigrane, saut de Maj + flèche, pas du zoom, pas des boutons de défilement, rayon de l'aimant faible, paramètres de Renko, line break, range, Kagi et point and figure.
+
+### Vérifié dans le vrai navigateur (Edge, pile de dev)
+- Indicateur ajouté par la barre de commande : cône lisse, prix aux quatre bords, place libre à droite.
+- Loupe absente quand le curseur est loin des bougies.
+- Navigateur en français : prix « 47 284,60 », axes et variations au même format.
+- Onglet Interface affiché, flux « Live » en bas à droite.
+
 ## 2026-12-23 — Graphique : direction « Horizon »
 
 ### Fait et vérifié

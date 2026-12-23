@@ -23,6 +23,7 @@ import { usePaperActions } from '../page/use-paper-actions'
 import { usePaperFeed } from '../hooks/use-paper-feed'
 import { useScriptActions } from '../page/use-script-actions'
 import { syncLibraries } from '../engine/library-registry'
+import { resolveLocale, setNumberLocale } from '../engine/format'
 
 const GRID: Record<LayoutId, string> = {
 	single: 'grid-cols-1',
@@ -47,15 +48,22 @@ export const WorkbenchPage = () => {
 	const paper = usePaperActions(data, state.instrumentId, prices)
 	const indicatorSettings = useIndicatorSettings(data.reports)
 	const shortcuts = usePageShortcuts(data, session, alerts, dialogs)
-	const vision = useChartSettings().canvas.colorVision
+	const settings = useChartSettings()
+	const vision = settings.canvas.colorVision
+	const { scale, motion, locale } = settings.interface
 
 	useEffect(() => {
 		const root = document.documentElement
 		root.dataset.vision = vision
+		root.dataset.motion = motion
+		root.style.fontSize = `${scale}%`
 		return () => {
 			delete root.dataset.vision
+			delete root.dataset.motion
+			root.style.removeProperty('font-size')
 		}
-	}, [vision])
+	}, [vision, motion, scale])
+	setNumberLocale(resolveLocale(locale, navigator.languages))
 
 	return (
 		<TooltipProvider>

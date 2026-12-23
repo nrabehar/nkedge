@@ -8,6 +8,7 @@ import type {
 	SeriesAttachedParameter,
 	SeriesType,
 } from 'lightweight-charts'
+import { reducedMotion } from '@/shared/theme/motion'
 
 export type LivePulseState = {
 	index: number
@@ -30,9 +31,6 @@ export const pulseProgress = (elapsed: number): number | undefined =>
 	elapsed < 0 || elapsed >= PULSE_MS ? undefined : elapsed / PULSE_MS
 
 const easeOut = (t: number): number => 1 - (1 - t) ** 3
-
-const prefersReducedMotion = (): boolean =>
-	typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 type Spot = { x: number; y: number; color: string; progress: number | undefined }
 
@@ -105,7 +103,7 @@ export class LivePulsePrimitive implements ISeriesPrimitive {
 			previous !== undefined &&
 			previous.index <= next.index &&
 			previous.price !== next.price
-		if (moved && this.startedAt === undefined && !prefersReducedMotion()) this.start()
+		if (moved && this.startedAt === undefined && !reducedMotion()) this.start()
 		this.request?.()
 	}
 

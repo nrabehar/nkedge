@@ -1,9 +1,8 @@
+import { groupedNumber } from './format'
+
 export const formatMoney = (value: number | undefined): string => {
 	if (value === undefined || !Number.isFinite(value)) return '—'
-	const text = Math.abs(value).toLocaleString('en-US', {
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 2,
-	})
+	const text = groupedNumber(Math.abs(value), 2)
 	return value < 0 ? `−${text}` : text
 }
 
@@ -14,7 +13,7 @@ export const formatSigned = (value: number | undefined): string => {
 
 export const formatPercent = (ratio: number | undefined, digits = 2): string => {
 	if (ratio === undefined || !Number.isFinite(ratio)) return '—'
-	const text = `${(Math.abs(ratio) * 100).toFixed(digits)}%`
+	const text = `${groupedNumber(Math.abs(ratio) * 100, digits)}%`
 	return ratio < 0 ? `−${text}` : text
 }
 

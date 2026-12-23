@@ -12,6 +12,7 @@ import {
 } from './theme'
 import type { Theme } from './theme'
 import { ThemeContext } from './theme-context'
+import { reducedMotion } from './motion'
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
 	const [theme, setThemeState] = useState<Theme>(readStoredTheme)
@@ -23,7 +24,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
 			applyTheme(next)
 			flushSync(() => setThemeState(next))
 		}
-		const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+		const reduceMotion = reducedMotion()
 
 		if (typeof document.startViewTransition === 'function' && !reduceMotion) {
 			document.startViewTransition(commit)

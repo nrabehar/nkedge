@@ -1,9 +1,9 @@
 import type { Bar } from './bar'
 
-const ATR_LENGTH = 14
+export const DEFAULT_ATR_LENGTH = 14
 
-export const brickSize = (bars: readonly Bar[]): number => {
-	const recent = bars.slice(-ATR_LENGTH - 1)
+export const brickSize = (bars: readonly Bar[], length = DEFAULT_ATR_LENGTH): number => {
+	const recent = bars.slice(-length - 1)
 	let total = 0
 	let count = 0
 	for (const [index, bar] of recent.entries()) {

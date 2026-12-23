@@ -86,6 +86,7 @@ export const ChartPane = ({
 				/>
 			}
 			status={data.status}
+			feed={data.feed}
 			hasInstrument={state.instrumentId !== undefined}
 			symbol={data.symbol}
 			instrumentId={state.instrumentId}
