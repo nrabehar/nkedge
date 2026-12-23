@@ -119,7 +119,7 @@ const canvasSchema = z.object({
 	zoomStep: z.number().min(MIN_ZOOM_STEP).max(MAX_ZOOM_STEP).default(1.25),
 	scrollShare: z.number().min(5).max(100).default(25),
 	magnetRange: z.number().int().min(4).max(MAX_LENS_REACH).default(40),
-	font: z.enum(CHART_FONT_IDS).default('sans'),
+	font: z.enum(CHART_FONT_IDS).default('data'),
 	markerColor: paint(0xf59e0bff),
 	levelColor: paint(0x787b86ff),
 	drawingAccent: paint(0x2962ffff),
