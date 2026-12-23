@@ -111,7 +111,7 @@ draw line (entryTime, entryPrice) to (endTime, entryPrice) as "Entry" { color: g
 draw box (entryTime, entryPrice) to (resultTime, lastPrice) when started as "Result zone" { color: tone, fill: resultFill, width: 1 }
 draw line (entryTime, entryPrice) to (resultTime, lastPrice) when started as "Result" { color: tone, width: 1, style: dashed }
 
+draw note (entryTime, entryPrice) { text: stateLabel, color: ink, fill: tone, place: right, size: small }
 draw note (labelMiddle, targetPrice) { text: targetLabel, color: ink, fill: gainLine, place: above, size: normal, detail: true }
 draw note (labelMiddle, stopPrice) { text: stopLabel, color: ink, fill: painLine, place: below, size: normal, detail: true }
 draw note (resultMiddle, entryPrice) { text: resultLabel, color: ink, fill: tone, border: ink, place: center, size: normal, detail: true }
-draw note (entryTime, entryPrice) { text: stateLabel, color: ink, fill: tone, place: right, size: small }

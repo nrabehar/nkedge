@@ -15,7 +15,7 @@ import {
 	hitShape,
 	noteLineHeight,
 	noteLines,
-	noteRect,
+	placeNotes,
 	projectModels,
 } from '../drawings/geometry'
 import type { ArrowHead, Point, Projection, Shape } from '../drawings/geometry'
@@ -54,6 +54,28 @@ const HANDLE_TOLERANCE = 8
 const BODY_TOLERANCE = 5
 const ACCENT = '#2962ff'
 const HOVER_FILL = '#131722'
+const noteFont = (size: number): string => `500 ${size}px sans-serif`
+
+const measurer = (): ((line: string, size: number) => number) => {
+	const context =
+		typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d')
+	const widths = new Map<string, number>()
+	return (line, size) => {
+		const key = `${size}|${line}`
+		const known = widths.get(key)
+		if (known !== undefined) return known
+		if (widths.size > 4000) widths.clear()
+		let width = estimateTextWidth(line, size)
+		if (context) {
+			context.font = noteFont(size)
+			width = context.measureText(line).width || width
+		}
+		widths.set(key, width)
+		return width
+	}
+}
+
+const measureLine = measurer()
 
 export class DrawingsPrimitive implements ISeriesPrimitive {
 	private attachedTo: Attached | undefined
@@ -144,10 +166,11 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 
 	private shapesOf(object: ChartObject, projection: Projection): Shape[] {
 		const revealed = object.selected || object.id === this.hovered?.id
-		return projectModels(
+		const shapes = projectModels(
 			object.models.filter((model) => revealed || !model.detail),
 			projection,
 		)
+		return projection.viewport ? placeNotes(shapes, projection.viewport, measureLine) : shapes
 	}
 
 	private projection(): Projection | undefined {
@@ -298,7 +321,7 @@ const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
 					rect.bottom - rect.top,
 				)
 			}
-			context.font = `500 ${shape.size}px sans-serif`
+			context.font = noteFont(shape.size)
 			context.textBaseline = 'middle'
 			context.textAlign = 'center'
 			context.fillStyle = shape.color
@@ -311,17 +334,11 @@ const paintShape = (context: CanvasRenderingContext2D, shape: Shape): void => {
 			break
 		}
 		default: {
-			context.font = `500 ${shape.size}px sans-serif`
+			context.font = noteFont(shape.size)
 			context.textBaseline = 'middle'
 			context.textAlign = 'center'
 			const lines = noteLines(shape.text)
-			const width = Math.max(
-				...lines.map(
-					(line) =>
-						context.measureText(line).width || estimateTextWidth(line, shape.size),
-				),
-			)
-			const rect = noteRect(shape, width)
+			const { rect } = shape
 			context.fillStyle = shape.fill
 			context.beginPath()
 			context.roundRect(
