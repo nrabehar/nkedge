@@ -331,14 +331,12 @@
 
 @keyframes tick-up {
 	from {
-		background-color: color-mix(in oklab, var(--up) 30%, transparent);
 		color: var(--up);
 	}
 }
 
 @keyframes tick-down {
 	from {
-		background-color: color-mix(in oklab, var(--down) 30%, transparent);
 		color: var(--down);
 	}
 }

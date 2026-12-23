@@ -12,6 +12,7 @@ import {
 	BROWSER_LOCALE,
 	BROWSER_ZONE,
 	MOTIONS,
+	TOOL_DOCKS,
 	UI_SCALES,
 	DATE_FORMATS,
 	LABEL_MODES,
@@ -374,11 +375,6 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								onChange={(cursorLines) => patch('canvas', { cursorLines })}
 							/>
 							<Toggle
-								label={copy.canvas.livePulse}
-								checked={canvas.livePulse}
-								onChange={(livePulse) => patch('canvas', { livePulse })}
-							/>
-							<Toggle
 								label={copy.canvas.cursorReadout}
 								checked={canvas.cursorReadout}
 								onChange={(cursorReadout) => patch('canvas', { cursorReadout })}
@@ -577,6 +573,15 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								options={MOTIONS}
 								labelOf={(option) => copy.interface.motions[option]}
 								onChange={(motion) => patch('interface', { motion })}
+							/>
+						</Section>
+						<Section title={copy.interface.layout}>
+							<Choice
+								label={copy.interface.toolDock}
+								value={choices.toolDock}
+								options={TOOL_DOCKS}
+								labelOf={(option) => copy.interface.toolDocks[option]}
+								onChange={(toolDock) => patch('interface', { toolDock })}
 							/>
 						</Section>
 						<Section title={copy.interface.header}>

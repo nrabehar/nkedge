@@ -1,4 +1,11 @@
-import { NkChevronLeft, NkChevronRight, NkStar, NkStarFilled } from '@/shared/icons'
+import {
+	NkChevronDown,
+	NkChevronLeft,
+	NkChevronRight,
+	NkChevronUp,
+	NkStar,
+	NkStarFilled,
+} from '@/shared/icons'
 import { useState } from 'react'
 
 import { cn } from '$/cn'
@@ -20,9 +27,20 @@ import type { BuiltinTool, ToolbarButton } from '../library/builtin-tools'
 import { workbenchCopy } from '../copy'
 
 import { RailButton } from './rail-button'
+import type { RailSide } from './rail-button'
 import { TOOL_ICONS } from './tool-icons'
 
+export type FlyoutSide = Exclude<RailSide, 'left'>
+
+const OPEN_ICON = { right: NkChevronLeft, top: NkChevronDown } as const
+const CLOSED_ICON = { right: NkChevronRight, top: NkChevronUp } as const
+const TRIGGER: Readonly<Record<FlyoutSide, string>> = {
+	right: 'top-1/2 -right-1.5 h-7 w-3 -translate-y-1/2 bg-muted',
+	top: '-top-1 left-1/2 h-2.5 w-6 -translate-x-1/2 bg-muted',
+}
+
 export const Flyout = ({
+	side,
 	label,
 	more,
 	icon,
@@ -31,6 +49,7 @@ export const Flyout = ({
 	onMain,
 	children,
 }: {
+	side: FlyoutSide
 	label: string
 	more: string
 	icon: React.ReactNode
@@ -40,9 +59,10 @@ export const Flyout = ({
 	children: React.ReactNode
 }) => {
 	const [open, setOpen] = useState(false)
+	const Chevron = open ? OPEN_ICON[side] : CLOSED_ICON[side]
 	return (
 		<div className="group/flyout relative flex items-center">
-			<RailButton label={label} side="right" keys={keys} active={active} onClick={onMain}>
+			<RailButton label={label} side={side} keys={keys} active={active} onClick={onMain}>
 				{icon}
 			</RailButton>
 			<DropdownMenu open={open} onOpenChange={setOpen}>
@@ -51,22 +71,19 @@ export const Flyout = ({
 						type="button"
 						aria-label={`${label} · ${more}`}
 						className={cn(
-							'absolute top-1/2 -right-1.5 flex h-7 w-3 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm bg-muted text-muted-foreground opacity-0 outline-none group-hover/flyout:opacity-100 hover:text-foreground focus-visible:opacity-100',
+							'absolute flex cursor-pointer items-center justify-center rounded-sm text-muted-foreground opacity-0 outline-none group-hover/flyout:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
+							TRIGGER[side],
 							open && 'opacity-100',
 						)}
 					>
-						{open ? (
-							<NkChevronLeft className="size-3" />
-						) : (
-							<NkChevronRight className="size-3" />
-						)}
+						<Chevron className="size-3" />
 					</button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent
-					side="right"
-					align="start"
+					side={side}
+					align={side === 'top' ? 'center' : 'start'}
 					sideOffset={10}
-					className="max-h-[calc(100dvh-4rem)] w-64"
+					className="max-h-[calc(100dvh-8rem)] w-64"
 				>
 					{children}
 				</DropdownMenuContent>
@@ -128,12 +145,14 @@ const toolsOf = (button: ToolbarButton): BuiltinTool[] =>
 	builtinTools().filter((tool) => button.sections.includes(tool.group))
 
 export const ToolsButton = ({
+	side,
 	button,
 	activeTool,
 	favorites,
 	onTool,
 	onFavorite,
 }: {
+	side: FlyoutSide
 	button: ToolbarButton
 	activeTool: string | undefined
 	favorites: readonly string[]
@@ -153,6 +172,7 @@ export const ToolsButton = ({
 	}
 	return (
 		<Flyout
+			side={side}
 			label={shown ? shown.name : buttonLabel}
 			keys={shown ? toolShortcutKeys(shown.id) : undefined}
 			more={buttonLabel}

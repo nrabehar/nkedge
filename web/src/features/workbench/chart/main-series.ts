@@ -50,8 +50,6 @@ const LINE_TYPES: ReadonlySet<ChartType> = new Set([
 	'baseline',
 ])
 
-export const plotsAtClose = (type: ChartType): boolean => LINE_TYPES.has(type)
-
 const NO_PAINTS: ReadonlyMap<number, string> = new Map()
 
 export const samePaints = (

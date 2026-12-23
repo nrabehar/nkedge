@@ -22,9 +22,8 @@ describe('parseSettings', () => {
 		expect(DEFAULT_SETTINGS.canvas.marginTop).toBe(20)
 	})
 
-	it('reveals the navigation on hover and pulses on new prices by default', () => {
+	it('reveals the navigation on hover by default', () => {
 		expect(DEFAULT_SETTINGS.canvas.navigation).toBe('hover')
-		expect(DEFAULT_SETTINGS.canvas.livePulse).toBe(true)
 	})
 })
 
