@@ -27,8 +27,8 @@ const LogList = ({ reports }: { reports: readonly InstanceReport[] }) => {
 	const copy = workbenchCopy.dataWindow
 	const lines = reports
 		.flatMap((report) => report.traces.map((line) => ({ ...line, key: report.instanceId })))
-		.toSorted((a, b) => a.time - b.time)
-		.slice(-LOG_LINES)
+		.toSorted((a, b) => b.time - a.time)
+		.slice(0, LOG_LINES)
 	if (lines.length === 0) return null
 	return (
 		<div className="max-h-48 overflow-y-auto border-b px-3 py-2 text-xs">
