@@ -6,11 +6,12 @@ import {
 	distanceToSegment,
 	hitShape,
 	noteRect,
+	placeNotes,
 	projectItem,
 	projectModel,
 	projectModels,
 } from './geometry'
-import type { Projection, Shape } from './geometry'
+import type { NoteShape, Projection, Rect, Shape } from './geometry'
 
 const PROJECTION: Projection = {
 	viewport: { width: 800, height: 600 },
@@ -307,11 +308,80 @@ describe('paths and cells', () => {
 		expect(rects[2]?.top).toBe(rects[0]?.bottom)
 	})
 
+	it('keeps the latest cell of each position when a script redraws it on every bar', () => {
+		const cells = model({
+			shape: 'cell',
+			corner: 'topLeft',
+			items: [item(0, 0, 'old'), item(0, 1, 'x'), item(0, 0, 'new')],
+		})
+		const shapes = projectModels([cells], PROJECTION)
+		const texts = shapes.flatMap((shape) => (shape.kind === 'cell' ? [shape.text] : []))
+		expect(texts).toEqual(['new', 'x'])
+	})
+
 	it('pins a bottom-right table to the far corner', () => {
 		const cells = model({ shape: 'cell', corner: 'bottomRight', items: [item(0, 0, 'A')] })
 		const [shape] = projectModels([cells], PROJECTION)
 		expect(shape?.kind === 'cell' ? [shape.rect.right, shape.rect.bottom] : []).toEqual([
 			792, 592,
 		])
+	})
+})
+
+const VIEWPORT = { width: 800, height: 600 }
+const measure = (line: string) => line.length * 7
+const note = (x: number, y: number, text: string, place: NoteShape['place'] = 'center') => {
+	const shape = only(
+		model({
+			shape: 'note',
+			place,
+			items: [
+				{
+					time1: x,
+					price1: 1000 - y,
+					time2: x,
+					price2: 1000 - y,
+					color: 'red',
+					fill: '',
+					text,
+				},
+			],
+		}),
+	)
+	if (shape.kind !== 'note') throw new Error('note expected')
+	return shape
+}
+const rects = (shapes: Shape[]): Rect[] =>
+	shapes.flatMap((shape) => (shape.kind === 'note' ? [shape.rect] : []))
+
+describe('placeNotes', () => {
+	it('pulls a note cut by the pane edge back inside', () => {
+		const [rect] = rects(placeNotes([note(790, 300, 'Stop: 7.13')], VIEWPORT, measure))
+		expect(rect).toMatchObject({ left: 718, right: 800 })
+	})
+
+	it('turns a note to the other side of its point when its side is cut', () => {
+		const [rect] = rects(placeNotes([note(790, 300, 'Stop: 7.13', 'right')], VIEWPORT, measure))
+		expect(rect).toMatchObject({ left: 702, right: 784 })
+	})
+
+	it('leaves a note that is entirely off the pane where it is', () => {
+		const [rect] = rects(placeNotes([note(900, 300, 'Stop: 7.13', 'right')], VIEWPORT, measure))
+		expect(rect?.left).toBe(906)
+	})
+
+	it('moves a later note off an earlier one by the shortest way', () => {
+		const [first, second] = rects(
+			placeNotes([note(400, 300, 'entry'), note(410, 302, 'result')], VIEWPORT, measure),
+		)
+		expect(first).toMatchObject({ top: 288, bottom: 312 })
+		expect(second).toMatchObject({ top: 314, bottom: 338 })
+	})
+
+	it('moves the other way when the shortest way leaves the pane', () => {
+		const [, second] = rects(
+			placeNotes([note(400, 585, 'entry'), note(400, 585, 'result')], VIEWPORT, measure),
+		)
+		expect(second).toMatchObject({ top: 547, bottom: 571 })
 	})
 })

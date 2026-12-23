@@ -47,6 +47,7 @@ export type NoteShape = {
 	border: string
 	size: number
 	place: NotePlace
+	rect: Rect
 }
 
 export type PathShape = {
@@ -173,15 +174,14 @@ const projectNote = (
 	const x = projection.x(item.time1)
 	const y = projection.y(item.price1)
 	if (x === undefined || y === undefined || item.text === '') return undefined
+	const note = { at: { x, y }, text: item.text, size: FONT_SIZES[model.size], place: model.place }
 	return {
 		kind: 'note',
-		at: { x, y },
-		text: item.text,
+		...note,
 		color: item.color,
 		fill: item.fill,
 		border: model.border,
-		size: FONT_SIZES[model.size],
-		place: model.place,
+		rect: noteRect(note, estimateTextWidth(note.text, note.size)),
 	}
 }
 
@@ -296,7 +296,7 @@ const layoutCorner = (cells: readonly Cell[], viewport: Viewport): CellShape[] =
 }
 
 export const projectModels = (models: readonly DrawModel[], projection: Projection): Shape[] => {
-	const corners = new Map<string, Cell[]>()
+	const corners = new Map<string, Map<string, Cell>>()
 	const shapes: Shape[] = []
 	for (const model of models) {
 		if (model.shape !== 'cell') {
@@ -304,14 +304,19 @@ export const projectModels = (models: readonly DrawModel[], projection: Projecti
 			continue
 		}
 		for (const item of model.items) {
-			const bucket = corners.get(model.corner) ?? []
-			bucket.push({ column: item.time1, row: item.price1, model, item })
+			const bucket = corners.get(model.corner) ?? new Map<string, Cell>()
+			bucket.set(`${item.time1}:${item.price1}`, {
+				column: item.time1,
+				row: item.price1,
+				model,
+				item,
+			})
 			corners.set(model.corner, bucket)
 		}
 	}
 	if (projection.viewport) {
 		for (const cells of corners.values())
-			shapes.push(...layoutCorner(cells, projection.viewport))
+			shapes.push(...layoutCorner([...cells.values()], projection.viewport))
 	}
 	return shapes
 }
@@ -323,7 +328,9 @@ export const noteLineHeight = (size: number): number => Math.round(size * 1.35)
 export const estimateTextWidth = (text: string, size: number): number =>
 	Math.max(...noteLines(text).map((line) => line.length)) * size * 0.6
 
-export const noteRect = (shape: NoteShape, textWidth: number): Rect => {
+type NoteFrame = Pick<NoteShape, 'at' | 'text' | 'size' | 'place'>
+
+export const noteRect = (shape: NoteFrame, textWidth: number): Rect => {
 	const width = textWidth + NOTE_PADDING * 2
 	const height =
 		noteLineHeight(shape.size) * noteLines(shape.text).length + (NOTE_PADDING - 2) * 2
@@ -425,6 +432,96 @@ export const hitShape = (shape: Shape, point: Point, tolerance: number): boolean
 		case 'cell':
 			return inside(shape.rect, point)
 		default:
-			return inside(noteRect(shape, estimateTextWidth(shape.text, shape.size)), point, 2)
+			return inside(shape.rect, point, 2)
 	}
+}
+
+export type TextMeasure = (line: string, size: number) => number
+
+const NOTE_SPACING = 2
+
+const shiftRect = (rect: Rect, dx: number, dy: number): Rect => ({
+	left: rect.left + dx,
+	top: rect.top + dy,
+	right: rect.right + dx,
+	bottom: rect.bottom + dy,
+})
+
+const overlaps = (a: Rect, b: Rect): boolean =>
+	a.left < b.right + NOTE_SPACING &&
+	b.left < a.right + NOTE_SPACING &&
+	a.top < b.bottom + NOTE_SPACING &&
+	b.top < a.bottom + NOTE_SPACING
+
+const intoRange = (low: number, high: number, size: number): number => {
+	if (high - low >= size || low < 0) return -low
+	return high > size ? size - high : 0
+}
+
+const visibleIn = (rect: Rect, viewport: Viewport): boolean =>
+	rect.right > 0 && rect.left < viewport.width && rect.bottom > 0 && rect.top < viewport.height
+
+const fitted = (rect: Rect, viewport: Viewport): Rect =>
+	shiftRect(
+		rect,
+		intoRange(rect.left, rect.right, viewport.width),
+		intoRange(rect.top, rect.bottom, viewport.height),
+	)
+
+const freeSpot = (
+	rect: Rect,
+	placed: readonly Rect[],
+	viewport: Viewport,
+	upward: boolean,
+): Rect => {
+	const near = placed.filter(
+		(other) => rect.left < other.right + NOTE_SPACING && other.left < rect.right + NOTE_SPACING,
+	)
+	const offsets = [
+		0,
+		...near.flatMap((other) => [
+			other.top - NOTE_SPACING - rect.bottom,
+			other.bottom + NOTE_SPACING - rect.top,
+		]),
+	].toSorted((a, b) => Math.abs(a) - Math.abs(b) || (upward ? a - b : b - a))
+	for (const shift of offsets) {
+		const candidate = shiftRect(rect, 0, shift)
+		if (candidate.top < 0 || candidate.bottom > viewport.height) continue
+		if (!near.some((other) => overlaps(candidate, other))) return candidate
+	}
+	return rect
+}
+
+const OPPOSITE: Partial<Record<NotePlace, NotePlace>> = {
+	left: 'right',
+	right: 'left',
+	above: 'below',
+	below: 'above',
+}
+
+const overflows = (rect: Rect, viewport: Viewport): boolean =>
+	rect.left < 0 || rect.top < 0 || rect.right > viewport.width || rect.bottom > viewport.height
+
+const flipped = (shape: NoteShape, rect: Rect, width: number, viewport: Viewport): Rect => {
+	const place = OPPOSITE[shape.place]
+	if (!place || !overflows(rect, viewport)) return rect
+	const other = noteRect({ ...shape, place }, width)
+	return overflows(other, viewport) ? rect : other
+}
+
+export const placeNotes = (
+	shapes: readonly Shape[],
+	viewport: Viewport,
+	measure: TextMeasure,
+): Shape[] => {
+	const placed: Rect[] = []
+	return shapes.map((shape) => {
+		if (shape.kind !== 'note') return shape
+		const width = Math.max(...noteLines(shape.text).map((line) => measure(line, shape.size)))
+		const rect = flipped(shape, noteRect(shape, width), width, viewport)
+		if (!visibleIn(rect, viewport)) return { ...shape, rect }
+		const spot = freeSpot(fitted(rect, viewport), placed, viewport, shape.place === 'above')
+		placed.push(spot)
+		return { ...shape, rect: spot }
+	})
 }
