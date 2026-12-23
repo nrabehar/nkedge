@@ -200,14 +200,8 @@ describe('targetChanges', () => {
     expect(targetChanges({ enabled: false })).toEqual({ enabled: false });
   });
 
-  it('asks for a new measurement when the bar limit changes', () => {
-    expect(targetChanges({ maxBars: 5000 })).toEqual({
-      maxBars: 5000,
-      measuredAt: null,
-    });
-    expect(targetChanges({ maxBars: null })).toEqual({
-      maxBars: null,
-      measuredAt: null,
-    });
+  it('passes a new start date through', () => {
+    const since = new Date('2026-01-01T00:00:00Z');
+    expect(targetChanges({ since })).toEqual({ since });
   });
 });

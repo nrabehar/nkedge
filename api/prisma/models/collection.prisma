@@ -6,7 +6,6 @@ model CollectionTarget {
   since   DateTime @db.Timestamptz(3)
   enabled Boolean  @default(true)
 
-  maxBars      Int?      @map("max_bars")
   retainedFrom DateTime? @map("retained_from") @db.Timestamptz(3)
   storedBars   Int       @default(0) @map("stored_bars")
   storedFrom   DateTime? @map("stored_from") @db.Timestamptz(3)
@@ -35,5 +34,18 @@ model Coverage {
 
   @@index([instrumentId, resolution, fromAt])
   @@map("coverage")
+  @@schema("collection")
+}
+
+model CollectionBudget {
+  instrumentId String @id @map("instrument_id") @db.Uuid
+  maxBytes     BigInt @map("max_bytes")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@map("budgets")
   @@schema("collection")
 }

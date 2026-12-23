@@ -137,6 +137,7 @@ export const InstrumentChannels = ({
 	const running = group.targets.some((target) => target.enabled)
 	const summary = pickMiddle(group.targets)
 	const size = sizeOf(group.targets)
+	const budget = group.targets[0]?.budgetBytes ?? undefined
 	const toggleLabel = fill(running ? copy.monitor.pauseAll : copy.monitor.resumeAll, {
 		symbol: group.symbol,
 	})
@@ -169,10 +170,16 @@ export const InstrumentChannels = ({
 					{summary && <Movement target={summary} />}
 					{size.bars > 0 && (
 						<span className="font-mono text-[0.7rem] text-muted-foreground tabular-nums">
-							{fill(copy.monitor.size, {
-								bytes: formatBytes(size.bytes),
-								bars: formatBars(size.bars),
-							})}
+							{budget === undefined
+								? fill(copy.monitor.size, {
+										bytes: formatBytes(size.bytes),
+										bars: formatBars(size.bars),
+									})
+								: fill(copy.monitor.sizeOfBudget, {
+										bytes: formatBytes(size.bytes),
+										max: formatBytes(budget),
+										bars: formatBars(size.bars),
+									})}
 						</span>
 					)}
 				</div>

@@ -48,7 +48,7 @@ const targetSchema = z.object({
 	coveredFrom: z.coerce.date().nullish(),
 	coveredTo: z.coerce.date().nullish(),
 	lagSeconds: z.number().nullish(),
-	maxBars: z.number().nullish(),
+	budgetBytes: z.number().nullish(),
 	retainedFrom: z.coerce.date().nullish(),
 	storedBars: z.number(),
 	storedBytes: z.number(),
@@ -94,12 +94,12 @@ const storageSchema = z.object({
 	bytes: z.number(),
 	bars: z.number(),
 	bytesPerBar: z.number(),
-	minBars: z.number(),
-	maxBars: z.number(),
+	minBudget: z.number(),
+	maxBudget: z.number(),
 })
 export type AdminStorage = z.infer<typeof storageSchema>
 
-export type TargetPatch = { enabled?: boolean; maxBars?: number | null }
+export type TargetPatch = { enabled?: boolean }
 
 const empty = z.undefined()
 
@@ -152,6 +152,11 @@ export const adminApi = {
 			body: { ids, patch },
 		}),
 	storage: () => http.get('/v1/admin/storage', options(storageSchema)),
+	setBudgets: (instrumentIds: string[], maxBytes: number | null) =>
+		http.put('/v1/admin/budgets', {
+			...options(z.object({ updated: z.number() })),
+			body: { instrumentIds, maxBytes },
+		}),
 	signals: async (bars: number) =>
 		new Map(
 			(

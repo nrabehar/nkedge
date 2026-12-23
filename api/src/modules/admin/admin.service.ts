@@ -14,6 +14,7 @@ import { ProviderError } from '#/market-data/providers/provider-error';
 import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
 import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
 import { collectionWindow } from '#/collector/retention';
+import { storedSize } from '#/collector/stored-size';
 import {
   matchSymbols,
   missingFields,
@@ -32,8 +33,9 @@ import type {
   UpdateSource,
   UpdateTarget,
   UpdateTargets,
+  Budgets,
 } from './admin.schemas';
-import { MAX_BARS, MIN_BARS } from './admin.schemas';
+import { MAX_BUDGET_BYTES, MIN_BUDGET_BYTES } from './admin.schemas';
 import type {
   ConnectionResult,
   InstrumentView,
@@ -319,17 +321,10 @@ export class AdminService {
   }
 
   async storage(): Promise<StorageView> {
-    const rows = await this.prisma.$queryRaw<{ bytes: bigint; bars: bigint }[]>`
-      SELECT pg_total_relation_size('"market"."candles"') AS "bytes",
-        (SELECT coalesce(sum("stored_bars"), 0) FROM "collection"."targets") AS "bars"`;
-    const bytes = Number(rows[0]?.bytes ?? 0);
-    const bars = Number(rows[0]?.bars ?? 0);
     return {
-      bytes,
-      bars,
-      bytesPerBar: bars === 0 ? 0 : bytes / bars,
-      minBars: MIN_BARS,
-      maxBars: MAX_BARS,
+      ...(await storedSize(this.prisma)),
+      minBudget: MIN_BUDGET_BYTES,
+      maxBudget: MAX_BUDGET_BYTES,
     };
   }
 
@@ -351,10 +346,10 @@ export class AdminService {
   }
 
   async targets(): Promise<TargetView[]> {
-    const { bytesPerBar } = await this.storage();
+    const { bytesPerBar } = await storedSize(this.prisma);
     const [rows, intervals] = await Promise.all([
       this.prisma.collectionTarget.findMany({
-        include: { instrument: { include: { source: true } } },
+        include: { instrument: { include: { source: true, budget: true } } },
         orderBy: [{ createdAt: 'asc' }],
       }),
       this.prisma.coverage.findMany({
@@ -405,7 +400,9 @@ export class AdminService {
           since: row.since,
           enabled: row.enabled,
           ...status,
-          maxBars: row.maxBars ?? undefined,
+          budgetBytes: row.instrument.budget
+            ? Number(row.instrument.budget.maxBytes)
+            : undefined,
           retainedFrom: row.retainedFrom ?? undefined,
           storedBars: row.storedBars,
           storedBytes: Math.round(row.storedBars * bytesPerBar),
@@ -468,6 +465,35 @@ export class AdminService {
       throw notFound('target_not_found');
     }
     return { updated: result.count };
+  }
+
+  async setBudgets(input: Budgets): Promise<{ updated: number }> {
+    const ids = [...new Set(input.instrumentIds)];
+    const found = await this.prisma.instrument.count({
+      where: { id: { in: ids } },
+    });
+    if (found !== ids.length) throw notFound('instrument_not_found');
+    const { maxBytes } = input;
+    await this.prisma.$transaction(async (tx) => {
+      if (maxBytes === null) {
+        await tx.collectionBudget.deleteMany({
+          where: { instrumentId: { in: ids } },
+        });
+      } else {
+        for (const instrumentId of ids) {
+          await tx.collectionBudget.upsert({
+            where: { instrumentId },
+            create: { instrumentId, maxBytes: BigInt(maxBytes) },
+            update: { maxBytes: BigInt(maxBytes) },
+          });
+        }
+      }
+      await tx.collectionTarget.updateMany({
+        where: { instrumentId: { in: ids } },
+        data: { measuredAt: null },
+      });
+    });
+    return { updated: ids.length };
   }
 
   async deleteTarget(id: string): Promise<void> {

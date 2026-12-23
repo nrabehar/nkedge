@@ -55,13 +55,9 @@ export const createTargetsSchema = z.object({
 });
 export type CreateTargets = z.infer<typeof createTargetsSchema>;
 
-export const MIN_BARS = 100;
-export const MAX_BARS = 50_000_000;
-
 const targetPatch = z.object({
   enabled: z.boolean().optional(),
   since: z.coerce.date().optional(),
-  maxBars: z.number().int().min(MIN_BARS).max(MAX_BARS).nullable().optional(),
 });
 
 const hasField = (value: object) => Object.keys(value).length > 0;
@@ -78,6 +74,20 @@ export const updateTargetsSchema = z.object({
   }),
 });
 export type UpdateTargets = z.infer<typeof updateTargetsSchema>;
+
+export const MIN_BUDGET_BYTES = 1_000_000;
+export const MAX_BUDGET_BYTES = 10_000_000_000_000;
+
+export const budgetsSchema = z.object({
+  instrumentIds: z.array(z.uuid()).min(1),
+  maxBytes: z
+    .number()
+    .int()
+    .min(MIN_BUDGET_BYTES)
+    .max(MAX_BUDGET_BYTES)
+    .nullable(),
+});
+export type Budgets = z.infer<typeof budgetsSchema>;
 
 const MAX_SIGNAL_BARS = 500;
 
