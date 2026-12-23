@@ -4,9 +4,11 @@ import { apiErrorCode } from '$api/api-error'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
+import { resolutionOrder } from '../engine/collection'
 import { adminCopy } from '../copy'
 
 const ROOT = 'admin'
+const SIGNAL = 'admin-signal'
 
 export const useErrorMessage = () => {
 	const errors = adminCopy.errors
@@ -33,6 +35,37 @@ export const useSources = () => useAdminQuery('sources', adminApi.sources)
 export const useSecrets = () => useAdminQuery('secrets', adminApi.secrets)
 export const useTargets = () => useAdminQuery('targets', adminApi.targets)
 export const useAdminInstruments = () => useAdminQuery('instruments', adminApi.instruments)
+
+export const useResolutionOrder = () => {
+	const sources = useSources()
+	const providers = useProviders()
+	const resolutions = new Map(
+		(sources.data ?? []).map((source) => [
+			source.name,
+			providers.data?.find((item) => item.type === source.provider)?.resolutions,
+		]),
+	)
+	return resolutionOrder((source) => resolutions.get(source))
+}
+
+export const useResolutionSeconds = () => {
+	const resolutions = useQuery({
+		queryKey: [SIGNAL, 'resolutions'],
+		queryFn: adminApi.resolutions,
+		staleTime: Number.POSITIVE_INFINITY,
+	})
+	const seconds = new Map((resolutions.data ?? []).map((item) => [item.code, item.seconds]))
+	return (code: string) => seconds.get(code)
+}
+
+export const useCloses = (instrument: string, resolution: string, limit: number) =>
+	useQuery({
+		queryKey: [SIGNAL, instrument, resolution, limit],
+		queryFn: () => adminApi.closes(instrument, resolution, limit),
+		staleTime: 30_000,
+		refetchInterval: 60_000,
+		retry: false,
+	})
 
 export const useRemoteInstruments = (sourceId: string | undefined, query: string) =>
 	useAdminQuery(

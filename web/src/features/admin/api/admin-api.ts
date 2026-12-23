@@ -34,7 +34,7 @@ const registerSchema = z.object({
 	missing: z.array(z.string()),
 })
 
-const TARGET_STATES = ['disabled', 'pending', 'backfilling', 'lagging', 'ok'] as const
+export const TARGET_STATES = ['lagging', 'pending', 'backfilling', 'ok', 'disabled'] as const
 
 const targetSchema = z.object({
 	id: z.uuid(),
@@ -77,6 +77,12 @@ const providerSchema = z.object({
 	resolutions: z.array(z.string()),
 })
 
+const closesSchema = z.object({
+	candles: z.array(z.object({ time: z.number(), close: z.number() })),
+})
+
+const resolutionSchema = z.array(z.object({ code: z.string(), seconds: z.number() }))
+
 const empty = z.undefined()
 
 const options = <T extends z.ZodType>(schema: T) => ({
@@ -89,19 +95,8 @@ export interface NewSource {
 	config: Record<string, string>
 }
 
-export interface NewTargets {
-	instrumentIds: string[]
-	resolutions: string[]
-	since?: Date
-}
-
 export const adminApi = {
 	providers: () => http.get('/v1/admin/providers', options(z.array(providerSchema))),
-	detectResolutions: (id: string, symbol: string) =>
-		http.get(`/v1/admin/sources/${id}/resolutions`, {
-			...options(z.array(z.string())),
-			query: { symbol },
-		}),
 	sources: () => http.get('/v1/admin/sources', options(z.array(sourceSchema))),
 	createSource: (body: NewSource) =>
 		http.post('/v1/admin/sources', { ...options(sourceSchema), body }),
@@ -131,9 +126,15 @@ export const adminApi = {
 	deleteSecret: (name: string) =>
 		http.delete(`/v1/admin/secrets/${encodeURIComponent(name)}`, options(empty)),
 	targets: () => http.get('/v1/admin/targets', options(z.array(targetSchema))),
-	createTargets: (body: NewTargets) =>
-		http.post('/v1/admin/targets', { ...options(z.object({ created: z.number() })), body }),
 	updateTarget: (id: string, body: { enabled: boolean }) =>
 		http.patch(`/v1/admin/targets/${id}`, { ...options(empty), body }),
 	deleteTarget: (id: string) => http.delete(`/v1/admin/targets/${id}`, options(empty)),
+	closes: async (instrument: string, resolution: string, limit: number) =>
+		(
+			await http.get('/v1/candles', {
+				...options(closesSchema),
+				query: { instrument, resolution, price: 'mid', limit },
+			})
+		).candles.map((candle) => candle.close),
+	resolutions: () => http.get('/v1/resolutions', options(resolutionSchema)),
 }

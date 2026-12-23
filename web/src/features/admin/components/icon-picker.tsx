@@ -28,7 +28,7 @@ const GLYPHS = new Map<string, ReactNode>(
 	}),
 )
 
-const Glyph = ({ name }: { name: string }) => GLYPHS.get(name) ?? <span className="size-5" />
+export const Glyph = ({ name }: { name: string }) => GLYPHS.get(name) ?? <span className="size-5" />
 
 export const IconPicker = ({ label, value, names = ALL_NAMES, onChange }: IconPickerProps) => {
 	const [open, setOpen] = useState(false)
@@ -43,7 +43,7 @@ export const IconPicker = ({ label, value, names = ALL_NAMES, onChange }: IconPi
 				type="button"
 				variant="outline"
 				size="sm"
-				className="h-9 w-44 justify-start gap-2"
+				className="h-8 w-44 justify-start gap-2"
 				onClick={() => setOpen(!open)}
 			>
 				<Glyph name={value} />

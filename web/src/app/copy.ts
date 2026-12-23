@@ -14,6 +14,9 @@ export const appCopy = {
 		home: 'Home',
 		chart: 'Chart',
 		admin: 'Admin',
+		adminSources: 'Sources · Admin',
+		adminSecrets: 'Secrets · Admin',
+		adminLibrary: 'Script library · Admin',
 	},
 }
 
