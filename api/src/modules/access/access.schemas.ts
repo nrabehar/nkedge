@@ -58,6 +58,13 @@ export const expandQuerySchema = z.object({
 });
 export type ExpandQuery = z.infer<typeof expandQuerySchema>;
 
+export const objectTypeSchema = name;
+
+export const objectSearchSchema = z.object({
+  q: z.string().trim().max(120).default(''),
+});
+export type ObjectSearch = z.infer<typeof objectSearchSchema>;
+
 export const subjectParamsSchema = z.object({ type: name, id: objectId });
 
 export const userQuerySchema = z.object({

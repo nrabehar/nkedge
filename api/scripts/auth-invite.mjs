@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
 
-import pg from 'pg';
+import { Client } from 'pg';
 
 const { values } = parseArgs({
   options: {
@@ -29,7 +29,7 @@ const grants = [
   { objectType: 'platform', objectId: 'root', relation: values.relation },
 ];
 
-const client = new pg.Client({ connectionString: url });
+const client = new Client({ connectionString: url });
 await client.connect();
 try {
   await client.query(

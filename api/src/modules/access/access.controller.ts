@@ -24,12 +24,15 @@ import {
   canSchema,
   checkSchema,
   expandQuerySchema,
+  objectSearchSchema,
+  objectTypeSchema,
   relationshipQuerySchema,
   relationshipSchema,
   subjectParamsSchema,
   type CanBody,
   type CheckBody,
   type ExpandQuery,
+  type ObjectSearch,
   type RelationshipBody,
   type RelationshipQuery,
 } from './access.schemas';
@@ -43,13 +46,13 @@ export class AccessController {
     private readonly authz: AuthzService,
   ) {}
 
-  @Platform('open_admin')
+  @Authenticated()
   @Get('model')
   model() {
     return this.authz.modelView();
   }
 
-  @Platform('view_audit')
+  @Authenticated()
   @Get('relationships')
   relationships(
     @Query({ schema: relationshipQuerySchema }) query: RelationshipQuery,
@@ -79,6 +82,16 @@ export class AccessController {
     @Req() request: Request,
   ): Promise<void> {
     return this.access.revoke(principal, body, request);
+  }
+
+  @Authenticated()
+  @Get('objects/:type')
+  objects(
+    @Param('type', { schema: objectTypeSchema }) type: string,
+    @Query({ schema: objectSearchSchema }) query: ObjectSearch,
+    @CurrentPrincipal() principal: Principal,
+  ) {
+    return this.access.objects(principal, type, query.q);
   }
 
   @Authenticated()

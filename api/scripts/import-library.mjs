@@ -30,7 +30,7 @@ const seedOf = (value) => {
 const entries = [];
 for (const area of ['tools', 'indicators']) {
   for (const category of readdirSync(join(root, area))) {
-    for (const file of readdirSync(join(root, area, category)).sort()) {
+    for (const file of readdirSync(join(root, area, category)).toSorted()) {
       const match = /^(\d+)-(.+)\.nks$/.exec(file);
       if (!match) continue;
       const source = readFileSync(join(root, area, category, file), 'utf8')

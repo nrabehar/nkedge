@@ -47,6 +47,7 @@ import {
   type ClientPatch,
 } from '#/auth/native-clients.service';
 import { auditQuerySchema, idSchema, type AuditQuery } from './access.schemas';
+import { LabelsService } from './labels.service';
 
 @ApiTags('admin')
 @Controller('admin')
@@ -58,6 +59,7 @@ export class PlatformController {
     private readonly settings: AuthSettingsService,
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly labels: LabelsService,
   ) {}
 
   @Platform('administer_platform')
@@ -272,8 +274,8 @@ export class PlatformController {
 
   @Platform('view_audit')
   @Get('audit')
-  auditEvents(@Query({ schema: auditQuerySchema }) query: AuditQuery) {
-    return this.prisma.auditEvent.findMany({
+  async auditEvents(@Query({ schema: auditQuerySchema }) query: AuditQuery) {
+    const rows = await this.prisma.auditEvent.findMany({
       where: {
         actorType: query.actorType,
         actorId: query.actorId,
@@ -286,5 +288,6 @@ export class PlatformController {
       orderBy: { at: 'desc' },
       take: query.limit,
     });
+    return this.labels.audit(rows, true);
   }
 }

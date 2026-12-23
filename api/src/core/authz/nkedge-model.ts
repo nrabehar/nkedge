@@ -6,6 +6,7 @@ definition user {
   relation platform: platform @derived
 
   permission view = self + platform->manage_users + platform->view_audit
+  permission find = view + platform->use_market + platform->use_library
   permission manage_account = self
   permission administer = platform->manage_users - self
 }

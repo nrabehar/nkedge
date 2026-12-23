@@ -12,5 +12,6 @@ import { PlatformController } from './platform.controller';
   imports: [AuthModule],
   controllers: [AccessController, DirectoryController, PlatformController],
   providers: [AccessService, DirectoryService, LabelsService],
+  exports: [LabelsService],
 })
 export class AccessModule {}

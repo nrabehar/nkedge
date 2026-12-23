@@ -34,6 +34,7 @@ import {
   type DeviceKeyInput,
 } from '#/auth/device-keys.service';
 import { PasskeysService } from '#/auth/passkeys.service';
+import { LabelsService } from '#/access/labels.service';
 import { UsersService } from '#/auth/users.service';
 import {
   idSchema,
@@ -59,6 +60,7 @@ export class AccountController {
     private readonly tokens: ApiTokenService,
     private readonly users: UsersService,
     private readonly audit: AuditService,
+    private readonly labels: LabelsService,
   ) {}
 
   @Get()
@@ -308,8 +310,11 @@ export class AccountController {
   }
 
   @Get('activity')
-  activity(@CurrentPrincipal() principal: Principal) {
-    return this.account.activity(accountOwner(principal).id);
+  async activity(@CurrentPrincipal() principal: Principal) {
+    return this.labels.audit(
+      await this.account.activity(accountOwner(principal).id),
+      false,
+    );
   }
 
   @Get('export')

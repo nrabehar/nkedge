@@ -3,14 +3,15 @@ import type { Request } from 'express';
 
 import { notFound } from '@common/errors/api.errors';
 import { AuditService } from '@core/auth/audit.service';
-import type { Principal } from '@core/auth/principal';
+import { subjectOf, type Principal } from '@core/auth/principal';
 import {
   AuthzService,
   type RelationshipFilter,
   type RelationshipInput,
   type RelationshipView,
 } from '@core/authz/authz.service';
-import { LabelsService } from './labels.service';
+import { PLATFORM_ID } from '@core/authz/nkedge-model';
+import { LabelsService, type Labelled } from './labels.service';
 
 export interface LabelledRelationship extends RelationshipView {
   objectLabel: string | null;
@@ -30,20 +31,36 @@ export class AccessService {
     principal: Principal,
     filter: RelationshipFilter,
   ): Promise<LabelledRelationship[]> {
-    const rows = await this.authz.list(filter);
+    const all = await this.authz.list(filter);
+    const auditor = await this.authz.check(
+      principal,
+      'platform',
+      PLATFORM_ID,
+      'view_audit',
+    );
+    const self = subjectOf(principal);
+    const grantable = new Map<string, boolean>();
+    const rows: RelationshipView[] = [];
+    for (const row of all) {
+      const grantKey = `${row.objectType}:${row.objectId}#${row.relation}`;
+      if (!grantable.has(grantKey)) {
+        grantable.set(grantKey, await this.authz.canGrant(principal, row));
+      }
+      const own =
+        self !== null &&
+        row.subjectType === self.type &&
+        row.subjectId === self.id;
+      if (auditor || own || grantable.get(grantKey)) rows.push(row);
+    }
     const names = await this.labels.labels(
       rows.flatMap((row) => [
         { type: row.objectType, id: row.objectId },
         { type: row.subjectType, id: row.subjectId },
       ]),
     );
-    const grantable = new Map<string, boolean>();
     const result: LabelledRelationship[] = [];
     for (const row of rows) {
       const grantKey = `${row.objectType}:${row.objectId}#${row.relation}`;
-      if (!grantable.has(grantKey)) {
-        grantable.set(grantKey, await this.authz.canGrant(principal, row));
-      }
       result.push({
         ...row,
         objectLabel: names.get(`${row.objectType}:${row.objectId}`) ?? null,
@@ -98,6 +115,29 @@ export class AccessService {
         subject: `${full.subjectType}:${full.subjectId}${full.subjectRelation ? `#${full.subjectRelation}` : ''}`,
       },
     });
+  }
+
+  async objects(
+    principal: Principal,
+    type: string,
+    query: string,
+  ): Promise<Labelled[]> {
+    this.authz.definition(type);
+    const rows = await this.labels.search(type, query);
+    const permission = ['find', 'view'].find((name) =>
+      this.authz.hasPermission(type, name),
+    );
+    if (!permission) return rows;
+    const ids = rows.map((row) => row.id);
+    const allowed = await this.authz.filter(principal, type, ids, permission);
+    if (type !== 'user') return rows.filter((row) => allowed.has(row.id));
+    const detailed = await this.authz.filter(principal, type, ids, 'view');
+    const names = await this.labels.names(
+      rows.filter((row) => allowed.has(row.id) && !detailed.has(row.id)),
+    );
+    return rows
+      .filter((row) => allowed.has(row.id))
+      .map((row) => ({ id: row.id, label: names.get(row.id) ?? row.label }));
   }
 
   async can(
