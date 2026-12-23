@@ -1,0 +1,326 @@
+enum UserStatus {
+  active
+  suspended
+
+  @@schema("auth")
+}
+
+enum SessionKind {
+  browser
+  native
+
+  @@schema("auth")
+}
+
+enum IdentityProtocol {
+  oidc
+  oauth2
+
+  @@schema("auth")
+}
+
+enum ClientPlatform {
+  ios
+  android
+
+  @@schema("auth")
+}
+
+model User {
+  id String @id @default(uuid(7)) @db.Uuid
+
+  displayName   String     @map("display_name")
+  email         String?
+  emailVerified Boolean    @default(false) @map("email_verified")
+  avatarUrl     String?    @map("avatar_url")
+  webauthnId    Bytes      @unique @map("webauthn_id")
+  status        UserStatus @default(active)
+
+  suspendedAt     DateTime? @map("suspended_at") @db.Timestamptz(3)
+  suspendedReason String?   @map("suspended_reason")
+  lastSignInAt    DateTime? @map("last_sign_in_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  identities     Identity[]
+  passkeys       Passkey[]
+  deviceKeys     DeviceKey[]
+  sessions       Session[]
+  apiTokens      ApiToken[]
+  invitationUses InvitationUse[]
+
+  @@index([email])
+  @@map("users")
+  @@schema("auth")
+}
+
+model IdentityProvider {
+  id   String @id @default(uuid(7)) @db.Uuid
+  slug String @unique
+  name String
+  icon String?
+
+  protocol              IdentityProtocol
+  issuer                String?
+  authorizationEndpoint String?          @map("authorization_endpoint")
+  tokenEndpoint         String?          @map("token_endpoint")
+  userinfoEndpoint      String?          @map("userinfo_endpoint")
+  emailsEndpoint        String?          @map("emails_endpoint")
+  clientId              String           @map("client_id")
+  clientSecret          String           @map("client_secret")
+  scopes                String[]
+  claims                Json             @default("{}")
+
+  enabled     Boolean @default(true)
+  allowSignup Boolean @default(true) @map("allow_signup")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  identities Identity[]
+
+  @@map("identity_providers")
+  @@schema("auth")
+}
+
+model Identity {
+  id         String @id @default(uuid(7)) @db.Uuid
+  userId     String @map("user_id") @db.Uuid
+  providerId String @map("provider_id") @db.Uuid
+  subject    String
+
+  email         String?
+  emailVerified Boolean @default(false) @map("email_verified")
+  displayName   String? @map("display_name")
+
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider IdentityProvider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@unique([providerId, subject])
+  @@index([userId])
+  @@map("identities")
+  @@schema("auth")
+}
+
+model Passkey {
+  id     String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+
+  credentialId String   @unique @map("credential_id")
+  publicKey    Bytes    @map("public_key")
+  counter      BigInt   @default(0)
+  transports   String[]
+  deviceType   String   @map("device_type")
+  backedUp     Boolean  @map("backed_up")
+  aaguid       String
+  name         String
+
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("passkeys")
+  @@schema("auth")
+}
+
+model DeviceKey {
+  id       String  @id @default(uuid(7)) @db.Uuid
+  userId   String  @map("user_id") @db.Uuid
+  clientId String? @map("client_id") @db.Uuid
+
+  name      String
+  publicKey Bytes  @map("public_key")
+  algorithm String
+
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client   NativeClient? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  sessions Session[]
+
+  @@index([userId])
+  @@map("device_keys")
+  @@schema("auth")
+}
+
+model Session {
+  id     String      @id @default(uuid(7)) @db.Uuid
+  userId String      @map("user_id") @db.Uuid
+  kind   SessionKind
+
+  secretHash         String  @unique @map("secret_hash")
+  previousSecretHash String? @unique @map("previous_secret_hash")
+
+  clientId    String? @map("client_id") @db.Uuid
+  deviceKeyId String? @map("device_key_id") @db.Uuid
+
+  authTime    DateTime @map("auth_time") @db.Timestamptz(3)
+  authMethods String[] @map("auth_methods")
+  ip          String?
+  userAgent   String?  @map("user_agent")
+
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  rotatedAt     DateTime? @map("rotated_at") @db.Timestamptz(3)
+  idleExpiresAt DateTime  @map("idle_expires_at") @db.Timestamptz(3)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedReason String?   @map("revoked_reason")
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client    NativeClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  deviceKey DeviceKey?    @relation(fields: [deviceKeyId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("sessions")
+  @@schema("auth")
+}
+
+model ServiceAccount {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  name        String  @unique
+  description String  @default("")
+  createdById String? @map("created_by_id") @db.Uuid
+
+  disabledAt DateTime? @map("disabled_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  apiTokens ApiToken[]
+
+  @@map("service_accounts")
+  @@schema("auth")
+}
+
+model ApiToken {
+  id               String  @id @default(uuid(7)) @db.Uuid
+  userId           String? @map("user_id") @db.Uuid
+  serviceAccountId String? @map("service_account_id") @db.Uuid
+
+  name        String
+  prefix      String
+  secretHash  String   @unique @map("secret_hash")
+  scopes      String[]
+  createdById String?  @map("created_by_id") @db.Uuid
+
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+  lastUsedIp String?   @map("last_used_ip")
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user           User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceAccount ServiceAccount? @relation(fields: [serviceAccountId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([serviceAccountId])
+  @@map("api_tokens")
+  @@schema("auth")
+}
+
+model Invitation {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  codeHash    String  @unique @map("code_hash")
+  email       String?
+  note        String  @default("")
+  grants      Json    @default("[]")
+  createdById String? @map("created_by_id") @db.Uuid
+
+  maxUses   Int       @default(1) @map("max_uses")
+  uses      Int       @default(0)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  usesLog InvitationUse[]
+
+  @@map("invitations")
+  @@schema("auth")
+}
+
+model InvitationUse {
+  invitationId String   @map("invitation_id") @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  usedAt       DateTime @default(now()) @map("used_at") @db.Timestamptz(3)
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([invitationId, userId])
+  @@map("invitation_uses")
+  @@schema("auth")
+}
+
+model NativeClient {
+  id       String         @id @default(uuid(7)) @db.Uuid
+  clientId String         @unique @map("client_id")
+  name     String
+  platform ClientPlatform
+
+  appId                String   @map("app_id")
+  redirectUris         String[] @map("redirect_uris")
+  certificateHashes    String[] @map("certificate_hashes")
+  enabled              Boolean  @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  deviceKeys DeviceKey[]
+  sessions   Session[]
+
+  @@map("native_clients")
+  @@schema("auth")
+}
+
+model AuthSetting {
+  key         String   @id
+  value       Json
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+  @@schema("auth")
+}
+
+model AuditEvent {
+  id String @id @default(uuid(7)) @db.Uuid
+  at DateTime @default(now()) @db.Timestamptz(3)
+
+  actorType  String  @map("actor_type")
+  actorId    String? @map("actor_id")
+  action     String
+  outcome    String
+  targetType String? @map("target_type")
+  targetId   String? @map("target_id")
+  sessionId  String? @map("session_id")
+  ip         String?
+  userAgent  String? @map("user_agent")
+  requestId  String? @map("request_id")
+  details    Json    @default("{}")
+
+  @@index([at(sort: Desc)])
+  @@index([actorType, actorId, at(sort: Desc)])
+  @@index([action, at(sort: Desc)])
+  @@index([targetType, targetId, at(sort: Desc)])
+  @@map("audit_events")
+  @@schema("auth")
+}
+
+model Group {
+  id          String @id @default(uuid(7)) @db.Uuid
+  name        String @unique
+  description String @default("")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("groups")
+  @@schema("auth")
+}

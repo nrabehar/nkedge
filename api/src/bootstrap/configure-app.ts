@@ -16,9 +16,8 @@ export const configureApp = (app: NestExpressApplication): void => {
   app.use(helmet());
   app.useBodyParser('json', { limit: '512kb' });
 
-  const origins = config.app.corsOrigins;
   app.enableCors({
-    origin: origins.length > 0 ? origins : false,
+    origin: [...new Set([config.auth.publicOrigin, ...config.app.corsOrigins])],
     credentials: true,
   });
 

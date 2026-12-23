@@ -1,0 +1,20 @@
+model Relationship {
+  id String @id @default(uuid(7)) @db.Uuid
+
+  objectType      String @map("object_type")
+  objectId        String @map("object_id")
+  relation        String
+  subjectType     String @map("subject_type")
+  subjectId       String @map("subject_id")
+  subjectRelation String @default("") @map("subject_relation")
+
+  expiresAt   DateTime? @map("expires_at") @db.Timestamptz(3)
+  createdById String?   @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([objectType, objectId, relation, subjectType, subjectId, subjectRelation])
+  @@index([objectType, relation, subjectType, subjectId])
+  @@index([subjectType, subjectId])
+  @@map("relationships")
+  @@schema("authz")
+}

@@ -6,6 +6,9 @@ const booleanString = z
   .enum(['true', 'false'])
   .transform((value) => value === 'true');
 
+const unsetWhenBlank = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema);
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
@@ -61,9 +64,42 @@ const envSchema = z.object({
   COLLECTOR_CONSOLIDATE_INTERVAL_HOURS: z.coerce.number().positive().default(6),
   COLLECTOR_CONSOLIDATE_WINDOW_DAYS: z.coerce.number().positive().default(3),
   COLLECTOR_MEASURE_INTERVAL_MINUTES: z.coerce.number().positive().default(10),
+  PUBLIC_ORIGIN: unsetWhenBlank(z.url().optional()),
+  PUBLIC_API_URL: unsetWhenBlank(z.url().optional()),
+  AUTH_DEV_BYPASS: unsetWhenBlank(booleanString.optional()),
+  AUTH_RP_ID: unsetWhenBlank(z.string().trim().min(1).optional()),
+  AUTH_RP_NAME: z.string().trim().min(1).default('NkEdge'),
+  AUTH_THROTTLE_LIMIT: z.coerce.number().int().positive().default(20),
 });
 
-export type Env = z.infer<typeof envSchema>;
+const DEV_ORIGIN = 'http://localhost:8090';
+
+const withAuthDefaults = (env: z.infer<typeof envSchema>) => {
+  const production = env.NODE_ENV === 'production';
+  const origin = env.PUBLIC_ORIGIN ?? (production ? undefined : DEV_ORIGIN);
+  if (!origin) {
+    throw new Error('PUBLIC_ORIGIN is required in production');
+  }
+  const devBypass = env.AUTH_DEV_BYPASS ?? env.NODE_ENV === 'development';
+  if (devBypass && env.NODE_ENV !== 'development') {
+    throw new Error(
+      'AUTH_DEV_BYPASS can only be enabled when NODE_ENV=development',
+    );
+  }
+  const publicOrigin = new URL(origin).origin;
+  return {
+    ...env,
+    PUBLIC_ORIGIN: publicOrigin,
+    PUBLIC_API_URL: (env.PUBLIC_API_URL ?? `${publicOrigin}/api`).replace(
+      /\/$/,
+      '',
+    ),
+    AUTH_DEV_BYPASS: devBypass,
+    AUTH_RP_ID: env.AUTH_RP_ID ?? new URL(publicOrigin).hostname,
+  };
+};
+
+export type Env = ReturnType<typeof withAuthDefaults>;
 
 let cached: Env | undefined;
 
@@ -75,6 +111,6 @@ export const loadEnv = (): Env => {
       `Invalid environment variables:\n${z.prettifyError(result.error)}`,
     );
   }
-  cached = result.data;
+  cached = withAuthDefaults(result.data);
   return cached;
 };

@@ -2,6 +2,29 @@
 
 Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, vérifié, et ce qui reste à améliorer.
 
+## 2026-12-23 — Connexion et contrôle d'accès
+
+### Fait et vérifié
+- **Connexion sans mot de passe** : clé d'accès (passkey : empreinte, visage, verrouillage de l'appareil, clé de sécurité, téléphone), comptes OAuth / OpenID Connect ajoutés par l'administration, et clés biométriques d'appareil pour les applications mobiles. Aucun mot de passe nulle part.
+- **Création de compte** : sur invitation par défaut (lien à usage limité, avec date d'expiration et accès accordés d'avance) ; inscription ouverte réglable.
+- **Accès par relations, sans rôles** : chaque droit vient d'une relation (« propriétaire de la plateforme », « membre du groupe », « gestionnaire des accès »…), avec groupes, accès temporaires et explication de « pourquoi telle personne a ce droit ». Tout est refusé par défaut : l'API refuse de démarrer si une route ne déclare pas qui peut l'appeler.
+- **Sécurité des sessions** : sessions navigateur par cookie, jetons d'application à durée courte renouvelés avec détection de vol, confirmation d'identité demandée avant les actions sensibles, protection contre les requêtes venant d'un autre site, limitation des tentatives.
+- **Intégrations** : jetons d'API personnels limités aux portées choisies, comptes de service pour les scripts et automatisations, applications mobiles déclarées.
+- **Bibliothèque Python** : le client envoie un jeton d’API (paramètre `token` ou variable `NKEDGE_TOKEN`) pour fonctionner contre une instance protégée.
+- **Mobile** : connexion par code échangé avec preuve (PKCE), jetons d'accès et de renouvellement, fichiers d'association iOS et Android servis sous `/.well-known/`.
+- **Espace Compte** : profil, clés d'accès, comptes liés, appareils, sessions (avec déconnexion à distance), jetons d'API, accès détenus, activité récente, export des données et suppression du compte.
+- **Administration › Accès** : utilisateurs, groupes, permissions (accorder, retirer, expliquer, lister qui a accès), comptes de service, invitations, méthodes de connexion, applications mobiles, réglages de sécurité, journal d'audit. Chaque page et chaque action n'apparaît que si la personne a le droit correspondant.
+- **Recherche de personnes** : un membre retrouve un collègue par son nom sans voir son adresse e-mail ; la liste des accès ne montre à chacun que ce qu'il peut voir.
+- **Mode développement** : en local, tout est accessible sans se connecter (badge « Dev » en haut). Ce mode est refusé au démarrage hors développement.
+
+### Vérifié
+- Scénarios de bout en bout contre une base jetable en mode production : invitation, inscription par passkey, connexion, confirmation d'identité, jetons d'application et de renouvellement, jetons d'API, comptes de service, groupes, accès temporaires, refus attendus, connexion OAuth avec un fournisseur de test.
+- Dans le vrai navigateur (Edge, authentificateur virtuel) : redirection vers la connexion, inscription par invitation, page Compte, toutes les pages Administration › Accès, fenêtre de confirmation d'identité, déconnexion puis reconnexion par passkey, mode développement sans connexion.
+
+### Mise en service
+- Appliquer la migration `20261224000000_auth_foundation` (nouveaux schémas `auth` et `authz`), puis créer la première invitation propriétaire avec `node scripts/auth-invite.mjs --relation owner`.
+- Le proxy de production doit transmettre `/.well-known/` à l'API.
+
 ## 2026-12-23 — Fin des valeurs fixées dans le code
 
 ### Fait et vérifié

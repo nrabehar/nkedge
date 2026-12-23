@@ -77,6 +77,26 @@ function renderNodes(children: React.ReactNode): React.ReactElement[] {
 	})
 }
 
+function hasOption(children: React.ReactNode, value: string): boolean {
+	return React.Children.toArray(children).some((node) => {
+		if (isOption(node)) return String(node.props.value ?? '') === value
+		if (isGroup(node)) return hasOption(node.props.children, value)
+		if (
+			React.isValidElement<{ children?: React.ReactNode }>(node) &&
+			node.type === React.Fragment
+		) {
+			return hasOption(node.props.children, value)
+		}
+		return false
+	})
+}
+
+function rootValue(value: string | undefined, children: React.ReactNode) {
+	if (value === undefined) return undefined
+	if (value === '' && !hasOption(children, '')) return ''
+	return toRadix(value)
+}
+
 function Select({
 	value,
 	onValueChange,
@@ -89,7 +109,7 @@ function Select({
 }: SelectProps) {
 	return (
 		<SelectPrimitive.Root
-			value={value === undefined ? undefined : toRadix(value)}
+			value={rootValue(value, children)}
 			onValueChange={(next) => onValueChange?.(fromRadix(next))}
 			disabled={disabled}
 		>

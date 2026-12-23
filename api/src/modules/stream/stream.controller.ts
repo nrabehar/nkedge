@@ -10,6 +10,7 @@ import {
   type BarsQuery,
   type QuotesQuery,
 } from './stream.schemas';
+import { Allow, fromQuery } from '@core/auth/access.decorators';
 
 const HEARTBEAT_MS = 15_000;
 const CLOCK_MS = 1000;
@@ -22,6 +23,7 @@ export class StreamController {
     private readonly barStream: BarStreamService,
   ) {}
 
+  @Allow(['instrument', 'view', fromQuery('instrument')])
   @Sse('bars')
   bars(
     @Query({ schema: barsQuerySchema }) query: BarsQuery,
@@ -48,6 +50,7 @@ export class StreamController {
     );
   }
 
+  @Allow(['instrument', 'view', fromQuery('instruments', { many: true })])
   @Sse('quotes')
   quotes(
     @Query({ schema: quotesQuerySchema }) query: QuotesQuery,

@@ -7,8 +7,10 @@ import {
   type FundamentalsQuery,
 } from './fundamentals.schemas';
 import { FundamentalsService } from './fundamentals.service';
+import { Platform } from '@core/auth/access.decorators';
 
 @ApiTags('fundamentals')
+@Platform('use_market')
 @Controller('fundamentals')
 export class FundamentalsController {
   constructor(private readonly fundamentals: FundamentalsService) {}

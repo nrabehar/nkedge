@@ -64,6 +64,8 @@ services:
       TRUST_PROXY: "true"
       SWAGGER_ENABLED: "true"
       CORS_ORIGINS: http://localhost:${DEV_PROXY_PORT:-8090}
+      PUBLIC_ORIGIN: http://localhost:${DEV_PROXY_PORT:-8090}
+      AUTH_DEV_BYPASS: ${AUTH_DEV_BYPASS:-true}
       FEED_ALLOWED_HOSTS: ${FEED_ALLOWED_HOSTS:-}
       FUNDAMENTALS_URL: ${FUNDAMENTALS_URL:-}
       FUNDAMENTALS_DATASETS: ${FUNDAMENTALS_DATASETS:-earnings,dividends,splits,financial}

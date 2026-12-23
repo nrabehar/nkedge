@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { apiErrorCode } from '$api/api-error'
+import { useCan } from '#/auth'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
@@ -33,9 +34,13 @@ export const useAdminQuery = <T>(key: string, fn: () => Promise<T>, enabled = tr
 
 export const useProviders = () => useAdminQuery('providers', adminApi.providers)
 export const useSources = () => useAdminQuery('sources', adminApi.sources)
-export const useSecrets = () => useAdminQuery('secrets', adminApi.secrets)
-export const useTargets = () => useAdminQuery('targets', adminApi.targets)
-export const useStorage = () => useAdminQuery('storage', adminApi.storage)
+export const useSecrets = () => {
+	const manage = useCan('manage_secrets')
+	const sources = useCan('manage_sources')
+	return useAdminQuery('secrets', adminApi.secrets, manage || sources)
+}
+export const useTargets = () => useAdminQuery('targets', adminApi.targets, useCan('view_monitor'))
+export const useStorage = () => useAdminQuery('storage', adminApi.storage, useCan('view_monitor'))
 export const useAdminInstruments = () => useAdminQuery('instruments', adminApi.instruments)
 
 export const useResolutionOrder = () => {

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService as NestConfigService } from '@nestjs/config';
 
 import type { AppConfig } from './app.config';
+import type { AuthConfig } from './auth.config';
 import type { CollectorConfig } from './collector.config';
 import type { DbConfig } from './db.config';
 import type { FeedConfig } from './feed.config';
@@ -13,6 +14,7 @@ import type { VaultConfig } from './vault.config';
 interface IConfigs
   extends
     AppConfig,
+    AuthConfig,
     DbConfig,
     RedisConfig,
     LoggerConfig,
@@ -53,6 +55,10 @@ export class ConfigService {
 
   get feed() {
     return this.nestConfigService.get('feed', { infer: true });
+  }
+
+  get auth() {
+    return this.nestConfigService.get('auth', { infer: true });
   }
 
   get vault() {

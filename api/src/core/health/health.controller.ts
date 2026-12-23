@@ -5,9 +5,11 @@ import { SkipThrottle } from '@nestjs/throttler';
 
 import { PrismaHealthIndicator } from './indicators/prisma.health';
 import { RedisHealthIndicator } from './indicators/redis.health';
+import { Public } from '@core/auth/access.decorators';
 
 @ApiTags('health')
 @SkipThrottle()
+@Public()
 @Controller({ path: 'health', version: VERSION_NEUTRAL })
 export class HealthController {
   constructor(

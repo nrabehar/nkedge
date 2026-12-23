@@ -14,7 +14,7 @@ export class HttpError extends Error {
 	}
 }
 
-type UnauthorizedHandler = () => Promise<boolean>
+type UnauthorizedHandler = (payload: unknown) => Promise<boolean>
 
 let unauthorizedHandler: UnauthorizedHandler | null = null
 
@@ -66,16 +66,16 @@ export const request = async <TSchema extends z.ZodType>(
 		})
 
 	let response = await send()
+	let payload = await parseBody(response)
 	if (
 		response.status === 401 &&
 		retryOnUnauthorized &&
 		unauthorizedHandler &&
-		(await unauthorizedHandler())
+		(await unauthorizedHandler(payload))
 	) {
 		response = await send()
+		payload = await parseBody(response)
 	}
-
-	const payload = await parseBody(response)
 
 	if (!response.ok) {
 		throw new HttpError(response.status, payload)

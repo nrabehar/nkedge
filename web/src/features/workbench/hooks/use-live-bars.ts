@@ -45,6 +45,7 @@ export const useLiveBars = (
 		const streamKey = `${instrument}:${step}:${price}`
 		const source = new EventSource(
 			buildUrl('/v1/stream/bars', { instrument, step, offset, price }),
+			{ withCredentials: true },
 		)
 		let opened = false
 		source.addEventListener('open', () => {

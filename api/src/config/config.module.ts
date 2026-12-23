@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigModule as NestConfigModule } from '@nestjs/config';
 
 import appConfig from './app.config';
+import authConfig from './auth.config';
 import collectorConfig from './collector.config';
 import { ConfigService } from './config.service';
 import dbConfig from './db.config';
@@ -18,6 +19,7 @@ import vaultConfig from './vault.config';
       cache: true,
       load: [
         appConfig,
+        authConfig,
         dbConfig,
         redisConfig,
         loggerConfig,
