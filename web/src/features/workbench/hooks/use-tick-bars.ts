@@ -38,7 +38,9 @@ export const useTickBars = (
 
 	useEffect(() => {
 		if (!instrument || count === undefined) return undefined
-		const source = new EventSource(buildUrl('/v1/stream/ticks', { instrument, count, price }))
+		const source = new EventSource(buildUrl('/v1/stream/ticks', { instrument, count, price }), {
+			withCredentials: true,
+		})
 		source.addEventListener('snapshot', (event) => {
 			const parsed = z.array(barSchema).safeParse(JSON.parse(String(event.data)))
 			if (parsed.success) handlers.current.onSnapshot(parsed.data.map(toBar))

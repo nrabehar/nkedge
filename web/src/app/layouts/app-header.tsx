@@ -5,11 +5,13 @@ import { cn } from '$/cn'
 import { env } from '$config/env'
 import { Button } from '@ui/button'
 import { Logo } from '@ui/logo'
+import { UserMenu, useCan } from '#/auth'
 
 import { ThemeMenu } from './theme-menu'
 
 export const AppHeader = ({ bleed = false }: { bleed?: boolean }) => {
 	const header = appCopy.header
+	const admin = useCan('open_admin')
 
 	return (
 		<header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
@@ -31,10 +33,13 @@ export const AppHeader = ({ bleed = false }: { bleed?: boolean }) => {
 					<Button asChild variant="ghost">
 						<Link to="/chart">{header.chart}</Link>
 					</Button>
-					<Button asChild variant="ghost">
-						<Link to="/admin">{header.admin}</Link>
-					</Button>
+					{admin && (
+						<Button asChild variant="ghost">
+							<Link to="/admin">{header.admin}</Link>
+						</Button>
+					)}
 					<ThemeMenu />
+					<UserMenu />
 				</div>
 			</div>
 		</header>

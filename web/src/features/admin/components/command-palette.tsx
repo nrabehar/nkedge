@@ -19,17 +19,22 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { cn } from '$/cn'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 
+import { useCan } from '#/auth'
+
 import { adminApi } from '../api/admin-api'
+import type { AdminPageKey } from '../engine/admin-pages'
 import { rankCommands } from '../engine/commands'
 import { seriesName } from '../engine/signal'
 import { useAdminMutation, useResolutionOrder, useSources, useTargets } from '../hooks/use-admin'
 import { useLibraryEntries, useLibraryFamilies } from '../hooks/use-library-admin'
 import { adminCopy as copy, count, fill } from '../copy'
+import { PAGE_ICONS, PAGE_LABELS, useAdminPages } from './admin-pages-ui'
 
 type Group = keyof typeof copy.palette.groups
 
 type Command = {
 	id: string
+	page?: AdminPageKey
 	group: Group
 	label: string
 	keywords?: string
@@ -55,9 +60,27 @@ const useCommands = (): Command[] => {
 		{ success: () => copy.common.updated },
 	)
 
+	const pages = useAdminPages()
+	const allowed = new Set(pages.map((page) => page.key))
+	const canCreateSource = useCan('manage_sources')
+	const accessPages = pages
+		.filter((page) => page.section === 'access')
+		.map((page): Command => {
+			const Icon = PAGE_ICONS[page.key]
+			return {
+				id: `go:${page.key}`,
+				group: 'go',
+				label: PAGE_LABELS[page.key],
+				keywords: 'access',
+				icon: <Icon />,
+				run: () => void navigate({ to: page.to }),
+			}
+		})
+
 	const go: Command[] = [
 		{
 			id: 'go:monitor',
+			page: 'monitor',
 			group: 'go',
 			label: copy.palette.goMonitor,
 			keywords: 'collection series health lag',
@@ -66,6 +89,7 @@ const useCommands = (): Command[] => {
 		},
 		{
 			id: 'go:sources',
+			page: 'sources',
 			group: 'go',
 			label: copy.palette.goSources,
 			keywords: 'providers instruments',
@@ -82,6 +106,7 @@ const useCommands = (): Command[] => {
 		},
 		{
 			id: 'go:secrets',
+			page: 'secrets',
 			group: 'go',
 			label: copy.palette.goSecrets,
 			keywords: 'vault keys credentials passwords',
@@ -90,12 +115,14 @@ const useCommands = (): Command[] => {
 		},
 		{
 			id: 'go:library',
+			page: 'library',
 			group: 'go',
 			label: copy.palette.goLibrary,
 			keywords: 'scripts families indicators tools',
 			icon: <IconBooks />,
 			run: () => void navigate({ to: '/admin/library' }),
 		},
+		...accessPages,
 		...(families.data ?? []).map((family): Command => ({
 			id: `go:family:${family.id}`,
 			group: 'go',
@@ -169,7 +196,12 @@ const useCommands = (): Command[] => {
 		})),
 	]
 
-	return [...go, ...series, ...sourceCommands, ...scripts]
+	const visibleGo = go.filter((command) => {
+		if (command.id === 'go:new-source') return canCreateSource
+		return !command.page || allowed.has(command.page)
+	})
+
+	return [...visibleGo, ...series, ...sourceCommands, ...scripts]
 }
 
 const moveFocus = (list: HTMLElement | null, from: Element, step: number | 'first' | 'last') => {

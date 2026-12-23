@@ -27,7 +27,9 @@ export const useLiveQuotes = (
 
 	useEffect(() => {
 		if (key === '') return undefined
-		const source = new EventSource(buildUrl('/v1/stream/quotes', { instruments: key }))
+		const source = new EventSource(buildUrl('/v1/stream/quotes', { instruments: key }), {
+			withCredentials: true,
+		})
 		const pending = new Map<string, LiveTick>()
 		const counts = new Map<string, number>()
 		const timer = window.setInterval(() => {

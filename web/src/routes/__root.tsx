@@ -4,10 +4,12 @@ import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 
 import type { RouterContext } from '@/app/router'
 import { env } from '@/shared/config/env'
+import { AuthBridge } from '#/auth'
 
 const RootLayout = () => (
 	<>
 		<Outlet />
+		<AuthBridge />
 		{env.devtools && (
 			<>
 				<ReactQueryDevtools buttonPosition="bottom-left" />

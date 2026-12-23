@@ -8,4 +8,4 @@ function Input({ className, type = 'text', ...props }: React.ComponentProps<'inp
 	return <input type={type} data-slot="input" className={cn(field, className)} {...props} />
 }
 
-export { Input }
+export { Input, field as inputClass }

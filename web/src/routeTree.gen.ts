@@ -11,14 +11,29 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ChartRouteImport } from './routes/chart'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as InviteCodeRouteImport } from './routes/invite/$code'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminSecretsRouteImport } from './routes/_app/admin/secrets'
+import { Route as AppAdminAccessAppsRouteImport } from './routes/_app/admin/access/apps'
+import { Route as AppAdminAccessAuditRouteImport } from './routes/_app/admin/access/audit'
+import { Route as AppAdminAccessInvitationsRouteImport } from './routes/_app/admin/access/invitations'
+import { Route as AppAdminAccessPermissionsRouteImport } from './routes/_app/admin/access/permissions'
+import { Route as AppAdminAccessSecurityRouteImport } from './routes/_app/admin/access/security'
+import { Route as AppAdminAccessSignInRouteImport } from './routes/_app/admin/access/sign-in'
 import { Route as AppAdminLibraryIndexRouteImport } from './routes/_app/admin/library/index'
 import { Route as AppAdminSourcesIndexRouteImport } from './routes/_app/admin/sources/index'
 import { Route as AppAdminSourcesSourceIdRouteImport } from './routes/_app/admin/sources/$sourceId'
 import { Route as AppAdminSourcesNewRouteImport } from './routes/_app/admin/sources/new'
+import { Route as AppAdminAccessGroupsIndexRouteImport } from './routes/_app/admin/access/groups/index'
+import { Route as AppAdminAccessGroupsGroupIdRouteImport } from './routes/_app/admin/access/groups/$groupId'
+import { Route as AppAdminAccessServiceAccountsIndexRouteImport } from './routes/_app/admin/access/service-accounts/index'
+import { Route as AppAdminAccessServiceAccountsAccountIdRouteImport } from './routes/_app/admin/access/service-accounts/$accountId'
+import { Route as AppAdminAccessUsersIndexRouteImport } from './routes/_app/admin/access/users/index'
+import { Route as AppAdminAccessUsersUserIdRouteImport } from './routes/_app/admin/access/users/$userId'
 import { Route as AppAdminLibraryFamilyIndexRouteImport } from './routes/_app/admin/library/$family/index'
 import { Route as AppAdminLibraryFamilyNewRouteImport } from './routes/_app/admin/library/$family/new'
 import { Route as AppAdminLibraryFamilyScriptsScriptRouteImport } from './routes/_app/admin/library/$family/scripts/$script'
@@ -32,15 +47,30 @@ const ChartRoute = ChartRouteImport.update({
   path: '/chart',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AppRoute,
+} as any)
+const InviteCodeRoute = InviteCodeRouteImport.update({
+  id: '/invite/$code',
+  path: '/invite/$code',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   id: '/',
@@ -50,6 +80,38 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
 const AppAdminSecretsRoute = AppAdminSecretsRouteImport.update({
   id: '/secrets',
   path: '/secrets',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminAccessAppsRoute = AppAdminAccessAppsRouteImport.update({
+  id: '/access/apps',
+  path: '/access/apps',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminAccessAuditRoute = AppAdminAccessAuditRouteImport.update({
+  id: '/access/audit',
+  path: '/access/audit',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminAccessInvitationsRoute =
+  AppAdminAccessInvitationsRouteImport.update({
+    id: '/access/invitations',
+    path: '/access/invitations',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminAccessPermissionsRoute =
+  AppAdminAccessPermissionsRouteImport.update({
+    id: '/access/permissions',
+    path: '/access/permissions',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminAccessSecurityRoute = AppAdminAccessSecurityRouteImport.update({
+  id: '/access/security',
+  path: '/access/security',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminAccessSignInRoute = AppAdminAccessSignInRouteImport.update({
+  id: '/access/sign-in',
+  path: '/access/sign-in',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminLibraryIndexRoute = AppAdminLibraryIndexRouteImport.update({
@@ -72,6 +134,42 @@ const AppAdminSourcesNewRoute = AppAdminSourcesNewRouteImport.update({
   path: '/sources/new',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminAccessGroupsIndexRoute =
+  AppAdminAccessGroupsIndexRouteImport.update({
+    id: '/access/groups/',
+    path: '/access/groups/',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminAccessGroupsGroupIdRoute =
+  AppAdminAccessGroupsGroupIdRouteImport.update({
+    id: '/access/groups/$groupId',
+    path: '/access/groups/$groupId',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminAccessServiceAccountsIndexRoute =
+  AppAdminAccessServiceAccountsIndexRouteImport.update({
+    id: '/access/service-accounts/',
+    path: '/access/service-accounts/',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminAccessServiceAccountsAccountIdRoute =
+  AppAdminAccessServiceAccountsAccountIdRouteImport.update({
+    id: '/access/service-accounts/$accountId',
+    path: '/access/service-accounts/$accountId',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminAccessUsersIndexRoute =
+  AppAdminAccessUsersIndexRouteImport.update({
+    id: '/access/users/',
+    path: '/access/users/',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminAccessUsersUserIdRoute =
+  AppAdminAccessUsersUserIdRouteImport.update({
+    id: '/access/users/$userId',
+    path: '/access/users/$userId',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
 const AppAdminLibraryFamilyIndexRoute =
   AppAdminLibraryFamilyIndexRouteImport.update({
     id: '/library/$family/',
@@ -94,27 +192,57 @@ const AppAdminLibraryFamilyScriptsScriptRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/chart': typeof ChartRoute
+  '/login': typeof LoginRoute
+  '/account': typeof AppAccountRoute
   '/admin': typeof AppAdminRouteWithChildren
+  '/invite/$code': typeof InviteCodeRoute
   '/admin/secrets': typeof AppAdminSecretsRoute
   '/admin/': typeof AppAdminIndexRoute
+  '/admin/access/apps': typeof AppAdminAccessAppsRoute
+  '/admin/access/audit': typeof AppAdminAccessAuditRoute
+  '/admin/access/invitations': typeof AppAdminAccessInvitationsRoute
+  '/admin/access/permissions': typeof AppAdminAccessPermissionsRoute
+  '/admin/access/security': typeof AppAdminAccessSecurityRoute
+  '/admin/access/sign-in': typeof AppAdminAccessSignInRoute
   '/admin/sources/$sourceId': typeof AppAdminSourcesSourceIdRoute
   '/admin/sources/new': typeof AppAdminSourcesNewRoute
   '/admin/library/': typeof AppAdminLibraryIndexRoute
   '/admin/sources/': typeof AppAdminSourcesIndexRoute
+  '/admin/access/groups/$groupId': typeof AppAdminAccessGroupsGroupIdRoute
+  '/admin/access/service-accounts/$accountId': typeof AppAdminAccessServiceAccountsAccountIdRoute
+  '/admin/access/users/$userId': typeof AppAdminAccessUsersUserIdRoute
   '/admin/library/$family/new': typeof AppAdminLibraryFamilyNewRoute
+  '/admin/access/groups/': typeof AppAdminAccessGroupsIndexRoute
+  '/admin/access/service-accounts/': typeof AppAdminAccessServiceAccountsIndexRoute
+  '/admin/access/users/': typeof AppAdminAccessUsersIndexRoute
   '/admin/library/$family/': typeof AppAdminLibraryFamilyIndexRoute
   '/admin/library/$family/scripts/$script': typeof AppAdminLibraryFamilyScriptsScriptRoute
 }
 export interface FileRoutesByTo {
   '/chart': typeof ChartRoute
+  '/login': typeof LoginRoute
+  '/account': typeof AppAccountRoute
+  '/invite/$code': typeof InviteCodeRoute
   '/': typeof AppIndexRoute
   '/admin/secrets': typeof AppAdminSecretsRoute
   '/admin': typeof AppAdminIndexRoute
+  '/admin/access/apps': typeof AppAdminAccessAppsRoute
+  '/admin/access/audit': typeof AppAdminAccessAuditRoute
+  '/admin/access/invitations': typeof AppAdminAccessInvitationsRoute
+  '/admin/access/permissions': typeof AppAdminAccessPermissionsRoute
+  '/admin/access/security': typeof AppAdminAccessSecurityRoute
+  '/admin/access/sign-in': typeof AppAdminAccessSignInRoute
   '/admin/sources/$sourceId': typeof AppAdminSourcesSourceIdRoute
   '/admin/sources/new': typeof AppAdminSourcesNewRoute
   '/admin/library': typeof AppAdminLibraryIndexRoute
   '/admin/sources': typeof AppAdminSourcesIndexRoute
+  '/admin/access/groups/$groupId': typeof AppAdminAccessGroupsGroupIdRoute
+  '/admin/access/service-accounts/$accountId': typeof AppAdminAccessServiceAccountsAccountIdRoute
+  '/admin/access/users/$userId': typeof AppAdminAccessUsersUserIdRoute
   '/admin/library/$family/new': typeof AppAdminLibraryFamilyNewRoute
+  '/admin/access/groups': typeof AppAdminAccessGroupsIndexRoute
+  '/admin/access/service-accounts': typeof AppAdminAccessServiceAccountsIndexRoute
+  '/admin/access/users': typeof AppAdminAccessUsersIndexRoute
   '/admin/library/$family': typeof AppAdminLibraryFamilyIndexRoute
   '/admin/library/$family/scripts/$script': typeof AppAdminLibraryFamilyScriptsScriptRoute
 }
@@ -122,15 +250,30 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/chart': typeof ChartRoute
+  '/login': typeof LoginRoute
+  '/_app/account': typeof AppAccountRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
+  '/invite/$code': typeof InviteCodeRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/secrets': typeof AppAdminSecretsRoute
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/admin/access/apps': typeof AppAdminAccessAppsRoute
+  '/_app/admin/access/audit': typeof AppAdminAccessAuditRoute
+  '/_app/admin/access/invitations': typeof AppAdminAccessInvitationsRoute
+  '/_app/admin/access/permissions': typeof AppAdminAccessPermissionsRoute
+  '/_app/admin/access/security': typeof AppAdminAccessSecurityRoute
+  '/_app/admin/access/sign-in': typeof AppAdminAccessSignInRoute
   '/_app/admin/sources/$sourceId': typeof AppAdminSourcesSourceIdRoute
   '/_app/admin/sources/new': typeof AppAdminSourcesNewRoute
   '/_app/admin/library/': typeof AppAdminLibraryIndexRoute
   '/_app/admin/sources/': typeof AppAdminSourcesIndexRoute
+  '/_app/admin/access/groups/$groupId': typeof AppAdminAccessGroupsGroupIdRoute
+  '/_app/admin/access/service-accounts/$accountId': typeof AppAdminAccessServiceAccountsAccountIdRoute
+  '/_app/admin/access/users/$userId': typeof AppAdminAccessUsersUserIdRoute
   '/_app/admin/library/$family/new': typeof AppAdminLibraryFamilyNewRoute
+  '/_app/admin/access/groups/': typeof AppAdminAccessGroupsIndexRoute
+  '/_app/admin/access/service-accounts/': typeof AppAdminAccessServiceAccountsIndexRoute
+  '/_app/admin/access/users/': typeof AppAdminAccessUsersIndexRoute
   '/_app/admin/library/$family/': typeof AppAdminLibraryFamilyIndexRoute
   '/_app/admin/library/$family/scripts/$script': typeof AppAdminLibraryFamilyScriptsScriptRoute
 }
@@ -139,42 +282,87 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/chart'
+    | '/login'
+    | '/account'
     | '/admin'
+    | '/invite/$code'
     | '/admin/secrets'
     | '/admin/'
+    | '/admin/access/apps'
+    | '/admin/access/audit'
+    | '/admin/access/invitations'
+    | '/admin/access/permissions'
+    | '/admin/access/security'
+    | '/admin/access/sign-in'
     | '/admin/sources/$sourceId'
     | '/admin/sources/new'
     | '/admin/library/'
     | '/admin/sources/'
+    | '/admin/access/groups/$groupId'
+    | '/admin/access/service-accounts/$accountId'
+    | '/admin/access/users/$userId'
     | '/admin/library/$family/new'
+    | '/admin/access/groups/'
+    | '/admin/access/service-accounts/'
+    | '/admin/access/users/'
     | '/admin/library/$family/'
     | '/admin/library/$family/scripts/$script'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/chart'
+    | '/login'
+    | '/account'
+    | '/invite/$code'
     | '/'
     | '/admin/secrets'
     | '/admin'
+    | '/admin/access/apps'
+    | '/admin/access/audit'
+    | '/admin/access/invitations'
+    | '/admin/access/permissions'
+    | '/admin/access/security'
+    | '/admin/access/sign-in'
     | '/admin/sources/$sourceId'
     | '/admin/sources/new'
     | '/admin/library'
     | '/admin/sources'
+    | '/admin/access/groups/$groupId'
+    | '/admin/access/service-accounts/$accountId'
+    | '/admin/access/users/$userId'
     | '/admin/library/$family/new'
+    | '/admin/access/groups'
+    | '/admin/access/service-accounts'
+    | '/admin/access/users'
     | '/admin/library/$family'
     | '/admin/library/$family/scripts/$script'
   id:
     | '__root__'
     | '/_app'
     | '/chart'
+    | '/login'
+    | '/_app/account'
     | '/_app/admin'
+    | '/invite/$code'
     | '/_app/'
     | '/_app/admin/secrets'
     | '/_app/admin/'
+    | '/_app/admin/access/apps'
+    | '/_app/admin/access/audit'
+    | '/_app/admin/access/invitations'
+    | '/_app/admin/access/permissions'
+    | '/_app/admin/access/security'
+    | '/_app/admin/access/sign-in'
     | '/_app/admin/sources/$sourceId'
     | '/_app/admin/sources/new'
     | '/_app/admin/library/'
     | '/_app/admin/sources/'
+    | '/_app/admin/access/groups/$groupId'
+    | '/_app/admin/access/service-accounts/$accountId'
+    | '/_app/admin/access/users/$userId'
     | '/_app/admin/library/$family/new'
+    | '/_app/admin/access/groups/'
+    | '/_app/admin/access/service-accounts/'
+    | '/_app/admin/access/users/'
     | '/_app/admin/library/$family/'
     | '/_app/admin/library/$family/scripts/$script'
   fileRoutesById: FileRoutesById
@@ -182,6 +370,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   ChartRoute: typeof ChartRoute
+  LoginRoute: typeof LoginRoute
+  InviteCodeRoute: typeof InviteCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -200,11 +390,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/': {
       id: '/_app/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/account': {
+      id: '/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AppAccountRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin': {
@@ -213,6 +417,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/invite/$code': {
+      id: '/invite/$code'
+      path: '/invite/$code'
+      fullPath: '/invite/$code'
+      preLoaderRoute: typeof InviteCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/admin/': {
       id: '/_app/admin/'
@@ -226,6 +437,48 @@ declare module '@tanstack/react-router' {
       path: '/secrets'
       fullPath: '/admin/secrets'
       preLoaderRoute: typeof AppAdminSecretsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/apps': {
+      id: '/_app/admin/access/apps'
+      path: '/access/apps'
+      fullPath: '/admin/access/apps'
+      preLoaderRoute: typeof AppAdminAccessAppsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/audit': {
+      id: '/_app/admin/access/audit'
+      path: '/access/audit'
+      fullPath: '/admin/access/audit'
+      preLoaderRoute: typeof AppAdminAccessAuditRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/invitations': {
+      id: '/_app/admin/access/invitations'
+      path: '/access/invitations'
+      fullPath: '/admin/access/invitations'
+      preLoaderRoute: typeof AppAdminAccessInvitationsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/permissions': {
+      id: '/_app/admin/access/permissions'
+      path: '/access/permissions'
+      fullPath: '/admin/access/permissions'
+      preLoaderRoute: typeof AppAdminAccessPermissionsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/security': {
+      id: '/_app/admin/access/security'
+      path: '/access/security'
+      fullPath: '/admin/access/security'
+      preLoaderRoute: typeof AppAdminAccessSecurityRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/sign-in': {
+      id: '/_app/admin/access/sign-in'
+      path: '/access/sign-in'
+      fullPath: '/admin/access/sign-in'
+      preLoaderRoute: typeof AppAdminAccessSignInRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/library/': {
@@ -256,6 +509,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminSourcesNewRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/access/groups/': {
+      id: '/_app/admin/access/groups/'
+      path: '/access/groups'
+      fullPath: '/admin/access/groups/'
+      preLoaderRoute: typeof AppAdminAccessGroupsIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/groups/$groupId': {
+      id: '/_app/admin/access/groups/$groupId'
+      path: '/access/groups/$groupId'
+      fullPath: '/admin/access/groups/$groupId'
+      preLoaderRoute: typeof AppAdminAccessGroupsGroupIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/service-accounts/': {
+      id: '/_app/admin/access/service-accounts/'
+      path: '/access/service-accounts'
+      fullPath: '/admin/access/service-accounts/'
+      preLoaderRoute: typeof AppAdminAccessServiceAccountsIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/service-accounts/$accountId': {
+      id: '/_app/admin/access/service-accounts/$accountId'
+      path: '/access/service-accounts/$accountId'
+      fullPath: '/admin/access/service-accounts/$accountId'
+      preLoaderRoute: typeof AppAdminAccessServiceAccountsAccountIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/users/': {
+      id: '/_app/admin/access/users/'
+      path: '/access/users'
+      fullPath: '/admin/access/users/'
+      preLoaderRoute: typeof AppAdminAccessUsersIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/access/users/$userId': {
+      id: '/_app/admin/access/users/$userId'
+      path: '/access/users/$userId'
+      fullPath: '/admin/access/users/$userId'
+      preLoaderRoute: typeof AppAdminAccessUsersUserIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/library/$family/': {
       id: '/_app/admin/library/$family/'
       path: '/library/$family'
@@ -283,11 +578,23 @@ declare module '@tanstack/react-router' {
 interface AppAdminRouteChildren {
   AppAdminSecretsRoute: typeof AppAdminSecretsRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminAccessAppsRoute: typeof AppAdminAccessAppsRoute
+  AppAdminAccessAuditRoute: typeof AppAdminAccessAuditRoute
+  AppAdminAccessInvitationsRoute: typeof AppAdminAccessInvitationsRoute
+  AppAdminAccessPermissionsRoute: typeof AppAdminAccessPermissionsRoute
+  AppAdminAccessSecurityRoute: typeof AppAdminAccessSecurityRoute
+  AppAdminAccessSignInRoute: typeof AppAdminAccessSignInRoute
   AppAdminSourcesSourceIdRoute: typeof AppAdminSourcesSourceIdRoute
   AppAdminSourcesNewRoute: typeof AppAdminSourcesNewRoute
   AppAdminLibraryIndexRoute: typeof AppAdminLibraryIndexRoute
   AppAdminSourcesIndexRoute: typeof AppAdminSourcesIndexRoute
+  AppAdminAccessGroupsGroupIdRoute: typeof AppAdminAccessGroupsGroupIdRoute
+  AppAdminAccessServiceAccountsAccountIdRoute: typeof AppAdminAccessServiceAccountsAccountIdRoute
+  AppAdminAccessUsersUserIdRoute: typeof AppAdminAccessUsersUserIdRoute
   AppAdminLibraryFamilyNewRoute: typeof AppAdminLibraryFamilyNewRoute
+  AppAdminAccessGroupsIndexRoute: typeof AppAdminAccessGroupsIndexRoute
+  AppAdminAccessServiceAccountsIndexRoute: typeof AppAdminAccessServiceAccountsIndexRoute
+  AppAdminAccessUsersIndexRoute: typeof AppAdminAccessUsersIndexRoute
   AppAdminLibraryFamilyIndexRoute: typeof AppAdminLibraryFamilyIndexRoute
   AppAdminLibraryFamilyScriptsScriptRoute: typeof AppAdminLibraryFamilyScriptsScriptRoute
 }
@@ -295,11 +602,25 @@ interface AppAdminRouteChildren {
 const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminSecretsRoute: AppAdminSecretsRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminAccessAppsRoute: AppAdminAccessAppsRoute,
+  AppAdminAccessAuditRoute: AppAdminAccessAuditRoute,
+  AppAdminAccessInvitationsRoute: AppAdminAccessInvitationsRoute,
+  AppAdminAccessPermissionsRoute: AppAdminAccessPermissionsRoute,
+  AppAdminAccessSecurityRoute: AppAdminAccessSecurityRoute,
+  AppAdminAccessSignInRoute: AppAdminAccessSignInRoute,
   AppAdminSourcesSourceIdRoute: AppAdminSourcesSourceIdRoute,
   AppAdminSourcesNewRoute: AppAdminSourcesNewRoute,
   AppAdminLibraryIndexRoute: AppAdminLibraryIndexRoute,
   AppAdminSourcesIndexRoute: AppAdminSourcesIndexRoute,
+  AppAdminAccessGroupsGroupIdRoute: AppAdminAccessGroupsGroupIdRoute,
+  AppAdminAccessServiceAccountsAccountIdRoute:
+    AppAdminAccessServiceAccountsAccountIdRoute,
+  AppAdminAccessUsersUserIdRoute: AppAdminAccessUsersUserIdRoute,
   AppAdminLibraryFamilyNewRoute: AppAdminLibraryFamilyNewRoute,
+  AppAdminAccessGroupsIndexRoute: AppAdminAccessGroupsIndexRoute,
+  AppAdminAccessServiceAccountsIndexRoute:
+    AppAdminAccessServiceAccountsIndexRoute,
+  AppAdminAccessUsersIndexRoute: AppAdminAccessUsersIndexRoute,
   AppAdminLibraryFamilyIndexRoute: AppAdminLibraryFamilyIndexRoute,
   AppAdminLibraryFamilyScriptsScriptRoute:
     AppAdminLibraryFamilyScriptsScriptRoute,
@@ -310,11 +631,13 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
   AppAdminRoute: typeof AppAdminRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
   AppAdminRoute: AppAdminRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
 }
@@ -324,6 +647,8 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   ChartRoute: ChartRoute,
+  LoginRoute: LoginRoute,
+  InviteCodeRoute: InviteCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
