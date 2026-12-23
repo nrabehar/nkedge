@@ -4,6 +4,8 @@ import { declareHeader, declareInput } from './pine-declare';
 import type { PendingOrder, PineHost } from './pine-host';
 import { buildTree, type PineNode } from './pine-lines';
 import { assignmentStart, COMPOUND, parseTokens } from './pine-parse';
+import { arrayType } from './pine-arrays';
+import { DrawingBook } from './pine-drawings';
 import { runLoop } from './pine-loops';
 import { outputCall } from './pine-outputs';
 import { strategyCall } from './pine-strategy';
@@ -45,8 +47,21 @@ const TYPE_NAMES: Readonly<Record<string, string>> = {
   string: 'text',
   color: 'color',
 };
+const prepare = (source: string): string =>
+  source
+    .replaceAll(/array\.new<(\w+)>/g, 'array.new_$1')
+    .replaceAll(/\b(?:array|matrix|map)<[^>]*>\s+(?=\w+\s*=)/g, '');
+
 const safe = (name: string): string =>
   KEYWORDS.has(name) || PYTHON_KEYWORDS.has(name) ? `${name}_` : name;
+
+const usedLater = (nodes: PineNode[], name: string): boolean =>
+  nodes.some(
+    (node) =>
+      new RegExp(`\\b(?:label|line|box)\\.\\w+\\(\\s*${name}\\b`).test(
+        node.text,
+      ) || usedLater(node.children, name),
+  );
 
 const mentions = (text: string, name: string): boolean =>
   new RegExp(`^${name}\\s*(?::=|[-+*/%]=)`).test(text);
@@ -64,6 +79,8 @@ export class PineTranslator implements PineHost {
   readonly lines: string[] = [];
   readonly orders: PendingOrder[] = [];
   readonly plots = new Map<string, string>();
+  private readonly arrays = new Map<string, string>();
+  private readonly drawings = new DrawingBook(this);
   readonly header: string[] = [];
   readonly warnings: PineWarning[] = [];
   env = new Map<string, string>();
@@ -77,6 +94,7 @@ export class PineTranslator implements PineHost {
   readonly context: EmitContext = {
     resolve: (name) => this.env.get(name),
     isFunction: (name) => this.functions.has(name),
+    isArray: (name) => this.arrays.has(name),
     warn: (message) => this.warn(message),
   };
 
@@ -99,7 +117,7 @@ export class PineTranslator implements PineHost {
   }
 
   translate(source: string): string {
-    const tree = buildTree(source);
+    const tree = buildTree(prepare(source));
     this.block(tree, tree);
     this.flushOrders();
     return [...this.header, ...this.lines].join('\n');
@@ -411,6 +429,22 @@ export class PineTranslator implements PineHost {
     ) {
       return;
     }
+    if (
+      right.form === 'call' &&
+      ['label.new', 'line.new', 'box.new'].includes(callee)
+    ) {
+      const later = scope.slice(scope.indexOf(node) + 1);
+      const keyed = persistent !== undefined || usedLater(later, name);
+      this.drawings.create(callee, right.args, name, keyed);
+      return;
+    }
+    if (
+      right.form === 'call' &&
+      (callee === 'array.from' || callee.startsWith('array.new'))
+    ) {
+      this.declareArray(name, callee, persistent !== undefined, right);
+      return;
+    }
     const value = this.emit(right);
     const annotation =
       value === 'none' ? `: ${TYPE_NAMES[typeWord ?? ''] ?? 'number'}` : '';
@@ -433,6 +467,27 @@ export class PineTranslator implements PineHost {
     const target = this.fresh(name);
     this.lines.push(`let ${target}${annotation} = ${value}`);
     this.env.set(name, target);
+  }
+
+  private declareArray(
+    name: string,
+    callee: string,
+    persistent: boolean,
+    right: PineExpression,
+  ): void {
+    const property = callee.split('.')[1] ?? '';
+    const element = arrayType(property) ?? 'number';
+    const literal = this.emit(right);
+    const target = this.fresh(name);
+    this.arrays.set(name, element);
+    this.env.set(name, target);
+    const suffix = persistent ? ` then ${target}.prev` : '';
+    this.lines.push(`let ${target}: list<${element}> = ${literal}${suffix}`);
+  }
+
+  private sideEffect(text: string): void {
+    const guard = this.condition();
+    this.lines.push(guard === 'true' ? text : `if ${guard} { ${text} }`);
   }
 
   private outputHandle(
@@ -480,6 +535,18 @@ export class PineTranslator implements PineHost {
       return;
     }
     if (outputCall(this, name, expression.args)) return;
+    if (this.drawings.update(name, expression.args)) return;
+    if (
+      ['label.new', 'line.new', 'box.new'].includes(name) &&
+      this.drawings.create(name, expression.args, undefined, false)
+    ) {
+      return;
+    }
+    const receiver = name.split('.')[0] ?? '';
+    if (name.startsWith('array.') || this.arrays.has(receiver)) {
+      this.sideEffect(this.emit(expression));
+      return;
+    }
     if (strategyCall(this, name, expression.args)) return;
     if (name.startsWith('strategy.') || name.startsWith('alert')) {
       this.warn(`'${name}' is not supported`);

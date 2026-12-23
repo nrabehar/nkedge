@@ -1,3 +1,4 @@
+import { arrayCall, arrayLiteral } from './pine-arrays';
 import {
   COLOR_NAMES,
   PINE_FUNCTIONS,
@@ -11,6 +12,7 @@ import {
 } from './pine-syntax';
 
 export interface EmitContext {
+  isArray(name: string): boolean;
   resolve(name: string): string | undefined;
   isFunction(name: string): boolean;
   warn(message: string): void;
@@ -93,6 +95,27 @@ const emitCall = (
   }
   const segments = dotted.split('.');
   const first = segments[0] ?? '';
+  const emitter = {
+    expression: (value: PineExpression) => emitExpression(value, context),
+    warn: (message: string) => context.warn(message),
+  };
+  if (segments.length === 2 && first === 'array') {
+    const property = segments[1] ?? '';
+    if (property === 'from' || property.startsWith('new')) {
+      return arrayLiteral(property, args, emitter);
+    }
+    const text = arrayCall(property, args, emitter);
+    if (text !== undefined) return text;
+  }
+  if (segments.length === 2 && context.isArray(first)) {
+    const receiver = { form: 'name', name: first } as const;
+    const text = arrayCall(
+      segments[1] ?? '',
+      [{ value: receiver }, ...args],
+      emitter,
+    );
+    if (text !== undefined) return text;
+  }
   const local =
     segments.length === 1 && context.isFunction(dotted) ? dotted : undefined;
   if (local) return `${local}(${positional(args, context).join(', ')})`;
