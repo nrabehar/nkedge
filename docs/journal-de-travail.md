@@ -53,4 +53,15 @@ Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, v
 ### À améliorer ensuite
 - Renommer le champ discriminant `kind` de l'arbre syntaxique (jugé peu parlant) : changement transversal, à faire en une seule passe.
 - Importeur MQL5 (mis de côté pour le moment).
-- Vérification visuelle dans le navigateur de tout ce qui précède.
+- Vérification visuelle : faite (voir section ci-dessous) ; reste l'import de bibliothèque et les quick-fix.
+
+## 2026-12-23 Vérification visuelle (Edge, stack dev)
+
+Vérifié : script NkScript (show/fill/shade/mark/paintbar/note), cellules `draw cell`, import d'un fichier `.pine` de bout en bout, journal de la fenêtre de données.
+
+Corrigé :
+- L'échelle de prix s'étirait à cause de `fill` (autoscale sur tout l'historique) : désormais limité à la plage visible.
+- Les cellules de plusieurs `draw cell` se chevauchaient : un seul primitif de dessin par groupe d'indicateur, une cellule par (colonne, ligne).
+- Le journal de la fenêtre de données affiche les traces les plus récentes en premier.
+
+Note : ces commits ont été posés par erreur sur `feat/admin-pages` ; ils ont été repris sur `develop` (ea63af1, 9e1e1f8).
