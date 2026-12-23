@@ -63,33 +63,35 @@ describe('applyTickPrice', () => {
   });
 });
 
+const quote = (at: number, bid: number): LiveQuote => ({
+  instrument: 'gold',
+  time: T0 + at,
+  bid,
+  ask: bid + 1,
+});
+
+const setup = () => {
+  const quotes = new Subject<LiveQuote>();
+  let watchers = 0;
+  const shared = new SharedTickBars(
+    () =>
+      new Observable<LiveQuote>((subscriber) => {
+        watchers += 1;
+        const inner = quotes.subscribe(subscriber);
+        return () => {
+          watchers -= 1;
+          inner.unsubscribe();
+        };
+      }),
+  );
+  return { quotes, shared, watchers: () => watchers };
+};
+
 describe('SharedTickBars', () => {
-  const setup = () => {
-    const quotes = new Subject<LiveQuote>();
-    let watchers = 0;
-    const shared = new SharedTickBars(
-      () =>
-        new Observable<LiveQuote>((subscriber) => {
-          watchers += 1;
-          const inner = quotes.subscribe(subscriber);
-          return () => {
-            watchers -= 1;
-            inner.unsubscribe();
-          };
-        }),
-    );
-    const quote = (at: number, bid: number): LiveQuote => ({
-      instrument: 'gold',
-      time: T0 + at,
-      bid,
-      ask: bid + 1,
-    });
-    return { quotes, shared, quote, watchers: () => watchers };
-  };
   const request = { instrument: 'gold', ticks: 2, side: 'bid' } as const;
 
   it('gives a late subscriber the same bars as an early one', () => {
-    const { quotes, shared, quote } = setup();
+    const { quotes, shared } = setup();
     const early: TickEvent[] = [];
     shared.events(request).subscribe((event) => early.push(event));
     quotes.next(quote(0, 10));

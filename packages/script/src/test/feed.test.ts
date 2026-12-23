@@ -58,4 +58,24 @@ describe('online data', () => {
     const result = run(analyze(source), candles, { feeds });
     expect(values(seriesOf(result.outputs, 0))).toEqual([5, 5, 5, 6, 6]);
   });
+
+  it('asks for a financial dataset of the chart symbol', () => {
+    const source = 'indicator "T"\nshow financial("earnings", "actual")';
+    const asked = run(analyze(source), candles);
+    expect(asked.feeds).toEqual(['fundamental:earnings:SYMBOL']);
+    const loaded = run(analyze(source), candles, {
+      feeds: {
+        'fundamental:earnings:SYMBOL': [
+          { time: START + 3_600_000, values: { actual: 1.5 } },
+        ],
+      },
+    });
+    expect(values(seriesOf(loaded.outputs, 0))).toEqual([
+      null,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+    ]);
+  });
 });

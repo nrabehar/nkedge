@@ -25,6 +25,18 @@ export interface EmitContext {
 const isUnset = (side: PineExpression): boolean =>
   side.form === 'name' && side.name === 'na';
 
+const checkSymbol = (
+  symbol: PineExpression | undefined,
+  context: EmitContext,
+): void => {
+  const own =
+    symbol === undefined ||
+    (symbol.form === 'member' &&
+      symbol.object.form === 'name' &&
+      symbol.object.name === 'syminfo');
+  if (!own) context.warn('Financial data is read for the chart symbol only');
+};
+
 const PREFIXES = new Set(['ta', 'math', 'str']);
 
 const atomic = (expression: PineExpression): boolean =>
@@ -192,6 +204,27 @@ const emitCall = (
       }
       context.warn('request.security needs a literal timeframe');
       return emitExpression(body, context);
+    }
+    case 'request.earnings':
+    case 'request.dividends':
+    case 'request.splits': {
+      checkSymbol(args[0]?.value, context);
+      const field = args[1]?.value;
+      const name = field?.form === 'member' ? field.property : 'actual';
+      return `financial("${dotted.split('.')[1]}", "${name}")`;
+    }
+    case 'request.financial': {
+      checkSymbol(args[0]?.value, context);
+      const item = args[1]?.value;
+      const period = args[2]?.value;
+      if (item?.form !== 'string' || period?.form !== 'string') break;
+      return `financial("financial_${period.text.toLowerCase()}", "${item.text.toLowerCase()}")`;
+    }
+    case 'request.economic': {
+      const country = args[0]?.value;
+      const field = args[1]?.value;
+      if (country?.form !== 'string' || field?.form !== 'string') break;
+      return `financial("economic", "${country.text.toLowerCase()}_${field.text.toLowerCase()}")`;
     }
     case 'time': {
       const frame = args[0]?.value;

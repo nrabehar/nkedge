@@ -5,14 +5,17 @@ import type { Value } from '../runtime/value';
 import { required, type FunctionSpec } from './spec';
 
 export const SHAPE_PREFIX = 'shape:';
+export const FUNDAMENTAL_PREFIX = 'fundamental:';
 
 const reader =
-  (key: (args: readonly Value[]) => string | undefined): (() => Impl) =>
+  (
+    key: (args: readonly Value[], context: CallContext) => string | undefined,
+  ): (() => Impl) =>
   () => {
     let next = 0;
     let held = MISSING;
     return (args: readonly Value[], context: CallContext) => {
-      const address = key(args);
+      const address = key(args, context);
       const field = args[1];
       if (address === undefined || typeof field !== 'string') return MISSING;
       context.runtime.wantFeed(address);
@@ -59,6 +62,24 @@ export const feedFunctions: readonly FunctionSpec[] = [
     stateful: true,
     create: reader((args) =>
       typeof args[0] === 'string' ? args[0] : undefined,
+    ),
+  },
+  {
+    name: 'financial',
+    category: 'data',
+    summary:
+      'Value of a field of a financial dataset of the chart symbol (earnings, dividends, splits, financial statements) at the bar time: the latest report that is not after the bar. The datasets come from the server',
+    params: [
+      required('dataset', TEXT, 'const'),
+      required('field', TEXT, 'const'),
+    ],
+    returns: NUMBER,
+    result: 'bar',
+    stateful: true,
+    create: reader((args, context) =>
+      typeof args[0] === 'string'
+        ? `${FUNDAMENTAL_PREFIX}${args[0]}:${context.runtime.symbol.ticker}`
+        : undefined,
     ),
   },
 ];

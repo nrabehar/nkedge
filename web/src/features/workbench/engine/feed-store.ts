@@ -1,7 +1,8 @@
+import { FUNDAMENTAL_PREFIX } from '@nkedge/script'
 import type { FeedRow } from '@nkedge/script'
 import { useSyncExternalStore } from 'react'
 
-import { fetchFeed } from '../api/feed-api'
+import { fetchFeed, fetchFundamentals } from '../api/feed-api'
 
 import { isShapeKey } from './shape-feeds'
 
@@ -45,10 +46,36 @@ const approve = (host: string): boolean => {
 	return accepted
 }
 
+export const parseFundamentalKey = (
+	key: string,
+): { dataset: string; symbol: string } | undefined => {
+	if (!key.startsWith(FUNDAMENTAL_PREFIX)) return undefined
+	const rest = key.slice(FUNDAMENTAL_PREFIX.length)
+	const split = rest.indexOf(':')
+	if (split <= 0) return undefined
+	return { dataset: rest.slice(0, split), symbol: rest.slice(split + 1) }
+}
+
+const load = (key: string, request: Promise<readonly FeedRow[]>): void => {
+	void request
+		.then((loaded) => {
+			rows = { ...rows, [key]: loaded }
+			bump()
+		})
+		.catch(() => {
+			started.delete(key)
+		})
+}
+
 export const requestFeeds = (urls: readonly string[]): void => {
 	for (const url of urls) {
 		if (isShapeKey(url) || started.has(url) || url in rows) continue
 		started.add(url)
+		const fundamental = parseFundamentalKey(url)
+		if (fundamental) {
+			load(url, fetchFundamentals(fundamental.dataset, fundamental.symbol))
+			continue
+		}
 		let host: string
 		try {
 			host = new URL(url).hostname
@@ -56,13 +83,6 @@ export const requestFeeds = (urls: readonly string[]): void => {
 			continue
 		}
 		if (!approve(host)) continue
-		void fetchFeed(url)
-			.then((loaded) => {
-				rows = { ...rows, [url]: loaded }
-				bump()
-			})
-			.catch(() => {
-				started.delete(url)
-			})
+		load(url, fetchFeed(url))
 	}
 }
