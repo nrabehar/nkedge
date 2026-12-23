@@ -8,7 +8,7 @@ export const formatBytes = (bytes: number): string => {
 		unit += 1
 	}
 	const digits = unit === 0 || value >= 100 ? 0 : 1
-	return `${value.toFixed(digits)} ${UNITS[unit]}`
+	return `${Number(value.toFixed(digits))} ${UNITS[unit]}`
 }
 
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
@@ -37,32 +37,96 @@ export const sizeOf = (
 	bytes: series.reduce((sum, item) => sum + item.storedBytes, 0),
 })
 
-export type LimitPreview = {
+export type HeldSeries = Stored & {
+	id: string
+	retainedFrom?: Date | null | undefined
+}
+
+export const allocateBars = (
+	budget: number,
+	series: readonly { id: string; storedBars: number; trimmed: boolean }[],
+): Map<string, number | null> => {
+	const sorted = series.toSorted((a, b) => a.storedBars - b.storedBars)
+	let remaining = budget
+	for (const [index, item] of sorted.entries()) {
+		const share = Math.max(1, Math.floor(remaining / (sorted.length - index)))
+		if (item.storedBars > share) return new Map(series.map((entry) => [entry.id, share]))
+		remaining -= item.storedBars
+	}
+	const trimmed = series.filter((item) => item.trimmed).length
+	const extra = trimmed === 0 ? 0 : Math.floor(remaining / trimmed)
+	return new Map(series.map((item) => [item.id, item.trimmed ? item.storedBars + extra : null]))
+}
+
+export type SeriesPreview = {
+	id: string
 	keptBars: number
 	removedBars: number
-	freedBytes: number
 	keptFrom: Date | undefined
 }
 
-export const previewLimit = (
-	series: Stored,
-	maxBars: number | null,
-	bytesPerBar: number,
-): LimitPreview => {
-	const keptBars = maxBars === null ? series.storedBars : Math.min(series.storedBars, maxBars)
-	const removedBars = series.storedBars - keptBars
+export type BudgetPreview = {
+	series: SeriesPreview[]
+	removedBars: number
+	freedBytes: number
+}
+
+const keptFromOf = (series: Stored, keptBars: number): Date | undefined => {
 	const density = barsPerMs(series)
-	const keptFrom =
-		removedBars > 0 && density !== undefined && series.storedTo
-			? new Date(series.storedTo.getTime() - (keptBars - 1) / density)
-			: (series.storedFrom ?? undefined)
+	if (keptBars >= series.storedBars || density === undefined || !series.storedTo) {
+		return series.storedFrom ?? undefined
+	}
+	return new Date(series.storedTo.getTime() - (keptBars - 1) / density)
+}
+
+export const previewBudget = (
+	series: readonly HeldSeries[],
+	maxBytes: number | null,
+	bytesPerBar: number,
+): BudgetPreview => {
+	const limits =
+		maxBytes === null || bytesPerBar === 0
+			? new Map<string, number | null>()
+			: allocateBars(
+					Math.floor(maxBytes / bytesPerBar),
+					series.map((item) => ({
+						id: item.id,
+						storedBars: item.storedBars,
+						trimmed: Boolean(item.retainedFrom),
+					})),
+				)
+	const previews = series.map((item) => {
+		const limit = limits.get(item.id) ?? null
+		const keptBars = limit === null ? item.storedBars : Math.min(item.storedBars, limit)
+		return {
+			id: item.id,
+			keptBars,
+			removedBars: item.storedBars - keptBars,
+			keptFrom: keptFromOf(item, keptBars),
+		}
+	})
+	const removedBars = previews.reduce((sum, item) => sum + item.removedBars, 0)
 	return {
-		keptBars,
+		series: previews,
 		removedBars,
 		freedBytes: Math.round(removedBars * bytesPerBar),
-		keptFrom,
 	}
 }
+
+const UNIT_BYTES = { MB: 1e6, GB: 1e9 } as const
+export type SizeUnit = keyof typeof UNIT_BYTES
+export const SIZE_UNITS: readonly SizeUnit[] = ['MB', 'GB']
+
+export const parseSize = (value: string, unit: SizeUnit): number | undefined => {
+	const parsed = Number(value.replaceAll(/[\s_]/g, '').replace(',', '.'))
+	if (value.trim() === '' || !Number.isFinite(parsed)) return undefined
+	return Math.round(parsed * UNIT_BYTES[unit])
+}
+
+export const sizeInput = (bytes: number): { value: string; unit: SizeUnit } =>
+	bytes >= UNIT_BYTES.GB
+		? { value: String(Number((bytes / UNIT_BYTES.GB).toFixed(3))), unit: 'GB' }
+		: { value: String(Number((bytes / UNIT_BYTES.MB).toFixed(3))), unit: 'MB' }
 
 export const formatSpan = (ms: number): string => {
 	const days = ms / 86_400_000

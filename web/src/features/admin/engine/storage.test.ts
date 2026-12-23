@@ -5,8 +5,11 @@ import {
 	formatBars,
 	formatBytes,
 	formatSpan,
+	allocateBars,
 	limitPresets,
-	previewLimit,
+	parseSize,
+	previewBudget,
+	sizeInput,
 } from './storage'
 
 const DAY = 86_400_000
@@ -31,35 +34,63 @@ describe('formatting', () => {
 	})
 })
 
-describe('previewLimit', () => {
-	const series = {
-		storedBars: 1001,
-		storedFrom: new Date(0),
-		storedTo: new Date(1000 * DAY),
-	}
+const span = (id: string, storedBars: number, retainedFrom?: Date) => ({
+	id,
+	storedBars,
+	storedFrom: new Date(0),
+	storedTo: new Date((storedBars - 1) * DAY),
+	retainedFrom,
+})
 
+describe('previewBudget', () => {
 	it('measures how densely the bars are stored', () => {
-		expect(barsPerMs(series)).toBe(1 / DAY)
+		expect(barsPerMs(span('m1', 1001))).toBe(1 / DAY)
 		expect(barsPerMs({ storedBars: 1 })).toBeUndefined()
 	})
 
-	it('keeps the newest bars and reports what goes away', () => {
-		expect(previewLimit(series, 101, 200)).toEqual({
-			keptBars: 101,
-			removedBars: 900,
-			freedBytes: 180_000,
-			keptFrom: new Date(900 * DAY),
-		})
+	it('trims the largest series of a pair and keeps the small ones whole', () => {
+		const preview = previewBudget([span('m1', 2000), span('d1', 100)], 200_000, 200)
+		expect(preview.series).toEqual([
+			{ id: 'm1', keptBars: 900, removedBars: 1100, keptFrom: new Date(1100 * DAY) },
+			{ id: 'd1', keptBars: 100, removedBars: 0, keptFrom: new Date(0) },
+		])
+		expect(preview.removedBars).toBe(1100)
+		expect(preview.freedBytes).toBe(220_000)
 	})
 
-	it('changes nothing when the limit is above what is stored', () => {
-		expect(previewLimit(series, 5000, 200)).toEqual({
-			keptBars: 1001,
-			removedBars: 0,
-			freedBytes: 0,
-			keptFrom: new Date(0),
-		})
-		expect(previewLimit(series, null, 200).removedBars).toBe(0)
+	it('removes nothing without a limit or while the pair fits', () => {
+		expect(previewBudget([span('m1', 2000)], null, 200).removedBars).toBe(0)
+		expect(previewBudget([span('m1', 2000)], 1_000_000, 200).removedBars).toBe(0)
+	})
+})
+
+describe('allocateBars', () => {
+	it('gives spare room back to series that were trimmed before', () => {
+		expect(
+			allocateBars(1000, [
+				{ id: 'm1', storedBars: 400, trimmed: true },
+				{ id: 'h1', storedBars: 100, trimmed: false },
+			]),
+		).toEqual(
+			new Map([
+				['m1', 900],
+				['h1', null],
+			]),
+		)
+	})
+})
+
+describe('sizes', () => {
+	it('reads a size typed in megabytes or gigabytes', () => {
+		expect(parseSize('500', 'MB')).toBe(500_000_000)
+		expect(parseSize('1,5', 'GB')).toBe(1_500_000_000)
+		expect(parseSize('', 'MB')).toBeUndefined()
+		expect(parseSize('abc', 'GB')).toBeUndefined()
+	})
+
+	it('writes a size back in the largest whole unit', () => {
+		expect(sizeInput(2_500_000_000)).toEqual({ value: '2.5', unit: 'GB' })
+		expect(sizeInput(250_000_000)).toEqual({ value: '250', unit: 'MB' })
 	})
 })
 

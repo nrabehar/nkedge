@@ -307,7 +307,7 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 			<Inspector
 				target={current}
 				siblings={siblings}
-				all={all}
+				all={all.toSorted((a, b) => order(a) - order(b))}
 				storage={storage.data}
 				sourceId={current ? sourceIds.get(current.source) : undefined}
 				step={current ? stepOf(current.resolution) : undefined}

@@ -25,6 +25,7 @@ import {
   signalsQuerySchema,
   updateTargetSchema,
   updateTargetsSchema,
+  budgetsSchema,
   type CreateSource,
   type CreateTargets,
   type RegisterInstruments,
@@ -35,6 +36,7 @@ import {
   type SignalsQuery,
   type UpdateTarget,
   type UpdateTargets,
+  type Budgets,
 } from './admin.schemas';
 import type { ProviderDescriptorView } from '#/market-data/providers/provider-descriptor';
 import { AdminService } from './admin.service';
@@ -170,6 +172,13 @@ export class AdminController {
   @Get('storage')
   storage(): Promise<StorageView> {
     return this.admin.storage();
+  }
+
+  @Put('budgets')
+  setBudgets(
+    @Body({ schema: budgetsSchema }) body: Budgets,
+  ): Promise<{ updated: number }> {
+    return this.admin.setBudgets(body);
   }
 
   @Patch('targets')

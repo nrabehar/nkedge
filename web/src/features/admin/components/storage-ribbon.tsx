@@ -46,6 +46,7 @@ export const StorageRibbon = ({
 			{total > 0 && (
 				<ul className="flex h-12 w-full gap-0.5 overflow-hidden rounded-lg">
 					{sized.map(({ group, bytes, bars }, index) => {
+						const budget = group.targets[0]?.budgetBytes ?? undefined
 						const active = query.trim().toLowerCase() === group.symbol.toLowerCase()
 						return (
 							<li
@@ -60,12 +61,18 @@ export const StorageRibbon = ({
 										q: active ? undefined : group.symbol,
 									})}
 									aria-current={active ? 'true' : undefined}
-									aria-label={fill(copy.monitor.storageShare, {
-										symbol: group.symbol,
-										bytes: formatBytes(bytes),
-										bars: formatBars(bars),
-										share: Math.round((bytes / total) * 100),
-									})}
+									aria-label={fill(
+										budget === undefined
+											? copy.monitor.storageShare
+											: copy.monitor.storageShareLimited,
+										{
+											symbol: group.symbol,
+											bytes: formatBytes(bytes),
+											max: budget === undefined ? '' : formatBytes(budget),
+											bars: formatBars(bars),
+											share: Math.round((bytes / total) * 100),
+										},
+									)}
 									className={cn(
 										'flex h-full flex-col justify-center overflow-hidden px-2 font-mono text-[0.65rem] leading-tight whitespace-nowrap text-foreground transition-[filter,box-shadow] outline-none hover:brightness-125 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
 										SHADES[Math.min(index, SHADES.length - 1)],
@@ -80,6 +87,7 @@ export const StorageRibbon = ({
 										className="truncate text-foreground/70"
 									>
 										{formatBytes(bytes)}
+										{budget !== undefined && ` / ${formatBytes(budget)}`}
 									</span>
 								</Link>
 							</li>

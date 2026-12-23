@@ -47,7 +47,7 @@ export interface TargetView {
   coveredFrom: Date | undefined;
   coveredTo: Date | undefined;
   lagSeconds: number | undefined;
-  maxBars: number | undefined;
+  budgetBytes: number | undefined;
   retainedFrom: Date | undefined;
   storedBars: number;
   storedBytes: number;
@@ -60,8 +60,8 @@ export interface StorageView {
   bytes: number;
   bars: number;
   bytesPerBar: number;
-  minBars: number;
-  maxBars: number;
+  minBudget: number;
+  maxBudget: number;
 }
 
 export interface InstrumentView {
