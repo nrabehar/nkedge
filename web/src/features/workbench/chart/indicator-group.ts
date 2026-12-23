@@ -18,7 +18,7 @@ import type {
 } from 'lightweight-charts'
 
 import type { TimeAxis } from '../drawings/time-axis'
-import type { CandleModel, LineModel, RenderModel } from '../engine/render-model'
+import type { CandleModel, DrawModel, LineModel, RenderModel } from '../engine/render-model'
 
 import { DrawingsPrimitive } from './drawing-primitive'
 import { toSeriesMarkers } from './marker-map'
@@ -86,6 +86,8 @@ export class IndicatorGroup {
 	private readonly chart: IChartApi
 	private readonly host: ISeriesApi<SeriesType>
 	private readonly visuals = new Map<number, Visual>()
+	private drawings: DrawingsPrimitive | undefined
+	private readonly drawn = new Map<number, DrawModel>()
 	private readonly priceLines: IPriceLine[] = []
 	private readonly all: ISeriesApi<SeriesType>[] = []
 	private axis: TimeAxis
@@ -154,10 +156,12 @@ export class IndicatorGroup {
 				})
 				return
 			case 'draw': {
-				const primitive = new DrawingsPrimitive()
-				primitive.setAxis(this.axis)
-				this.host.attachPrimitive(primitive)
-				this.visuals.set(model.id, { kind: 'draw', primitive })
+				if (!this.drawings) {
+					this.drawings = new DrawingsPrimitive()
+					this.drawings.setAxis(this.axis)
+					this.host.attachPrimitive(this.drawings)
+				}
+				this.visuals.set(model.id, { kind: 'draw', primitive: this.drawings })
 				return
 			}
 			case 'candle':
@@ -312,11 +316,17 @@ export class IndicatorGroup {
 			} else if (visual.kind === 'mark' && model.kind === 'mark') {
 				visual.plugin.setMarkers(toSeriesMarkers(model.markers))
 			} else if (visual.kind === 'draw' && model.kind === 'draw') {
-				visual.primitive.setObjects([
-					{ id: String(model.id), models: [model], anchors: [], selected: false },
-				])
+				this.drawn.set(model.id, model)
 			}
 		}
+		this.drawings?.setObjects([
+			{
+				id: this.instanceId,
+				models: [...this.drawn.values()],
+				anchors: [],
+				selected: false,
+			},
+		])
 	}
 
 	paneIndex(): number {
@@ -361,8 +371,11 @@ export class IndicatorGroup {
 	}
 
 	dispose(): void {
+		if (this.drawings) this.host.detachPrimitive(this.drawings)
+		this.drawings = undefined
+		this.drawn.clear()
 		for (const visual of this.visuals.values()) {
-			if (visual.kind === 'band' || visual.kind === 'shade' || visual.kind === 'draw') {
+			if (visual.kind === 'band' || visual.kind === 'shade') {
 				this.host.detachPrimitive(visual.primitive)
 			} else if (visual.kind === 'mark') {
 				visual.plugin.detach()
