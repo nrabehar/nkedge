@@ -6,6 +6,8 @@ export interface FeedConfig {
     maxBytes: number;
     timeoutMs: number;
     cacheSeconds: number;
+    fundamentalsUrl: string;
+    datasets: string[];
   };
 }
 
@@ -17,6 +19,8 @@ export default (): FeedConfig => {
       maxBytes: env.FEED_MAX_BYTES,
       timeoutMs: env.FEED_TIMEOUT_MS,
       cacheSeconds: env.FEED_CACHE_SECONDS,
+      fundamentalsUrl: env.FUNDAMENTALS_URL,
+      datasets: env.FUNDAMENTALS_DATASETS,
     },
   };
 };

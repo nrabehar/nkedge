@@ -53,7 +53,7 @@ export { requiredFrames } from './runtime/requirements';
 export { frameKey, parseTimeframe, type Timeframe } from './runtime/timeframe';
 export type * from './runtime/outputs';
 export type { FeedRow } from './runtime/context';
-export { SHAPE_PREFIX } from './stdlib/feed';
+export { FUNDAMENTAL_PREFIX, SHAPE_PREFIX } from './stdlib/feed';
 export type { Candle, SymbolInfo, Value } from './runtime/value';
 export type {
   Analysis,

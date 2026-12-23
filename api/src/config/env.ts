@@ -33,6 +33,16 @@ const envSchema = z.object({
         .map((host) => host.trim().toLowerCase())
         .filter(Boolean),
     ),
+  FUNDAMENTALS_URL: z.string().default(''),
+  FUNDAMENTALS_DATASETS: z
+    .string()
+    .default('earnings,dividends,splits,financial')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((name) => name.trim().toLowerCase())
+        .filter(Boolean),
+    ),
   FEED_MAX_BYTES: z.coerce.number().int().positive().default(1_000_000),
   FEED_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
   FEED_CACHE_SECONDS: z.coerce.number().int().min(0).default(60),

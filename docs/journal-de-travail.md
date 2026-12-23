@@ -40,7 +40,17 @@ Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, v
 - Dans l'éditeur web, le bouton Importer accepte les fichiers `.pine` (ou tout fichier contenant `//@version`) et affiche le nombre de points à vérifier.
 - Tests : `test/pine-import.test.ts` (22 cas), tous les scripts produits sont validés par l'analyseur.
 
+## 2026-12-23 — Données financières
+
+### Fait et vérifié
+- Nouvelle fonction `financial(dataset, field)` : valeur d'un champ d'un jeu de données financières du symbole du graphique (résultats, dividendes, scissions, états financiers, séries économiques) à l'heure de la barre : dernier rapport qui n'est pas postérieur à la barre.
+- Serveur : module `fundamentals` (`GET /v1/fundamentals?dataset=&symbol=` et `GET /v1/fundamentals/datasets`). La source est configurée par `FUNDAMENTALS_URL` (modèle avec `{dataset}` et `{symbol}`), les jeux autorisés par `FUNDAMENTALS_DATASETS`. La requête passe par le même relais que `feed` : liste d'hôtes autorisés, refus des adresses privées, taille et délai limités, cache. Sans source configurée, le serveur répond « fundamentals_not_configured » et les valeurs restent vides.
+- Web : les clés `fundamental:<jeu>:<symbole>` sont chargées directement depuis le serveur, sans demande de consentement (rien ne quitte le navigateur vers un tiers).
+- Importeur Pine : `request.earnings`, `request.dividends`, `request.splits`, `request.financial`, `request.economic` deviennent des appels à `financial`.
+- Tests : script (`feed.test.ts`, `pine-import.test.ts`), API (`fundamentals.logic.test.ts`), web (`feed-store.test.ts`).
+- Au passage : avertissements de lint résiduels dans `tick-bars.test.ts` supprimés.
+
 ### À améliorer ensuite
 - Renommer le champ discriminant `kind` de l'arbre syntaxique (jugé peu parlant) : changement transversal, à faire en une seule passe.
-- Importeur MQL5 (mis de côté pour le moment), données financières (résultats, dividendes).
+- Importeur MQL5 (mis de côté pour le moment).
 - Vérification visuelle dans le navigateur de tout ce qui précède.

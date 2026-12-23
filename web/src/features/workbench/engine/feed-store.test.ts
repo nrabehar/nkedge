@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const rowsFor = [{ time: 1000, values: { rate: 2 } }]
 
-vi.mock('../api/feed-api', () => ({ fetchFeed: vi.fn(() => Promise.resolve(rowsFor)) }))
+const fetchFundamentals = vi.fn(() => Promise.resolve(rowsFor))
+
+vi.mock('../api/feed-api', () => ({
+	fetchFeed: vi.fn(() => Promise.resolve(rowsFor)),
+	fetchFundamentals,
+}))
 
 const load = async () => {
 	vi.resetModules()
@@ -42,5 +47,25 @@ describe('feed store', () => {
 		store.requestFeeds(['https://data.example.com/a.json'])
 		await Promise.resolve()
 		expect(store.feedRows()).toEqual({})
+	})
+
+	it('loads financial datasets from the server without asking', async () => {
+		const confirm = stubBrowser(false)
+		const store = await load()
+		store.requestFeeds(['fundamental:earnings:AAPL'])
+		await vi.waitFor(() => {
+			expect(Object.keys(store.feedRows())).toEqual(['fundamental:earnings:AAPL'])
+		})
+		expect(confirm).not.toHaveBeenCalled()
+		expect(fetchFundamentals).toHaveBeenCalledWith('earnings', 'AAPL')
+	})
+
+	it('reads the dataset and the symbol of a key', async () => {
+		const store = await load()
+		expect(store.parseFundamentalKey('fundamental:financial_fq:EUR/USD')).toEqual({
+			dataset: 'financial_fq',
+			symbol: 'EUR/USD',
+		})
+		expect(store.parseFundamentalKey('https://x.com/a.json')).toBeUndefined()
 	})
 })

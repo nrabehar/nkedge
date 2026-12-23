@@ -346,4 +346,23 @@ switch mode
     expect(result.script).toContain('enter long when');
     expect(result.script).toContain('enter short when');
   });
+
+  it('maps earnings, dividends, splits and financials to the financial dataset reader', () => {
+    const result = importPine(`//@version=5
+indicator("Fund")
+e = request.earnings(syminfo.tickerid, earnings.actual)
+d = request.dividends(syminfo.tickerid, dividends.gross)
+s = request.splits(syminfo.tickerid, splits.numerator)
+r = request.financial(syminfo.tickerid, "TOTAL_REVENUE", "FQ")
+g = request.economic("US", "GDP")
+plot(nz(e) + nz(d) + nz(s) + nz(r) + nz(g))
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    expect(result.script).toContain('financial("earnings", "actual")');
+    expect(result.script).toContain(
+      'financial("financial_fq", "total_revenue")',
+    );
+    expect(result.script).toContain('financial("economic", "us_gdp")');
+  });
 });

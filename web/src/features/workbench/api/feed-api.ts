@@ -8,3 +8,6 @@ const feedSchema = z.object({
 
 export const fetchFeed = async (url: string) =>
 	(await http.get('/v1/feed', { schema: feedSchema, query: { url } })).rows
+
+export const fetchFundamentals = async (dataset: string, symbol: string) =>
+	(await http.get('/v1/fundamentals', { schema: feedSchema, query: { dataset, symbol } })).rows
