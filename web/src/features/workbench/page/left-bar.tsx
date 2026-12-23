@@ -1,6 +1,7 @@
 import { memo } from 'react'
 
 import { DrawingToolbar } from '../components/drawing-toolbar'
+import type { ToolDock } from '../components/drawing-toolbar'
 import { workbenchCopy } from '../copy'
 import { toggleDrawingOption, toggleFavorite } from '../state/toggles'
 import { workbenchStore } from '../state/workbench-store'
@@ -12,15 +13,17 @@ import type { DrawingSession } from './use-drawing-session'
 const update = workbenchStore.update
 
 type Props = {
+	placement: ToolDock
 	state: WorkbenchState
 	session: DrawingSession
 }
 
-const LeftBarView = ({ state, session }: Props) => {
+const LeftBarView = ({ placement, state, session }: Props) => {
 	const drawingCopy = workbenchCopy.drawings
 	const options = state.drawingOptions
 	return (
 		<DrawingToolbar
+			placement={placement}
 			activeTool={session.tool}
 			userTools={session.userTools}
 			cursor={state.cursor}
@@ -68,6 +71,7 @@ const LeftBarView = ({ state, session }: Props) => {
 export const LeftBar = memo(
 	LeftBarView,
 	(previous, next) =>
+		previous.placement === next.placement &&
 		previous.state === next.state &&
 		previous.session.tool === next.session.tool &&
 		previous.session.userTools === next.session.userTools &&

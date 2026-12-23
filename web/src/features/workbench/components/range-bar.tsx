@@ -19,9 +19,9 @@ import { visibilityClass } from './visibility'
 
 const FEED_LED: Readonly<Record<FeedState, string>> = {
 	idle: 'bg-muted-foreground',
-	connecting: 'bg-warning led-live text-warning',
-	live: 'bg-up led-live text-up',
-	reconnecting: 'bg-warning led-live text-warning',
+	connecting: 'bg-warning text-warning',
+	live: 'bg-up text-up',
+	reconnecting: 'bg-warning text-warning',
 }
 
 type RangeBarProps = {
@@ -54,7 +54,7 @@ export const RangeBar = ({
 	const [going, setGoing] = useState(false)
 	return (
 		<div className="flex h-8 shrink-0 items-center gap-0.5 border-t bg-background px-2 text-xs">
-			<fieldset className="m-0 flex items-center border-0 p-0">
+			<fieldset className="m-0 flex items-center gap-0.5 rounded-md border-0 bg-muted/50 p-0.5">
 				<legend className="sr-only">{copy.title}</legend>
 				{ranges.map((id) => (
 					<Button
@@ -62,6 +62,7 @@ export const RangeBar = ({
 						variant="ghost"
 						size="xs"
 						aria-label={copy.ranges[id]}
+						className="h-5 px-1.5 text-muted-foreground hover:bg-background hover:text-foreground"
 						onClick={() => onRange(id)}
 					>
 						{id}

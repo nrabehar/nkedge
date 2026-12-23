@@ -2,9 +2,17 @@ import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
+export type RailSide = 'left' | 'right' | 'top'
+
+const MARKER: Readonly<Record<RailSide, string>> = {
+	left: 'before:inset-y-1.5 before:-left-1.5 before:w-0.5',
+	right: 'before:inset-y-1.5 before:-right-1.5 before:w-0.5',
+	top: 'before:inset-x-2 before:-bottom-1 before:h-0.5',
+}
+
 type RailButtonProps = {
 	label: string
-	side: 'left' | 'right'
+	side: RailSide
 	keys?: readonly string[] | undefined
 	active?: boolean
 	disabled?: boolean
@@ -34,9 +42,8 @@ export const RailButton = ({
 				onClick={onClick}
 				className={cn(
 					'relative',
-					active &&
-						'text-foreground before:absolute before:inset-y-1.5 before:w-0.5 before:rounded-full before:bg-ring',
-					active && (side === 'left' ? 'before:-left-1.5' : 'before:-right-1.5'),
+					active && 'text-foreground before:absolute before:rounded-full before:bg-ring',
+					active && MARKER[side],
 				)}
 			>
 				{children}

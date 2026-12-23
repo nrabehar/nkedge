@@ -101,6 +101,7 @@ type ChartViewProps = {
 	banner?: React.ReactNode
 	unit?: React.ReactNode
 	favorites?: React.ReactNode
+	dock?: React.ReactNode
 	onBarClick: (time: number) => void
 	inputs: IndicatorInput[]
 	reports: readonly InstanceReport[]
@@ -147,6 +148,7 @@ export const ChartView = ({
 	banner,
 	unit,
 	favorites,
+	dock,
 	onBarClick,
 	inputs,
 	reports,
@@ -533,6 +535,7 @@ export const ChartView = ({
 					/>
 				)}
 				{favorites}
+				{!state && dock}
 				{zoomBox && (
 					<div
 						aria-hidden

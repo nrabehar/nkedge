@@ -26,6 +26,7 @@ type Props = {
 	session: DrawingSession
 	alerts: AlertForm
 	indicatorSettings: IndicatorSettings
+	dock: React.ReactNode
 	onChooseSymbol: () => void
 }
 
@@ -35,6 +36,7 @@ export const ChartPane = ({
 	session,
 	alerts,
 	indicatorSettings,
+	dock,
 	onChooseSymbol,
 }: Props) => {
 	const { replay, instrument, bars } = data
@@ -65,6 +67,7 @@ export const ChartPane = ({
 				events: session.events,
 				overlay: drawingOverlay({ state, session }),
 			}}
+			dock={dock}
 			favorites={
 				state.drawingOptions.favorites ? (
 					<FavoritesBar

@@ -28,7 +28,6 @@ import { DEFAULT_SETTINGS } from '../state/chart-settings'
 import type { ChartSettings } from '../state/chart-settings'
 
 import { CountdownPrimitive, padToWidth } from './countdown-primitive'
-import { LivePulsePrimitive } from './live-pulse-primitive'
 import { CursorEffects } from './cursor-effects'
 import { DrawingController } from './drawing-controller'
 import type { ControllerEvents, ToolSpec, TrackedDrawing, ZoomBox } from './drawing-controller'
@@ -56,7 +55,6 @@ import {
 	createMainSeries,
 	futureSlots,
 	mainSeriesData,
-	plotsAtClose,
 	samePaints,
 	alphaHex,
 } from './main-series'
@@ -152,7 +150,6 @@ export class WorkbenchLayer {
 	private watermark: ITextWatermarkPluginApi<Time> | undefined
 	private watermarkText: string | undefined
 	private readonly countdown = new CountdownPrimitive()
-	private readonly pulse = new LivePulsePrimitive()
 	private latestVisible: boolean | undefined
 	private latestListener: ((visible: boolean) => void) | undefined
 	private gutter: Gutter = { right: 0, bottom: 0 }
@@ -233,7 +230,6 @@ export class WorkbenchLayer {
 		this.applyLevels()
 		this.applyWatermark()
 		this.syncCountdown()
-		this.syncPulse()
 	}
 
 	private styleChanged(previous: ChartSettings, next: ChartSettings): boolean {
@@ -519,7 +515,6 @@ export class WorkbenchLayer {
 			this.chart.timeScale().scrollToPosition(this.rightBars, false)
 			this.restoreAutoScale()
 		}
-		this.syncPulse()
 		this.emit()
 	}
 
@@ -851,7 +846,6 @@ export class WorkbenchLayer {
 		this.main = createMainSeries(this.chart, this.type)
 		this.main.attachPrimitive(this.drawings)
 		this.main.attachPrimitive(this.countdown)
-		this.main.attachPrimitive(this.pulse)
 		this.controller.attach(this.main, this.drawings)
 		this.applyPrecision()
 		this.restyleMain()
@@ -866,23 +860,6 @@ export class WorkbenchLayer {
 		this.applyWatermark()
 		this.syncCountdown()
 		this.syncCompare()
-		this.syncPulse()
-	}
-
-	private syncPulse(): void {
-		const last = this.bars.at(-1)
-		if (!last || !this.settings.canvas.livePulse) {
-			this.pulse.set(undefined)
-			return
-		}
-		this.pulse.set({
-			index: this.bars.length - 1,
-			price: last.close,
-			color:
-				(last.close >= last.open ? this.colors?.bodyUp : this.colors?.bodyDown) ??
-				LEVEL_COLOR,
-			onBar: plotsAtClose(this.type),
-		})
 	}
 
 	moveCursor(target: number | 'first' | 'last'): void {
@@ -978,7 +955,6 @@ export class WorkbenchLayer {
 	}
 
 	private restyleMain(): void {
-		this.syncPulse()
 		if (this.colors && this.main)
 			applyMainColors(
 				this.main,

@@ -46,9 +46,9 @@ const MARKET_DOT = {
 const trendClass = { up: 'text-up', down: 'text-down', flat: 'text-muted-foreground' } as const
 
 const Value = ({ label, value }: { label: string; value: string }) => (
-	<span className="inline-flex gap-0.5">
-		<span className="text-muted-foreground">{label}</span>
-		<span>{value}</span>
+	<span className="inline-flex items-baseline gap-1">
+		<span className="font-sans text-[10px] font-medium text-muted-foreground">{label}</span>
+		<span className="text-foreground">{value}</span>
 	</span>
 )
 
@@ -89,7 +89,6 @@ export const ChartLegend = ({
 			: status.title === 'both'
 				? `${symbol ?? ''} · ${description ?? ''}`
 				: (description ?? symbol)
-	const direction = bar ? (bar.close >= bar.open ? 'up' : 'down') : 'flat'
 
 	const paneOf = (report: InstanceReport): number =>
 		snapshot?.indicators.find((item) => item.instanceId === report.instanceId)?.pane ?? 0
@@ -219,7 +218,7 @@ export const ChartLegend = ({
 							)}
 						</span>
 						{bar && status.chartValues && (
-							<span className={cn('flex flex-wrap gap-x-2.5', trendClass[direction])}>
+							<span className="flex flex-wrap gap-x-3">
 								<Value label="O" value={formatPrice(bar.open, digits)} />
 								<Value label="H" value={formatPrice(bar.high, digits)} />
 								<Value label="L" value={formatPrice(bar.low, digits)} />
@@ -247,26 +246,22 @@ export const ChartLegend = ({
 					</div>
 				)}
 				{symbol && spread && status.buySell && (
-					<div className="flex w-fit items-stretch overflow-hidden rounded-md border border-border/80 bg-background font-sans [text-shadow:none]">
-						<span className="flex min-w-24 flex-col bg-down/12 px-2 py-0.5 text-down">
-							<span className="text-[13px] leading-4 font-semibold tabular-nums">
-								{formatPrice(spread.sell, digits)}
-							</span>
-							<span className="text-[9px] leading-3 font-medium tracking-wider uppercase opacity-80">
+					<div className="flex h-6 w-fit items-center gap-2 rounded-md border bg-background/90 px-2 [text-shadow:none]">
+						<span className="flex items-baseline gap-1.5 text-down">
+							<span className="font-sans text-[10px] font-medium text-muted-foreground">
 								{legend.sell}
 							</span>
+							{formatPrice(spread.sell, digits)}
 						</span>
-						<span className="flex items-center border-x border-border/80 px-1.5 text-[10px] text-muted-foreground tabular-nums">
+						<span className="rounded-sm bg-muted px-1 text-[10px] text-muted-foreground">
 							{formatPrice(
 								Math.abs(spread.buy - spread.sell),
 								Math.max(digits - 1, 2),
 							)}
 						</span>
-						<span className="flex min-w-24 flex-col items-end bg-up/12 px-2 py-0.5 text-up">
-							<span className="text-[13px] leading-4 font-semibold tabular-nums">
-								{formatPrice(spread.buy, digits)}
-							</span>
-							<span className="text-[9px] leading-3 font-medium tracking-wider uppercase opacity-80">
+						<span className="flex items-baseline gap-1.5 text-up">
+							{formatPrice(spread.buy, digits)}
+							<span className="font-sans text-[10px] font-medium text-muted-foreground">
 								{legend.buy}
 							</span>
 						</span>
@@ -274,10 +269,10 @@ export const ChartLegend = ({
 				)}
 				{!collapsed && bar && showVolume && status.volume && (
 					<div className="flex gap-1.5">
-						<span className="font-sans font-medium text-foreground">
+						<span className="font-sans text-[10px] font-medium text-muted-foreground">
 							{legend.volume}
 						</span>
-						<span className={trendClass[direction]}>{formatVolume(bar.volume)}</span>
+						<span className="text-foreground">{formatVolume(bar.volume)}</span>
 					</div>
 				)}
 				{!collapsed && overlays.map(row)}
