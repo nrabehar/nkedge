@@ -97,11 +97,11 @@ indicator("Loop")
 total = 0.0
 total := total + close
 plot(total)
-label.new(bar_index, high, "x")
+table.new(position.top_right, 1, 1)
 `);
     expect(result.ok).toBe(false);
     expect(result.warnings.map((w) => w.message).join('\n')).toContain(
-      "'label.new' is not supported",
+      "'table.new' is not supported",
     );
   });
 
@@ -196,5 +196,50 @@ plot(r + q)
     expect(errors(result.script)).toEqual([]);
     const run = execute(result.script, [5, 6]);
     expect(values(seriesOf(run.outputs, 0)).at(-1)).toBeGreaterThan(0);
+  });
+
+  it('translates arrays into lists', () => {
+    const result = importPine(`//@version=5
+indicator("Arr")
+var prices = array.new_float(0)
+array.push(prices, close)
+if array.size(prices) > 3
+    array.shift(prices)
+avgValue = array.avg(prices)
+first = array.get(prices, 0)
+plot(avgValue + first)
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    const run = execute(result.script, [1, 2, 3, 4, 5]);
+    expect(values(seriesOf(run.outputs, 0)).at(-1)).toBe(7);
+  });
+
+  it('supports the method style on arrays and generic constructors', () => {
+    const result = importPine(`//@version=5
+indicator("Arr2")
+var values = array.new<float>()
+values.push(close)
+values.set(0, 10)
+plot(values.get(0) + values.size())
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+  });
+
+  it('translates labels, lines and boxes into drawings', () => {
+    const result = importPine(`//@version=5
+indicator("Draw", overlay=true)
+if close > open
+    label.new(bar_index, high, "up", color=color.green, style=label.style_label_down, textcolor=color.white)
+ln = line.new(bar_index[5], low[5], bar_index, low, color=color.red, extend=extend.right)
+line.set_y2(ln, high)
+box.new(bar_index - 3, high, bar_index, low, border_color=color.blue, bgcolor=color.new(color.blue, 80))
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    expect(result.script).toContain('draw note (time, high)');
+    expect(result.script).toContain('draw box');
+    expect(result.script).toContain('key: "ln"');
   });
 });
