@@ -332,12 +332,47 @@ export class PineTranslator implements PineHost {
     const name = names.at(-1)?.text;
     const typeWord = words.find((token) => TYPE_NAMES[token.text]);
     if (!name) throw new Error('Cannot read the variable name');
-    const right = parseTokens(tokens, at + 1);
+    const right =
+      tokens[at + 1]?.text === 'switch'
+        ? this.switchExpression(tokens, at + 2, node)
+        : parseTokens(tokens, at + 1);
     if (operator === ':=' || operator in COMPOUND) {
       this.reassign(name, operator, right);
       return;
     }
     this.declare(name, right, persistentKind, node, scope, typeWord?.text);
+  }
+
+  private switchExpression(
+    tokens: Token[],
+    start: number,
+    node: PineNode,
+  ): PineExpression {
+    const subject =
+      tokens.length > start + 1 ? parseTokens(tokens, start) : undefined;
+    let result: PineExpression = { form: 'name', name: 'na' };
+    for (const arm of node.children.toReversed()) {
+      this.current = arm.line;
+      const armTokens = tokenizePine(arm.text);
+      const arrow = armTokens.findIndex((token) => token.text === '=>');
+      if (arrow < 0 || arm.children.length > 0) {
+        throw new Error('A switch case must be a single pattern => value line');
+      }
+      const value = parseTokens(armTokens.slice(arrow + 1), 0);
+      if (arrow === 0) {
+        result = value;
+        continue;
+      }
+      const pattern = parseTokens(
+        [...armTokens.slice(0, arrow), { type: 'end', text: '' }],
+        0,
+      );
+      const test: PineExpression = subject
+        ? { form: 'binary', operator: '==', left: subject, right: pattern }
+        : pattern;
+      result = { form: 'ternary', test, yes: value, no: result };
+    }
+    return result;
   }
 
   private tuple(names: string[], right: PineExpression): void {

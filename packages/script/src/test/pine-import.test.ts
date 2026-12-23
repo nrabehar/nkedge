@@ -178,4 +178,23 @@ plot(n)
     const run = execute(result.script, [1, 2]);
     expect(values(seriesOf(run.outputs, 0)).at(-1)).toBe(5);
   });
+
+  it('turns a switch expression into a chain of conditions', () => {
+    const result = importPine(`//@version=5
+indicator("Sw")
+mode = input.int(2, "Mode")
+r = switch mode
+    1 => close
+    2 => open
+    => high
+q = switch
+    close > open => 1
+    => 0
+plot(r + q)
+`);
+    expect(result.warnings).toEqual([]);
+    expect(errors(result.script)).toEqual([]);
+    const run = execute(result.script, [5, 6]);
+    expect(values(seriesOf(run.outputs, 0)).at(-1)).toBeGreaterThan(0);
+  });
 });
