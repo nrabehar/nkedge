@@ -53,8 +53,6 @@ import { ChartState } from './chart-state'
 import type { ChartStateKind } from './chart-state'
 import { PriceHoverButton } from './price-hover-button'
 import { RangeBar } from './range-bar'
-import { HistoryNavigator } from './history-navigator'
-import type { LogicalRange } from '../chart/view-range'
 import { visibilityClass } from './visibility'
 
 export type DrawingLayerProps = {
@@ -101,7 +99,6 @@ type ChartViewProps = {
 	banner?: React.ReactNode
 	unit?: React.ReactNode
 	favorites?: React.ReactNode
-	dock?: React.ReactNode
 	onBarClick: (time: number) => void
 	inputs: IndicatorInput[]
 	reports: readonly InstanceReport[]
@@ -148,7 +145,6 @@ export const ChartView = ({
 	banner,
 	unit,
 	favorites,
-	dock,
 	onBarClick,
 	inputs,
 	reports,
@@ -178,7 +174,6 @@ export const ChartView = ({
 	const [point, setPoint] = useState<CursorPoint>()
 	const [size, setSize] = useState({ width: 0, height: 0 })
 	const [keyboarding, setKeyboarding] = useState(false)
-	const [visible, setVisible] = useState<LogicalRange | undefined>(undefined)
 	const frame = useRef<HTMLDivElement>(null)
 	const hintId = useId()
 	const keyboardCopy = workbenchCopy.keyboard
@@ -250,7 +245,6 @@ export const ChartView = ({
 		layer.current?.onGutter(setGutter)
 		layer.current?.onLatestVisible(setLatestVisible)
 		layer.current?.onPointer(setPoint)
-		layer.current?.onRange(setVisible)
 	}, [layer])
 
 	useEffect(() => {
@@ -535,7 +529,6 @@ export const ChartView = ({
 					/>
 				)}
 				{favorites}
-				{!state && dock}
 				{zoomBox && (
 					<div
 						aria-hidden
@@ -638,14 +631,6 @@ export const ChartView = ({
 					<ChartState kind={state} onRetry={onRetry} onChooseSymbol={onChooseSymbol} />
 				)}
 			</ApplicationRegion>
-			{settings.canvas.navigator && !state && (
-				<HistoryNavigator
-					bars={bars}
-					range={visible}
-					timeText={(seconds) => formatCrosshairTime(seconds, format, step < 60)}
-					onRange={(next) => layer.current?.setRange(next)}
-				/>
-			)}
 			<RangeBar
 				scale={scale}
 				scaleOptions={scaleOptions}

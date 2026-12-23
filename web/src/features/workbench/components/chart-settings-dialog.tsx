@@ -12,7 +12,6 @@ import {
 	BROWSER_LOCALE,
 	BROWSER_ZONE,
 	MOTIONS,
-	TOOL_DOCKS,
 	UI_SCALES,
 	DATE_FORMATS,
 	LABEL_MODES,
@@ -220,11 +219,6 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 				return (
 					<>
 						<Section title={copy.statusLine.instrument}>
-							<Toggle
-								label={copy.statusLine.logo}
-								checked={line.logo}
-								onChange={(logo) => patch('statusLine', { logo })}
-							/>
 							<Choice
 								label={copy.statusLine.title}
 								value={line.title}
@@ -232,11 +226,22 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								labelOf={(option) => copy.statusLine.titles[option]}
 								onChange={(title) => patch('statusLine', { title })}
 							/>
-							<Toggle
-								label={copy.statusLine.marketStatus}
-								checked={line.marketStatus}
-								onChange={(marketStatus) => patch('statusLine', { marketStatus })}
-							/>
+							{line.title !== 'hidden' && (
+								<>
+									<Toggle
+										label={copy.statusLine.logo}
+										checked={line.logo}
+										onChange={(logo) => patch('statusLine', { logo })}
+									/>
+									<Toggle
+										label={copy.statusLine.marketStatus}
+										checked={line.marketStatus}
+										onChange={(marketStatus) =>
+											patch('statusLine', { marketStatus })
+										}
+									/>
+								</>
+							)}
 							<Toggle
 								label={copy.statusLine.chartValues}
 								checked={line.chartValues}
@@ -418,11 +423,6 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								max={MAX_LENS_REACH}
 								suffix={copy.interface.pixels}
 								onChange={(lensReach) => patch('canvas', { lensReach })}
-							/>
-							<Toggle
-								label={copy.canvas.navigator}
-								checked={canvas.navigator}
-								onChange={(navigator) => patch('canvas', { navigator })}
 							/>
 							<Choice
 								label={copy.canvas.colorVision}
@@ -669,11 +669,12 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 						</Section>
 						<Section title={copy.trading.orders}>
 							<Amount
-								label={copy.trading.orderSize}
-								value={trading.orderSize}
-								min={Number.MIN_VALUE}
-								max={Number.MAX_SAFE_INTEGER}
-								onChange={(orderSize) => patch('trading', { orderSize })}
+								label={copy.trading.orderShare}
+								value={trading.orderShare}
+								min={1}
+								max={100}
+								suffix={copy.canvas.percent}
+								onChange={(orderShare) => patch('trading', { orderShare })}
 							/>
 						</Section>
 						<Section title={copy.trading.compare}>
@@ -823,13 +824,6 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 							/>
 						</Section>
 						<Section title={copy.interface.layout}>
-							<Choice
-								label={copy.interface.toolDock}
-								value={choices.toolDock}
-								options={TOOL_DOCKS}
-								labelOf={(option) => copy.interface.toolDocks[option]}
-								onChange={(toolDock) => patch('interface', { toolDock })}
-							/>
 							<Amount
 								label={copy.interface.editorFont}
 								value={choices.editorFont}

@@ -128,3 +128,15 @@ Corrigé :
 - Le journal de la fenêtre de données affiche les traces les plus récentes en premier.
 
 Note : ces commits ont été posés par erreur sur `feat/admin-pages` ; ils ont été repris sur `develop` (ea63af1, 9e1e1f8).
+
+## 2026-12-23 Refonte visuelle du graphique
+
+### Fait et vérifié
+- Palette graphite et laiton : fonds neutres légèrement chauds, une seule couleur d'accent (laiton) pour le focus et l'état actif, hausse et baisse moins saturées. Les barres d'outils prennent une teinte « chrome » plus discrète que la zone du graphique, qui reste au premier plan.
+- Chiffres en Mona Sans à chasse fixe, plus de capitales ni d'espacement élargi sur les libellés, plus de halo lumineux.
+- Barre de navigation de l'historique (mini-courbe sous le graphique) supprimée : elle répétait le défilement et le zoom déjà disponibles.
+- Dock d'outils flottant supprimé : les outils de dessin restent dans la colonne de gauche, qui ne recouvre plus le volume.
+- La légende ne répète plus le nom du symbole déjà affiché dans l'en-tête (nouveau mode « aucun », par défaut). Le logo et le statut de marché ne sont proposés que si un titre est affiché.
+- Boutons Vendre et Acheter de la légende : un clic ouvre le ticket de trading fictif, sélectionne le côté choisi et lui donne le focus ; Entrée confirme. L'ordre des boutons est le même partout (vendre à gauche, acheter à droite).
+- Taille d'ordre par défaut exprimée en part de la marge libre (10 %), arrondie à deux chiffres significatifs : la même valeur convient au bitcoin comme aux devises. Le prix du ticket suit la précision du symbole.
+- Vérifié dans Edge en thème sombre et clair : clic sur Acheter, ticket ouvert, Entrée, position créée.

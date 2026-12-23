@@ -155,7 +155,6 @@ export class WorkbenchLayer {
 	private gutter: Gutter = { right: 0, bottom: 0 }
 	private gutterListener: ((gutter: Gutter) => void) | undefined
 	private pointerListener: ((point: CursorPoint | undefined) => void) | undefined
-	private rangeListener: ((range: LogicalRange | undefined) => void) | undefined
 	private readonly effects: CursorEffects
 	private snapIndicators = false
 	private countdownTimer: number | undefined
@@ -184,9 +183,6 @@ export class WorkbenchLayer {
 		chart.timeScale().subscribeVisibleLogicalRangeChange(() => this.scheduleExtremes())
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => this.checkLatest(range))
 		chart.timeScale().subscribeSizeChange(() => this.measureGutter())
-		chart
-			.timeScale()
-			.subscribeVisibleLogicalRangeChange((range) => this.rangeListener?.(range ?? undefined))
 		chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
 			const first = this.bars[0]
 			if (!range || !first || range.from > 100) return
@@ -916,15 +912,6 @@ export class WorkbenchLayer {
 			timeScale.setVisibleLogicalRange({ from, to: from + span })
 		}
 		this.chart.setCrosshairPosition(bar.close, asTime(bar.time), main)
-	}
-
-	onRange(listener: (range: LogicalRange | undefined) => void): void {
-		this.rangeListener = listener
-		listener(this.chart.timeScale().getVisibleLogicalRange() ?? undefined)
-	}
-
-	setRange(range: LogicalRange): void {
-		this.chart.timeScale().setVisibleLogicalRange(range)
 	}
 
 	clearCursor(): void {

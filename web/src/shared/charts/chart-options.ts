@@ -14,7 +14,7 @@ export type ChartFont = keyof typeof CHART_FONTS
 
 export const CHART_FONT_IDS = ['data', 'sans', 'system'] as const satisfies readonly ChartFont[]
 
-export const CHART_FONT = CHART_FONTS.data
+export const CHART_FONT = CHART_FONTS.sans
 
 export const chartOptions = (
 	{ background, grid, text }: ChartColors,

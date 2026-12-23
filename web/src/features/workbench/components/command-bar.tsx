@@ -208,7 +208,7 @@ export const CommandBar = ({
 								{heading && (
 									<p
 										role="presentation"
-										className="px-2.5 pt-2.5 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase [font-stretch:112.5%]"
+										className="px-2.5 pt-2.5 pb-1 text-[11px] font-medium text-muted-foreground [font-stretch:112.5%]"
 									>
 										{heading}
 									</p>

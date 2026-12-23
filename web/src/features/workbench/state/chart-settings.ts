@@ -6,7 +6,7 @@ import { RANGE_IDS } from '../engine/ranges'
 import { REPLAY_SPEEDS } from '../engine/replay'
 
 export const VISIBILITIES = ['always', 'hover', 'never'] as const
-export const TITLE_MODES = ['description', 'ticker', 'both'] as const
+export const TITLE_MODES = ['hidden', 'description', 'ticker', 'both'] as const
 export const LABEL_MODES = ['hidden', 'value', 'line', 'valueLine'] as const
 export const LINE_MODES = ['hidden', 'line'] as const
 export const WATERMARKS = ['hidden', 'symbol', 'symbolInterval'] as const
@@ -16,7 +16,6 @@ export const BROWSER_ZONE = 'browser'
 export const BROWSER_LOCALE = 'browser'
 export const UI_SCALES = ['87.5', '100', '112.5', '125', '150'] as const
 export const MOTIONS = ['system', 'reduce'] as const
-export const TOOL_DOCKS = ['dock', 'rail'] as const
 
 export const MIN_TEXT_SIZE = 9
 export const MAX_TEXT_SIZE = 20
@@ -71,7 +70,7 @@ const symbolSchema = z.object({
 
 const statusLineSchema = z.object({
 	logo: z.boolean().default(true),
-	title: z.enum(TITLE_MODES).default('description'),
+	title: z.enum(TITLE_MODES).default('hidden'),
 	marketStatus: z.boolean().default(true),
 	chartValues: z.boolean().default(true),
 	barChange: z.boolean().default(true),
@@ -104,7 +103,6 @@ const canvasSchema = z.object({
 	cursorLines: z.boolean().default(true),
 	cursorReadout: z.boolean().default(true),
 	lensReach: z.number().int().min(0).max(MAX_LENS_REACH).default(12),
-	navigator: z.boolean().default(true),
 	colorVision: z.enum(COLOR_VISIONS).default('standard'),
 	watermark: z.enum(WATERMARKS).default('hidden'),
 	textSize: z.number().min(MIN_TEXT_SIZE).max(MAX_TEXT_SIZE).default(11),
@@ -121,7 +119,7 @@ const canvasSchema = z.object({
 	zoomStep: z.number().min(MIN_ZOOM_STEP).max(MAX_ZOOM_STEP).default(1.25),
 	scrollShare: z.number().min(5).max(100).default(25),
 	magnetRange: z.number().int().min(4).max(MAX_LENS_REACH).default(40),
-	font: z.enum(CHART_FONT_IDS).default('data'),
+	font: z.enum(CHART_FONT_IDS).default('sans'),
 	markerColor: paint(0xf59e0bff),
 	levelColor: paint(0x787b86ff),
 	drawingAccent: paint(0x2962ffff),
@@ -141,7 +139,7 @@ const canvasSchema = z.object({
 const tradingSchema = z.object({
 	winColor: paint(0x26a69aff),
 	lossColor: paint(0xef5350ff),
-	orderSize: z.number().positive().default(1000),
+	orderShare: z.number().min(1).max(100).default(10),
 	maxCompare: z.number().int().min(1).max(MAX_COMPARE).default(6),
 	replaySpeed: z.literal(REPLAY_SPEEDS).default(1),
 	replayStep: z.number().int().min(MIN_REPLAY_STEP).max(MAX_REPLAY_STEP).default(1000),
@@ -171,7 +169,6 @@ const alertsSchema = z.object({
 const interfaceSchema = z.object({
 	scale: z.enum(UI_SCALES).default('100'),
 	motion: z.enum(MOTIONS).default('system'),
-	toolDock: z.enum(TOOL_DOCKS).default('dock'),
 	locale: z.string().default(BROWSER_LOCALE),
 	headerPrice: z.boolean().default(true),
 	headerStatus: z.boolean().default(true),

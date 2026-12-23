@@ -246,7 +246,7 @@ export const ParamsForm = ({ definitions, values, onChange }: ParamsFormProps) =
 				return (
 					<Fragment key={row.key}>
 						{heading && (
-							<h4 className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+							<h4 className="mt-2 text-xs font-medium text-muted-foreground">
 								{heading}
 							</h4>
 						)}

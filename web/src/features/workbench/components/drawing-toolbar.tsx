@@ -30,7 +30,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 import { useCatalog } from '../library/catalog'
 import { findBuiltinTool, toolbarButtons } from '../library/builtin-tools'
 import { workbenchCopy } from '../copy'
-import type { TOOL_DOCKS } from '../state/chart-settings'
 import { CURSORS, MAGNET_MODES } from '../state/workbench-state'
 import type { CursorMode } from '../state/workbench-state'
 
@@ -43,10 +42,7 @@ export type UserTool = { id: string; name: string }
 export const MEASURE_TOOL = 'builtin:tool:measure'
 export const ZOOM_TOOL = 'zoom'
 
-export type ToolDock = (typeof TOOL_DOCKS)[number]
-
 type DrawingToolbarProps = {
-	placement: ToolDock
 	activeTool: string | undefined
 	userTools: readonly UserTool[]
 	cursor: CursorMode
@@ -74,22 +70,9 @@ type DrawingToolbarProps = {
 	onClear: () => void
 }
 
-const NAV: Readonly<Record<ToolDock, string>> = {
-	rail: 'w-11 shrink-0 flex-col overflow-x-clip overflow-y-auto border-r bg-background py-2',
-	dock: 'absolute bottom-9 left-1/2 z-20 max-w-[calc(100%-1.5rem)] -translate-x-1/2 overflow-x-auto overflow-y-clip rounded-lg border bg-popover px-1.5 pt-2 pb-1.5 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)]',
-}
-
-const SEPARATOR: Readonly<Record<ToolDock, string>> = {
-	rail: 'my-1 h-px w-6',
-	dock: 'mx-1 h-5 w-px shrink-0',
-}
-
-const Separator = ({ placement }: { placement: ToolDock }) => (
-	<span aria-hidden className={cn('bg-border', SEPARATOR[placement])} />
-)
+const Separator = () => <span aria-hidden className="my-1 h-px w-6 bg-border" />
 
 export const DrawingToolbar = ({
-	placement,
 	activeTool,
 	userTools,
 	cursor,
@@ -120,11 +103,12 @@ export const DrawingToolbar = ({
 	const copy = workbenchCopy.drawings
 	const custom = userTools.find((tool) => tool.id === activeTool)
 	const CursorIcon = CURSOR_ICONS[cursor]
-	const side = placement === 'dock' ? 'top' : 'right'
 	return (
-		<nav aria-label={copy.toolbar} className={cn('flex items-center gap-1', NAV[placement])}>
+		<nav
+			aria-label={copy.toolbar}
+			className="flex w-11 shrink-0 flex-col items-center gap-1 overflow-x-clip overflow-y-auto border-r bg-chrome py-2"
+		>
 			<Flyout
-				side={side}
 				label={copy.cursors[cursor]}
 				more={copy.cursor}
 				icon={<CursorIcon />}
@@ -153,7 +137,6 @@ export const DrawingToolbar = ({
 			{toolbarButtons().map((button) => (
 				<ToolsButton
 					key={button.id}
-					side={side}
 					button={button}
 					activeTool={activeTool}
 					favorites={favorites}
@@ -163,7 +146,6 @@ export const DrawingToolbar = ({
 			))}
 			{userTools.length > 0 && (
 				<Flyout
-					side={side}
 					label={copy.myTools}
 					more={copy.myTools}
 					icon={<NkWaveSine />}
@@ -178,10 +160,10 @@ export const DrawingToolbar = ({
 					))}
 				</Flyout>
 			)}
-			<Separator placement={placement} />
+			<Separator />
 			<RailButton
 				label={findBuiltinTool(MEASURE_TOOL)?.name ?? ''}
-				side={side}
+				side="right"
 				active={activeTool === MEASURE_TOOL}
 				onClick={() => onTool(MEASURE_TOOL)}
 			>
@@ -189,15 +171,14 @@ export const DrawingToolbar = ({
 			</RailButton>
 			<RailButton
 				label={copy.zoom}
-				side={side}
+				side="right"
 				active={activeTool === ZOOM_TOOL}
 				onClick={() => onTool(ZOOM_TOOL)}
 			>
 				<NkZoomIn />
 			</RailButton>
-			<Separator placement={placement} />
+			<Separator />
 			<Flyout
-				side={side}
 				label={copy.magnet}
 				more={copy.magnetMore}
 				icon={<NkMagnet />}
@@ -224,11 +205,10 @@ export const DrawingToolbar = ({
 					{copy.snapIndicators}
 				</DropdownMenuCheckboxItem>
 			</Flyout>
-			<RailButton label={copy.stay} side={side} active={stay} onClick={onStay}>
+			<RailButton label={copy.stay} side="right" active={stay} onClick={onStay}>
 				<NkPencilPlus />
 			</RailButton>
 			<Flyout
-				side={side}
 				label={locked ? copy.unlockAll : copy.lockAll}
 				more={copy.lockMore}
 				icon={locked || lockedIndicators ? <NkLock /> : <NkLockOpen />}
@@ -248,17 +228,17 @@ export const DrawingToolbar = ({
 			</Flyout>
 			<RailButton
 				label={hidden ? copy.show : copy.hide}
-				side={side}
+				side="right"
 				active={hidden}
 				onClick={onHidden}
 			>
 				{hidden ? <NkEyeOff /> : <NkEye />}
 			</RailButton>
-			<Separator placement={placement} />
-			<RailButton label={copy.clear} side={side} disabled={!hasDrawings} onClick={onClear}>
+			<Separator />
+			<RailButton label={copy.clear} side="right" disabled={!hasDrawings} onClick={onClear}>
 				<NkTrash />
 			</RailButton>
-			{placement === 'rail' && <span className="mt-auto" />}
+			<span className="mt-auto" />
 			<Tooltip>
 				<TooltipTrigger asChild>
 					<Button
@@ -272,7 +252,7 @@ export const DrawingToolbar = ({
 						{favoritesShown ? <NkStarFilled /> : <NkStar />}
 					</Button>
 				</TooltipTrigger>
-				<TooltipContent side={side}>{copy.favoritesBar}</TooltipContent>
+				<TooltipContent side="right">{copy.favoritesBar}</TooltipContent>
 			</Tooltip>
 		</nav>
 	)

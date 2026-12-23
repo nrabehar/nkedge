@@ -14,6 +14,7 @@ import {
 	marginUsed,
 	open,
 	place,
+	suggestedQuantity,
 	summarize,
 	unrealized,
 } from './paper'
@@ -125,5 +126,31 @@ describe('paper trading', () => {
 		const shares = exposures(account, none)
 		expect(shares.map((item) => item.symbol)).toEqual(['GBPUSD', 'EURUSD'])
 		expect(shares[0]?.share).toBeCloseTo(0.75, 6)
+	})
+})
+
+describe('suggestedQuantity', () => {
+	const account = newAccount()
+	const noPrices = new Map<string, number>()
+
+	it('sizes an order that the free margin can carry', () => {
+		const qty = suggestedQuantity(account, noPrices, 47_000, 10)
+		expect(qty).toBe(6.3)
+		const filled = open(
+			account,
+			{ id: 'p1', instrumentId: 'btc', symbol: 'BTCUSD', side: 'buy', qty: qty ?? 0 },
+			47_000,
+			0,
+			noPrices,
+		)
+		expect(typeof filled).toBe('object')
+	})
+
+	it('rounds large sizes to two significant digits', () => {
+		expect(suggestedQuantity(account, noPrices, 1.08, 10)).toBe(270_000)
+	})
+
+	it('has nothing to suggest without a price', () => {
+		expect(suggestedQuantity(account, noPrices, undefined, 10)).toBeUndefined()
 	})
 })

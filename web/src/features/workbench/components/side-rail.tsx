@@ -29,7 +29,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 	return (
 		<nav
 			aria-label={toolbar.panels}
-			className="flex w-11 shrink-0 flex-col items-center gap-1 border-l bg-background py-2"
+			className="flex w-11 shrink-0 flex-col items-center gap-1 border-l bg-chrome py-2"
 		>
 			<RailButton
 				label={toolbar.watchlist}

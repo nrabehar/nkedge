@@ -7,9 +7,7 @@ import { RgbaInput } from './rgba-input'
 
 export const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
 	<section className="flex flex-col gap-3">
-		<h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-			{title}
-		</h3>
+		<h3 className="text-sm font-semibold">{title}</h3>
 		{children}
 	</section>
 )

@@ -55,6 +55,21 @@ export const equity = (account: PaperAccount, prices: Prices): number =>
 export const freeMargin = (account: PaperAccount, prices: Prices): number =>
 	equity(account, prices) - marginUsed(account)
 
+export const suggestedQuantity = (
+	account: PaperAccount,
+	prices: Prices,
+	price: number | undefined,
+	share: number,
+): number | undefined => {
+	if (price === undefined || price <= 0) return undefined
+	const raw = (freeMargin(account, prices) * share * account.settings.leverage) / (100 * price)
+	if (!(raw > 0)) return undefined
+	const exponent = Math.floor(Math.log10(raw)) - 1
+	const step = 10 ** exponent
+	const decimals = Math.max(0, -exponent)
+	return Number((Math.floor(raw / step) * step).toFixed(decimals))
+}
+
 const fee = (account: PaperAccount, qty: number, price: number): number =>
 	qty * price * account.settings.commission
 

@@ -92,7 +92,7 @@ export const SymbolInfoPanel = ({ instrument, stats, digits }: SymbolInfoPanelPr
 				) : (
 					<Row label={copy.hours} value={copy.sessions[kind]} />
 				)}
-				<div className="mt-2 border-t px-3 py-2 text-xs font-semibold text-muted-foreground uppercase">
+				<div className="mt-2 border-t px-3 py-2 text-xs font-semibold text-muted-foreground">
 					{copy.last24h}
 				</div>
 				{stats ? (

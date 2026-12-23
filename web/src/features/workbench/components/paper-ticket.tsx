@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+import { cn } from '$/cn'
 
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
@@ -7,11 +9,16 @@ import { Select } from '@ui/select'
 import { useChartSettings } from '../state/chart-settings-store'
 import { workbenchCopy } from '../copy'
 import type { Rejection } from '../engine/paper'
+import { formatPrice, priceDigits } from '../engine/format'
+import type { Side } from '../state/paper-schema'
+import type { TicketIntent } from '../state/ticket-store'
 import type { Ticket } from '../page/use-paper-actions'
 
 type PaperTicketProps = {
 	symbol: string | undefined
 	last: number | undefined
+	intent: TicketIntent | undefined
+	suggested: number | undefined
 	rejection: Rejection | undefined
 	onSubmit: (ticket: Ticket) => void
 }
@@ -21,11 +28,25 @@ const parse = (text: string): number | undefined => {
 	return Number.isFinite(value) && value > 0 ? value : undefined
 }
 
-export const PaperTicket = ({ symbol, last, rejection, onSubmit }: PaperTicketProps) => {
+export const PaperTicket = ({
+	symbol,
+	last,
+	intent,
+	suggested,
+	rejection,
+	onSubmit,
+}: PaperTicketProps) => {
 	const copy = workbenchCopy.paper
 	const [kind, setKind] = useState<Ticket['kind']>('market')
-	const orderSize = useChartSettings().trading.orderSize
-	const [qty, setQty] = useState(() => String(orderSize))
+	const settings = useChartSettings()
+	const digits = settings.symbol.precision ?? priceDigits(last)
+	const buttons = useRef<Partial<Record<Side, HTMLButtonElement | null>>>({})
+	const chosen = intent?.side
+	useEffect(() => {
+		if (intent) buttons.current[intent.side]?.focus()
+	}, [intent])
+	const [typed, setTyped] = useState<string>()
+	const qty = typed ?? (suggested === undefined ? '' : String(suggested))
 	const [price, setPrice] = useState('')
 	const [stop, setStop] = useState('')
 	const [target, setTarget] = useState('')
@@ -51,7 +72,7 @@ export const PaperTicket = ({ symbol, last, rejection, onSubmit }: PaperTicketPr
 			<div className="flex flex-col gap-1">
 				<span className="text-xs text-muted-foreground">{copy.ticket.symbol}</span>
 				<span className="flex h-8 items-center font-data text-sm">
-					{symbol ?? '—'} {last === undefined ? '' : last.toFixed(5)}
+					{symbol ?? '—'} {last === undefined ? '' : formatPrice(last, digits)}
 				</span>
 			</div>
 			<label className="flex w-28 flex-col gap-1 text-xs text-muted-foreground">
@@ -75,7 +96,7 @@ export const PaperTicket = ({ symbol, last, rejection, onSubmit }: PaperTicketPr
 				<Input
 					inputMode="decimal"
 					value={qty}
-					onChange={(event) => setQty(event.target.value)}
+					onChange={(event) => setTyped(event.target.value)}
 				/>
 			</label>
 			{kind !== 'market' && (
@@ -105,18 +126,30 @@ export const PaperTicket = ({ symbol, last, rejection, onSubmit }: PaperTicketPr
 				/>
 			</label>
 			<Button
-				disabled={!ready}
-				onClick={() => send('buy')}
-				className="bg-up text-white hover:bg-up/90"
-			>
-				{copy.ticket.buy}
-			</Button>
-			<Button
+				ref={(node) => {
+					buttons.current.sell = node
+				}}
 				disabled={!ready}
 				onClick={() => send('sell')}
-				className="bg-down text-white hover:bg-down/90"
+				className={cn(
+					'bg-down text-white hover:bg-down/90',
+					chosen === 'sell' && 'ring-2 ring-down/40 ring-offset-2 ring-offset-card',
+				)}
 			>
 				{copy.ticket.sell}
+			</Button>
+			<Button
+				ref={(node) => {
+					buttons.current.buy = node
+				}}
+				disabled={!ready}
+				onClick={() => send('buy')}
+				className={cn(
+					'bg-up text-white hover:bg-up/90',
+					chosen === 'buy' && 'ring-2 ring-up/40 ring-offset-2 ring-offset-card',
+				)}
+			>
+				{copy.ticket.buy}
 			</Button>
 			{rejection && (
 				<p role="alert" className="text-sm text-down">
