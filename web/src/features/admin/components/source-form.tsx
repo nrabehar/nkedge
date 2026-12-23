@@ -6,6 +6,7 @@ import { Select } from '@ui/select'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
+import type { AdminSource } from '../api/admin-api'
 import { buildConfig, missingFields } from '../engine/provider-fields'
 import { useAdminMutation, useProviders, useSecrets } from '../hooks/use-admin'
 import { adminCopy as copy } from '../copy'
@@ -13,7 +14,7 @@ import { ProviderLogo } from '@ui/provider-logo'
 
 const CUSTOM = '__custom__'
 
-export const SourceForm = () => {
+export const SourceForm = ({ onCreated }: { onCreated: (source: AdminSource) => void }) => {
 	const providers = useProviders()
 	const secrets = useSecrets()
 	const [name, setName] = useState('')
@@ -40,29 +41,24 @@ export const SourceForm = () => {
 				config: buildConfig(provider.fields, values),
 			},
 			{
-				onSuccess: () => {
-					setName('')
-					setValues({})
-					setCustomFields(new Set())
-				},
+				onSuccess: onCreated,
 			},
 		)
 	}
 
 	return (
 		<form
-			className="flex flex-col gap-3 rounded-lg border p-3"
+			className="flex flex-col gap-4 rounded-lg border bg-card p-4"
 			onSubmit={(event) => {
 				event.preventDefault()
 				submit()
 			}}
 		>
-			<h2 className="text-sm font-semibold">{copy.sources.add}</h2>
-			<div className="flex flex-wrap gap-2">
+			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				<label className="flex flex-col gap-1 text-xs text-muted-foreground">
 					{copy.sources.name}
 					<Input
-						className="w-48"
+						className="w-full"
 						value={name}
 						onChange={(event) => setName(event.target.value)}
 					/>
@@ -70,6 +66,7 @@ export const SourceForm = () => {
 				<label className="flex flex-col gap-1 text-xs text-muted-foreground">
 					{copy.sources.provider}
 					<Select
+						className="w-full"
 						value={provider.type}
 						onValueChange={(next) => {
 							setType(next)
@@ -109,7 +106,7 @@ export const SourceForm = () => {
 							{choices.length === 0 && !field.secret ? (
 								<Input
 									id={`field-${field.key}`}
-									className="w-48"
+									className="w-full"
 									autoComplete="off"
 									placeholder={field.default}
 									value={values[field.key] ?? ''}
@@ -119,7 +116,7 @@ export const SourceForm = () => {
 								<>
 									<Select
 										id={`field-${field.key}`}
-										className="w-48"
+										className="w-full"
 										value={custom ? CUSTOM : current}
 										placeholder={copy.sources.pickSecret}
 										onValueChange={(next) => {
@@ -147,7 +144,7 @@ export const SourceForm = () => {
 									</Select>
 									{custom && (
 										<Input
-											className="w-48"
+											className="w-full"
 											autoComplete="off"
 											aria-label={label}
 											value={values[field.key] ?? ''}
@@ -161,7 +158,7 @@ export const SourceForm = () => {
 				})}
 			</div>
 			<p className="text-xs text-muted-foreground">{copy.sources.secretHint}</p>
-			<div>
+			<div className="flex gap-2">
 				<Button type="submit" disabled={create.isPending}>
 					{copy.sources.create}
 				</Button>

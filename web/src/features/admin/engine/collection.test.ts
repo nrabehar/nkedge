@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest'
+
+import type { AdminTarget } from '../api/admin-api'
+import {
+	countStates,
+	filterTargets,
+	formatLag,
+	groupTargets,
+	healthOf,
+	resolutionOrder,
+	worstState,
+} from './collection'
+
+const target = (
+	symbol: string,
+	resolution: string,
+	state: AdminTarget['state'],
+	source = 'Demo',
+): AdminTarget => ({
+	id: `${symbol}-${resolution}-${source}`,
+	instrumentId: `${source}-${symbol}`,
+	symbol,
+	source,
+	resolution,
+	since: new Date(0),
+	enabled: state !== 'disabled',
+	state,
+	coveredFrom: null,
+	coveredTo: null,
+	lagSeconds: null,
+})
+
+const order = resolutionOrder(() => ['M1', 'M5', 'H1', 'D1'])
+
+describe('worstState', () => {
+	it('keeps the state that needs the most attention', () => {
+		expect(worstState(['ok', 'backfilling', 'lagging'])).toBe('lagging')
+		expect(worstState(['ok', 'disabled'])).toBe('ok')
+		expect(worstState([])).toBe('disabled')
+	})
+})
+
+describe('groupTargets', () => {
+	it('gathers the series of one instrument in the provider resolution order', () => {
+		const groups = groupTargets(
+			[target('GOLD', 'D1', 'ok'), target('GOLD', 'M1', 'ok'), target('GOLD', 'H1', 'ok')],
+			order,
+		)
+		expect(groups).toHaveLength(1)
+		expect(groups[0]?.targets.map((item) => item.resolution)).toEqual(['M1', 'H1', 'D1'])
+	})
+
+	it('lists the instruments that need attention first, then by symbol', () => {
+		const groups = groupTargets(
+			[
+				target('BTC', 'M1', 'ok'),
+				target('SILVER', 'M1', 'ok'),
+				target('SILVER', 'M5', 'lagging'),
+				target('AUD', 'M1', 'ok'),
+			],
+			order,
+		)
+		expect(groups.map((group) => [group.symbol, group.state])).toEqual([
+			['SILVER', 'lagging'],
+			['AUD', 'ok'],
+			['BTC', 'ok'],
+		])
+	})
+
+	it('keeps the same symbol from two sources apart', () => {
+		const groups = groupTargets(
+			[target('GOLD', 'M1', 'ok', 'A'), target('GOLD', 'M1', 'ok', 'B')],
+			order,
+		)
+		expect(groups.map((group) => group.source)).toEqual(['A', 'B'])
+	})
+
+	it('puts resolutions the provider does not declare last', () => {
+		const groups = groupTargets([target('GOLD', 'S5', 'ok'), target('GOLD', 'M1', 'ok')], order)
+		expect(groups[0]?.targets.map((item) => item.resolution)).toEqual(['M1', 'S5'])
+	})
+})
+
+describe('filterTargets and countStates', () => {
+	const all = [
+		target('GOLD', 'M1', 'ok'),
+		target('GOLD', 'M5', 'lagging'),
+		target('BTCUSD', 'M1', 'ok', 'Crypto'),
+	]
+
+	it('filters by state and by symbol or source text', () => {
+		expect(filterTargets(all, 'ok', '')).toHaveLength(2)
+		expect(filterTargets(all, undefined, 'gold')).toHaveLength(2)
+		expect(filterTargets(all, undefined, 'crypto')).toHaveLength(1)
+		expect(filterTargets(all, 'lagging', 'btc')).toHaveLength(0)
+	})
+
+	it('counts the series in each state', () => {
+		const count = countStates(all)
+		expect(count('ok')).toBe(2)
+		expect(count('lagging')).toBe(1)
+		expect(count('pending')).toBe(0)
+	})
+})
+
+describe('formatLag', () => {
+	it('picks the unit that keeps the number short', () => {
+		expect(formatLag(null)).toBe('—')
+		expect(formatLag(20)).toBe('now')
+		expect(formatLag(120)).toBe('2 min')
+		expect(formatLag(5400)).toBe('1.5 h')
+		expect(formatLag(172_800)).toBe('2.0 d')
+	})
+})
+
+describe('healthOf', () => {
+	it('sums the series needing attention and the largest lag of running series', () => {
+		const lagging = { ...target('GOLD', 'M1', 'lagging'), lagSeconds: 900 }
+		const paused = { ...target('GOLD', 'M5', 'disabled'), lagSeconds: 99_999 }
+		const fine = { ...target('BTC', 'M1', 'ok'), lagSeconds: 60 }
+		expect(healthOf([lagging, paused, fine])).toEqual({
+			total: 3,
+			attention: 1,
+			worst: 'lagging',
+			maxLag: 900,
+		})
+		expect(healthOf([]).maxLag).toBeUndefined()
+	})
+})

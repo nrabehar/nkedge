@@ -19,6 +19,7 @@ import { TextField } from './library-fields'
 interface ScriptEditorProps {
 	existing?: AdminEntry
 	family?: string
+	category?: string
 	families: readonly AdminFamily[]
 	categories: readonly AdminCategory[]
 	onDone: () => void
@@ -27,6 +28,7 @@ interface ScriptEditorProps {
 export const ScriptEditor = ({
 	existing,
 	family: initialFamily,
+	category: initialCategory,
 	families,
 	categories,
 	onDone,
@@ -34,7 +36,7 @@ export const ScriptEditor = ({
 	const [family, setFamily] = useState(
 		existing?.family ?? initialFamily ?? families[0]?.slug ?? '',
 	)
-	const [category, setCategory] = useState(existing?.category ?? '')
+	const [category, setCategory] = useState(existing?.category ?? initialCategory ?? '')
 	const [name, setName] = useState(existing?.name ?? '')
 	const [icon, setIcon] = useState(existing?.icon ?? '')
 	const [source, setSource] = useState(existing?.source ?? '')
@@ -92,7 +94,7 @@ export const ScriptEditor = ({
 
 	return (
 		<form
-			className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3"
+			className="flex flex-col gap-4 rounded-lg border bg-card p-4"
 			onSubmit={(event) => {
 				event.preventDefault()
 				submit()
@@ -133,7 +135,7 @@ export const ScriptEditor = ({
 			<div className="flex flex-col gap-1 text-xs text-muted-foreground">
 				<span>{copy.library.fields.source}</span>
 				<CodeEditor
-					className="h-96 rounded-md border"
+					className="h-[32rem] rounded-md border"
 					value={source}
 					onChange={setSource}
 					diagnostics={diagnostics}

@@ -13,6 +13,15 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as ChartRouteImport } from './routes/chart'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminSecretsRouteImport } from './routes/_app/admin/secrets'
+import { Route as AppAdminLibraryIndexRouteImport } from './routes/_app/admin/library/index'
+import { Route as AppAdminSourcesIndexRouteImport } from './routes/_app/admin/sources/index'
+import { Route as AppAdminSourcesSourceIdRouteImport } from './routes/_app/admin/sources/$sourceId'
+import { Route as AppAdminSourcesNewRouteImport } from './routes/_app/admin/sources/new'
+import { Route as AppAdminLibraryFamilyIndexRouteImport } from './routes/_app/admin/library/$family/index'
+import { Route as AppAdminLibraryFamilyNewRouteImport } from './routes/_app/admin/library/$family/new'
+import { Route as AppAdminLibraryFamilyScriptsScriptRouteImport } from './routes/_app/admin/library/$family/scripts/$script'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -33,30 +42,141 @@ const AppAdminRoute = AppAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminSecretsRoute = AppAdminSecretsRouteImport.update({
+  id: '/secrets',
+  path: '/secrets',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminLibraryIndexRoute = AppAdminLibraryIndexRouteImport.update({
+  id: '/library/',
+  path: '/library/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminSourcesIndexRoute = AppAdminSourcesIndexRouteImport.update({
+  id: '/sources/',
+  path: '/sources/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminSourcesSourceIdRoute = AppAdminSourcesSourceIdRouteImport.update({
+  id: '/sources/$sourceId',
+  path: '/sources/$sourceId',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminSourcesNewRoute = AppAdminSourcesNewRouteImport.update({
+  id: '/sources/new',
+  path: '/sources/new',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminLibraryFamilyIndexRoute =
+  AppAdminLibraryFamilyIndexRouteImport.update({
+    id: '/library/$family/',
+    path: '/library/$family/',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminLibraryFamilyNewRoute =
+  AppAdminLibraryFamilyNewRouteImport.update({
+    id: '/library/$family/new',
+    path: '/library/$family/new',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminLibraryFamilyScriptsScriptRoute =
+  AppAdminLibraryFamilyScriptsScriptRouteImport.update({
+    id: '/library/$family/scripts/$script',
+    path: '/library/$family/scripts/$script',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/chart': typeof ChartRoute
-  '/admin': typeof AppAdminRoute
+  '/admin': typeof AppAdminRouteWithChildren
+  '/admin/secrets': typeof AppAdminSecretsRoute
+  '/admin/': typeof AppAdminIndexRoute
+  '/admin/sources/$sourceId': typeof AppAdminSourcesSourceIdRoute
+  '/admin/sources/new': typeof AppAdminSourcesNewRoute
+  '/admin/library/': typeof AppAdminLibraryIndexRoute
+  '/admin/sources/': typeof AppAdminSourcesIndexRoute
+  '/admin/library/$family/new': typeof AppAdminLibraryFamilyNewRoute
+  '/admin/library/$family/': typeof AppAdminLibraryFamilyIndexRoute
+  '/admin/library/$family/scripts/$script': typeof AppAdminLibraryFamilyScriptsScriptRoute
 }
 export interface FileRoutesByTo {
   '/chart': typeof ChartRoute
-  '/admin': typeof AppAdminRoute
   '/': typeof AppIndexRoute
+  '/admin/secrets': typeof AppAdminSecretsRoute
+  '/admin': typeof AppAdminIndexRoute
+  '/admin/sources/$sourceId': typeof AppAdminSourcesSourceIdRoute
+  '/admin/sources/new': typeof AppAdminSourcesNewRoute
+  '/admin/library': typeof AppAdminLibraryIndexRoute
+  '/admin/sources': typeof AppAdminSourcesIndexRoute
+  '/admin/library/$family/new': typeof AppAdminLibraryFamilyNewRoute
+  '/admin/library/$family': typeof AppAdminLibraryFamilyIndexRoute
+  '/admin/library/$family/scripts/$script': typeof AppAdminLibraryFamilyScriptsScriptRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/chart': typeof ChartRoute
-  '/_app/admin': typeof AppAdminRoute
+  '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/': typeof AppIndexRoute
+  '/_app/admin/secrets': typeof AppAdminSecretsRoute
+  '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/admin/sources/$sourceId': typeof AppAdminSourcesSourceIdRoute
+  '/_app/admin/sources/new': typeof AppAdminSourcesNewRoute
+  '/_app/admin/library/': typeof AppAdminLibraryIndexRoute
+  '/_app/admin/sources/': typeof AppAdminSourcesIndexRoute
+  '/_app/admin/library/$family/new': typeof AppAdminLibraryFamilyNewRoute
+  '/_app/admin/library/$family/': typeof AppAdminLibraryFamilyIndexRoute
+  '/_app/admin/library/$family/scripts/$script': typeof AppAdminLibraryFamilyScriptsScriptRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/chart' | '/admin'
+  fullPaths:
+    | '/'
+    | '/chart'
+    | '/admin'
+    | '/admin/secrets'
+    | '/admin/'
+    | '/admin/sources/$sourceId'
+    | '/admin/sources/new'
+    | '/admin/library/'
+    | '/admin/sources/'
+    | '/admin/library/$family/new'
+    | '/admin/library/$family/'
+    | '/admin/library/$family/scripts/$script'
   fileRoutesByTo: FileRoutesByTo
-  to: '/chart' | '/admin' | '/'
-  id: '__root__' | '/_app' | '/chart' | '/_app/admin' | '/_app/'
+  to:
+    | '/chart'
+    | '/'
+    | '/admin/secrets'
+    | '/admin'
+    | '/admin/sources/$sourceId'
+    | '/admin/sources/new'
+    | '/admin/library'
+    | '/admin/sources'
+    | '/admin/library/$family/new'
+    | '/admin/library/$family'
+    | '/admin/library/$family/scripts/$script'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/chart'
+    | '/_app/admin'
+    | '/_app/'
+    | '/_app/admin/secrets'
+    | '/_app/admin/'
+    | '/_app/admin/sources/$sourceId'
+    | '/_app/admin/sources/new'
+    | '/_app/admin/library/'
+    | '/_app/admin/sources/'
+    | '/_app/admin/library/$family/new'
+    | '/_app/admin/library/$family/'
+    | '/_app/admin/library/$family/scripts/$script'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -94,16 +214,108 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/': {
+      id: '/_app/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/secrets': {
+      id: '/_app/admin/secrets'
+      path: '/secrets'
+      fullPath: '/admin/secrets'
+      preLoaderRoute: typeof AppAdminSecretsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/library/': {
+      id: '/_app/admin/library/'
+      path: '/library'
+      fullPath: '/admin/library/'
+      preLoaderRoute: typeof AppAdminLibraryIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/sources/': {
+      id: '/_app/admin/sources/'
+      path: '/sources'
+      fullPath: '/admin/sources/'
+      preLoaderRoute: typeof AppAdminSourcesIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/sources/$sourceId': {
+      id: '/_app/admin/sources/$sourceId'
+      path: '/sources/$sourceId'
+      fullPath: '/admin/sources/$sourceId'
+      preLoaderRoute: typeof AppAdminSourcesSourceIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/sources/new': {
+      id: '/_app/admin/sources/new'
+      path: '/sources/new'
+      fullPath: '/admin/sources/new'
+      preLoaderRoute: typeof AppAdminSourcesNewRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/library/$family/': {
+      id: '/_app/admin/library/$family/'
+      path: '/library/$family'
+      fullPath: '/admin/library/$family/'
+      preLoaderRoute: typeof AppAdminLibraryFamilyIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/library/$family/new': {
+      id: '/_app/admin/library/$family/new'
+      path: '/library/$family/new'
+      fullPath: '/admin/library/$family/new'
+      preLoaderRoute: typeof AppAdminLibraryFamilyNewRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/library/$family/scripts/$script': {
+      id: '/_app/admin/library/$family/scripts/$script'
+      path: '/library/$family/scripts/$script'
+      fullPath: '/admin/library/$family/scripts/$script'
+      preLoaderRoute: typeof AppAdminLibraryFamilyScriptsScriptRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
   }
 }
 
+interface AppAdminRouteChildren {
+  AppAdminSecretsRoute: typeof AppAdminSecretsRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminSourcesSourceIdRoute: typeof AppAdminSourcesSourceIdRoute
+  AppAdminSourcesNewRoute: typeof AppAdminSourcesNewRoute
+  AppAdminLibraryIndexRoute: typeof AppAdminLibraryIndexRoute
+  AppAdminSourcesIndexRoute: typeof AppAdminSourcesIndexRoute
+  AppAdminLibraryFamilyNewRoute: typeof AppAdminLibraryFamilyNewRoute
+  AppAdminLibraryFamilyIndexRoute: typeof AppAdminLibraryFamilyIndexRoute
+  AppAdminLibraryFamilyScriptsScriptRoute: typeof AppAdminLibraryFamilyScriptsScriptRoute
+}
+
+const AppAdminRouteChildren: AppAdminRouteChildren = {
+  AppAdminSecretsRoute: AppAdminSecretsRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminSourcesSourceIdRoute: AppAdminSourcesSourceIdRoute,
+  AppAdminSourcesNewRoute: AppAdminSourcesNewRoute,
+  AppAdminLibraryIndexRoute: AppAdminLibraryIndexRoute,
+  AppAdminSourcesIndexRoute: AppAdminSourcesIndexRoute,
+  AppAdminLibraryFamilyNewRoute: AppAdminLibraryFamilyNewRoute,
+  AppAdminLibraryFamilyIndexRoute: AppAdminLibraryFamilyIndexRoute,
+  AppAdminLibraryFamilyScriptsScriptRoute:
+    AppAdminLibraryFamilyScriptsScriptRoute,
+}
+
+const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
+  AppAdminRouteChildren,
+)
+
 interface AppRouteChildren {
-  AppAdminRoute: typeof AppAdminRoute
+  AppAdminRoute: typeof AppAdminRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppAdminRoute: AppAdminRoute,
+  AppAdminRoute: AppAdminRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
 }
 
