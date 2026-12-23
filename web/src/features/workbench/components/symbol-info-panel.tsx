@@ -5,7 +5,7 @@ import { ProviderLogo } from '@ui/provider-logo'
 
 import type { Instrument } from '../api/chart-api'
 import { quoteCurrency } from '../engine/currencies'
-import { formatPrice, formatVolume, groupedNumber } from '../engine/format'
+import { displayLocale, formatPrice, formatVolume, groupedNumber } from '../engine/format'
 import { hoursLines } from '../engine/trading-hours'
 import { useInstrumentDetails } from '../hooks/use-instruments'
 import { marketStatus, sessionKindOf } from '../engine/symbol-info'
@@ -43,10 +43,10 @@ export const SymbolInfoPanel = ({ instrument, stats, digits }: SymbolInfoPanelPr
 			</aside>
 		)
 	}
-	const kind = sessionKindOf(instrument.type)
+	const kind = sessionKindOf(instrument.category)
 	const status =
 		details && details.status !== 'unknown' ? details.status : marketStatus(kind, now)
-	const lines = details ? hoursLines(details.sessions, 'en') : []
+	const lines = details ? hoursLines(details.sessions, displayLocale()) : []
 	const tone =
 		stats === undefined || stats.change === 0
 			? undefined

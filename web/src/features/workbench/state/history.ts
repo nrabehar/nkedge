@@ -8,7 +8,6 @@ export type History = {
 	stamp: number
 }
 
-export const HISTORY_LIMIT = 100
 export const COALESCE_MS = 500
 
 export const EMPTY_HISTORY: History = { past: [], future: [], stamp: 0 }
@@ -31,13 +30,14 @@ export const record = (
 	before: WorkbenchState,
 	after: WorkbenchState,
 	now: number,
+	limit: number,
 ): History => {
 	if (unchanged(before, after)) return history
 	if (history.past.length > 0 && now - history.stamp < COALESCE_MS) {
 		return { past: history.past, future: [], stamp: now }
 	}
 	return {
-		past: [...history.past, sliceOf(before)].slice(-HISTORY_LIMIT),
+		past: [...history.past, sliceOf(before)].slice(-limit),
 		future: [],
 		stamp: now,
 	}

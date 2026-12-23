@@ -15,7 +15,7 @@ import { Button } from '@ui/button'
 import { toast } from '@ui/toast-manager'
 
 import { notificationsAvailable, requestNotifications } from '../engine/alert-notify'
-import { formatLevel } from '../engine/format'
+import { displayLocale, formatLevel } from '../engine/format'
 import { compileCached } from '../engine/compile-cache'
 import { infoOf } from '../engine/resolutions'
 import { findScript } from '../library/script-library'
@@ -46,7 +46,7 @@ const stopped = (rule: AlertRule): boolean =>
 const timeframeOf = (rule: AlertRule): string => infoOf(rule.resolution)?.label ?? rule.resolution
 
 const stamp = (milliseconds: number): string =>
-	new Date(milliseconds).toLocaleString(undefined, {
+	new Date(milliseconds).toLocaleString(displayLocale(), {
 		month: 'short',
 		day: 'numeric',
 		hour: '2-digit',

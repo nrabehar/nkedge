@@ -14,6 +14,7 @@ import { useDebounced } from '../hooks/use-debounced'
 import { useInstrumentSearch } from '../hooks/use-instruments'
 import { useCatalog } from '../library/catalog'
 import { workbenchCopy } from '../copy'
+import { useChartSettings } from '../state/chart-settings-store'
 
 export type CommandAction = { id: string; label: string; hint?: string; run: () => void }
 
@@ -34,9 +35,6 @@ type Item = {
 	icon?: React.ReactNode
 	run: () => void
 }
-
-const MAX_SYMBOLS = 6
-const MAX_ACTIONS = 6
 
 const Kbd = ({ children }: { children: React.ReactNode }) => (
 	<kbd className="rounded-[3px] border bg-muted px-1 font-data text-[10px] text-muted-foreground">
@@ -67,8 +65,9 @@ export const CommandBar = ({
 		[parsed.words, indicators],
 	)
 	const symbolQuery = useDebounced(rest.join(' '), 150)
+	const results = useChartSettings().interface.commandResults
 	const search = useInstrumentSearch(symbolQuery)
-	const symbols = symbolQuery === '' ? [] : (search.data ?? []).slice(0, MAX_SYMBOLS)
+	const symbols = symbolQuery === '' ? [] : (search.data ?? []).slice(0, results)
 	const interval = parsed.interval ? infoOf(parsed.interval) : undefined
 	const unmatched =
 		symbolQuery !== '' &&
@@ -133,10 +132,10 @@ export const CommandBar = ({
 	}
 	const shownActions =
 		needle === ''
-			? actions.slice(0, MAX_ACTIONS)
+			? actions.slice(0, results)
 			: actions
 					.filter((action) => action.label.toLowerCase().includes(needle))
-					.slice(0, MAX_ACTIONS)
+					.slice(0, results)
 	for (const action of shownActions) {
 		items.push({
 			key: `action:${action.id}`,

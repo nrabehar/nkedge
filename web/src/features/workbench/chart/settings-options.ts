@@ -1,3 +1,4 @@
+import { CHART_FONTS } from '@/shared/charts/chart-options'
 import { TickMarkType } from 'lightweight-charts'
 import type { DeepPartial, Time, TimeChartOptions } from 'lightweight-charts'
 
@@ -48,7 +49,7 @@ export const chartOptionsFrom = (
 ): DeepPartial<TimeChartOptions> => {
 	const { canvas } = settings
 	return {
-		layout: { fontSize: canvas.textSize },
+		layout: { fontSize: canvas.textSize, fontFamily: CHART_FONTS[canvas.font] },
 		grid: { vertLines: { visible: canvas.vertGrid }, horzLines: { visible: canvas.horzGrid } },
 		rightPriceScale: {
 			scaleMargins: { top: canvas.marginTop / 100, bottom: canvas.marginBottom / 100 },

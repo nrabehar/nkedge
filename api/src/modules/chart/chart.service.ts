@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { notFound } from '@common/errors/api.errors';
 import { PrismaService } from '@core/database/prisma.service';
 import { VaultService } from '@core/vault/vault.service';
+import { categoryOf } from '#/market-data/providers/provider-descriptor';
 import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
 import { resolutionSeconds } from '#/market-data/market-data.types';
 import type { CandleQuery, InstrumentQuery } from './chart.schemas';
@@ -89,15 +90,28 @@ export class ChartService {
       orderBy: [{ symbol: 'asc' }],
       take: query.limit,
     });
-    return rows.map((row) => ({
+    return rows.map((row) => this.summaryOf(row));
+  }
+
+  private summaryOf(row: {
+    id: string;
+    symbol: string;
+    name: string;
+    type: string;
+    source: { name: string; provider: string };
+  }): InstrumentSummary {
+    const descriptor = this.registry.descriptor(row.source.provider);
+    const category = categoryOf(descriptor, row.type);
+    return {
       id: row.id,
       symbol: row.symbol,
       name: row.name,
       type: row.type,
       source: row.source.name,
       provider: row.source.provider,
-      logo: this.registry.descriptor(row.source.provider)?.logo,
-    }));
+      logo: descriptor?.logo,
+      ...(category === undefined ? {} : { category }),
+    };
   }
 
   async instrument(id: string): Promise<InstrumentSummary> {
@@ -106,15 +120,7 @@ export class ChartService {
       include: { source: { select: { name: true, provider: true } } },
     });
     if (!row) throw notFound('instrument_not_found');
-    return {
-      id: row.id,
-      symbol: row.symbol,
-      name: row.name,
-      type: row.type,
-      source: row.source.name,
-      provider: row.source.provider,
-      logo: this.registry.descriptor(row.source.provider)?.logo,
-    };
+    return this.summaryOf(row);
   }
 
   async candles(query: CandleQuery): Promise<CandleSeries> {

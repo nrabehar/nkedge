@@ -1,8 +1,11 @@
 import type { Template, WorkbenchState } from './workbench-state'
 
-export const MAX_TEMPLATES = 30
-
-export const saveTemplate = (state: WorkbenchState, name: string, id: string): WorkbenchState => {
+export const saveTemplate = (
+	state: WorkbenchState,
+	name: string,
+	id: string,
+	most: number,
+): WorkbenchState => {
 	const label = name.trim()
 	if (label === '') return state
 	const template: Template = {
@@ -19,7 +22,7 @@ export const saveTemplate = (state: WorkbenchState, name: string, id: string): W
 		})),
 	}
 	const others = state.templates.filter((item) => item.name !== label)
-	return { ...state, templates: [...others, template].slice(-MAX_TEMPLATES) }
+	return { ...state, templates: [...others, template].slice(-most) }
 }
 
 export const applyTemplate = (

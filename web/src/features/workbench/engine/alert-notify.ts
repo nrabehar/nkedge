@@ -1,17 +1,25 @@
-export const playBeep = (): void => {
+export type Tone = { pitch: number; volume: number; length: number }
+
+const SILENCE = 0.0001
+const ATTACK = 0.02
+
+export const playBeep = ({ pitch, volume, length }: Tone): void => {
+	if (volume <= 0) return
 	try {
 		const context = new AudioContext()
 		const oscillator = context.createOscillator()
 		const gain = context.createGain()
+		const seconds = length / 1000
+		const start = context.currentTime
 		oscillator.type = 'sine'
-		oscillator.frequency.value = 880
-		gain.gain.setValueAtTime(0.0001, context.currentTime)
-		gain.gain.exponentialRampToValueAtTime(0.2, context.currentTime + 0.02)
-		gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.4)
+		oscillator.frequency.value = pitch
+		gain.gain.setValueAtTime(SILENCE, start)
+		gain.gain.exponentialRampToValueAtTime(Math.max(volume / 100, SILENCE), start + ATTACK)
+		gain.gain.exponentialRampToValueAtTime(SILENCE, start + Math.max(seconds - ATTACK, ATTACK))
 		oscillator.connect(gain)
 		gain.connect(context.destination)
 		oscillator.start()
-		oscillator.stop(context.currentTime + 0.45)
+		oscillator.stop(start + seconds)
 		oscillator.addEventListener('ended', () => {
 			void context.close()
 		})

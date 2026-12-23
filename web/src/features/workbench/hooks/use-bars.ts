@@ -12,11 +12,13 @@ import { useLiveBars } from './use-live-bars'
 import { useNativeResolutions } from './use-native-resolutions'
 import { useTickBars } from './use-tick-bars'
 import { useLiveQuotes } from './use-live-quotes'
+import { useChartLimits, within } from './use-chart-limits'
+import { useChartSettings } from '../state/chart-settings-store'
 
-const INITIAL_LIMIT = 600
-const OLDER_LIMIT = 600
-const LIVE_LIMIT = 60
-const RECONCILE_MS = 60_000
+const CATCH_UP_MARGIN = 2
+
+export const catchUpBars = (reconcileSeconds: number, step: number): number =>
+	Math.ceil(reconcileSeconds / Math.max(step, 1)) + CATCH_UP_MARGIN
 
 export type BarsStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -55,6 +57,9 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 	const ticks = tickCount(resolution)
 	const fixed = hasFixedLength(resolution)
 	const step = secondsOf(resolution)
+	const { pageSize, reconcile: reconcileSeconds } = useChartSettings().data
+	const page = within(pageSize, useChartLimits()?.candles.max)
+	const catchUp = within(catchUpBars(reconcileSeconds, step), useChartLimits()?.candles.max)
 
 	useEffect(() => {
 		latest.current = slot
@@ -70,7 +75,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 		if (!instrument || ticks !== undefined) return undefined
 		const target = keyOf(instrument, resolution, price, attempt, sources)
 		let active = true
-		fetchBars({ instrument, resolution, price, limit: INITIAL_LIMIT })
+		fetchBars({ instrument, resolution, price, limit: page })
 			.then((bars) => {
 				if (!active) return
 				setSlot({
@@ -87,7 +92,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 		const reconcile = () => {
 			const last = latest.current.bars.at(-1)
 			if (!last || latest.current.key !== target || document.hidden) return
-			fetchBars({ instrument, resolution, price, from: last.time, limit: LIVE_LIMIT })
+			fetchBars({ instrument, resolution, price, from: last.time, limit: catchUp })
 				.then((incoming) => {
 					if (!active) return
 					const settled = fixed
@@ -101,14 +106,26 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 				})
 				.catch(() => undefined)
 		}
-		const timer = window.setInterval(reconcile, RECONCILE_MS)
+		const timer = window.setInterval(reconcile, reconcileSeconds * 1000)
 		reconcileRef.current = reconcile
 		return () => {
 			active = false
 			reconcileRef.current = undefined
 			window.clearInterval(timer)
 		}
-	}, [instrument, resolution, price, patch, attempt, fixed, sources, ticks])
+	}, [
+		instrument,
+		resolution,
+		price,
+		patch,
+		attempt,
+		fixed,
+		sources,
+		ticks,
+		page,
+		catchUp,
+		reconcileSeconds,
+	])
 
 	const onBar = useCallback(
 		(bar: Bar) =>
@@ -162,7 +179,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 			return
 		const target = current.key
 		patch(target, (state) => ({ ...state, loadingOlder: true }))
-		fetchBars({ instrument, resolution, price, to: first.time, limit: OLDER_LIMIT })
+		fetchBars({ instrument, resolution, price, to: first.time, limit: page })
 			.then((older) => {
 				patch(target, (state) => ({
 					...state,
@@ -172,7 +189,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 				}))
 			})
 			.catch(() => patch(target, (state) => ({ ...state, loadingOlder: false })))
-	}, [instrument, resolution, price, patch])
+	}, [instrument, resolution, price, patch, page])
 
 	const reload = useCallback(() => setAttempt((value) => value + 1), [])
 

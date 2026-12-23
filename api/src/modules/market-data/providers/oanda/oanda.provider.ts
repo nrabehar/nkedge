@@ -52,6 +52,7 @@ export const oandaDescriptor: ProviderDescriptor = {
   type: PROVIDER,
   label: 'OANDA',
   logo: 'https://www.oanda.com/favicon.ico',
+  categories: { CURRENCY: 'forex', CFD: 'cfd', METAL: 'commodities' },
   fields: [
     {
       key: 'baseUrl',

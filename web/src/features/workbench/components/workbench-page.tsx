@@ -50,19 +50,21 @@ export const WorkbenchPage = () => {
 	const shortcuts = usePageShortcuts(data, session, alerts, dialogs)
 	const settings = useChartSettings()
 	const vision = settings.canvas.colorVision
-	const { scale, motion, locale, toolDock } = settings.interface
+	const { scale, motion, locale, toolDock, editorFont } = settings.interface
 
 	useEffect(() => {
 		const root = document.documentElement
 		root.dataset.vision = vision
 		root.dataset.motion = motion
 		root.style.fontSize = `${scale}%`
+		root.style.setProperty('--editor-font', `${String(editorFont)}px`)
 		return () => {
 			delete root.dataset.vision
 			delete root.dataset.motion
 			root.style.removeProperty('font-size')
+			root.style.removeProperty('--editor-font')
 		}
-	}, [vision, motion, scale])
+	}, [vision, motion, scale, editorFont])
 	setNumberLocale(resolveLocale(locale, navigator.languages))
 
 	return (

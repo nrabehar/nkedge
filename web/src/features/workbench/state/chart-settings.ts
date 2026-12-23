@@ -1,6 +1,9 @@
 import { z } from 'zod'
 
+import { CHART_FONT_IDS } from '@/shared/charts/chart-options'
+
 import { RANGE_IDS } from '../engine/ranges'
+import { REPLAY_SPEEDS } from '../engine/replay'
 
 export const VISIBILITIES = ['always', 'hover', 'never'] as const
 export const TITLE_MODES = ['description', 'ticker', 'both'] as const
@@ -30,8 +33,28 @@ export const MIN_WATERMARK_SIZE = 12
 export const MAX_WATERMARK_SIZE = 200
 export const MIN_VOLUME_HEIGHT = 5
 export const MAX_VOLUME_HEIGHT = 60
+export const MAX_HANDLE_SIZE = 16
+export const MAX_REACH = 40
+export const MAX_COMPARE = 20
+export const MAX_PALETTE = 12
+export const MIN_REPLAY_STEP = 50
+export const MAX_REPLAY_STEP = 10_000
+export const MIN_PITCH = 100
+export const MAX_PITCH = 4000
+export const MIN_SOUND_LENGTH = 50
+export const MAX_SOUND_LENGTH = 3000
+export const MAX_POLL_SECONDS = 3600
+export const MIN_EDITOR_FONT = 10
+export const MAX_EDITOR_FONT = 28
+export const MAX_COMMAND_RESULTS = 20
+export const MAX_UNDO_STEPS = 1000
+export const MAX_SAVED = 200
 
 const percent = (value: number) => z.number().min(0).max(100).default(value)
+const rgba = z.number().int().min(0).max(0xffffffff)
+const paint = (value: number) => rgba.default(value)
+const seconds = (min: number, value: number) =>
+	z.number().int().min(min).max(MAX_POLL_SECONDS).default(value)
 
 const symbolSchema = z.object({
 	colorByPrevClose: z.boolean().default(false),
@@ -98,11 +121,51 @@ const canvasSchema = z.object({
 	zoomStep: z.number().min(MIN_ZOOM_STEP).max(MAX_ZOOM_STEP).default(1.25),
 	scrollShare: z.number().min(5).max(100).default(25),
 	magnetRange: z.number().int().min(4).max(MAX_LENS_REACH).default(40),
+	font: z.enum(CHART_FONT_IDS).default('data'),
+	markerColor: paint(0xf59e0bff),
+	levelColor: paint(0x787b86ff),
+	drawingAccent: paint(0x2962ffff),
+	penColor: paint(0xe62828ff),
+	cursorInk: paint(0xffffffff),
+	cursorHalo: paint(0x131722d9),
+	compareColors: z
+		.array(rgba)
+		.min(1)
+		.max(MAX_PALETTE)
+		.default([0xf59e0bff, 0xa855f7ff, 0x06b6d4ff, 0xec4899ff, 0x84cc16ff, 0xf97316ff]),
+	handleSize: z.number().int().min(2).max(MAX_HANDLE_SIZE).default(5),
+	handleReach: z.number().int().min(2).max(MAX_REACH).default(8),
+	lineReach: z.number().int().min(1).max(MAX_REACH).default(5),
+})
+
+const tradingSchema = z.object({
+	winColor: paint(0x26a69aff),
+	lossColor: paint(0xef5350ff),
+	orderSize: z.number().positive().default(1000),
+	maxCompare: z.number().int().min(1).max(MAX_COMPARE).default(6),
+	replaySpeed: z.literal(REPLAY_SPEEDS).default(1),
+	replayStep: z.number().int().min(MIN_REPLAY_STEP).max(MAX_REPLAY_STEP).default(1000),
+	holdOut: z.number().int().min(0).max(90).default(0),
+})
+
+const dataSchema = z.object({
+	pageSize: z.number().int().min(50).default(600),
+	reconcile: seconds(5, 60),
+	extraBars: z.number().int().min(50).default(1500),
+	refresh: seconds(2, 15),
+	searchResults: z.number().int().min(5).default(200),
+	undoSteps: z.number().int().min(10).max(MAX_UNDO_STEPS).default(100),
+	savedLayouts: z.number().int().min(1).max(MAX_SAVED).default(20),
+	savedTemplates: z.number().int().min(1).max(MAX_SAVED).default(30),
 })
 
 const alertsSchema = z.object({
 	lines: z.boolean().default(true),
 	onlyActive: z.boolean().default(true),
+	pitch: z.number().int().min(MIN_PITCH).max(MAX_PITCH).default(880),
+	volume: percent(20),
+	length: z.number().int().min(MIN_SOUND_LENGTH).max(MAX_SOUND_LENGTH).default(450),
+	poll: seconds(2, 10),
 })
 
 const interfaceSchema = z.object({
@@ -114,6 +177,8 @@ const interfaceSchema = z.object({
 	headerStatus: z.boolean().default(true),
 	ranges: z.array(z.enum(RANGE_IDS)).default([...RANGE_IDS]),
 	feedStatus: z.boolean().default(true),
+	editorFont: z.number().int().min(MIN_EDITOR_FONT).max(MAX_EDITOR_FONT).default(13),
+	commandResults: z.number().int().min(1).max(MAX_COMMAND_RESULTS).default(6),
 })
 
 export const chartSettingsSchema = z.object({
@@ -122,6 +187,8 @@ export const chartSettingsSchema = z.object({
 	scales: scalesSchema.prefault({}),
 	canvas: canvasSchema.prefault({}),
 	alerts: alertsSchema.prefault({}),
+	trading: tradingSchema.prefault({}),
+	data: dataSchema.prefault({}),
 	interface: interfaceSchema.prefault({}),
 })
 

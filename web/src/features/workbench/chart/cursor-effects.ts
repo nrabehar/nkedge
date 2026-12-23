@@ -1,3 +1,5 @@
+import { fadeRgba } from '../engine/colors'
+
 export type EffectMode = 'demonstration' | 'magic' | undefined
 
 type Faller = {
@@ -24,7 +26,14 @@ const STROKE_WIDTH = 4
 
 type Stroke = { x: number; y: number; at: number }[]
 
+export type EffectStyle = { pen: number; font: string }
+
+const INK_SHARE = 0.9
+const DISC_FILL = 0.35
+const DISC_EDGE = 0.55
+
 export class CursorEffects {
+	private style: EffectStyle
 	private strokes: Stroke[] = []
 	private current: Stroke | undefined
 	private readonly canvas = document.createElement('canvas')
@@ -36,8 +45,9 @@ export class CursorEffects {
 	private readonly resize: ResizeObserver
 	private readonly host: HTMLElement
 
-	constructor(host: HTMLElement) {
+	constructor(host: HTMLElement, style: EffectStyle) {
 		this.host = host
+		this.style = style
 		this.context = this.canvas.getContext('2d')
 		Object.assign(this.canvas.style, {
 			position: 'absolute',
@@ -55,6 +65,10 @@ export class CursorEffects {
 		host.addEventListener('pointerleave', this.leave)
 		host.addEventListener('pointerdown', this.press, true)
 		window.addEventListener('pointerup', this.release)
+	}
+
+	setStyle(style: EffectStyle): void {
+		this.style = style
 	}
 
 	setMode(mode: EffectMode): void {
@@ -184,7 +198,7 @@ export class CursorEffects {
 				const age = now - to.at
 				const alpha = Math.min(1, Math.max(0, (STROKE_LIFE_MS - age) / STROKE_FADE_MS))
 				if (alpha <= 0) continue
-				context.strokeStyle = `rgba(230, 40, 40, ${String(alpha * 0.9)})`
+				context.strokeStyle = fadeRgba(this.style.pen, alpha * INK_SHARE)
 				context.beginPath()
 				context.moveTo(from.x, from.y)
 				context.lineTo(to.x, to.y)
@@ -196,7 +210,7 @@ export class CursorEffects {
 					1,
 					Math.max(0, (STROKE_LIFE_MS - (now - only.at)) / STROKE_FADE_MS),
 				)
-				context.fillStyle = `rgba(230, 40, 40, ${String(alpha * 0.9)})`
+				context.fillStyle = fadeRgba(this.style.pen, alpha * INK_SHARE)
 				context.beginPath()
 				context.arc(only.x, only.y, STROKE_WIDTH / 2, 0, Math.PI * 2)
 				context.fill()
@@ -209,9 +223,9 @@ export class CursorEffects {
 		if (!pointer) return
 		context.beginPath()
 		context.arc(pointer.x, pointer.y, DISC_RADIUS, 0, Math.PI * 2)
-		context.fillStyle = 'rgba(230, 40, 40, 0.35)'
+		context.fillStyle = fadeRgba(this.style.pen, DISC_FILL)
 		context.fill()
-		context.strokeStyle = 'rgba(230, 40, 40, 0.55)'
+		context.strokeStyle = fadeRgba(this.style.pen, DISC_EDGE)
 		context.lineWidth = 1
 		context.stroke()
 	}
@@ -220,7 +234,7 @@ export class CursorEffects {
 		context.save()
 		context.translate(item.x + item.vx * age, this.heightOf(item, age))
 		context.rotate(item.spin * age)
-		context.font = `${String(item.size)}px sans-serif`
+		context.font = `${String(item.size)}px ${this.style.font}`
 		context.textAlign = 'center'
 		context.textBaseline = 'middle'
 		context.fillText(item.glyph, 0, 0)

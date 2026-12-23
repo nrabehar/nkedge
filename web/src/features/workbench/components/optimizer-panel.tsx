@@ -24,6 +24,7 @@ import type { OptimizeJob } from '../engine/optimize-run'
 import { useOptimizer } from '../hooks/use-optimizer'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import { workbenchCopy } from '../copy'
+import { chartSettingsStore } from '../state/chart-settings-store'
 
 type OptimizerPanelProps = {
 	report: InstanceReport
@@ -34,12 +35,7 @@ type OptimizerPanelProps = {
 	onApply: (instanceId: string, params: Record<string, Value>) => void
 }
 
-const VALIDATION_KEYS = ['none', 'twenty', 'thirty'] as const
-type ValidationKey = (typeof VALIDATION_KEYS)[number]
-const VALIDATIONS: Record<ValidationKey, number> = { none: 0, twenty: 0.2, thirty: 0.3 }
-
-const isValidation = (value: string): value is ValidationKey =>
-	VALIDATION_KEYS.some((key) => key === value)
+const MAX_HOLD_OUT = 90
 
 const describe = (params: Readonly<Record<string, Value>>): string =>
 	Object.entries(params)
@@ -154,7 +150,7 @@ export const OptimizerPanel = ({
 	)
 	const [axes, setAxes] = useState<Axis[]>(initial)
 	const [metric, setMetric] = useState('netProfit')
-	const [validation, setValidation] = useState<ValidationKey>('none')
+	const [validation, setValidation] = useState(() => chartSettingsStore.get().trading.holdOut)
 	const { state, start, cancel } = useOptimizer()
 
 	const count = gridCount(axes)
@@ -183,7 +179,7 @@ export const OptimizerPanel = ({
 			frames,
 			grid: buildGrid(axes),
 			metric,
-			validation: VALIDATIONS[validation],
+			validation: validation / 100,
 			top: 20,
 		}
 		start(job)
@@ -234,17 +230,20 @@ export const OptimizerPanel = ({
 					</label>
 					<label className="flex items-center gap-2 text-xs text-muted-foreground">
 						{copy.validation}
-						<Select
+						<Input
+							type="number"
+							min={0}
+							max={MAX_HOLD_OUT}
 							value={validation}
-							onValueChange={(value) => isValidation(value) && setValidation(value)}
-							className="h-7 w-auto"
-						>
-							{VALIDATION_KEYS.map((key) => (
-								<option key={key} value={key}>
-									{copy.validations[key]}
-								</option>
-							))}
-						</Select>
+							onChange={(event) => {
+								const next = Number(event.target.value)
+								if (Number.isFinite(next)) {
+									setValidation(Math.min(Math.max(next, 0), MAX_HOLD_OUT))
+								}
+							}}
+							className="h-7 w-16"
+						/>
+						%
 					</label>
 					<div className="flex items-center gap-2">
 						{running ? (

@@ -21,6 +21,7 @@ import type { TimeAxis } from '../drawings/time-axis'
 import type { CandleModel, DrawModel, LineModel, RenderModel } from '../engine/render-model'
 
 import { DrawingsPrimitive } from './drawing-primitive'
+import type { DrawingStyle } from './drawing-primitive'
 import { toSeriesMarkers } from './marker-map'
 import { BandPrimitive, ShadePrimitive } from './primitives'
 import { asTime } from './time'
@@ -92,13 +93,17 @@ export class IndicatorGroup {
 	private readonly all: ISeriesApi<SeriesType>[] = []
 	private axis: TimeAxis
 
+	private readonly drawingStyle: () => DrawingStyle
+
 	constructor(
 		chart: IChartApi,
 		main: ISeriesApi<SeriesType>,
 		input: IndicatorInput,
 		paneIndex: number,
 		axis: TimeAxis,
+		drawingStyle: () => DrawingStyle,
 	) {
+		this.drawingStyle = drawingStyle
 		this.axis = axis
 		this.chart = chart
 		this.instanceId = input.instanceId
@@ -157,7 +162,7 @@ export class IndicatorGroup {
 				return
 			case 'draw': {
 				if (!this.drawings) {
-					this.drawings = new DrawingsPrimitive()
+					this.drawings = new DrawingsPrimitive(this.drawingStyle)
 					this.drawings.setAxis(this.axis)
 					this.host.attachPrimitive(this.drawings)
 				}

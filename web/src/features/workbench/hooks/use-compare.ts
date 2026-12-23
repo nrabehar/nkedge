@@ -7,9 +7,10 @@ import type { Bar } from '../engine/bar'
 import { compareLines } from '../engine/compare'
 import type { CompareLine } from '../engine/compare'
 import type { ResolutionCode } from '../engine/resolutions'
+import { rgbaToCss } from '../engine/colors'
+import { useChartSettings } from '../state/chart-settings-store'
 
-const LIMIT = 1500
-const REFRESH_MS = 15_000
+import { useChartLimits, within } from './use-chart-limits'
 
 type Item = { id: string; symbol: string }
 
@@ -22,12 +23,17 @@ export const useCompare = (
 	resolution: ResolutionCode,
 	price: PriceSide,
 ): CompareLine[] => {
+	const settings = useChartSettings()
+	const limits = useChartLimits()
+	const limit = within(settings.data.extraBars, limits?.candles.max)
+	const refresh = settings.data.refresh * 1000
+	const palette = settings.canvas.compareColors
 	const data = useQueries({
 		queries: items.map((item) => ({
-			queryKey: ['compare-bars', item.id, resolution, price],
-			queryFn: () => fetchBars({ instrument: item.id, resolution, price, limit: LIMIT }),
-			refetchInterval: REFRESH_MS,
-			staleTime: REFRESH_MS / 2,
+			queryKey: ['compare-bars', item.id, resolution, price, limit],
+			queryFn: () => fetchBars({ instrument: item.id, resolution, price, limit }),
+			refetchInterval: refresh,
+			staleTime: refresh / 2,
 		})),
 		combine: collect,
 	})
@@ -38,6 +44,6 @@ export const useCompare = (
 			const bars = data[index]
 			if (bars) loaded.set(item.id, bars)
 		}
-		return compareLines(main, items, loaded)
-	}, [items, main, data])
+		return compareLines(main, items, loaded, palette.map(rgbaToCss))
+	}, [items, main, data, palette])
 }

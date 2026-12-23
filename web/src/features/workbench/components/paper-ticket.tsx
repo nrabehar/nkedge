@@ -4,6 +4,7 @@ import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
+import { useChartSettings } from '../state/chart-settings-store'
 import { workbenchCopy } from '../copy'
 import type { Rejection } from '../engine/paper'
 import type { Ticket } from '../page/use-paper-actions'
@@ -23,7 +24,8 @@ const parse = (text: string): number | undefined => {
 export const PaperTicket = ({ symbol, last, rejection, onSubmit }: PaperTicketProps) => {
 	const copy = workbenchCopy.paper
 	const [kind, setKind] = useState<Ticket['kind']>('market')
-	const [qty, setQty] = useState('1000')
+	const orderSize = useChartSettings().trading.orderSize
+	const [qty, setQty] = useState(() => String(orderSize))
 	const [price, setPrice] = useState('')
 	const [stop, setStop] = useState('')
 	const [target, setTarget] = useState('')
