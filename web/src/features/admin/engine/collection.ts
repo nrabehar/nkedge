@@ -86,6 +86,24 @@ export const resolutionOrder = (
 	}
 }
 
+export const columnOrder = (step: number | null | undefined): number =>
+	step === null ? -1 : (step ?? Number.MAX_SAFE_INTEGER)
+
+export const missingSeries = (
+	instrumentIds: readonly string[],
+	collectable: readonly string[],
+	targets: readonly Pick<AdminTarget, 'instrumentId' | 'resolution'>[],
+): { instrumentIds: string[]; resolutions: string[] } => {
+	const held = new Set(targets.map((target) => `${target.instrumentId}:${target.resolution}`))
+	const gaps = instrumentIds.flatMap((id) =>
+		collectable.filter((code) => !held.has(`${id}:${code}`)).map((code) => ({ id, code })),
+	)
+	return {
+		instrumentIds: [...new Set(gaps.map((gap) => gap.id))],
+		resolutions: [...new Set(gaps.map((gap) => gap.code))],
+	}
+}
+
 export const formatLag = (seconds: number | null | undefined): string => {
 	if (seconds === null || seconds === undefined) return '—'
 	if (seconds < 60) return 'now'

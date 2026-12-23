@@ -112,11 +112,11 @@ const frames = (value: unknown): Frames => {
   if (value === undefined) return {};
   const result: Frames = {};
   for (const [key, item] of Object.entries(dictionary(value, 'frames'))) {
-    const seconds = Number(key);
-    if (!Number.isInteger(seconds) || seconds <= 0) {
-      fail('frames', 'keyed by a number of seconds');
+    const frame = Number(key);
+    if (!Number.isInteger(frame) || frame === 0) {
+      fail('frames', 'keyed by seconds, or by minus a number of months');
     }
-    result[seconds] = candles(item, `frames.${key}`);
+    result[frame] = candles(item, `frames.${key}`);
   }
   return result;
 };

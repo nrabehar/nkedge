@@ -44,7 +44,7 @@ export class ChartController {
   }
 
   @Get('resolutions')
-  resolutions(): Promise<{ code: string; seconds: number }[]> {
+  resolutions(): Promise<{ code: string; seconds: number | null }[]> {
     return this.chart.resolutions();
   }
 

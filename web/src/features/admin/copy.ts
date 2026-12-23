@@ -225,6 +225,8 @@ export const adminCopy = {
 		testOk: 'Connection works',
 		testFailed: 'Connection failed',
 		browse: 'Add instruments',
+		collectMissing: 'Collect every series offered',
+		seriesAdded: 'series added',
 		close: 'Close',
 		search: 'Search the provider catalogue…',
 		register: 'Register selected',

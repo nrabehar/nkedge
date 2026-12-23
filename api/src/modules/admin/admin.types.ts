@@ -41,6 +41,7 @@ export interface TargetView {
   symbol: string;
   source: string;
   resolution: Resolution;
+  live: boolean;
   since: Date;
   enabled: boolean;
   state: CollectionState;

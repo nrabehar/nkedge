@@ -30,7 +30,7 @@ class Client:
     def __init__(self, base_url: str = DEFAULT_URL, timeout: float = 30.0) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
-        self._resolutions: dict[str, int] | None = None
+        self._resolutions: dict[str, int | None] | None = None
 
     def _get(self, path: str, query: Mapping[str, Any] | None = None) -> Any:
         pairs = {key: value for key, value in (query or {}).items() if value is not None}
@@ -76,13 +76,13 @@ class Client:
             return rows[0]
         raise NkedgeError(f"No instrument called {symbol}" if not rows else f"{symbol} is ambiguous: {len(rows)} matches")
 
-    def resolutions(self) -> dict[str, int]:
+    def resolutions(self) -> dict[str, int | None]:
         if self._resolutions is None:
             rows = self._get("/resolutions")
             self._resolutions = {item.code: item.seconds for item in (build(Resolution, row) for row in rows)}
         return self._resolutions
 
-    def seconds_of(self, resolution: str) -> int:
+    def seconds_of(self, resolution: str) -> int | None:
         known = self.resolutions()
         if resolution not in known:
             raise NkedgeError(f"Unknown resolution {resolution}. Choose one of {', '.join(known)}")

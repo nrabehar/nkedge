@@ -84,6 +84,32 @@ describe('script cli', () => {
     ]);
   });
 
+  it('runs a script on monthly candles keyed by minus the month count', () => {
+    const monthly = [0, 1, 2].map((index) => ({
+      ...rows[0],
+      time: Date.UTC(2026, index, 1) / 1000,
+      close: 50 + index,
+    }));
+    const reply = send({
+      command: 'run',
+      source: 'indicator("M")\nshow on "1M": close',
+      candles: rows.slice(0, 50),
+      step: STEP,
+      frames: { '-1': monthly },
+    });
+    expect(pick(reply, 'ok')).toBe(true);
+    expect(
+      code(
+        send({
+          command: 'run',
+          source: 'indicator("M")\nshow close',
+          candles: rows.slice(0, 5),
+          frames: { '0': monthly },
+        }),
+      ),
+    ).toBe('bad-request');
+  });
+
   it('reports diagnostics with positions', () => {
     const reply = send({
       command: 'check',

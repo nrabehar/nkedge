@@ -1,10 +1,13 @@
 import { symbolFor } from './script-symbol'
 import { analyze } from '@nkedge/script'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { Bar } from './bar'
 import { frameCodes, frameSetOf } from './frames'
 import { executeScript } from './run-script'
+import { setNativeResolutions } from './resolutions'
+
+beforeEach(() => setNativeResolutions(['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1']))
 
 const SOURCE = `indicator "T"
 param tf = "1H" { options: ["15m", "1H", "2H", "1M"] }

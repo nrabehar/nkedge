@@ -12,6 +12,7 @@ import { CollectionPlan, type CollectionTask } from './collector.ports';
 import { GapFiller, type FillReport } from './gap-filler.service';
 import { LeaderLock } from './leader-lock';
 import { SeriesKeeper } from './series-keeper.service';
+import { TickRecorder } from './tick-recorder.service';
 
 @Injectable()
 export class CollectorService
@@ -23,6 +24,7 @@ export class CollectorService
   private loop?: Promise<void>;
   private heartbeat?: NodeJS.Timeout;
   private leadership?: AbortController;
+  private recording?: Promise<void>;
 
   constructor(
     private readonly config: ConfigService,
@@ -30,6 +32,7 @@ export class CollectorService
     private readonly plan: CollectionPlan,
     private readonly filler: GapFiller,
     private readonly keeper: SeriesKeeper,
+    private readonly recorder: TickRecorder,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -39,6 +42,7 @@ export class CollectorService
   async beforeApplicationShutdown(): Promise<void> {
     this.shutdown.abort();
     await this.loop;
+    await this.recording;
     this.stopHeartbeat();
     await this.lock.release().catch((error: unknown) => {
       this.logger.warn(`lock release failed: ${String(error)}`);
@@ -66,6 +70,9 @@ export class CollectorService
     const leadership = new AbortController();
     this.leadership = leadership;
     this.logger.log('leadership acquired');
+    this.recording = this.recorder.record(
+      AbortSignal.any([leadership.signal, this.shutdown.signal]),
+    );
     this.heartbeat = setInterval(
       () => void this.renew(leadership),
       this.lock.ttlMs / 3,

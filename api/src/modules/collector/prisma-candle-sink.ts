@@ -7,10 +7,15 @@ import { CandleSink, type CollectionTask } from './collector.ports';
 
 const BATCH_SIZE = 1000;
 
-const row = (task: CollectionTask, candle: Candle): Prisma.Sql =>
+interface SeriesKey {
+  instrumentId: string;
+  resolution: string;
+}
+
+const row = (series: SeriesKey, candle: Candle): Prisma.Sql =>
   Prisma.sql`(
-    ${task.instrumentId}::uuid,
-    ${task.resolution},
+    ${series.instrumentId}::uuid,
+    ${series.resolution},
     ${candle.time}::timestamptz,
     ${candle.bid.open}::numeric,
     ${candle.bid.high}::numeric,
@@ -23,18 +28,16 @@ const row = (task: CollectionTask, candle: Candle): Prisma.Sql =>
     ${candle.volume}::integer
   )`;
 
-@Injectable()
-export class PrismaCandleSink extends CandleSink {
-  constructor(private readonly prisma: PrismaService) {
-    super();
-  }
-
-  async write(task: CollectionTask, candles: Candle[]): Promise<void> {
-    for (let start = 0; start < candles.length; start += BATCH_SIZE) {
-      const rows = candles
-        .slice(start, start + BATCH_SIZE)
-        .map((candle) => row(task, candle));
-      await this.prisma.$executeRaw`
+export const upsertCandles = async (
+  prisma: PrismaService,
+  series: SeriesKey,
+  candles: readonly Candle[],
+): Promise<void> => {
+  for (let start = 0; start < candles.length; start += BATCH_SIZE) {
+    const rows = candles
+      .slice(start, start + BATCH_SIZE)
+      .map((candle) => row(series, candle));
+    await prisma.$executeRaw`
         INSERT INTO "market"."candles" (
           "instrument_id", "resolution", "time",
           "bid_open", "bid_high", "bid_low", "bid_close",
@@ -53,6 +56,16 @@ export class PrismaCandleSink extends CandleSink {
           "ask_close" = EXCLUDED."ask_close",
           "volume" = EXCLUDED."volume"
       `;
-    }
+  }
+};
+
+@Injectable()
+export class PrismaCandleSink extends CandleSink {
+  constructor(private readonly prisma: PrismaService) {
+    super();
+  }
+
+  write(task: CollectionTask, candles: Candle[]): Promise<void> {
+    return upsertCandles(this.prisma, task, candles);
   }
 }

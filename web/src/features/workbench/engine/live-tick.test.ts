@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Bar } from './bar'
-import { applyTick, tickPrice } from './live-tick'
+import { applyTick, applyTickCount, tickPrice } from './live-tick'
 
 const bar = (time: number, close = 10): Bar => ({
 	time,
@@ -59,5 +59,43 @@ describe('applyTick', () => {
 		expect(tickPrice(tick, 'bid')).toBe(10)
 		expect(tickPrice(tick, 'ask')).toBe(12)
 		expect(tickPrice(tick, 'mid')).toBe(11)
+	})
+})
+
+const quote = (seconds: number, bid: number) => ({ time: seconds * 1000, bid, ask: bid + 0.1 })
+
+describe('applyTickCount', () => {
+	it('fills the forming tick bar until it holds the tick count', () => {
+		const result = applyTickCount([{ ...bar(100), volume: 3 }], quote(101, 13), 'bid', 5)
+		expect(result).toEqual([{ time: 100, open: 10, high: 13, low: 9, close: 13, volume: 4 }])
+	})
+
+	it('opens a new bar at the tick time once the count is reached', () => {
+		const result = applyTickCount([bar(100)], quote(100.25, 11), 'bid', 5)
+		expect(result.at(-1)).toEqual({
+			time: 100.25,
+			open: 11,
+			high: 11,
+			low: 11,
+			close: 11,
+			volume: 1,
+		})
+	})
+
+	it('keeps bars strictly ordered when ticks share a millisecond', () => {
+		const result = applyTickCount([{ ...bar(100.25), volume: 5 }], quote(100.25, 11), 'bid', 5)
+		expect(result.at(-1)?.time).toBeCloseTo(100.251)
+	})
+
+	it('starts counting again at the start of a UTC day', () => {
+		const result = applyTickCount([{ ...bar(86_399), volume: 1 }], quote(86_400, 11), 'bid', 5)
+		expect(result).toHaveLength(2)
+		expect(result.at(-1)?.time).toBe(86_400)
+	})
+
+	it('builds the first bar when no history exists yet', () => {
+		expect(applyTickCount([], quote(50, 11), 'ask', 10)).toEqual([
+			{ time: 50, open: 11.1, high: 11.1, low: 11.1, close: 11.1, volume: 1 },
+		])
 	})
 })

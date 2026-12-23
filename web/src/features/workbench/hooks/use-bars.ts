@@ -4,13 +4,12 @@ import { fetchBars } from '../api/chart-api'
 import type { PriceSide } from '../api/chart-api'
 import type { Bar } from '../engine/bar'
 import { hasFixedLength } from '../engine/aggregate'
-import { applyTick, type LiveTick } from '../engine/live-tick'
+import { applyTick, applyTickCount, type LiveTick } from '../engine/live-tick'
 import { mergeBars } from '../engine/merge-bars'
 import { secondsOf, tickCount } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
 import { useLiveBars } from './use-live-bars'
 import { useNativeResolutions } from './use-native-resolutions'
-import { useTickBars } from './use-tick-bars'
 import { useLiveQuotes } from './use-live-quotes'
 
 const INITIAL_LIMIT = 600
@@ -67,7 +66,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 	)
 
 	useEffect(() => {
-		if (!instrument || ticks !== undefined) return undefined
+		if (!instrument) return undefined
 		const target = keyOf(instrument, resolution, price, attempt, sources)
 		let active = true
 		fetchBars({ instrument, resolution, price, limit: INITIAL_LIMIT })
@@ -101,8 +100,8 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 				})
 				.catch(() => undefined)
 		}
-		const timer = window.setInterval(reconcile, RECONCILE_MS)
-		reconcileRef.current = reconcile
+		const timer = ticks === undefined ? window.setInterval(reconcile, RECONCILE_MS) : undefined
+		reconcileRef.current = ticks === undefined ? reconcile : undefined
 		return () => {
 			active = false
 			reconcileRef.current = undefined
@@ -141,19 +140,19 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 		(_instrument: string, tick: LiveTick) =>
 			setSlot((current) => {
 				if (current.key !== key || current.status !== 'ready') return current
-				const next = applyTick(current.bars, tick, price, step)
+				const next =
+					ticks === undefined
+						? applyTick(current.bars, tick, price, step)
+						: applyTickCount(current.bars, tick, price, ticks)
 				return next === current.bars ? current : { ...current, bars: [...next] }
 			}),
-		[key, price, step],
+		[key, price, step, ticks],
 	)
-	useLiveQuotes(instrument && !fixed && ticks === undefined ? [instrument] : [], onTick)
-
-	const onSnapshot = useCallback(
-		(bars: Bar[]) =>
-			setSlot({ key, bars, status: 'ready', exhausted: true, loadingOlder: false }),
-		[key],
+	const quoteFeed = useLiveQuotes(
+		instrument && (!fixed || ticks !== undefined) ? [instrument] : [],
+		onTick,
+		ticks === undefined ? 'latest' : 'every',
 	)
-	useTickBars({ instrument, count: ticks, price }, onSnapshot, onBar)
 
 	const loadOlder = useCallback(() => {
 		const current = latest.current
@@ -181,7 +180,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 		bars: current ? slot.bars : EMPTY.bars,
 		status: current ? slot.status : key === '' ? ('idle' as const) : ('loading' as const),
 		loadingOlder: current && slot.loadingOlder,
-		feed,
+		feed: feed === 'idle' ? quoteFeed : feed,
 		loadOlder,
 		reload,
 	}

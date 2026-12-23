@@ -1,4 +1,5 @@
 import {
+	IconDatabasePlus,
 	IconKey,
 	IconPlayerPause,
 	IconPlayerPlay,
@@ -15,7 +16,7 @@ import { ProviderLogo } from '@ui/provider-logo'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
-import { needsAttention, resolutionOrder } from '../engine/collection'
+import { missingSeries, needsAttention, resolutionOrder } from '../engine/collection'
 import { secretNameOf } from '../engine/provider-fields'
 import {
 	useAdminInstruments,
@@ -57,6 +58,11 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 	const removeInstrument = useAdminMutation((id: string) => adminApi.deleteInstrument(id), {
 		success: () => copy.common.deleted,
 	})
+	const complete = useAdminMutation(
+		(args: { instrumentIds: string[]; resolutions: string[] }) =>
+			adminApi.createTargets(args.instrumentIds, args.resolutions),
+		{ success: (result) => `${result.created} ${copy.sources.seriesAdded}` },
+	)
 	const test = useAdminMutation((id: string) => adminApi.testSource(id), {
 		success: (result) => {
 			if (result.ok) return copy.sources.testOk
@@ -83,7 +89,8 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 	}
 
 	const provider = providers.data?.find((item) => item.type === source.provider)
-	const order = resolutionOrder(() => provider?.resolutions)
+	const collectable = provider ? [...provider.live, ...provider.resolutions] : []
+	const order = resolutionOrder(() => collectable)
 	const own = (instruments.data ?? [])
 		.filter((item) => item.source === source.name)
 		.toSorted((a, b) => a.symbol.localeCompare(b.symbol))
@@ -92,6 +99,11 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 			.filter((item) => item.instrumentId === instrumentId)
 			.toSorted((a, b) => order(a) - order(b))
 	const fields = provider?.fields ?? []
+	const missing = missingSeries(
+		own.map((item) => item.id),
+		collectable,
+		targets.data ?? [],
+	)
 
 	return (
 		<>
@@ -196,15 +208,29 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 					</>
 				}
 				actions={
-					<Button
-						size="sm"
-						variant={browsing ? 'secondary' : 'default'}
-						aria-expanded={browsing}
-						onClick={() => setBrowsing(!browsing)}
-					>
-						<IconPlus aria-hidden="true" />
-						{copy.sources.browse}
-					</Button>
+					<>
+						{missing.resolutions.length > 0 && (
+							<Button
+								size="sm"
+								variant="outline"
+								disabled={complete.isPending}
+								title={missing.resolutions.join(', ')}
+								onClick={() => complete.mutate(missing)}
+							>
+								<IconDatabasePlus aria-hidden="true" />
+								{copy.sources.collectMissing}
+							</Button>
+						)}
+						<Button
+							size="sm"
+							variant={browsing ? 'secondary' : 'default'}
+							aria-expanded={browsing}
+							onClick={() => setBrowsing(!browsing)}
+						>
+							<IconPlus aria-hidden="true" />
+							{copy.sources.browse}
+						</Button>
+					</>
 				}
 			>
 				{browsing && (

@@ -64,6 +64,7 @@ export const capitalDescriptor: ProviderDescriptor = {
     { code: 'D1', native: 'DAY' },
     { code: 'W1', native: 'WEEK' },
   ],
+  quotes: true,
 };
 
 interface Session {

@@ -8,29 +8,57 @@ const RESOLUTION_UNITS: Readonly<Record<string, number>> = {
   H: 3600,
   D: 86_400,
   W: 604_800,
+  MN: 2_678_400,
+};
+
+const RESOLUTION_PATTERN = /^(MN|T|S|M|H|D|W)([1-9]\d{0,5})$/;
+
+export const parseResolution = (
+  code: string,
+): { unit: string; count: number } | undefined => {
+  const match = RESOLUTION_PATTERN.exec(code);
+  const unit = match?.[1];
+  const count = match?.[2];
+  return unit === undefined || count === undefined
+    ? undefined
+    : { unit, count: Number(count) };
+};
+
+export const isCalendarResolution = (code: string): boolean =>
+  parseResolution(code)?.unit === 'MN';
+
+export const tickCount = (code: string): number | undefined => {
+  const parsed = parseResolution(code);
+  return parsed?.unit === 'T' ? parsed.count : undefined;
 };
 
 export const resolutionSeconds = (code: string): number | undefined => {
-  const match = /^([A-Z])([1-9]\d{0,5})$/.exec(code);
-  const unit = match?.[1];
-  const count = match?.[2];
-  if (unit === undefined || count === undefined) return undefined;
-  const base = RESOLUTION_UNITS[unit];
-  return base === undefined ? undefined : base * Number(count);
+  const parsed = parseResolution(code);
+  const base = parsed ? RESOLUTION_UNITS[parsed.unit] : undefined;
+  return parsed === undefined || base === undefined
+    ? undefined
+    : base * parsed.count;
 };
 
 export const resolutionSchema = z
   .string()
-  .refine((code) => resolutionSeconds(code) !== undefined, {
+  .refine((code) => parseResolution(code) !== undefined, {
     message: 'unknown resolution',
   });
 export type Resolution = string;
 
 export const stepMs = (code: string): number => {
   const seconds = resolutionSeconds(code);
-  if (seconds === undefined) throw new Error(`unknown resolution ${code}`);
+  if (seconds === undefined) throw new Error(`no fixed step for ${code}`);
   return seconds * 1000;
 };
+
+export const TICK_RESOLUTION: Resolution = 'T1';
+export const SECOND_RESOLUTION: Resolution = 'S1';
+export const LIVE_RESOLUTIONS: readonly Resolution[] = [
+  TICK_RESOLUTION,
+  SECOND_RESOLUTION,
+];
 
 interface Ohlc {
   open: string;
