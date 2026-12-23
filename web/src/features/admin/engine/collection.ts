@@ -102,6 +102,24 @@ const moment = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeSty
 export const formatMoment = (date: Date | null | undefined): string =>
 	date ? moment.format(date) : '—'
 
+const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+
+const AGE_STEPS = [
+	['year', 31_536_000_000],
+	['month', 2_592_000_000],
+	['day', 86_400_000],
+	['hour', 3_600_000],
+	['minute', 60_000],
+] as const
+
+export const formatAge = (date: Date, now: number): string => {
+	const elapsed = now - date.getTime()
+	for (const [unit, ms] of AGE_STEPS) {
+		if (Math.abs(elapsed) >= ms) return relative.format(-Math.round(elapsed / ms), unit)
+	}
+	return relative.format(0, 'second')
+}
+
 export type Health = {
 	total: number
 	attention: number

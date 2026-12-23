@@ -8,17 +8,18 @@ import type { AdminTarget } from '../api/admin-api'
 import { formatLag, needsAttention } from '../engine/collection'
 import type { TargetGroup } from '../engine/collection'
 import { cellId, fadeOf, formatChange, formatPrice, movementOf, pickMiddle } from '../engine/signal'
-import { formatBars, formatBytes, sizeOf } from '../engine/storage'
+import { formatBytes, sizeOf } from '../engine/storage'
 import { useSignal } from '../hooks/use-admin'
 import { adminCopy as copy, fill } from '../copy'
 import { STATE_TONE } from './state-tone'
 import { Trace } from './trace'
 
-const isBehind = (target: AdminTarget) => target.enabled && (target.lagSeconds ?? 0) >= 60
+const isBehind = (target: AdminTarget) => target.enabled && target.state === 'lagging'
 
-const lagText = (target: AdminTarget) => {
+const note = (target: AdminTarget) => {
 	if (!target.enabled) return copy.monitor.states.disabled
-	return isBehind(target) ? formatLag(target.lagSeconds) : ''
+	if (target.state === 'backfilling') return copy.monitor.states.backfilling
+	return isBehind(target) ? fill(copy.monitor.behind, { lag: formatLag(target.lagSeconds) }) : ''
 }
 
 const cellLabel = (target: AdminTarget) => {
@@ -32,7 +33,7 @@ const cellLabel = (target: AdminTarget) => {
 		: name
 }
 
-const ChannelCell = ({
+const Cell = ({
 	target,
 	selected,
 	dimmed,
@@ -44,7 +45,7 @@ const ChannelCell = ({
 	step: number | undefined
 }) => {
 	const closes = useSignal(target.id)
-	const attention = needsAttention(target.state)
+	const text = note(target)
 
 	return (
 		<Link
@@ -54,31 +55,27 @@ const ChannelCell = ({
 			aria-current={selected ? 'true' : undefined}
 			aria-label={cellLabel(target)}
 			className={cn(
-				'group flex min-h-20 flex-col gap-2 rounded-lg border bg-background/70 p-2.5 backdrop-blur-[2px] transition-[border-color,background-color,opacity,translate] duration-150 outline-none hover:-translate-y-px hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0 motion-reduce:hover:translate-y-0',
-				attention && 'border-warning/50',
-				target.state === 'disabled' && 'border-dashed bg-transparent',
-				selected && 'border-foreground/70 bg-card',
+				'flex h-14 flex-col justify-center gap-1 rounded-md px-2 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+				selected && 'bg-accent ring-1 ring-foreground/20',
 				dimmed && 'opacity-30 hover:opacity-100 focus-visible:opacity-100',
 			)}
 		>
-			<span className="flex items-baseline justify-between gap-2 font-mono text-[0.7rem] tabular-nums">
-				<span className="font-semibold text-foreground">{target.resolution}</span>
-				<span
-					className={cn(
-						attention ? 'text-warning' : 'text-muted-foreground',
-						target.state === 'backfilling' && 'text-info',
-					)}
-				>
-					{lagText(target)}
-				</span>
-			</span>
 			<Trace
 				values={closes.isError ? [] : closes.data}
 				tone={STATE_TONE[target.state]}
-				live={target.state === 'ok'}
 				fade={fadeOf(target.lagSeconds, step)}
-				className="h-9"
+				className="h-7 w-full"
 			/>
+			{text && (
+				<span
+					className={cn(
+						'truncate text-[0.7rem] leading-none text-muted-foreground',
+						needsAttention(target.state) && 'text-warning',
+					)}
+				>
+					{text}
+				</span>
+			)}
 		</Link>
 	)
 }
@@ -89,7 +86,6 @@ export const SeriesTrace = ({ target, className }: { target: AdminTarget; classN
 		<Trace
 			values={closes.isError ? [] : closes.data}
 			tone={STATE_TONE[target.state]}
-			live={target.state === 'ok'}
 			className={className}
 		/>
 	)
@@ -98,9 +94,9 @@ export const SeriesTrace = ({ target, className }: { target: AdminTarget; classN
 const Movement = ({ target }: { target: AdminTarget }) => {
 	const closes = useSignal(target.id)
 	const movement = closes.data ? movementOf(closes.data) : undefined
-	if (!movement) return <span className="h-5" />
+	if (!movement) return <span className="text-muted-foreground">—</span>
 	return (
-		<span className="flex items-baseline gap-2 font-mono text-sm tabular-nums">
+		<span className="flex flex-col items-end gap-0.5 tabular-nums">
 			<span>{formatPrice(movement.last)}</span>
 			<span
 				className={cn(
@@ -117,20 +113,24 @@ const Movement = ({ target }: { target: AdminTarget }) => {
 	)
 }
 
-export const InstrumentChannels = ({
+export const InstrumentRow = ({
 	group,
+	columns,
 	selected,
 	matching,
 	stepOf,
 	sourceId,
+	largest,
 	busy,
 	onToggleAll,
 }: {
 	group: TargetGroup
+	columns: readonly string[]
 	selected: string | undefined
 	matching: ReadonlySet<string>
 	stepOf: (resolution: string) => number | undefined
 	sourceId: string | undefined
+	largest: number
 	busy: boolean
 	onToggleAll: (enabled: boolean) => void
 }) => {
@@ -141,21 +141,14 @@ export const InstrumentChannels = ({
 	const toggleLabel = fill(running ? copy.monitor.pauseAll : copy.monitor.resumeAll, {
 		symbol: group.symbol,
 	})
-	const headingId = `instrument-${group.instrumentId}`
+	const byResolution = new Map(group.targets.map((target) => [target.resolution, target]))
+	const share = Math.min(size.bytes / (budget ?? largest), 1)
 
 	return (
-		<li
-			aria-labelledby={headingId}
-			className="grid gap-3 px-4 py-4 sm:px-5 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-5"
-		>
-			<div className="flex items-start justify-between gap-3 md:flex-col md:justify-start">
-				<div className="flex min-w-0 flex-col gap-1">
-					<h2
-						id={headingId}
-						className="font-mono text-lg leading-none font-semibold tracking-tight"
-					>
-						{group.symbol}
-					</h2>
+		<tr className="border-t align-middle">
+			<th scope="row" className="py-2 pr-4 text-left font-normal">
+				<span className="flex flex-col gap-0.5">
+					<span className="font-mono text-sm font-medium">{group.symbol}</span>
 					{sourceId ? (
 						<Link
 							to="/admin/sources/$sourceId"
@@ -167,26 +160,53 @@ export const InstrumentChannels = ({
 					) : (
 						<span className="text-xs text-muted-foreground">{group.source}</span>
 					)}
-					{summary && <Movement target={summary} />}
-					{size.bars > 0 && (
-						<span className="font-mono text-[0.7rem] text-muted-foreground tabular-nums">
-							{budget === undefined
-								? fill(copy.monitor.size, {
-										bytes: formatBytes(size.bytes),
-										bars: formatBars(size.bars),
-									})
-								: fill(copy.monitor.sizeOfBudget, {
-										bytes: formatBytes(size.bytes),
-										max: formatBytes(budget),
-										bars: formatBars(size.bars),
-									})}
-						</span>
-					)}
-				</div>
+				</span>
+			</th>
+			<td className="py-2 pr-4 text-right text-sm">
+				{summary ? <Movement target={summary} /> : '—'}
+			</td>
+			<td className="w-44 py-2 pr-6 text-sm tabular-nums">
+				{formatBytes(size.bytes)}
+				{budget !== undefined && (
+					<span className="text-muted-foreground">
+						{' '}
+						{fill(copy.monitor.ofBudget, { max: formatBytes(budget) })}
+					</span>
+				)}
+				<span
+					aria-hidden="true"
+					className="mt-1.5 block h-1 w-full min-w-24 rounded-full bg-muted"
+				>
+					<span
+						className={cn(
+							'block h-full rounded-full',
+							budget !== undefined && size.bytes > budget
+								? 'bg-warning'
+								: 'bg-foreground/50',
+						)}
+						style={{ width: `${share * 100}%` }}
+					/>
+				</span>
+			</td>
+			{columns.map((resolution) => {
+				const target = byResolution.get(resolution)
+				return (
+					<td key={resolution} className="px-0.5 py-1">
+						{target ? (
+							<Cell
+								target={target}
+								selected={target.id === selected}
+								dimmed={!matching.has(target.id)}
+								step={stepOf(target.resolution)}
+							/>
+						) : null}
+					</td>
+				)
+			})}
+			<td className="py-2 pl-2 text-right">
 				<Button
 					variant="ghost"
-					size="sm"
-					className="-ml-2 text-muted-foreground"
+					size="icon-sm"
 					disabled={busy}
 					aria-label={toggleLabel}
 					title={toggleLabel}
@@ -197,23 +217,8 @@ export const InstrumentChannels = ({
 					) : (
 						<IconPlayerPlay aria-hidden="true" />
 					)}
-					<span className="md:hidden lg:inline">
-						{running ? copy.monitor.inspector.pause : copy.monitor.inspector.resume}
-					</span>
 				</Button>
-			</div>
-			<ul className="grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-2">
-				{group.targets.map((target) => (
-					<li key={target.id}>
-						<ChannelCell
-							target={target}
-							selected={target.id === selected}
-							dimmed={!matching.has(target.id)}
-							step={stepOf(target.resolution)}
-						/>
-					</li>
-				))}
-			</ul>
-		</li>
+			</td>
+		</tr>
 	)
 }

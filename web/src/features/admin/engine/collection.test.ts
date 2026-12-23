@@ -4,6 +4,7 @@ import type { AdminTarget } from '../api/admin-api'
 import {
 	countStates,
 	filterTargets,
+	formatAge,
 	formatLag,
 	groupTargets,
 	healthOf,
@@ -127,5 +128,16 @@ describe('healthOf', () => {
 			maxLag: 900,
 		})
 		expect(healthOf([]).maxLag).toBeUndefined()
+	})
+})
+
+describe('formatAge', () => {
+	const now = Date.UTC(2026, 11, 23, 12)
+
+	it('names the age in the largest whole unit', () => {
+		expect(formatAge(new Date(now - 7 * 86_400_000), now)).toBe('7 days ago')
+		expect(formatAge(new Date(now - 3 * 3_600_000), now)).toBe('3 hours ago')
+		expect(formatAge(new Date(now - 86_400_000), now)).toBe('yesterday')
+		expect(formatAge(new Date(now - 5000), now)).toBe('now')
 	})
 })
