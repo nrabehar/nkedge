@@ -130,9 +130,9 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 				}
 				meta={
 					<>
-						<span className="rounded bg-muted px-1.5 py-0.5">
-							{kindLabel(family.scriptKind)}
-						</span>
+						{kindLabel(family.scriptKind) !== family.name && (
+							<span>{kindLabel(family.scriptKind)}</span>
+						)}
 						<span className="font-mono">{family.slug}</span>
 						<span>
 							{count(
@@ -251,26 +251,30 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 											{item.entryCount}
 										</span>
 									</Link>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										className="text-muted-foreground"
-										aria-label={`${copy.library.edit} ${item.name}`}
-										title={copy.library.edit}
-										aria-expanded={editedCategory === item.id}
-										onClick={() =>
-											setEditedCategory(
-												editedCategory === item.id ? undefined : item.id,
-											)
-										}
-									>
-										<IconPencil />
-									</Button>
-									<ConfirmButton
-										compact
-										label={`${copy.common.delete} ${item.name}`}
-										onConfirm={() => removeCategory.mutate(item.id)}
-									/>
+									<span className="flex items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											className="text-muted-foreground"
+											aria-label={`${copy.library.edit} ${item.name}`}
+											title={copy.library.edit}
+											aria-expanded={editedCategory === item.id}
+											onClick={() =>
+												setEditedCategory(
+													editedCategory === item.id
+														? undefined
+														: item.id,
+												)
+											}
+										>
+											<IconPencil />
+										</Button>
+										<ConfirmButton
+											compact
+											label={`${copy.common.delete} ${item.name}`}
+											onConfirm={() => removeCategory.mutate(item.id)}
+										/>
+									</span>
 								</div>
 								{editedCategory === item.id && (
 									<TaxonomyForm
@@ -330,22 +334,21 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 					{sections.map((section) => (
 						<section key={section.slug} className="flex flex-col gap-2">
 							{category === undefined && (
-								<h3 className="flex items-center gap-2 font-mono text-[0.65rem] tracking-[0.18em] text-muted-foreground uppercase">
+								<h3 className="flex items-center gap-2 text-xs text-muted-foreground">
 									{section.name}
 									<span className="h-px flex-1 bg-border" />
 									<span className="tabular-nums">{section.entries.length}</span>
 								</h3>
 							)}
-							<ul className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+							<ul className="grid gap-x-8 sm:grid-cols-2 2xl:grid-cols-3">
 								{section.entries.map((entry) => (
 									<li
 										key={entry.id}
 										className={cn(
-											'group relative flex items-center gap-3 rounded-lg border bg-card px-3 py-2.5 transition-colors hover:border-foreground/20',
-											!entry.enabled && 'border-dashed bg-transparent',
+											'group relative flex items-center gap-3 border-b px-1 py-2.5 transition-colors hover:bg-accent/40',
 										)}
 									>
-										<span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground [&_svg]:size-4">
+										<span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4">
 											{entry.icon ? (
 												<Glyph name={entry.icon} />
 											) : (
@@ -359,7 +362,7 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 												to="/admin/library/$family/scripts/$script"
 												params={{ family: family.slug, script: entry.slug }}
 												className={cn(
-													'truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring',
+													'truncate text-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring',
 													!entry.enabled && 'text-muted-foreground',
 												)}
 											>

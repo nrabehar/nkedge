@@ -13,18 +13,16 @@ export const StateDot = ({ state, className }: { state: TargetState; className?:
 
 export const StateBadge = ({ state }: { state: TargetState }) => (
 	<span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
-		<StateDot state={state} className={cn(state === 'ok' && 'led-live text-up')} />
+		<StateDot state={state} />
 		{copy.monitor.states[state]}
 	</span>
 )
 
 export const Led = ({
 	tone,
-	live = false,
 	className,
 }: {
 	tone: 'up' | 'warning' | 'down' | 'idle'
-	live?: boolean
 	className?: string
 }) => (
 	<span
@@ -35,7 +33,6 @@ export const Led = ({
 			tone === 'warning' && 'text-warning',
 			tone === 'down' && 'text-down',
 			tone === 'idle' && 'text-muted-foreground/50',
-			live && 'led-live',
 			className,
 		)}
 	/>

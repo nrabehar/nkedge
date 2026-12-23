@@ -308,7 +308,7 @@ const Palette = ({ onDone }: { onDone: () => void }) => {
 								>
 									<h3
 										id={`palette-${group}`}
-										className="px-3 pt-2 pb-1 font-mono text-[0.65rem] tracking-[0.16em] text-muted-foreground uppercase"
+										className="px-3 pt-2 pb-1 text-xs text-muted-foreground"
 									>
 										{copy.palette.groups[group]}
 									</h3>
@@ -355,11 +355,11 @@ export const CommandPalette = () => {
 				type="button"
 				onClick={() => setOpen(true)}
 				aria-keyshortcuts="Control+K Meta+K"
-				className="flex h-9 w-full items-center gap-2 rounded-lg border bg-background px-3 text-sm text-muted-foreground transition-colors outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-72"
+				className="flex h-9 w-full items-center gap-2 rounded-lg border bg-background px-3 text-sm text-muted-foreground transition-colors outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 			>
 				<IconSearch aria-hidden="true" className="size-4 shrink-0" />
-				<span className="truncate">{copy.palette.placeholder}</span>
-				<kbd className="ml-auto rounded border bg-muted px-1.5 py-0.5 font-mono text-[0.65rem] text-muted-foreground">
+				<span className="truncate">{copy.palette.trigger}</span>
+				<kbd className="ml-auto shrink-0 rounded border whitespace-nowrap bg-muted px-1.5 py-0.5 font-mono text-[0.65rem] text-muted-foreground">
 					{mac ? '⌘K' : 'Ctrl K'}
 				</kbd>
 			</button>

@@ -50,7 +50,7 @@ const Body = ({
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-5 sm:p-6">
 			<header className="flex flex-col gap-2 pr-8">
-				<p className="font-mono text-[0.65rem] tracking-[0.14em] text-muted-foreground uppercase">
+				<p className="text-sm text-muted-foreground">
 					{sourceId ? (
 						<Link
 							to="/admin/sources/$sourceId"
@@ -63,9 +63,9 @@ const Body = ({
 						target.source
 					)}
 				</p>
-				<DialogTitle className="pr-0 font-mono text-3xl leading-none font-semibold tracking-tight">
-					{target.symbol}
-					<span className="text-muted-foreground"> · {target.resolution}</span>
+				<DialogTitle className="pr-0 text-2xl font-semibold tracking-tight">
+					<span className="font-mono">{target.symbol}</span>
+					<span className="font-mono text-muted-foreground"> {target.resolution}</span>
 				</DialogTitle>
 				<div className="flex items-center gap-3">
 					<StateBadge state={target.state} />
@@ -75,11 +75,10 @@ const Body = ({
 				</div>
 			</header>
 
-			<figure className="graticule relative h-52 shrink-0 overflow-hidden rounded-xl border bg-background">
+			<figure className="relative h-48 shrink-0 overflow-hidden rounded-lg bg-muted/40">
 				<Trace
 					values={closes.isError ? [] : closes.data}
 					tone={STATE_TONE[target.state]}
-					live={target.state === 'ok'}
 					fade={fadeOf(target.lagSeconds, step)}
 					className="absolute inset-x-3 inset-y-6"
 				/>
@@ -90,13 +89,13 @@ const Body = ({
 						</figcaption>
 						<span
 							aria-hidden="true"
-							className="absolute top-1.5 left-2 font-mono text-[0.65rem] text-muted-foreground tabular-nums"
+							className="absolute top-2 left-2.5 text-xs text-muted-foreground tabular-nums"
 						>
 							{formatPrice(movement.high)}
 						</span>
 						<span
 							aria-hidden="true"
-							className="absolute bottom-1.5 left-2 font-mono text-[0.65rem] text-muted-foreground tabular-nums"
+							className="absolute bottom-2 left-2.5 text-xs text-muted-foreground tabular-nums"
 						>
 							{formatPrice(movement.low)}
 						</span>
@@ -106,12 +105,12 @@ const Body = ({
 
 			<dl className="grid grid-cols-2 gap-x-6 gap-y-4">
 				<Fact term={copy.monitor.inspector.last}>
-					<span className="text-2xl">{movement ? formatPrice(movement.last) : '—'}</span>
+					<span className="text-xl">{movement ? formatPrice(movement.last) : '—'}</span>
 				</Fact>
 				<Fact term={copy.monitor.inspector.change}>
 					<span
 						className={cn(
-							'text-2xl',
+							'text-xl',
 							movement && movement.ratio > 0 && 'text-up',
 							movement && movement.ratio < 0 && 'text-down',
 						)}
@@ -135,7 +134,7 @@ const Body = ({
 
 			{siblings.length > 0 && (
 				<nav aria-label={copy.monitor.inspector.siblings} className="flex flex-col gap-2">
-					<p className="font-mono text-[0.65rem] tracking-[0.14em] text-muted-foreground uppercase">
+					<p className="text-xs text-muted-foreground">
 						{copy.monitor.inspector.siblings}
 					</p>
 					<ul className="flex flex-wrap gap-1.5">
@@ -145,7 +144,7 @@ const Body = ({
 									to="/admin"
 									search={(previous) => ({ ...previous, series: sibling.id })}
 									replace
-									className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-xs outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
+									className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
 								>
 									<StateDot state={sibling.state} />
 									{sibling.resolution}
@@ -192,7 +191,7 @@ export const Inspector = ({ target, onClose, ...rest }: InspectorProps) => {
 						event.preventDefault()
 						document.getElementById(cellId(held.id))?.focus()
 					}}
-					className="top-0 right-0 left-auto flex h-dvh max-h-dvh w-[min(34rem,100vw)] translate-x-0 translate-y-0 gap-0 rounded-none border-l p-0 data-open:zoom-in-100 data-open:slide-in-from-right-8 data-closed:zoom-out-100 data-closed:slide-out-to-right-8 sm:rounded-l-2xl"
+					className="top-0 right-0 left-auto flex h-dvh max-h-dvh w-[min(34rem,100vw)] translate-x-0 translate-y-0 gap-0 rounded-none border-l p-0 data-open:zoom-in-100 data-open:slide-in-from-right-8 data-closed:zoom-out-100 data-closed:slide-out-to-right-8 sm:rounded-l-xl"
 				>
 					<Body target={held} {...rest} />
 				</DialogContent>
