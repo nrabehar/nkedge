@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
-import { badRequest, conflict, notFound } from '@common/errors/api.errors';
+import {
+  badRequest,
+  conflict,
+  forbidden,
+  notFound,
+} from '@common/errors/api.errors';
+import type { Principal } from '@core/auth/principal';
+import { AuthzService } from '@core/authz/authz.service';
 import { PrismaService } from '@core/database/prisma.service';
 import { Prisma } from '$prisma/client';
 import { duplicates, humanize, sourceProblem } from './library.logic';
@@ -56,9 +63,21 @@ interface Placement {
 
 @Injectable()
 export class LibraryService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authz: AuthzService,
+  ) {}
 
-  async catalog(): Promise<LibraryCatalogView> {
+  private families(principal: Principal, ids: string[], permission: string) {
+    return this.authz.filter(
+      principal,
+      'library_family',
+      [...new Set(ids)],
+      permission,
+    );
+  }
+
+  async catalog(principal: Principal): Promise<LibraryCatalogView> {
     const [families, categories, entries] = await Promise.all([
       this.prisma.libraryFamily.findMany({
         include: { _count: { select: { categories: true, entries: true } } },
@@ -77,24 +96,45 @@ export class LibraryService {
         orderBy: entryOrder,
       }),
     ]);
+    const visible = await this.families(
+      principal,
+      families.map((row) => row.id),
+      'view',
+    );
     return {
-      families: families.map(familyView),
-      categories: categories.map(categoryView),
-      entries: entries.map(entryView),
+      families: families.filter((row) => visible.has(row.id)).map(familyView),
+      categories: categories
+        .filter((row) => visible.has(row.familyId))
+        .map(categoryView),
+      entries: entries
+        .filter((row) => visible.has(row.familyId))
+        .map(entryView),
     };
   }
 
-  async all(query: ListQuery): Promise<LibraryEntryView[]> {
+  async all(
+    query: ListQuery,
+    principal: Principal,
+  ): Promise<LibraryEntryView[]> {
     const rows = await this.prisma.libraryEntry.findMany({
       where: query.family ? { family: { slug: query.family } } : {},
       include: entryInclude,
       orderBy: entryOrder,
     });
-    return rows.map(entryView);
+    const editable = await this.families(
+      principal,
+      rows.map((row) => row.familyId),
+      'edit',
+    );
+    return rows.filter((row) => editable.has(row.familyId)).map(entryView);
   }
 
-  async create(input: CreateEntry): Promise<LibraryEntryView> {
+  async create(
+    input: CreateEntry,
+    principal: Principal,
+  ): Promise<LibraryEntryView> {
     const family = await this.family(input.family);
+    await this.authz.require(principal, 'library_family', family.id, 'edit');
     this.check(input.source, family.scriptKind);
     const placement = await this.placement(family.id, input.category, false);
     try {
@@ -149,7 +189,10 @@ export class LibraryService {
     }
   }
 
-  async import(input: ImportEntries): Promise<ImportResult> {
+  async import(
+    input: ImportEntries,
+    principal: Principal,
+  ): Promise<ImportResult> {
     const repeated = duplicates(input.entries);
     if (repeated.length > 0) {
       throw badRequest('duplicate_entries', `repeated: ${repeated.join(', ')}`);
@@ -162,6 +205,15 @@ export class LibraryService {
         throw badRequest('unknown_family', `family '${entry.family}'`);
       }
       this.check(entry.source, family.scriptKind);
+    }
+    const familyIds = [
+      ...new Set(
+        input.entries.flatMap((entry) => kinds.get(entry.family)?.id ?? []),
+      ),
+    ];
+    const editable = await this.families(principal, familyIds, 'edit');
+    if (editable.size !== familyIds.length) {
+      throw forbidden('forbidden', 'library_family#edit');
     }
     return this.prisma.$transaction(async (tx) => {
       let categoriesCreated = 0;

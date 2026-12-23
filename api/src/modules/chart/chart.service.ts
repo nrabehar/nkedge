@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 import { notFound } from '@common/errors/api.errors';
+import type { Principal } from '@core/auth/principal';
+import { AuthzService } from '@core/authz/authz.service';
 import { PrismaService } from '@core/database/prisma.service';
 import { VaultService } from '@core/vault/vault.service';
 import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
@@ -42,6 +44,7 @@ export class ChartService {
     private readonly prisma: PrismaService,
     private readonly vault: VaultService,
     private readonly registry: ProviderRegistry,
+    private readonly authz: AuthzService,
   ) {}
 
   async instrumentDetails(id: string): Promise<InstrumentDetails> {
@@ -69,8 +72,11 @@ export class ChartService {
     }
   }
 
-  async instruments(query: InstrumentQuery): Promise<InstrumentSummary[]> {
-    const rows = await this.prisma.instrument.findMany({
+  async instruments(
+    query: InstrumentQuery,
+    principal: Principal,
+  ): Promise<InstrumentSummary[]> {
+    const candidates = await this.prisma.instrument.findMany({
       where: {
         tradeable: true,
         source: { enabled: true },
@@ -87,8 +93,16 @@ export class ChartService {
       },
       include: { source: { select: { name: true, provider: true } } },
       orderBy: [{ symbol: 'asc' }],
-      take: query.limit,
     });
+    const allowed = await this.authz.filter(
+      principal,
+      'instrument',
+      candidates.map((row) => row.id),
+      'view',
+    );
+    const rows = candidates
+      .filter((row) => allowed.has(row.id))
+      .slice(0, query.limit);
     return rows.map((row) => ({
       id: row.id,
       symbol: row.symbol,

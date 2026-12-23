@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 import { conflict, notFound } from '@common/errors/api.errors';
+import type { Principal } from '@core/auth/principal';
+import { AuthzService } from '@core/authz/authz.service';
 import { PrismaService } from '@core/database/prisma.service';
 import { Prisma } from '$prisma/client';
 import {
@@ -29,14 +31,25 @@ const categoryInclude = {
 
 @Injectable()
 export class TaxonomyService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authz: AuthzService,
+  ) {}
 
-  async families(): Promise<LibraryFamilyView[]> {
+  private editable(principal: Principal, familyIds: string[]) {
+    return this.authz.filter(principal, 'library_family', familyIds, 'edit');
+  }
+
+  async families(principal: Principal): Promise<LibraryFamilyView[]> {
     const rows = await this.prisma.libraryFamily.findMany({
       include: familyCounts,
       orderBy: { name: 'asc' },
     });
-    return rows.map(familyView);
+    const allowed = await this.editable(
+      principal,
+      rows.map((row) => row.id),
+    );
+    return rows.filter((row) => allowed.has(row.id)).map(familyView);
   }
 
   async createFamily(input: CreateFamily): Promise<LibraryFamilyView> {
@@ -92,24 +105,46 @@ export class TaxonomyService {
         `family '${row.slug}' still has ${String(row._count.categories)} categories and ${String(row._count.entries)} entries`,
       );
     }
-    await this.prisma.libraryFamily.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.libraryFamily.delete({ where: { id } });
+      await this.authz.forgetObject('library_family', id, tx);
+    });
   }
 
-  async categories(query: CategoryQuery): Promise<LibraryCategoryView[]> {
+  async categories(
+    query: CategoryQuery,
+    principal: Principal,
+  ): Promise<LibraryCategoryView[]> {
     const rows = await this.prisma.libraryCategory.findMany({
       where: query.family ? { family: { slug: query.family } } : {},
       include: categoryInclude,
       orderBy: [{ family: { name: 'asc' } }, { name: 'asc' }],
     });
-    return rows.map(categoryView);
+    const allowed = await this.editable(principal, [
+      ...new Set(rows.map((row) => row.familyId)),
+    ]);
+    return rows.filter((row) => allowed.has(row.familyId)).map(categoryView);
   }
 
-  async createCategory(input: CreateCategory): Promise<LibraryCategoryView> {
+  private async requireCategory(id: string, principal: Principal) {
+    const row = await this.prisma.libraryCategory.findUnique({
+      where: { id },
+      select: { familyId: true },
+    });
+    if (!row) throw notFound('category_not_found');
+    await this.authz.require(principal, 'library_family', row.familyId, 'edit');
+  }
+
+  async createCategory(
+    input: CreateCategory,
+    principal: Principal,
+  ): Promise<LibraryCategoryView> {
     const family = await this.prisma.libraryFamily.findUnique({
       where: { slug: input.family },
       select: { id: true },
     });
     if (!family) throw notFound('family_not_found', `family '${input.family}'`);
+    await this.authz.require(principal, 'library_family', family.id, 'edit');
     try {
       const row = await this.prisma.libraryCategory.create({
         data: {
@@ -136,7 +171,9 @@ export class TaxonomyService {
   async updateCategory(
     id: string,
     input: UpdateCategory,
+    principal: Principal,
   ): Promise<LibraryCategoryView> {
+    await this.requireCategory(id, principal);
     try {
       const row = await this.prisma.libraryCategory.update({
         where: { id },
@@ -156,7 +193,8 @@ export class TaxonomyService {
     }
   }
 
-  async removeCategory(id: string): Promise<void> {
+  async removeCategory(id: string, principal: Principal): Promise<void> {
+    await this.requireCategory(id, principal);
     const row = await this.prisma.libraryCategory.findUnique({
       where: { id },
       include: categoryInclude,

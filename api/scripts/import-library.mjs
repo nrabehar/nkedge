@@ -60,7 +60,12 @@ if (process.argv.includes('--dry')) {
 
 const response = await fetch(`${base}/admin/library`, {
   method: 'PUT',
-  headers: { 'content-type': 'application/json' },
+  headers: {
+    'content-type': 'application/json',
+    ...(process.env.NKEDGE_TOKEN
+      ? { authorization: `Bearer ${process.env.NKEDGE_TOKEN}` }
+      : {}),
+  },
   body: JSON.stringify({ entries }),
 });
 console.log(response.status, await response.text());

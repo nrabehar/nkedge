@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
 import { badRequest, conflict, notFound } from '@common/errors/api.errors';
+import type { Principal } from '@core/auth/principal';
+import { AuthzService } from '@core/authz/authz.service';
+import { PLATFORM_ID } from '@core/authz/nkedge-model';
 import { PrismaService } from '@core/database/prisma.service';
 import { VaultService } from '@core/vault/vault.service';
 import { ConfigService } from '$config/config.service';
@@ -69,9 +72,35 @@ export class AdminService {
     private readonly vault: VaultService,
     private readonly registry: ProviderRegistry,
     private readonly config: ConfigService,
+    private readonly authz: AuthzService,
   ) {}
 
-  async sources(): Promise<SourceView[]> {
+  private async visible(
+    principal: Principal,
+    type: string,
+    ids: string[],
+    permission: string,
+  ): Promise<Set<string>> {
+    if (
+      await this.authz.check(principal, 'platform', PLATFORM_ID, 'view_monitor')
+    ) {
+      return new Set(ids);
+    }
+    return this.authz.filter(principal, type, ids, permission);
+  }
+
+  async sources(principal: Principal): Promise<SourceView[]> {
+    const views = await this.sourceViews();
+    const allowed = await this.visible(
+      principal,
+      'data_source',
+      views.map((view) => view.id),
+      'edit',
+    );
+    return views.filter((view) => allowed.has(view.id));
+  }
+
+  private async sourceViews(): Promise<SourceView[]> {
     const [rows, instruments] = await Promise.all([
       this.prisma.dataSource.findMany({ orderBy: { name: 'asc' } }),
       this.prisma.instrument.findMany({ select: { sourceId: true } }),
@@ -91,19 +120,38 @@ export class AdminService {
     }));
   }
 
-  async createSource(input: CreateSource): Promise<SourceView> {
+  async createSource(
+    input: CreateSource,
+    principal: Principal,
+  ): Promise<SourceView> {
     const descriptor = this.descriptorOf(input.provider);
     this.checkConfig(descriptor, input.config);
     await this.checkSecretsExist(input.config);
     try {
-      const row = await this.prisma.dataSource.create({
-        data: {
-          name: input.name,
-          provider: input.provider,
-          environment: '',
-          config: input.config,
-          enabled: input.enabled,
-        },
+      const row = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.dataSource.create({
+          data: {
+            name: input.name,
+            provider: input.provider,
+            environment: '',
+            config: input.config,
+            enabled: input.enabled,
+          },
+        });
+        if (principal.type !== 'dev') {
+          await this.authz.write(
+            {
+              objectType: 'data_source',
+              objectId: created.id,
+              relation: 'owner',
+              subjectType: principal.type,
+              subjectId: principal.id,
+            },
+            principal.id,
+            tx,
+          );
+        }
+        return created;
       });
       return this.sourceView(row.id);
     } catch (error) {
@@ -144,7 +192,10 @@ export class AdminService {
       where: { sourceId: id },
     });
     if (instruments > 0) throw conflict('source_has_instruments');
-    await this.prisma.dataSource.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.dataSource.delete({ where: { id } });
+      await this.authz.forgetObject('data_source', id, tx);
+    });
   }
 
   async testSource(id: string): Promise<ConnectionResult> {
@@ -260,32 +311,53 @@ export class AdminService {
       this.prisma.candle.deleteMany({ where: { instrumentId: id } }),
       this.prisma.coverage.deleteMany({ where: { instrumentId: id } }),
       this.prisma.collectionTarget.deleteMany({ where: { instrumentId: id } }),
+      this.prisma.relationship.deleteMany({
+        where: {
+          OR: [
+            { objectType: 'instrument', objectId: id },
+            { subjectType: 'instrument', subjectId: id },
+          ],
+        },
+      }),
       this.prisma.instrument.delete({ where: { id } }),
     ]);
   }
 
-  async instruments(sourceId: string | undefined): Promise<InstrumentView[]> {
-    const rows = await this.prisma.instrument.findMany({
-      where: sourceId ? { sourceId } : {},
+  async instruments(principal: Principal): Promise<InstrumentView[]> {
+    const all = await this.prisma.instrument.findMany({
       include: { source: { select: { name: true } } },
       orderBy: [{ symbol: 'asc' }],
     });
-    return rows.map((row) => ({
-      id: row.id,
-      symbol: row.symbol,
-      name: row.name,
-      type: row.type,
-      source: row.source.name,
-      tradeable: row.tradeable,
-    }));
+    const allowed = await this.visible(
+      principal,
+      'instrument',
+      all.map((row) => row.id),
+      'manage',
+    );
+    return all
+      .filter((row) => allowed.has(row.id))
+      .map((row) => ({
+        id: row.id,
+        symbol: row.symbol,
+        name: row.name,
+        type: row.type,
+        source: row.source.name,
+        tradeable: row.tradeable,
+      }));
   }
 
-  async secrets(): Promise<SecretView[]> {
+  async secrets(principal: Principal): Promise<SecretView[]> {
     const rows = await this.prisma.secret.findMany({
       orderBy: { name: 'asc' },
       select: { name: true, hint: true, updatedAt: true },
     });
-    return rows;
+    const allowed = await this.authz.filter(
+      principal,
+      'secret',
+      rows.map((row) => row.name),
+      'view',
+    );
+    return rows.filter((row) => allowed.has(row.name));
   }
 
   async saveSecret(name: string, value: string): Promise<SecretView> {
@@ -552,7 +624,7 @@ export class AdminService {
   }
 
   private async sourceView(id: string): Promise<SourceView> {
-    const view = (await this.sources()).find((item) => item.id === id);
+    const view = (await this.sourceViews()).find((item) => item.id === id);
     if (!view) throw notFound('source_not_found');
     return view;
   }
