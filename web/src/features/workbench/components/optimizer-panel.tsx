@@ -314,7 +314,7 @@ export const OptimizerPanel = ({
 							{result.results.map((row, index) => (
 								<tr key={describe(row.params)} className="border-t">
 									<td className="px-2 py-1 tabular-nums">{index + 1}</td>
-									<td className="px-2 py-1 font-mono text-xs">
+									<td className="px-2 py-1 font-data text-xs">
 										{describe(row.params)}
 									</td>
 									<td className="px-2 py-1 text-right tabular-nums">

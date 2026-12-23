@@ -36,7 +36,7 @@ type PaperPanelProps = {
 const Figure = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
 	<div className="flex flex-col">
 		<span className="text-xs text-muted-foreground">{label}</span>
-		<span className={cn('font-mono text-sm', tone)}>{value}</span>
+		<span className={cn('font-data text-sm', tone)}>{value}</span>
 	</div>
 )
 

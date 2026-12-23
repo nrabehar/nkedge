@@ -8,7 +8,7 @@ import { watchThemeChanges } from '@/shared/theme/watch-theme-changes'
 import { chartAppearanceStore } from './chart-appearance-store'
 import { resolveChartColors } from './chart-colors'
 import type { ChartColors } from './chart-colors'
-import { chartOptions } from './chart-options'
+import { CHART_FONT, chartOptions } from './chart-options'
 import { readChartPalette } from './chart-palette'
 
 export type ChartLayer = {
@@ -38,12 +38,17 @@ export const useLightweightChart = <Layer extends ChartLayer>(
 			chart.resize(width, height)
 		}
 		const applyColors = () => {
-			const colors = resolveChartColors(readChartPalette(element), chartAppearanceStore.get())
-			chart.applyOptions(chartOptions(colors))
+			const palette = readChartPalette(element)
+			const colors = resolveChartColors(palette, chartAppearanceStore.get())
+			chart.applyOptions(chartOptions(colors, palette))
 			fit()
 			created.applyColors(colors)
 		}
 		applyColors()
+		let alive = true
+		void document.fonts.load(`12px ${CHART_FONT}`).then(() => {
+			if (alive) applyColors()
+		})
 		const resizing = new ResizeObserver(fit)
 		resizing.observe(element)
 		window.addEventListener('resize', fit)
@@ -51,6 +56,7 @@ export const useLightweightChart = <Layer extends ChartLayer>(
 		const stopWatchingAppearance = chartAppearanceStore.subscribe(applyColors)
 
 		return () => {
+			alive = false
 			resizing.disconnect()
 			window.removeEventListener('resize', fit)
 			stopWatchingTheme()

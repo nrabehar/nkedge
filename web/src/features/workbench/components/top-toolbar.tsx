@@ -158,7 +158,7 @@ export const TopToolbar = ({
 					className="gap-2 rounded-r-none font-semibold"
 				>
 					<NkSearch />
-					<span className="font-mono">{symbol ?? toolbar.search}</span>
+					<span className="font-data">{symbol ?? toolbar.search}</span>
 				</Button>
 				<Tooltip>
 					<TooltipTrigger asChild>

@@ -2,8 +2,10 @@ export type ChartPalette = {
 	up: string
 	down: string
 	text: string
-	border: string
+	grid: string
 	background: string
+	crosshair: string
+	crosshairLabel: string
 }
 
 export const readChartPalette = (element: HTMLElement): ChartPalette => {
@@ -13,7 +15,9 @@ export const readChartPalette = (element: HTMLElement): ChartPalette => {
 		up: read('--up'),
 		down: read('--down'),
 		text: read('--muted-foreground'),
-		border: read('--border'),
+		grid: read('--chart-grid'),
 		background: read('--background'),
+		crosshair: read('--chart-crosshair'),
+		crosshairLabel: read('--chart-crosshair-label'),
 	}
 }

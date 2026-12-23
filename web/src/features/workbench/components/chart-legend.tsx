@@ -38,19 +38,21 @@ type ChartLegendProps = {
 }
 
 const MARKET_DOT = {
-	open: 'bg-up',
-	closed: 'bg-down',
-	unknown: 'bg-muted-foreground',
+	open: 'bg-up ring-up/25',
+	closed: 'bg-down ring-down/25',
+	unknown: 'bg-muted-foreground ring-muted-foreground/25',
 } as const
 
 const trendClass = { up: 'text-up', down: 'text-down', flat: 'text-muted-foreground' } as const
 
 const Value = ({ label, value }: { label: string; value: string }) => (
-	<span className="inline-flex">
-		<span className="text-foreground">{label}</span>
+	<span className="inline-flex gap-0.5">
+		<span className="text-muted-foreground">{label}</span>
 		<span>{value}</span>
 	</span>
 )
+
+const HALO = '[text-shadow:0_0_2px_var(--background),0_0_6px_var(--background)]'
 
 export const ChartLegend = ({
 	symbol,
@@ -99,12 +101,12 @@ export const ChartLegend = ({
 			<div
 				key={report.instanceId}
 				className={cn(
-					'group pointer-events-auto flex flex-wrap items-center gap-x-2 gap-y-0.5',
+					'group pointer-events-auto -mx-1 flex w-fit flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md px-1 transition-colors hover:bg-background/85 focus-within:bg-background/85',
 					!report.visible && 'opacity-50',
 				)}
 			>
 				{status.indicatorTitles && (
-					<span className="font-sans font-medium">
+					<span className="font-sans font-medium text-foreground">
 						{report.name || legend.missing}
 						{status.indicatorInputs && report.summary && (
 							<span className="text-muted-foreground"> ({report.summary})</span>
@@ -172,7 +174,8 @@ export const ChartLegend = ({
 		<>
 			<div
 				className={cn(
-					'pointer-events-none absolute top-2 left-2 z-10 flex max-w-[calc(100%-5rem)] flex-col gap-1 font-mono text-xs',
+					'pointer-events-none absolute top-2 left-2 z-10 flex max-w-[calc(100%-5rem)] flex-col gap-1.5 font-data text-xs tabular-nums',
+					!status.background && HALO,
 					status.background && 'rounded-md px-1.5 py-1',
 				)}
 				style={
@@ -185,31 +188,38 @@ export const ChartLegend = ({
 			>
 				{symbol && (
 					<div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-						{status.logo && (
-							<InstrumentIcon
-								instrument={{ symbol, type: instrumentType }}
-								className="size-5"
-							/>
-						)}
-						<span className="font-sans text-[15px] font-medium">
-							{title} · {timeframe}
-							{source && ` · ${source}`}
-						</span>
-						{status.marketStatus && (
-							<span
-								title={legend.market[marketStatus ?? 'unknown']}
-								className={cn(
-									'size-2 rounded-full',
-									MARKET_DOT[marketStatus ?? 'unknown'],
-								)}
-							>
-								<span className="sr-only">
-									{legend.market[marketStatus ?? 'unknown']}
-								</span>
+						<span className="flex items-center gap-2">
+							{status.logo && (
+								<InstrumentIcon
+									instrument={{ symbol, type: instrumentType }}
+									className="size-5"
+								/>
+							)}
+							<span className="font-sans text-sm font-semibold tracking-tight text-foreground [font-stretch:112.5%]">
+								{title}
 							</span>
-						)}
+							<span className="font-sans text-xs text-muted-foreground">
+								{timeframe}
+								{source && (
+									<span className="text-muted-foreground/70"> · {source}</span>
+								)}
+							</span>
+							{status.marketStatus && (
+								<span
+									title={legend.market[marketStatus ?? 'unknown']}
+									className={cn(
+										'size-1.5 rounded-full ring-3',
+										MARKET_DOT[marketStatus ?? 'unknown'],
+									)}
+								>
+									<span className="sr-only">
+										{legend.market[marketStatus ?? 'unknown']}
+									</span>
+								</span>
+							)}
+						</span>
 						{bar && status.chartValues && (
-							<span className={cn('flex flex-wrap gap-x-2', trendClass[direction])}>
+							<span className={cn('flex flex-wrap gap-x-2.5', trendClass[direction])}>
 								<Value label="O" value={formatPrice(bar.open, digits)} />
 								<Value label="H" value={formatPrice(bar.high, digits)} />
 								<Value label="L" value={formatPrice(bar.low, digits)} />
@@ -226,52 +236,65 @@ export const ChartLegend = ({
 							</span>
 						)}
 						{loadingOlder && (
-							<span className="font-sans text-muted-foreground">
+							<span className="flex items-center gap-1.5 font-sans text-muted-foreground">
+								<span
+									aria-hidden
+									className="size-3 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-muted-foreground motion-reduce:animate-none"
+								/>
 								{legend.loadingOlder}
 							</span>
 						)}
 					</div>
 				)}
 				{symbol && spread && status.buySell && (
-					<div className="flex items-center gap-1.5 font-sans">
-						<span className="flex w-24 flex-col rounded border border-down px-2 py-0.5 text-down">
-							<span className="text-sm leading-4 font-medium">
+					<div className="flex w-fit items-stretch overflow-hidden rounded-md border border-border/80 bg-background font-sans [text-shadow:none]">
+						<span className="flex min-w-24 flex-col bg-down/12 px-2 py-0.5 text-down">
+							<span className="text-[13px] leading-4 font-semibold tabular-nums">
 								{formatPrice(spread.sell, digits)}
 							</span>
-							<span className="text-[10px] leading-3 uppercase">{legend.sell}</span>
+							<span className="text-[9px] leading-3 font-medium tracking-wider uppercase opacity-80">
+								{legend.sell}
+							</span>
 						</span>
-						<span className="text-[11px] text-muted-foreground">
+						<span className="flex items-center border-x border-border/80 px-1.5 text-[10px] text-muted-foreground tabular-nums">
 							{formatPrice(
 								Math.abs(spread.buy - spread.sell),
 								Math.max(digits - 1, 2),
 							)}
 						</span>
-						<span className="flex w-24 flex-col rounded border border-primary px-2 py-0.5 text-primary">
-							<span className="text-sm leading-4 font-medium">
+						<span className="flex min-w-24 flex-col items-end bg-up/12 px-2 py-0.5 text-up">
+							<span className="text-[13px] leading-4 font-semibold tabular-nums">
 								{formatPrice(spread.buy, digits)}
 							</span>
-							<span className="text-[10px] leading-3 uppercase">{legend.buy}</span>
+							<span className="text-[9px] leading-3 font-medium tracking-wider uppercase opacity-80">
+								{legend.buy}
+							</span>
 						</span>
 					</div>
 				)}
 				{!collapsed && bar && showVolume && status.volume && (
-					<div className="text-muted-foreground">
-						{legend.volume}{' '}
-						<span className="text-foreground">{formatVolume(bar.volume)}</span>
+					<div className="flex gap-1.5">
+						<span className="font-sans font-medium text-foreground">
+							{legend.volume}
+						</span>
+						<span className={trendClass[direction]}>{formatVolume(bar.volume)}</span>
 					</div>
 				)}
 				{!collapsed && overlays.map(row)}
 				{symbol && (
 					<Button
-						variant="secondary"
+						variant="ghost"
 						size="icon-xs"
 						aria-label={collapsed ? legend.expand : legend.collapse}
 						aria-expanded={!collapsed}
 						onClick={() => setCollapsed((current) => !current)}
-						className="pointer-events-auto mt-0.5 h-5 w-7 self-start"
+						className="pointer-events-auto -ml-1 h-5 w-6 self-start rounded-md text-muted-foreground hover:bg-background/85 hover:text-foreground"
 					>
 						<NkChevronUp
-							className={cn('transition-transform', collapsed && 'rotate-180')}
+							className={cn(
+								'transition-transform duration-200 ease-(--ease-out-strong)',
+								collapsed && 'rotate-180',
+							)}
 						/>
 					</Button>
 				)}
@@ -280,7 +303,10 @@ export const ChartLegend = ({
 				separate.map((report) => (
 					<div
 						key={report.instanceId}
-						className="pointer-events-none absolute left-2 z-10 font-mono text-xs"
+						className={cn(
+							'pointer-events-none absolute left-2 z-10 font-data text-xs tabular-nums',
+							HALO,
+						)}
 						style={{ top: (tops[paneOf(report)] ?? 0) + 6 }}
 					>
 						{row(report)}

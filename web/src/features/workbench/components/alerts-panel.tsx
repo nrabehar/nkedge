@@ -161,7 +161,7 @@ export const AlertsPanel = ({
 									<span className="min-w-0 flex-1 truncate text-sm font-medium">
 										{rule.name}
 									</span>
-									<span className="font-mono text-xs text-muted-foreground">
+									<span className="font-data text-xs text-muted-foreground">
 										{rule.symbol} · {timeframeOf(rule)}
 									</span>
 								</div>
@@ -233,7 +233,7 @@ export const AlertsPanel = ({
 									<span className="min-w-0 flex-1 truncate text-sm font-medium">
 										{entry.name}
 									</span>
-									<span className="font-mono text-xs text-muted-foreground">
+									<span className="font-data text-xs text-muted-foreground">
 										{entry.symbol}
 									</span>
 								</div>

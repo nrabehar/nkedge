@@ -51,7 +51,7 @@ export const PaperPortfolio = ({
 					<ul className="flex flex-col gap-1.5">
 						{shares.map((item) => (
 							<li key={item.instrumentId} className="text-sm">
-								<div className="flex justify-between font-mono">
+								<div className="flex justify-between font-data">
 									<span>{item.symbol}</span>
 									<span>{formatPercent(item.share, 1)}</span>
 								</div>
@@ -74,7 +74,7 @@ export const PaperPortfolio = ({
 			</section>
 			<section>
 				<h3 className="mb-1 text-xs text-muted-foreground">{copy.portfolio.statistics}</h3>
-				<dl className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-sm">
+				<dl className="grid grid-cols-2 gap-x-3 gap-y-1 font-data text-sm">
 					<dt className="text-muted-foreground">{copy.portfolio.trades}</dt>
 					<dd>{stats.trades}</dd>
 					<dt className="text-muted-foreground">{copy.portfolio.winRate}</dt>

@@ -1,10 +1,10 @@
-import { NkCamera, NkClose, NkFullscreen, NkScrollToEnd } from '@/shared/icons'
+import { NkClose } from '@/shared/icons'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { IChartApi } from 'lightweight-charts'
 
 import { cn } from '$/cn'
+import { ApplicationRegion } from '@ui/application-region'
 import { Button } from '@ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
 import type { ControllerEvents, ToolSpec, TrackedDrawing } from '../chart/drawing-controller'
 import type { ChartObject } from '../chart/drawing-primitive'
@@ -12,10 +12,14 @@ import type { MagnetMode } from '../chart/magnet'
 import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
 import { timeFormatOf } from '../chart/settings-options'
+import { formatCrosshairTime } from '../engine/time-format'
+import { describeBar } from '../engine/describe-bar'
 import type {
 	ChartType,
 	CrosshairSnapshot,
 	CursorMode,
+	CursorPoint,
+	Gutter,
 	PriceLevel,
 	PriceMarker,
 	ScaleMode,
@@ -42,8 +46,14 @@ import { crosshairStore } from '../state/crosshair-store'
 import { cursorSync, useSharedCursor } from '../state/cursor-sync'
 
 import { ChartLegend } from './chart-legend'
+import { ChartNavigation, LatestButton } from './chart-navigation'
+import { CursorLens } from './cursor-lens'
+import { ChartState } from './chart-state'
+import type { ChartStateKind } from './chart-state'
 import { PriceHoverButton } from './price-hover-button'
 import { RangeBar } from './range-bar'
+import { HistoryNavigator } from './history-navigator'
+import type { LogicalRange } from '../chart/view-range'
 import { visibilityClass } from './visibility'
 
 export type DrawingLayerProps = {
@@ -99,11 +109,14 @@ type ChartViewProps = {
 	onRemove: (instanceId: string) => void
 	lockedIndicators: ReadonlySet<string>
 	onRetry: () => void
+	onChooseSymbol?: (() => void) | undefined
 	onAlertAt?: (price: number) => void
 	syncCursor: boolean
 }
 
 const createLayer = (chart: IChartApi) => new WorkbenchLayer(chart)
+
+const KEYBOARD_JUMP = 10
 
 export const ChartView = ({
 	bars,
@@ -143,10 +156,11 @@ export const ChartView = ({
 	onRemove,
 	lockedIndicators,
 	onRetry,
+	onChooseSymbol,
 	onAlertAt,
 	syncCursor,
 }: ChartViewProps) => {
-	const { toolbar, status: copy, drawings: drawingCopy, chartSettings, legend } = workbenchCopy
+	const { toolbar, drawings: drawingCopy, chartSettings, legend } = workbenchCopy
 	const settings = useChartSettings()
 	const marketStatus = useInstrumentDetails(instrumentId).data?.status
 	const format = timeFormatOf(settings)
@@ -156,6 +170,48 @@ export const ChartView = ({
 	const [snapshot, setSnapshot] = useState<CrosshairSnapshot>()
 	const [tops, setTops] = useState<number[]>([])
 	const [zoomBox, setZoomBox] = useState<ZoomBox>()
+	const [gutter, setGutter] = useState<Gutter>({ right: 0, bottom: 0 })
+	const [latestVisible, setLatestVisible] = useState(true)
+	const [point, setPoint] = useState<CursorPoint>()
+	const [size, setSize] = useState({ width: 0, height: 0 })
+	const [keyboarding, setKeyboarding] = useState(false)
+	const [visible, setVisible] = useState<LogicalRange | undefined>(undefined)
+	const frame = useRef<HTMLDivElement>(null)
+	const hintId = useId()
+	const keyboardCopy = workbenchCopy.keyboard
+
+	useEffect(() => {
+		const element = frame.current
+		if (!element) return undefined
+		const observer = new ResizeObserver(() =>
+			setSize({ width: element.clientWidth, height: element.clientHeight }),
+		)
+		observer.observe(element)
+		return () => observer.disconnect()
+	}, [])
+
+	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey)
+			return
+		const jump = event.shiftKey ? KEYBOARD_JUMP : 1
+		const replaying = banner !== undefined
+		const actions: Record<string, (() => void) | undefined> = {
+			ArrowLeft: replaying ? undefined : () => layer.current?.moveCursor(-jump),
+			ArrowRight: replaying ? undefined : () => layer.current?.moveCursor(jump),
+			Home: () => layer.current?.moveCursor('first'),
+			End: () => layer.current?.moveCursor('last'),
+			'+': () => layer.current?.zoom(1),
+			'=': () => layer.current?.zoom(1),
+			'-': () => layer.current?.zoom(-1),
+			Escape: () => layer.current?.clearCursor(),
+		}
+		const action = actions[event.key]
+		if (!action) return
+		event.preventDefault()
+		event.stopPropagation()
+		setKeyboarding(event.key !== 'Escape')
+		action()
+	}
 	const priceHover = useMemo(() => createPriceHoverStore(), [])
 	const needOlder = useRef(onNeedOlder)
 	const cursorId = useId()
@@ -188,6 +244,10 @@ export const ChartView = ({
 			crosshairStore.set(next)
 		})
 		layer.current?.onLayout(setTops)
+		layer.current?.onGutter(setGutter)
+		layer.current?.onLatestVisible(setLatestVisible)
+		layer.current?.onPointer(setPoint)
+		layer.current?.onRange(setVisible)
 	}, [layer])
 
 	useEffect(() => {
@@ -398,26 +458,70 @@ export const ChartView = ({
 		layer.current?.setIndicators(inputs)
 	}, [layer, inputs])
 
-	const last = snapshot?.bar
+	const hovered = snapshot?.bar
+	const hoveredIndex = hovered ? bars.findIndex((bar) => bar.time === hovered.time) : -1
+	const hoveredPrevious = hoveredIndex > 0 ? bars[hoveredIndex - 1]?.close : undefined
+	const lens = settings.canvas.cursorReadout
+	const legendSnapshot = lens && snapshot ? { ...snapshot, bar: bars.at(-1) } : snapshot
+	const last = legendSnapshot?.bar
 	const previous = last ? bars.findIndex((bar) => bar.time === last.time) - 1 : -1
 	const previousClose = previous >= 0 ? bars[previous]?.close : undefined
 	const hoveredDayClose = settings.statusLine.lastDayChange
 		? previousDayClose(bars, last?.time, settings.symbol.timezone)
 		: undefined
-	const message = !hasInstrument
-		? copy.chooseInstrument
-		: status === 'loading'
-			? copy.loading
+	const hoverTimeText =
+		snapshot?.time === undefined
+			? undefined
+			: formatCrosshairTime(snapshot.time, format, step < 60)
+	const announcement =
+		keyboarding && hovered && hoverTimeText
+			? describeBar(hoverTimeText, hovered, hoveredPrevious, shownDigits, volume)
+			: ''
+	const state: ChartStateKind | undefined = !hasInstrument
+		? 'choose'
+		: status === 'loading' && bars.length === 0
+			? 'loading'
 			: status === 'error'
-				? copy.error
+				? 'error'
 				: status === 'ready' && bars.length === 0
-					? copy.empty
+					? 'empty'
 					: undefined
+	const refreshing = hasInstrument && status === 'loading' && bars.length > 0
 
 	return (
 		<div className="group/chart flex min-h-0 flex-1 flex-col">
-			<div className="relative min-h-0 flex-1">
+			<ApplicationRegion
+				ref={frame}
+				aria-roledescription={keyboardCopy.role}
+				aria-label={keyboardCopy.label(symbol ?? '', timeframe)}
+				aria-describedby={hintId}
+				onKeyDown={onKeyDown}
+				onPointerMove={() => setKeyboarding(false)}
+				onBlur={() => {
+					if (keyboarding) layer.current?.clearCursor()
+					setKeyboarding(false)
+				}}
+				className="relative min-h-0 flex-1 outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-40 focus-visible:after:border-2 focus-visible:after:border-ring/70"
+			>
+				<p id={hintId} className="sr-only">
+					{keyboardCopy.hint}
+				</p>
+				<p aria-live="polite" aria-atomic className="sr-only">
+					{announcement}
+				</p>
 				<div ref={container} className="absolute inset-0 overflow-hidden" />
+				{lens && (
+					<CursorLens
+						point={point}
+						snapshot={snapshot}
+						reports={reports}
+						previousClose={hoveredPrevious}
+						digits={shownDigits}
+						showVolume={volume}
+						timeText={hoverTimeText}
+						size={size}
+					/>
+				)}
 				{drawing.overlay}
 				{onAlertAt && !drawing.toolName && (
 					<PriceHoverButton
@@ -438,9 +542,10 @@ export const ChartView = ({
 				{unit && (
 					<div
 						className={cn(
-							'absolute top-1 right-1 z-20',
+							'absolute top-0 right-0 z-20 flex h-8 items-center justify-center bg-background',
 							visibilityClass(settings.scales.currencyUnit),
 						)}
+						style={{ width: gutter.right || undefined }}
 					>
 						{unit}
 					</div>
@@ -457,7 +562,7 @@ export const ChartView = ({
 					spread={spread}
 					resolution={resolution}
 					digits={shownDigits}
-					snapshot={snapshot}
+					snapshot={legendSnapshot}
 					previousClose={previousClose}
 					showVolume={volume}
 					reports={reports}
@@ -472,86 +577,70 @@ export const ChartView = ({
 					onRemove={onRemove}
 					locked={lockedIndicators}
 				/>
-				<div className="absolute bottom-9 left-16 z-10 flex gap-1">
-					<span className={cn('flex gap-1', visibilityClass(settings.canvas.navigation))}>
-						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									variant="outline"
-									size="icon-sm"
-									aria-label={toolbar.fit}
-									onClick={() => {
-										layer.current?.fitContent()
-										if (!scaleOptions.auto)
-											onScaleOptions({ ...scaleOptions, auto: true })
-									}}
-								>
-									<NkFullscreen />
-								</Button>
-							</TooltipTrigger>
-							<TooltipContent>{toolbar.fit}</TooltipContent>
-						</Tooltip>
-						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									variant="outline"
-									size="icon-sm"
-									aria-label={toolbar.screenshot}
-									onClick={screenshot}
-								>
-									<NkCamera />
-								</Button>
-							</TooltipTrigger>
-							<TooltipContent>{toolbar.screenshot}</TooltipContent>
-						</Tooltip>
-						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									variant="outline"
-									size="icon-sm"
-									aria-label={toolbar.latest}
-									onClick={() => layer.current?.scrollToLatest()}
-								>
-									<NkScrollToEnd />
-								</Button>
-							</TooltipTrigger>
-							<TooltipContent>{toolbar.latest}</TooltipContent>
-						</Tooltip>
-					</span>
-					{compare.map((line) => (
-						<span
-							key={line.id}
-							className="flex h-7 items-center gap-1 rounded-md border bg-popover pr-0.5 pl-2 text-xs"
-						>
+				<ChartNavigation
+					gutter={gutter}
+					visibility={settings.canvas.navigation}
+					onZoom={(direction) => layer.current?.zoom(direction)}
+					onScroll={(direction) => layer.current?.scrollBars(direction)}
+					onReset={() => {
+						layer.current?.fitContent()
+						if (!scaleOptions.auto) onScaleOptions({ ...scaleOptions, auto: true })
+					}}
+					onScreenshot={screenshot}
+				/>
+				<LatestButton
+					gutter={gutter}
+					shown={!latestVisible && bars.length > 0}
+					onClick={() => layer.current?.scrollToLatest()}
+				/>
+				{compare.length > 0 && (
+					<div
+						className="absolute left-2 z-10 flex flex-wrap gap-1"
+						style={{ bottom: gutter.bottom + 10 }}
+					>
+						{compare.map((line) => (
 							<span
-								aria-hidden
-								className="size-2 rounded-full"
-								style={{ backgroundColor: line.color }}
-							/>
-							{line.symbol}
-							<Button
-								variant="ghost"
-								size="icon-xs"
-								aria-label={toolbar.removeCompare(line.symbol)}
-								onClick={() => onRemoveCompare(line.id)}
+								key={line.id}
+								className="flex h-7 items-center gap-1.5 rounded-md border bg-popover pr-0.5 pl-2 text-xs font-medium"
 							>
-								<NkClose />
-							</Button>
-						</span>
-					))}
-				</div>
-				{message && (
-					<div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background/70 text-sm text-muted-foreground">
-						<p>{message}</p>
-						{hasInstrument && status === 'error' && (
-							<Button variant="outline" size="sm" onClick={onRetry}>
-								{copy.retry}
-							</Button>
-						)}
-						{!hasInstrument && <p className="text-xs">{copy.chooseInstrumentHint}</p>}
+								<span
+									aria-hidden
+									className="size-2 rounded-full"
+									style={{ backgroundColor: line.color }}
+								/>
+								{line.symbol}
+								<Button
+									variant="ghost"
+									size="icon-xs"
+									aria-label={toolbar.removeCompare(line.symbol)}
+									onClick={() => onRemoveCompare(line.id)}
+								>
+									<NkClose />
+								</Button>
+							</span>
+						))}
 					</div>
 				)}
-			</div>
+				{refreshing && (
+					<div
+						aria-hidden
+						className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden"
+					>
+						<div className="route-pending-bar h-full w-1/3 bg-ring" />
+					</div>
+				)}
+				{state && (
+					<ChartState kind={state} onRetry={onRetry} onChooseSymbol={onChooseSymbol} />
+				)}
+			</ApplicationRegion>
+			{settings.canvas.navigator && !state && (
+				<HistoryNavigator
+					bars={bars}
+					range={visible}
+					timeText={(seconds) => formatCrosshairTime(seconds, format, step < 60)}
+					onRange={(next) => layer.current?.setRange(next)}
+				/>
+			)}
 			<RangeBar
 				scale={scale}
 				scaleOptions={scaleOptions}

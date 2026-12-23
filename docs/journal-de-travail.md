@@ -2,6 +2,24 @@
 
 Ce document est tenu à jour au fil du travail : il liste ce qui a été fait, vérifié, et ce qui reste à améliorer.
 
+## 2026-12-23 — Graphique : direction « Horizon »
+
+### Fait et vérifié
+- **Identité visuelle** : nouvelle palette d'encre légèrement teintée vers le turquoise de la marque (sombre et clair), rayons courts (2/4/6 px), plus de verre ni de flou. Mona Sans pour l'interface (largeur élargie pour les titres), Martian Mono pour les chiffres et le canevas du graphique (chiffres tabulaires, zéro barré). Geist est retiré.
+- **Cône d'horizon** : devant la dernière bougie, la zone de prix attendue à 1σ et 2σ, calculée sur la volatilité réelle des 120 dernières bougies et élargie avec la racine du temps. Réglable dans les paramètres.
+- **Pouls en direct** : point au dernier prix avec un anneau à chaque nouveau tick (désactivé si l'utilisateur réduit les animations).
+- **Loupe au curseur** : heure, variation, O/H/L/C, amplitude, volume et indicateurs superposés, qui se retourne près des bords.
+- **Navigation** : barre de zoom/défilement révélée au survol, bouton « revenir au dernier prix », carte de l'historique sous le graphique (glisser, redimensionner, cliquer pour centrer, clavier).
+- **Barre de commande (Ctrl+K)** : une ligne comme « btc 4h rsi » applique le symbole, l'unité de temps et l'indicateur ensemble ; un mot sans symbole correspondant est signalé.
+- **Accessibilité** : graphique au clavier (flèches, Maj, Début/Fin, +/−, Échap) avec annonce de chaque bougie aux lecteurs d'écran ; carte de l'historique en curseur natif ; mode daltonien bleu/orange ; états de chargement, d'erreur et de vide annoncés.
+- **Finitions** : retour à la pression des boutons, infobulles plus rapides après la première, étiquette du compte à rebours lisible quelle que soit la couleur.
+
+### Vérifié dans le vrai navigateur (Edge, pile de dev)
+- Cône et pouls sur BTCUSD 1h, loupe en thème sombre et clair, mode daltonien.
+- Carte de l'historique : clic pour centrer, touche Fin, texte annoncé « Showing … to … ».
+- Clavier : flèche gauche annonce la bougie (ouverture, plus haut, plus bas, clôture, variation, volume).
+- Barre de commande : « btc 4h rsi » propose la combinaison, « eth 4h » signale l'absence de symbole.
+
 ## 2026-12-22 — Bibliothèques et éditeur intelligent
 
 ### Fait et vérifié

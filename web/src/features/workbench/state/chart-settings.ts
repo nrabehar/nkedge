@@ -6,6 +6,7 @@ export const LABEL_MODES = ['hidden', 'value', 'line', 'valueLine'] as const
 export const LINE_MODES = ['hidden', 'line'] as const
 export const WATERMARKS = ['hidden', 'symbol', 'symbolInterval'] as const
 export const DATE_FORMATS = ['dMonYy', 'isoDate', 'dmy', 'mdy'] as const
+export const COLOR_VISIONS = ['standard', 'contrast'] as const
 export const BROWSER_ZONE = 'browser'
 
 export const MIN_TEXT_SIZE = 9
@@ -58,9 +59,14 @@ const canvasSchema = z.object({
 	vertGrid: z.boolean().default(true),
 	horzGrid: z.boolean().default(true),
 	cursorLines: z.boolean().default(true),
+	livePulse: z.boolean().default(true),
+	horizon: z.boolean().default(true),
+	cursorReadout: z.boolean().default(true),
+	navigator: z.boolean().default(true),
+	colorVision: z.enum(COLOR_VISIONS).default('standard'),
 	watermark: z.enum(WATERMARKS).default('hidden'),
 	textSize: z.number().min(MIN_TEXT_SIZE).max(MAX_TEXT_SIZE).default(11),
-	navigation: z.enum(VISIBILITIES).default('always'),
+	navigation: z.enum(VISIBILITIES).default('hover'),
 	marginTop: z.number().min(0).max(MAX_MARGIN).default(20),
 	marginBottom: z.number().min(0).max(MAX_MARGIN).default(10),
 	marginRight: z.number().min(0).max(MAX_RIGHT_BARS).default(10),

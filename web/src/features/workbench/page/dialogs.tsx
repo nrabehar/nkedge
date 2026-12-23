@@ -6,6 +6,9 @@ import { ChartSettingsDialog } from '../components/chart-settings-dialog'
 import { IndicatorSettingsDialog } from '../components/indicator-settings-dialog'
 import { IndicatorsDialog } from '../components/indicators-dialog'
 import { ShortcutsDialog } from '../components/shortcuts-dialog'
+import { CommandBar } from '../components/command-bar'
+import { SHORTCUTS, shortcutKeys } from '../engine/shortcuts'
+import type { ShortcutId } from '../engine/shortcuts'
 import { SymbolSearchDialog } from '../components/symbol-search-dialog'
 import { workbenchCopy } from '../copy'
 import { saveAlert } from '../state/alert-state'
@@ -35,7 +38,17 @@ type Props = {
 	dialogs: DialogState
 	scripts: ScriptActions
 	indicatorSettings: IndicatorSettings
+	shortcuts: Readonly<Record<ShortcutId, () => boolean>>
 }
+
+const COMMAND_SKIP: ReadonlySet<ShortcutId> = new Set([
+	'search',
+	'redoShift',
+	'helpMod',
+	'replayForward',
+	'replayBack',
+	'replayPlay',
+])
 
 const PageDialogsView = ({
 	state,
@@ -45,6 +58,7 @@ const PageDialogsView = ({
 	dialogs,
 	scripts,
 	indicatorSettings,
+	shortcuts,
 }: Props) => {
 	const symbolSearchCopy = workbenchCopy.symbolSearch
 	const watched = new Set(state.watchlist.map((item) => item.id))
@@ -73,6 +87,25 @@ const PageDialogsView = ({
 				rules={state.alerts}
 				scripts={state.scripts}
 				options={state.alertOptions}
+			/>
+			<CommandBar
+				open={dialogs.commanding}
+				onOpenChange={dialogs.setCommanding}
+				onInstrument={scripts.selectInstrument}
+				onInterval={(resolution) => update((current) => ({ ...current, resolution }))}
+				onIndicators={(ids) =>
+					update((current) => ids.reduce((next, id) => addScript(next, id), current))
+				}
+				actions={SHORTCUTS.filter((shortcut) => !COMMAND_SKIP.has(shortcut.id)).map(
+					(shortcut) => ({
+						id: shortcut.id,
+						label: workbenchCopy.shortcuts.actions[shortcut.id],
+						hint: shortcutKeys(shortcut).join(' '),
+						run: () => {
+							shortcuts[shortcut.id]()
+						},
+					}),
+				)}
 			/>
 			<SymbolSearchDialog
 				open={dialogs.searching}

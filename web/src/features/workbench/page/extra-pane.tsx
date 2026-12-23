@@ -166,6 +166,7 @@ export const ExtraPane = ({ state, index }: Props) => {
 				drawing={drawing}
 				status={status}
 				hasInstrument={pane.instrumentId !== undefined}
+				onChooseSymbol={() => setSearching(true)}
 				symbol={instrument.data?.symbol}
 				instrumentId={pane.instrumentId}
 				instrumentType={instrument.data?.type}

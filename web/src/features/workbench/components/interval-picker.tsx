@@ -133,7 +133,7 @@ export const IntervalPicker = ({ resolution, onResolution }: Props) => {
 					size="sm"
 					onClick={() => onResolution(item.code)}
 					className={cn(
-						'px-2 font-mono text-xs',
+						'px-2 font-data text-xs',
 						resolution === item.code
 							? 'bg-muted text-foreground'
 							: 'text-muted-foreground',

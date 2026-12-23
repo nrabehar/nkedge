@@ -103,6 +103,8 @@ import { vertical } from './icons/vertical';
 import { waveSine } from './icons/waveSine';
 import { xabcd } from './icons/xabcd';
 import { zoomIn } from './icons/zoomIn';
+import { zoomOut } from './icons/zoomOut';
+import { resetView } from './icons/resetView';
 
 export type { IconDefinition, IconNode } from './types';
 
@@ -212,6 +214,8 @@ export const icons = {
   waveSine,
   xabcd,
   zoomIn,
+  zoomOut,
+  resetView,
 } as const;
 
 export type IconName = keyof typeof icons;

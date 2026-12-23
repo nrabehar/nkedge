@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { toLogicalRange, toSavedView } from './view-range'
+import {
+	latestInView,
+	MIN_VISIBLE_BARS,
+	toLogicalRange,
+	toSavedView,
+	ZOOM_STEP,
+	zoomedRange,
+} from './view-range'
 
 const times = Array.from({ length: 100 }, (_, index) => 1000 + index * 60)
 
@@ -41,5 +48,37 @@ describe('saved view', () => {
 	it('falls back to the latest bar when the saved time is newer than the data', () => {
 		const view = { span: 30, offset: -5, toTime: 99_999 }
 		expect(toLogicalRange(view, times)).toEqual({ from: 69, to: 99 })
+	})
+})
+
+describe('zoomedRange', () => {
+	it('keeps the right edge and narrows the span when zooming in', () => {
+		expect(zoomedRange({ from: 0, to: 100 }, 1)).toEqual({
+			from: 100 - 100 / ZOOM_STEP,
+			to: 100,
+		})
+	})
+
+	it('widens the span when zooming out', () => {
+		expect(zoomedRange({ from: 50, to: 100 }, -1)).toEqual({
+			from: 100 - 50 * ZOOM_STEP,
+			to: 100,
+		})
+	})
+
+	it('never shows fewer bars than the minimum', () => {
+		expect(zoomedRange({ from: 95, to: 100 }, 1)).toEqual({
+			from: 100 - MIN_VISIBLE_BARS,
+			to: 100,
+		})
+	})
+})
+
+describe('latestInView', () => {
+	it('tells whether the last bar is inside the visible range', () => {
+		expect(latestInView({ from: 10, to: 110 }, 100)).toBe(true)
+		expect(latestInView({ from: 10, to: 99 }, 100)).toBe(true)
+		expect(latestInView({ from: 10, to: 98.5 }, 100)).toBe(false)
+		expect(latestInView({ from: 0, to: 10 }, 0)).toBe(false)
 	})
 })
