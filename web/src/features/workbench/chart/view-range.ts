@@ -32,12 +32,15 @@ export const toLogicalRange = (
 	return { from: to - view.span, to }
 }
 
-export const ZOOM_STEP = 1.25
 export const MIN_VISIBLE_BARS = 8
 
-export const zoomedRange = (range: LogicalRange, direction: 1 | -1): LogicalRange => {
+export const zoomedRange = (
+	range: LogicalRange,
+	direction: 1 | -1,
+	factor: number,
+): LogicalRange => {
 	const span = range.to - range.from
-	const next = direction > 0 ? span / ZOOM_STEP : span * ZOOM_STEP
+	const next = direction > 0 ? span / factor : span * factor
 	return { from: range.to - Math.max(next, MIN_VISIBLE_BARS), to: range.to }
 }
 

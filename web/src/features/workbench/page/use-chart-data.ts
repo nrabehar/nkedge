@@ -14,6 +14,7 @@ import { useReplay } from '../hooks/use-replay'
 import { useSpread } from '../hooks/use-spread'
 import { workbenchStore } from '../state/workbench-store'
 import type { WorkbenchState } from '../state/workbench-state'
+import { useChartSettings } from '../state/chart-settings-store'
 
 export const useChartData = (state: WorkbenchState) => {
 	const instrument = useInstrument(state.instrumentId)
@@ -21,6 +22,7 @@ export const useChartData = (state: WorkbenchState) => {
 	const {
 		bars: rawBars,
 		status,
+		feed,
 		loadingOlder,
 		loadOlder,
 		reload,
@@ -35,9 +37,24 @@ export const useChartData = (state: WorkbenchState) => {
 	const loadedBars = useMemo(() => convertBars(rawBars, rate), [rawBars, rate])
 	const replay = useReplay(loadedBars)
 	const step = secondsOf(state.resolution)
+	const { atrLength, lineBreakDepth, reversalBoxes, kagiMultiple } = useChartSettings().symbol
 	const bars = useMemo(
-		() => reshape(replay.view, state.chartType, step),
-		[replay.view, state.chartType, step],
+		() =>
+			reshape(replay.view, state.chartType, step, {
+				atrLength,
+				lineBreakDepth,
+				reversalBoxes,
+				kagiMultiple,
+			}),
+		[
+			replay.view,
+			state.chartType,
+			step,
+			atrLength,
+			lineBreakDepth,
+			reversalBoxes,
+			kagiMultiple,
+		],
 	)
 	const latestBars = useRef(bars)
 	useEffect(() => {
@@ -87,6 +104,7 @@ export const useChartData = (state: WorkbenchState) => {
 		bars,
 		step,
 		status,
+		feed,
 		loadingOlder,
 		loadOlder,
 		reload,

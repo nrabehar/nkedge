@@ -10,11 +10,16 @@ export abstract class OutputChecker extends DeclarationChecker {
   protected checkDraw(statement: OutputStatement): void {
     const shape = statement.shape ?? 'line';
     if (statement.subject) {
-      this.expectPoint(
-        statement.subject,
-        this.check(statement.subject),
-        'The first point',
-      );
+      const found = this.check(statement.subject);
+      if (shape === 'path' && found.type.kind === 'list') {
+        this.expectPoint(
+          statement.subject,
+          { ...found, type: found.type.element },
+          'Each point of the path',
+        );
+      } else {
+        this.expectPoint(statement.subject, found, 'The first point');
+      }
     }
     if (statement.target) {
       this.expectPoint(

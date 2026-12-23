@@ -32,7 +32,12 @@ export const RailButton = ({
 				aria-pressed={active}
 				disabled={disabled}
 				onClick={onClick}
-				className={cn('relative', active && 'text-primary')}
+				className={cn(
+					'relative',
+					active &&
+						'text-foreground before:absolute before:inset-y-1.5 before:w-0.5 before:rounded-full before:bg-ring',
+					active && (side === 'left' ? 'before:-left-1.5' : 'before:-right-1.5'),
+				)}
 			>
 				{children}
 				{badge !== undefined && badge > 0 && (

@@ -126,7 +126,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 	const onReconnect = useCallback(() => reconcileRef.current?.(), [])
 	const latestTime =
 		slot.key === key && slot.status === 'ready' ? slot.bars.at(-1)?.time : undefined
-	useLiveBars(
+	const feed = useLiveBars(
 		{
 			instrument: fixed && ticks === undefined ? instrument : undefined,
 			step,
@@ -181,6 +181,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 		bars: current ? slot.bars : EMPTY.bars,
 		status: current ? slot.status : key === '' ? ('idle' as const) : ('loading' as const),
 		loadingOlder: current && slot.loadingOlder,
+		feed,
 		loadOlder,
 		reload,
 	}

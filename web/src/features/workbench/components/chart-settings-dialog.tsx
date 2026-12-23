@@ -4,13 +4,28 @@ import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
 
+import { resolveLocale } from '../engine/format'
+import { RANGE_IDS } from '../engine/ranges'
 import { timezones } from '../engine/time-format'
 import { workbenchCopy } from '../copy'
 import {
+	BROWSER_LOCALE,
 	BROWSER_ZONE,
+	MOTIONS,
+	UI_SCALES,
 	DATE_FORMATS,
 	LABEL_MODES,
 	LINE_MODES,
+	MAX_ATR_LENGTH,
+	MAX_KEYBOARD_JUMP,
+	MAX_REVERSAL,
+	MAX_LENS_REACH,
+	MAX_VOLUME_HEIGHT,
+	MAX_WATERMARK_SIZE,
+	MAX_ZOOM_STEP,
+	MIN_VOLUME_HEIGHT,
+	MIN_WATERMARK_SIZE,
+	MIN_ZOOM_STEP,
 	MAX_MARGIN,
 	MAX_PRECISION,
 	MAX_RIGHT_BARS,
@@ -26,7 +41,7 @@ import { chartSettingsStore, useChartSettings } from '../state/chart-settings-st
 
 import { Amount, Choice, Section, Slider, Toggle } from './settings-fields'
 
-const TABS = ['symbol', 'statusLine', 'scales', 'canvas', 'trading', 'alerts'] as const
+const TABS = ['symbol', 'statusLine', 'scales', 'canvas', 'trading', 'alerts', 'interface'] as const
 type Tab = (typeof TABS)[number]
 
 const GROUP_OF: Readonly<Record<Tab, SettingsGroup>> = {
@@ -36,6 +51,7 @@ const GROUP_OF: Readonly<Record<Tab, SettingsGroup>> = {
 	canvas: 'canvas',
 	trading: 'statusLine',
 	alerts: 'alerts',
+	interface: 'interface',
 }
 
 const DATE_SAMPLES: Readonly<Record<DateFormat, string>> = {
@@ -44,6 +60,13 @@ const DATE_SAMPLES: Readonly<Record<DateFormat, string>> = {
 	dmy: '29/09/1997',
 	mdy: '09/29/1997',
 }
+
+const LOCALE_SAMPLE = 1234567.89
+
+const localeSample = (choice: string): string =>
+	new Intl.NumberFormat(resolveLocale(choice, navigator.languages), {
+		minimumFractionDigits: 2,
+	}).format(LOCALE_SAMPLE)
 
 const DEFAULT_PRECISION = 'default'
 const PRECISIONS = [
@@ -122,6 +145,38 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 										: zone.replaceAll('_', ' ')
 								}
 								onChange={(timezone) => patch('symbol', { timezone })}
+							/>
+						</Section>
+						<Section title={copy.symbol.synthetic}>
+							<Amount
+								label={copy.symbol.atrLength}
+								value={symbol.atrLength}
+								min={1}
+								max={MAX_ATR_LENGTH}
+								suffix={copy.canvas.bars}
+								onChange={(atrLength) => patch('symbol', { atrLength })}
+							/>
+							<Amount
+								label={copy.symbol.lineBreakDepth}
+								value={symbol.lineBreakDepth}
+								min={1}
+								max={MAX_REVERSAL}
+								onChange={(lineBreakDepth) => patch('symbol', { lineBreakDepth })}
+							/>
+							<Amount
+								label={copy.symbol.reversalBoxes}
+								value={symbol.reversalBoxes}
+								min={1}
+								max={MAX_REVERSAL}
+								onChange={(reversalBoxes) => patch('symbol', { reversalBoxes })}
+							/>
+							<Amount
+								label={copy.symbol.kagiMultiple}
+								value={symbol.kagiMultiple}
+								min={0.5}
+								max={MAX_REVERSAL}
+								suffix={copy.canvas.times}
+								onChange={(kagiMultiple) => patch('symbol', { kagiMultiple })}
 							/>
 						</Section>
 					</>
@@ -324,14 +379,17 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								onChange={(livePulse) => patch('canvas', { livePulse })}
 							/>
 							<Toggle
-								label={copy.canvas.horizon}
-								checked={canvas.horizon}
-								onChange={(horizon) => patch('canvas', { horizon })}
-							/>
-							<Toggle
 								label={copy.canvas.cursorReadout}
 								checked={canvas.cursorReadout}
 								onChange={(cursorReadout) => patch('canvas', { cursorReadout })}
+							/>
+							<Amount
+								label={copy.canvas.lensReach}
+								value={canvas.lensReach}
+								min={0}
+								max={MAX_LENS_REACH}
+								suffix={copy.interface.pixels}
+								onChange={(lensReach) => patch('canvas', { lensReach })}
 							/>
 							<Toggle
 								label={copy.canvas.navigator}
@@ -397,6 +455,84 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								onChange={(marginRight) => patch('canvas', { marginRight })}
 							/>
 						</Section>
+						<Section title={copy.canvas.layers}>
+							<Amount
+								label={copy.canvas.volumeOpacity}
+								value={canvas.volumeOpacity}
+								min={0}
+								max={100}
+								suffix={copy.canvas.percent}
+								onChange={(volumeOpacity) => patch('canvas', { volumeOpacity })}
+							/>
+							<Amount
+								label={copy.canvas.volumeHeight}
+								value={canvas.volumeHeight}
+								min={MIN_VOLUME_HEIGHT}
+								max={MAX_VOLUME_HEIGHT}
+								suffix={copy.canvas.percent}
+								onChange={(volumeHeight) => patch('canvas', { volumeHeight })}
+							/>
+							<Amount
+								label={copy.canvas.areaOpacity}
+								value={canvas.areaOpacity}
+								min={0}
+								max={100}
+								suffix={copy.canvas.percent}
+								onChange={(areaOpacity) => patch('canvas', { areaOpacity })}
+							/>
+							<Amount
+								label={copy.canvas.watermarkOpacity}
+								value={canvas.watermarkOpacity}
+								min={0}
+								max={100}
+								suffix={copy.canvas.percent}
+								onChange={(watermarkOpacity) =>
+									patch('canvas', { watermarkOpacity })
+								}
+							/>
+							<Amount
+								label={copy.canvas.watermarkSize}
+								value={canvas.watermarkSize}
+								min={MIN_WATERMARK_SIZE}
+								max={MAX_WATERMARK_SIZE}
+								suffix={copy.interface.pixels}
+								onChange={(watermarkSize) => patch('canvas', { watermarkSize })}
+							/>
+						</Section>
+						<Section title={copy.canvas.moving}>
+							<Amount
+								label={copy.canvas.keyboardJump}
+								value={canvas.keyboardJump}
+								min={2}
+								max={MAX_KEYBOARD_JUMP}
+								suffix={copy.canvas.bars}
+								onChange={(keyboardJump) => patch('canvas', { keyboardJump })}
+							/>
+							<Amount
+								label={copy.canvas.zoomStep}
+								value={canvas.zoomStep}
+								min={MIN_ZOOM_STEP}
+								max={MAX_ZOOM_STEP}
+								suffix={copy.canvas.times}
+								onChange={(zoomStep) => patch('canvas', { zoomStep })}
+							/>
+							<Amount
+								label={copy.canvas.scrollShare}
+								value={canvas.scrollShare}
+								min={5}
+								max={100}
+								suffix={copy.canvas.percent}
+								onChange={(scrollShare) => patch('canvas', { scrollShare })}
+							/>
+							<Amount
+								label={copy.canvas.magnetRange}
+								value={canvas.magnetRange}
+								min={4}
+								max={MAX_LENS_REACH}
+								suffix={copy.interface.pixels}
+								onChange={(magnetRange) => patch('canvas', { magnetRange })}
+							/>
+						</Section>
 					</>
 				)
 			}
@@ -411,6 +547,90 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 						/>
 					</Section>
 				)
+			case 'interface': {
+				const choices = settings.interface
+				const locales = [
+					...new Set([BROWSER_LOCALE, ...navigator.languages, choices.locale]),
+				]
+				return (
+					<>
+						<Section title={copy.interface.reading}>
+							<Choice
+								label={copy.interface.scale}
+								value={choices.scale}
+								options={UI_SCALES}
+								labelOf={copy.interface.scaleOf}
+								onChange={(scale) => patch('interface', { scale })}
+							/>
+							<Choice
+								label={copy.interface.locale}
+								value={choices.locale}
+								options={locales}
+								labelOf={(option) =>
+									copy.interface.localeOf(option, localeSample(option))
+								}
+								onChange={(locale) => patch('interface', { locale })}
+							/>
+							<Choice
+								label={copy.interface.motion}
+								value={choices.motion}
+								options={MOTIONS}
+								labelOf={(option) => copy.interface.motions[option]}
+								onChange={(motion) => patch('interface', { motion })}
+							/>
+						</Section>
+						<Section title={copy.interface.header}>
+							<Toggle
+								label={copy.interface.headerPrice}
+								checked={choices.headerPrice}
+								onChange={(headerPrice) => patch('interface', { headerPrice })}
+							/>
+							<Toggle
+								label={copy.interface.headerStatus}
+								checked={choices.headerStatus}
+								onChange={(headerStatus) => patch('interface', { headerStatus })}
+							/>
+						</Section>
+						<Section title={copy.interface.footer}>
+							<Toggle
+								label={copy.interface.feedStatus}
+								checked={choices.feedStatus}
+								onChange={(feedStatus) => patch('interface', { feedStatus })}
+							/>
+							<fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+								<legend className="mb-1 text-sm text-muted-foreground">
+									{copy.interface.ranges}
+								</legend>
+								<div className="flex flex-wrap gap-1">
+									{RANGE_IDS.map((id) => {
+										const on = choices.ranges.includes(id)
+										return (
+											<Button
+												key={id}
+												size="xs"
+												variant={on ? 'secondary' : 'ghost'}
+												aria-pressed={on}
+												aria-label={workbenchCopy.rangeBar.ranges[id]}
+												onClick={() =>
+													patch('interface', {
+														ranges: RANGE_IDS.filter((range) =>
+															range === id
+																? !on
+																: choices.ranges.includes(range),
+														),
+													})
+												}
+											>
+												{id}
+											</Button>
+										)
+									})}
+								</div>
+							</fieldset>
+						</Section>
+					</>
+				)
+			}
 			default:
 				return (
 					<Section title={copy.alerts.visibility}>
@@ -446,8 +666,9 @@ export const ChartSettingsDialog = ({ open, onOpenChange }: Props) => {
 								aria-current={tab === name ? 'page' : undefined}
 								onClick={() => setTab(name)}
 								className={cn(
-									'cursor-pointer rounded-md px-2.5 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
-									tab === name && 'bg-accent font-medium text-accent-foreground',
+									'relative cursor-pointer rounded-md px-2.5 py-1.5 text-left text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+									tab === name &&
+										'bg-accent font-medium text-accent-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-ring',
 								)}
 							>
 								{copy.tabs[name]}

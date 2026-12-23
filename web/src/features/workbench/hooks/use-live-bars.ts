@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 
 import { buildUrl } from '$api/http-client'
@@ -25,18 +25,24 @@ export type LiveBarsSource = {
 	price: PriceSide
 }
 
+export const FEED_STATES = ['idle', 'connecting', 'live', 'reconnecting'] as const
+export type FeedState = (typeof FEED_STATES)[number]
+
 export const useLiveBars = (
 	{ instrument, step, offset, price }: LiveBarsSource,
 	onBar: (bar: Bar) => void,
 	onReconnect: () => void,
-) => {
+): FeedState => {
 	const handlers = useRef({ onBar, onReconnect })
+	const [feed, setFeed] = useState<{ key: string; state: FeedState }>({ key: '', state: 'idle' })
+	const key = instrument && offset !== undefined ? `${instrument}:${step}:${price}` : ''
 	useEffect(() => {
 		handlers.current = { onBar, onReconnect }
 	}, [onBar, onReconnect])
 
 	useEffect(() => {
 		if (!instrument || offset === undefined) return undefined
+		const streamKey = `${instrument}:${step}:${price}`
 		const source = new EventSource(
 			buildUrl('/v1/stream/bars', { instrument, step, offset, price }),
 		)
@@ -44,6 +50,10 @@ export const useLiveBars = (
 		source.addEventListener('open', () => {
 			if (opened) handlers.current.onReconnect()
 			opened = true
+			setFeed({ key: streamKey, state: 'live' })
+		})
+		source.addEventListener('error', () => {
+			setFeed({ key: streamKey, state: opened ? 'reconnecting' : 'connecting' })
 		})
 		source.addEventListener('bar', (event) => {
 			const parsed = barSchema.safeParse(JSON.parse(String(event.data)))
@@ -56,4 +66,7 @@ export const useLiveBars = (
 		})
 		return () => source.close()
 	}, [instrument, step, offset, price])
+
+	if (key === '') return 'idle'
+	return feed.key === key ? feed.state : 'connecting'
 }

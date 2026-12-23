@@ -29,6 +29,7 @@ import { toWatchItem } from './helpers'
 import { workbenchStore } from '../state/workbench-store'
 
 import type { DrawingLayerProps } from '../components/chart-view'
+import { useChartSettings } from '../state/chart-settings-store'
 
 const update = workbenchStore.update
 
@@ -66,6 +67,7 @@ export const ExtraPane = ({ state, index }: Props) => {
 	const {
 		bars: raw,
 		status,
+		feed,
 		loadingOlder,
 		loadOlder,
 		reload,
@@ -75,7 +77,17 @@ export const ExtraPane = ({ state, index }: Props) => {
 		price: state.price,
 	})
 	const step = secondsOf(pane.resolution)
-	const bars = useMemo(() => reshape(raw, pane.chartType, step), [raw, pane.chartType, step])
+	const { atrLength, lineBreakDepth, reversalBoxes, kagiMultiple } = useChartSettings().symbol
+	const bars = useMemo(
+		() =>
+			reshape(raw, pane.chartType, step, {
+				atrLength,
+				lineBreakDepth,
+				reversalBoxes,
+				kagiMultiple,
+			}),
+		[raw, pane.chartType, step, atrLength, lineBreakDepth, reversalBoxes, kagiMultiple],
+	)
 	const drawing = useMemo<DrawingLayerProps>(
 		() => ({
 			objects: NO_OBJECTS,
@@ -165,6 +177,7 @@ export const ExtraPane = ({ state, index }: Props) => {
 				step={step}
 				drawing={drawing}
 				status={status}
+				feed={feed}
 				hasInstrument={pane.instrumentId !== undefined}
 				onChooseSymbol={() => setSearching(true)}
 				symbol={instrument.data?.symbol}

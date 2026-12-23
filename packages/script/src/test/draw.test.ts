@@ -352,3 +352,26 @@ describe('session boxes', () => {
     expect(box?.items[0]?.x2).toBe(Date.UTC(2026, 0, 5, 12));
   });
 });
+
+describe('paths from a list of points', () => {
+  it('replaces the whole path with the points given on one bar', () => {
+    const [path] = draws(
+      `${HEADER}draw path [(time, close), (time + 10, close * 2), (time + 20, close)] when isLast { closed: true }`,
+    );
+    expect(path?.items.map((item) => item.y1)).toEqual([10, 20, 10]);
+    expect(path?.closed).toBe(true);
+  });
+
+  it('keeps only the points of the latest bar that drew', () => {
+    const [path] = draws(
+      `${HEADER}draw path [(time, close), (time + 10, close)] when close > 8`,
+    );
+    expect(path?.items.map((item) => item.y1)).toEqual([10, 10]);
+  });
+
+  it('rejects a list of values that are not points', () => {
+    expect(diagnose(`${HEADER}draw path [close, open]`)).toContain(
+      'error:S052',
+    );
+  });
+});

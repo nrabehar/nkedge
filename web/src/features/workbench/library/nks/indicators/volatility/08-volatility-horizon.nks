@@ -1,0 +1,40 @@
+indicator("Volatility Horizon", overlay=True, short="Horizon", precision=2)
+
+length: int = input(120, min=10, max=1000, label="Lookback", tooltip="Bars used to measure how much the price usually moves")
+reach: int = input(20, min=2, max=200, label="Bars ahead", tooltip="How far into the future the range is drawn")
+inner = input(1.0, min=0.1, max=5.0, label="Inner range (σ)")
+outer = input(2.0, min=0.1, max=5.0, label="Outer range (σ)")
+tint: color = input(#00BFA5, label="Color")
+
+sigma = stdev(log(close / close.prev), length)
+step = frame.seconds * 1000
+
+def coverage(multiple):
+    x = multiple / sqrt(2)
+    t = 1 / (1 + 0.3275911 * x)
+    poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t
+    return 1 - poly * exp(-x * x)
+
+def at(multiple, share):
+    ahead = reach * share
+    return (time + step * ahead, close * exp(multiple * sigma * sqrt(ahead)))
+
+def edge(multiple):
+    return [at(multiple, 0), at(multiple, 0.02), at(multiple, 0.05), at(multiple, 0.1), at(multiple, 0.17), at(multiple, 0.25), at(multiple, 0.35), at(multiple, 0.47), at(multiple, 0.6), at(multiple, 0.75), at(multiple, 0.87), at(multiple, 1)]
+
+def band(multiple):
+    return [at(multiple, 0), at(multiple, 0.02), at(multiple, 0.05), at(multiple, 0.1), at(multiple, 0.17), at(multiple, 0.25), at(multiple, 0.35), at(multiple, 0.47), at(multiple, 0.6), at(multiple, 0.75), at(multiple, 0.87), at(multiple, 1), at(-multiple, 1), at(-multiple, 0.87), at(-multiple, 0.75), at(-multiple, 0.6), at(-multiple, 0.47), at(-multiple, 0.35), at(-multiple, 0.25), at(-multiple, 0.17), at(-multiple, 0.1), at(-multiple, 0.05), at(-multiple, 0.02)]
+
+def tag(multiple):
+    return fmt(coverage(abs(multiple)) * 100, "0") + "%  " + fmtPrice(close * exp(multiple * sigma * sqrt(reach)))
+
+draw path band(outer) when isLast as "Outer range", color=#00000000, fill=alpha(tint, 0.06), closed=True
+draw path band(inner) when isLast as "Inner range", color=#00000000, fill=alpha(tint, 0.1), closed=True
+draw path edge(outer) when isLast as "Outer high", color=alpha(tint, 0.55), width=1, style=dashed
+draw path edge(-outer) when isLast as "Outer low", color=alpha(tint, 0.55), width=1, style=dashed
+draw path edge(inner) when isLast as "Inner high", color=tint, width=1
+draw path edge(-inner) when isLast as "Inner low", color=tint, width=1
+draw note at(outer, 1) when isLast as "Outer high price", text=tag(outer), color=tint, place=left, size=small
+draw note at(-outer, 1) when isLast as "Outer low price", text=tag(-outer), color=tint, place=left, size=small
+draw note at(inner, 1) when isLast as "Inner high price", text=tag(inner), color=tint, place=left, size=small
+draw note at(-inner, 1) when isLast as "Inner low price", text=tag(-inner), color=tint, place=left, size=small

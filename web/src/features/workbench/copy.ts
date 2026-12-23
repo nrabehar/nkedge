@@ -1,5 +1,13 @@
 export const workbenchCopy = {
 	title: 'Chart',
+	readout: {
+		choose: 'Choose a symbol',
+		change: (symbol: string | undefined) =>
+			symbol ? `${symbol}. Change the symbol` : 'Choose a symbol',
+		price: (price: string, change: string | undefined) =>
+			change ? `Last price ${price}, change today ${change}` : `Last price ${price}`,
+		market: { open: 'Market open', closed: 'Market closed', unknown: 'Market status unknown' },
+	},
 	toolbar: {
 		exportData: 'Export chart data (CSV)',
 		moreIntervals: 'More intervals',
@@ -103,7 +111,7 @@ export const workbenchCopy = {
 		status: { open: 'Open', closed: 'Closed', unknown: 'Unknown' },
 		sessions: {
 			continuous: '24/7',
-			forex: 'Sun 22:00 – Fri 22:00 UTC',
+			forex: 'Sun 22:00 to Fri 22:00 UTC',
 			unknown: 'Not available',
 		},
 	},
@@ -144,6 +152,13 @@ export const workbenchCopy = {
 	},
 	rangeBar: {
 		title: 'Visible range',
+		feed: {
+			idle: 'Not streaming',
+			connecting: 'Connecting',
+			live: 'Live',
+			reconnecting: 'Reconnecting',
+		},
+		feedLabel: (state: string) => `Price feed: ${state}`,
 		gotoTitle: 'Go to date',
 		gotoDescription: 'Scroll the chart to a given date.',
 		gotoConfirm: 'Go to',
@@ -320,6 +335,7 @@ export const workbenchCopy = {
 			canvas: 'Canvas',
 			trading: 'Trading',
 			alerts: 'Alerts',
+			interface: 'Interface',
 		},
 		symbol: {
 			candles: 'Candles',
@@ -332,6 +348,11 @@ export const workbenchCopy = {
 			precisionDefault: 'Default',
 			timezone: 'Timezone',
 			browserZone: 'Browser time',
+			synthetic: 'Renko, line break, range, Kagi and point and figure',
+			atrLength: 'Box size from the average range of the last',
+			lineBreakDepth: 'Lines needed to reverse a line break',
+			reversalBoxes: 'Boxes needed to reverse point and figure',
+			kagiMultiple: 'Kagi reversal, in boxes',
 		},
 		statusLine: {
 			instrument: 'Instrument',
@@ -386,8 +407,8 @@ export const workbenchCopy = {
 			horzGrid: 'Horizontal grid lines',
 			cursorLines: 'Cursor lines',
 			livePulse: 'Pulse on new price',
-			horizon: 'Volatility horizon (1σ and 2σ range ahead)',
 			cursorReadout: 'Values next to the cursor',
+			lensReach: 'Show the values within this distance of a candle',
 			navigator: 'History map under the chart',
 			colorVision: 'Rise and fall colours',
 			colorVisions: {
@@ -405,6 +426,18 @@ export const workbenchCopy = {
 			buttons: 'Buttons',
 			navigation: 'Navigation',
 			margins: 'Margins',
+			layers: 'Volume, area and watermark',
+			volumeOpacity: 'Volume opacity',
+			volumeHeight: 'Volume height',
+			areaOpacity: 'Area fill opacity',
+			watermarkOpacity: 'Watermark opacity',
+			watermarkSize: 'Watermark size',
+			moving: 'Moving around',
+			keyboardJump: 'Shift + arrow moves by',
+			zoomStep: 'Each zoom step scales by',
+			scrollShare: 'Back and forward buttons move by',
+			magnetRange: 'Weak magnet snaps within',
+			times: 'times',
 			top: 'Top',
 			bottom: 'Bottom',
 			right: 'Right',
@@ -416,6 +449,23 @@ export const workbenchCopy = {
 			visibility: 'Chart line visibility',
 			lines: 'Alert lines',
 			onlyActive: 'Only active alerts',
+		},
+		interface: {
+			reading: 'Reading',
+			scale: 'Interface size',
+			scaleOf: (scale: string) => `${scale}%`,
+			locale: 'Number format',
+			localeOf: (locale: string, sample: string) =>
+				locale === 'browser' ? `Browser language, ${sample}` : `${locale}, ${sample}`,
+			motion: 'Motion',
+			motions: { system: 'Follow the system', reduce: 'Reduce motion' },
+			header: 'Top bar',
+			headerPrice: 'Last price and daily change',
+			headerStatus: 'Market open or closed',
+			pixels: 'px',
+			footer: 'Bottom bar',
+			ranges: 'Quick ranges',
+			feedStatus: 'Price feed status',
 		},
 		levels: {
 			prevClose: 'Prev close',
@@ -452,7 +502,7 @@ export const workbenchCopy = {
 		newTool: 'New tool',
 		duplicate: 'Duplicate',
 		delete: 'Delete script',
-		confirmDelete: (name: string) => `Delete “${name}” and remove it from the chart?`,
+		confirmDelete: (name: string) => `Delete "${name}" and remove it from the chart?`,
 		export: 'Export',
 		exportSource: 'NkScript source (.nks)',
 		import: 'Import',
@@ -860,13 +910,13 @@ export const workbenchCopy = {
 	command: {
 		title: 'Command bar',
 		description: 'Type a symbol, a timeframe, an indicator or an action, then press Enter.',
-		placeholder: 'Symbol, timeframe, indicator or action — try “eth 4h rsi”',
+		placeholder: 'Type a symbol, a timeframe, an indicator or an action, for example 4h rsi',
 		results: 'Suggestions',
 		close: 'Close the command bar',
 		empty: 'Nothing matches. Try a ticker, a timeframe like 15m or 4h, or an indicator name.',
 		tip: 'Words combine: a symbol, a timeframe and indicators in one line are applied together.',
 		noSymbol: (words: string) =>
-			`No symbol matches “${words}”. The rest of the line still applies.`,
+			`No symbol matches "${words}". The rest of the line still applies.`,
 		switchTo: 'Switch the timeframe',
 		addIndicator: 'Add to the chart',
 		groups: {

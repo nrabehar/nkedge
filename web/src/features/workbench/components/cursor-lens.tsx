@@ -1,12 +1,14 @@
 import { cn } from '$/cn'
 
 import type { CrosshairSnapshot, CursorPoint } from '../chart/layer-types'
+import { onCandle } from '../chart/lens-reach'
 import { formatChange, formatPrice, formatVolume } from '../engine/format'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import { workbenchCopy } from '../copy'
 
 type CursorLensProps = {
 	point: CursorPoint | undefined
+	reach: number
 	snapshot: CrosshairSnapshot | undefined
 	reports: readonly InstanceReport[]
 	previousClose: number | undefined
@@ -31,6 +33,7 @@ const Row = ({ label, value, className }: { label: string; value: string; classN
 
 export const CursorLens = ({
 	point,
+	reach,
 	snapshot,
 	reports,
 	previousClose,
@@ -41,6 +44,7 @@ export const CursorLens = ({
 }: CursorLensProps) => {
 	const bar = snapshot?.bar
 	if (!point || point.pane !== 0 || !bar || snapshot.time === undefined) return null
+	if (!onCandle(point, reach)) return null
 	const copy = workbenchCopy.lens
 	const change = formatChange(bar.close, previousClose, digits)
 	const left = point.x > size.width * FLIP_X

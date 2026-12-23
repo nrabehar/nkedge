@@ -1,8 +1,8 @@
-import { kagi, pointFigure, rangeBars } from './synthetic-reversals'
+import { DEFAULT_REVERSAL_BOXES, kagi, pointFigure, rangeBars } from './synthetic-reversals'
 import type { Bar } from './bar'
-import { brickSize } from './brick-size'
+import { brickSize, DEFAULT_ATR_LENGTH } from './brick-size'
 
-const LINE_BREAK_DEPTH = 3
+export const DEFAULT_LINE_BREAK_DEPTH = 3
 const MAX_BRICKS_PER_BAR = 500
 
 const stamp = (time: number, step: number, index: number, count: number): number => {
@@ -61,7 +61,7 @@ export const renko = (bars: readonly Bar[], step: number, size = brickSize(bars)
 	return result
 }
 
-export const lineBreak = (bars: readonly Bar[], depth = LINE_BREAK_DEPTH): Bar[] => {
+export const lineBreak = (bars: readonly Bar[], depth = DEFAULT_LINE_BREAK_DEPTH): Bar[] => {
 	const first = bars[0]
 	if (!first) return []
 	const lines: Array<{ brick: Brick; time: number; volume: number }> = []
@@ -113,11 +113,31 @@ export const lineBreak = (bars: readonly Bar[], depth = LINE_BREAK_DEPTH): Bar[]
 	return lines.map((line) => toBar(line.brick, line.time, line.volume))
 }
 
-export const reshape = (bars: readonly Bar[], type: string, step: number): readonly Bar[] => {
-	if (type === 'renko') return renko(bars, step)
-	if (type === 'linebreak') return lineBreak(bars)
-	if (type === 'range') return rangeBars(bars)
-	if (type === 'kagi') return kagi(bars)
-	if (type === 'pointfigure') return pointFigure(bars)
+export type SyntheticParams = {
+	atrLength: number
+	lineBreakDepth: number
+	reversalBoxes: number
+	kagiMultiple: number
+}
+
+export const DEFAULT_SYNTHETIC: SyntheticParams = {
+	atrLength: DEFAULT_ATR_LENGTH,
+	lineBreakDepth: DEFAULT_LINE_BREAK_DEPTH,
+	reversalBoxes: DEFAULT_REVERSAL_BOXES,
+	kagiMultiple: 2,
+}
+
+export const reshape = (
+	bars: readonly Bar[],
+	type: string,
+	step: number,
+	params: SyntheticParams = DEFAULT_SYNTHETIC,
+): readonly Bar[] => {
+	const box = () => brickSize(bars, params.atrLength)
+	if (type === 'renko') return renko(bars, step, box())
+	if (type === 'linebreak') return lineBreak(bars, params.lineBreakDepth)
+	if (type === 'range') return rangeBars(bars, box())
+	if (type === 'kagi') return kagi(bars, box() * params.kagiMultiple)
+	if (type === 'pointfigure') return pointFigure(bars, box(), params.reversalBoxes)
 	return bars
 }

@@ -396,6 +396,33 @@ const drawHandle = (
       output.size = pick(MARK_SIZES, setting('size'), output.size);
       output.place = pick(NOTE_PLACES, setting('place'), output.place);
       output.corner = pick(CORNERS, setting('corner'), output.corner);
+      if (
+        shape === 'path' &&
+        Array.isArray(subject) &&
+        Array.isArray(subject[0])
+      ) {
+        const vertices = subject.flatMap((vertex) => {
+          const at = point(vertex);
+          return at ? [at] : [];
+        });
+        const fill = colorAt(extra['fill']);
+        named.clear();
+        output.items.splice(
+          0,
+          output.items.length,
+          ...vertices.map(([x, y]) => ({
+            bar,
+            x1: x,
+            y1: y,
+            x2: x,
+            y2: y,
+            color: colorAt(color),
+            fill,
+            text: fallbackText,
+          })),
+        );
+        return;
+      }
       const from = point(subject);
       const to = single ? from : point(target);
       if (!from || !to) return;

@@ -22,7 +22,6 @@ import {
 	NkIndicators,
 	NkKeyboard,
 	NkRedo,
-	NkSearch,
 	NkSettings,
 	NkSkipBack,
 	NkUndo,
@@ -59,13 +58,12 @@ import { CHART_TYPES } from '../state/workbench-state'
 import type { ChartKind } from '../state/workbench-state'
 
 type TopToolbarProps = {
-	symbol: string | undefined
+	readout: React.ReactNode
 	resolution: ResolutionCode
 	chartType: ChartKind
 	price: PriceSide
 	volume: boolean
 	replayActive: boolean
-	onSearch: () => void
 	onCompare: () => void
 	onUndo: () => void
 	onRedo: () => void
@@ -114,13 +112,12 @@ const toggleFullscreen = () => {
 const Separator = () => <span aria-hidden className="mx-1 h-5 w-px bg-border" />
 
 export const TopToolbar = ({
-	symbol,
+	readout,
 	resolution,
 	chartType,
 	price,
 	volume,
 	replayActive,
-	onSearch,
 	onCompare,
 	onUndo,
 	onRedo,
@@ -142,7 +139,7 @@ export const TopToolbar = ({
 	const { canUndo, canRedo } = useHistoryFlags()
 
 	return (
-		<header className="flex h-12 shrink-0 items-center gap-0.5 border-b bg-background px-2">
+		<header className="flex h-14 shrink-0 items-center gap-0.5 border-b bg-background px-2">
 			<Link
 				to="/"
 				aria-label="NkEdge"
@@ -150,31 +147,20 @@ export const TopToolbar = ({
 			>
 				<Logo className="h-5 w-auto text-foreground" />
 			</Link>
-			<div className="flex items-center rounded-lg border">
-				<Button
-					variant="ghost"
-					onClick={onSearch}
-					aria-label={toolbar.search}
-					className="gap-2 rounded-r-none font-semibold"
-				>
-					<NkSearch />
-					<span className="font-data">{symbol ?? toolbar.search}</span>
-				</Button>
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant="ghost"
-							aria-label={toolbar.compare}
-							onClick={onCompare}
-							size="icon"
-							className="rounded-l-none border-l"
-						>
-							<NkCirclePlus />
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>{toolbar.compare}</TooltipContent>
-				</Tooltip>
-			</div>
+			{readout}
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<Button
+						variant="ghost"
+						aria-label={toolbar.compare}
+						onClick={onCompare}
+						size="icon"
+					>
+						<NkCirclePlus />
+					</Button>
+				</TooltipTrigger>
+				<TooltipContent>{toolbar.compare}</TooltipContent>
+			</Tooltip>
 			<Separator />
 			<IntervalPicker resolution={resolution} onResolution={onResolution} />
 			<Separator />

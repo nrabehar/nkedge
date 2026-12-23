@@ -24,6 +24,7 @@ import { chartRenko } from './icons/chartRenko';
 import { chartStepLine } from './icons/chartStepLine';
 import { chevronLeft } from './icons/chevronLeft';
 import { chevronRight } from './icons/chevronRight';
+import { chevronDown } from './icons/chevronDown';
 import { chevronUp } from './icons/chevronUp';
 import { circle } from './icons/circle';
 import { circlePlus } from './icons/circlePlus';
@@ -134,6 +135,7 @@ export const icons = {
   chartStepLine,
   chevronLeft,
   chevronRight,
+  chevronDown,
   chevronUp,
   circle,
   circlePlus,

@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import { formatChange, formatPrice, formatVolume, priceDigits } from './format'
+import {
+	formatChange,
+	formatPrice,
+	formatVolume,
+	priceDigits,
+	resolveLocale,
+	setNumberLocale,
+} from './format'
 
 describe('format', () => {
 	it('picks digits from the price magnitude', () => {
@@ -35,5 +42,22 @@ describe('grouped prices', () => {
 		expect(formatPrice(1234567.891, 2)).toBe('1,234,567.89')
 		expect(formatPrice(1.08123, 5)).toBe('1.08123')
 		expect(formatChange(3650, 3600, 2)?.text).toBe('+50.00 (+1.39%)')
+	})
+})
+
+describe('number locale', () => {
+	afterEach(() => setNumberLocale('en-US'))
+
+	it('formats prices, changes and volumes with the chosen locale', () => {
+		setNumberLocale('de-DE')
+		expect(formatPrice(1234567.891, 2)).toBe('1.234.567,89')
+		expect(formatChange(3650, 3600, 2)?.text).toBe('+50,00 (+1,39%)')
+		expect(formatVolume(20_670)).toBe('20,67K')
+	})
+
+	it('resolves the browser language and falls back to a supported locale', () => {
+		expect(resolveLocale('browser', ['fr-FR'])).toBe('fr-FR')
+		expect(resolveLocale('browser', [])).toBe('en-US')
+		expect(resolveLocale('de-DE', ['fr-FR'])).toBe('de-DE')
 	})
 })
