@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { applyTemplate, MAX_TEMPLATES, removeTemplate, saveTemplate } from './template-state'
+import { applyTemplate, removeTemplate, saveTemplate } from './template-state'
+
+const MAX_TEMPLATES = 30
 import { addIndicator, DEFAULT_STATE, parseState, updateIndicator } from './workbench-state'
 
 const configured = () => {
@@ -11,7 +13,7 @@ const configured = () => {
 
 describe('templates', () => {
 	it('captures the layout without instance ids', () => {
-		const saved = saveTemplate(configured(), '  Trend  ', 't1')
+		const saved = saveTemplate(configured(), '  Trend  ', 't1', MAX_TEMPLATES)
 		expect(saved.templates).toHaveLength(1)
 		expect(saved.templates[0]).toMatchObject({
 			name: 'Trend',
@@ -27,23 +29,23 @@ describe('templates', () => {
 	})
 
 	it('ignores empty names and replaces templates of the same name', () => {
-		expect(saveTemplate(DEFAULT_STATE, '   ', 'x')).toBe(DEFAULT_STATE)
-		const once = saveTemplate(configured(), 'A', '1')
-		const twice = saveTemplate(once, 'A', '2')
+		expect(saveTemplate(DEFAULT_STATE, '   ', 'x', MAX_TEMPLATES)).toBe(DEFAULT_STATE)
+		const once = saveTemplate(configured(), 'A', '1', MAX_TEMPLATES)
+		const twice = saveTemplate(once, 'A', '2', MAX_TEMPLATES)
 		expect(twice.templates.map((item) => item.id)).toEqual(['2'])
 	})
 
 	it('keeps only the latest templates', () => {
 		let state = DEFAULT_STATE
 		for (let index = 0; index < MAX_TEMPLATES + 3; index += 1) {
-			state = saveTemplate(state, `T${index}`, String(index))
+			state = saveTemplate(state, `T${index}`, String(index), MAX_TEMPLATES)
 		}
 		expect(state.templates).toHaveLength(MAX_TEMPLATES)
 		expect(state.templates.at(-1)?.name).toBe(`T${MAX_TEMPLATES + 2}`)
 	})
 
 	it('applies a template with fresh instance ids and skips missing scripts', () => {
-		let state = saveTemplate(configured(), 'Trend', 't1')
+		let state = saveTemplate(configured(), 'Trend', 't1', MAX_TEMPLATES)
 		state = addIndicator(state, 'user:gone', 'b')
 		const source = {
 			...state,
@@ -68,7 +70,7 @@ describe('templates', () => {
 	})
 
 	it('removes a template and parses states saved without templates', () => {
-		const saved = saveTemplate(configured(), 'A', '1')
+		const saved = saveTemplate(configured(), 'A', '1', MAX_TEMPLATES)
 		expect(removeTemplate(saved, '1').templates).toEqual([])
 		const { templates: _unused, ...legacy } = DEFAULT_STATE
 		expect(parseState(legacy).templates).toEqual([])

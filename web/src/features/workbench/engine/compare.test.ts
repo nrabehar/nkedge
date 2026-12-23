@@ -50,6 +50,7 @@ describe('compareLines', () => {
 				{ id: 'b', symbol: 'BBB' },
 			],
 			loaded,
+			['#f59e0b'],
 		)
 		expect(lines).toHaveLength(1)
 		expect(lines[0]).toMatchObject({ id: 'a', symbol: 'AAA' })

@@ -9,10 +9,6 @@ export type CompareLine = {
 	points: ComparePoint[]
 }
 
-export const COMPARE_COLORS = ['#f59e0b', '#a855f7', '#06b6d4', '#ec4899', '#84cc16', '#f97316']
-
-export const MAX_COMPARE = COMPARE_COLORS.length
-
 export const rebase = (main: readonly Bar[], other: readonly Bar[]): ComparePoint[] => {
 	const first = main[0]
 	const last = main.at(-1)
@@ -31,6 +27,7 @@ export const compareLines = (
 	main: readonly Bar[],
 	items: readonly { id: string; symbol: string }[],
 	loaded: ReadonlyMap<string, readonly Bar[]>,
+	palette: readonly string[],
 ): CompareLine[] =>
 	items.flatMap((item, index) => {
 		const bars = loaded.get(item.id)
@@ -42,7 +39,7 @@ export const compareLines = (
 					{
 						id: item.id,
 						symbol: item.symbol,
-						color: COMPARE_COLORS[index % COMPARE_COLORS.length] ?? '#f59e0b',
+						color: palette[index % palette.length] ?? 'currentColor',
 						points,
 					},
 				]

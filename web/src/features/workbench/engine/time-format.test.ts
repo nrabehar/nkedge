@@ -9,6 +9,7 @@ import {
 	zoneOffsetSeconds,
 } from './time-format'
 import type { TimeFormat } from './time-format'
+import { setNumberLocale } from './format'
 
 const base: TimeFormat = { timezone: 'UTC', dateFormat: 'dMonYy', hours12: false, weekday: true }
 const AT = Date.UTC(2025, 8, 29, 14, 5, 9) / 1000
@@ -96,5 +97,27 @@ describe('zoneOffsetSeconds', () => {
 		expect(zoneOffsetSeconds(AT, 'Indian/Antananarivo')).toBe(10_800)
 		expect(zoneOffsetSeconds(AT, 'America/New_York')).toBe(-14_400)
 		expect(zoneOffsetSeconds(Date.UTC(2025, 0, 15) / 1000, 'America/New_York')).toBe(-18_000)
+	})
+})
+
+describe('dates in the chosen language', () => {
+	const utc: TimeFormat = { timezone: 'UTC', dateFormat: 'dMonYy', hours12: false, weekday: true }
+	const at = Date.UTC(2026, 11, 23, 14, 5, 0) / 1000
+
+	it('names months and days in that language', () => {
+		setNumberLocale('fr-FR')
+		expect(formatTick(at, 'month', utc)).toBe('déc.')
+		expect(formatCrosshairTime(at, utc)).toBe("mer. 23 déc. '26 14:05")
+		setNumberLocale('en-US')
+		expect(formatCrosshairTime(at, utc)).toBe("Wed 23 Dec '26 14:05")
+	})
+
+	it('keeps numeric dates and the zone offset readable', () => {
+		setNumberLocale('de-DE')
+		expect(formatCrosshairTime(at, { ...utc, dateFormat: 'isoDate', weekday: false })).toBe(
+			'2026-12-23 14:05',
+		)
+		expect(zoneLabel(at, 'UTC')).toBe('UTC')
+		setNumberLocale('en-US')
 	})
 })

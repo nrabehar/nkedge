@@ -74,9 +74,12 @@ export const setPaneChartType = (
 	chartType: ChartKind,
 ): WorkbenchState => patchPane(state, index, { chartType })
 
-export const MAX_SAVED_LAYOUTS = 20
-
-export const saveLayout = (state: WorkbenchState, name: string, id: string): WorkbenchState => {
+export const saveLayout = (
+	state: WorkbenchState,
+	name: string,
+	id: string,
+	most: number,
+): WorkbenchState => {
 	const label = name.trim()
 	if (label === '') return state
 	const saved: SavedLayout = {
@@ -89,7 +92,7 @@ export const saveLayout = (state: WorkbenchState, name: string, id: string): Wor
 		resolution: state.resolution,
 	}
 	const others = state.layouts.filter((item) => item.name !== label)
-	return { ...state, layouts: [...others, saved].slice(-MAX_SAVED_LAYOUTS) }
+	return { ...state, layouts: [...others, saved].slice(-most) }
 }
 
 export const applySavedLayout = (state: WorkbenchState, id: string): WorkbenchState => {

@@ -18,8 +18,8 @@ const TREND = {
 } as const
 
 const LED = {
-	open: 'bg-up shadow-[0_0_0_3px_color-mix(in_oklab,var(--up)_22%,transparent)]',
-	closed: 'bg-down shadow-[0_0_0_3px_color-mix(in_oklab,var(--down)_22%,transparent)]',
+	open: 'bg-up',
+	closed: 'bg-down',
 	unknown: 'bg-muted-foreground',
 } as const
 

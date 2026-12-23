@@ -1,6 +1,5 @@
 import type { Bar } from './bar'
-import { categoryOf } from './instrument-category'
-import type { InstrumentCategory } from './instrument-category'
+import type { MarketCategory } from './instrument-category'
 
 export type MarketStatus = 'open' | 'closed' | 'unknown'
 export type SessionKind = 'continuous' | 'forex' | 'unknown'
@@ -16,8 +15,7 @@ export type SymbolStats = {
 
 const DAY = 86_400
 
-export const sessionKindOf = (type: string): SessionKind => {
-	const category: InstrumentCategory | undefined = categoryOf(type)
+export const sessionKindOf = (category: MarketCategory | undefined): SessionKind => {
 	if (category === 'crypto') return 'continuous'
 	if (category === 'forex') return 'forex'
 	return 'unknown'

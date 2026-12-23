@@ -9,6 +9,20 @@ interface ProviderField {
   suggestions?: readonly string[];
 }
 
+export const INSTRUMENT_CATEGORIES = [
+  'stocks',
+  'funds',
+  'futures',
+  'forex',
+  'crypto',
+  'indices',
+  'bonds',
+  'commodities',
+  'cfd',
+] as const;
+
+export type InstrumentCategory = (typeof INSTRUMENT_CATEGORIES)[number];
+
 interface ProviderResolution {
   code: string;
   native: string;
@@ -20,6 +34,7 @@ export interface ProviderDescriptor {
   logo?: string;
   fields: readonly ProviderField[];
   resolutions: readonly ProviderResolution[];
+  categories?: Readonly<Record<string, InstrumentCategory>>;
 }
 
 export interface ProviderDescriptorView {
@@ -39,6 +54,11 @@ export const describe = (
   fields: descriptor.fields,
   resolutions: descriptor.resolutions.map((item) => item.code),
 });
+
+export const categoryOf = (
+  descriptor: ProviderDescriptor | undefined,
+  type: string,
+): InstrumentCategory | undefined => descriptor?.categories?.[type];
 
 export const nativeResolution = (
   descriptor: ProviderDescriptor,

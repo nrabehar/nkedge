@@ -38,6 +38,16 @@ export const capitalDescriptor: ProviderDescriptor = {
   type: PROVIDER,
   label: 'Capital.com',
   logo: 'https://capital.com/favicon.ico',
+  categories: {
+    CURRENCIES: 'forex',
+    CRYPTOCURRENCIES: 'crypto',
+    SHARES: 'stocks',
+    INDICES: 'indices',
+    COMMODITIES: 'commodities',
+    BONDS: 'bonds',
+    RATES: 'bonds',
+    ETF: 'funds',
+  },
   fields: [
     {
       key: 'baseUrl',

@@ -1,14 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { fetchInstrument, fetchInstrumentDetails, fetchInstruments } from '../api/chart-api'
+import { useChartSettings } from '../state/chart-settings-store'
 
-export const useInstrumentSearch = (query: string) =>
-	useQuery({
-		queryKey: ['instruments', query],
-		queryFn: () => fetchInstruments(query),
+import { useChartLimits, within } from './use-chart-limits'
+
+export const useInstrumentSearch = (query: string) => {
+	const wanted = useChartSettings().data.searchResults
+	const limit = within(wanted, useChartLimits()?.instruments.max)
+	return useQuery({
+		queryKey: ['instruments', query, limit],
+		queryFn: () => fetchInstruments(query, limit),
 		staleTime: 60_000,
 		placeholderData: (previous) => previous,
 	})
+}
 
 export const useInstrument = (id: string | undefined) =>
 	useQuery({

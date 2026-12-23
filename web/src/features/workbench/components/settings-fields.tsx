@@ -3,11 +3,11 @@ import { useId, useState } from 'react'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
+import { RgbaInput } from './rgba-input'
+
 export const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
 	<section className="flex flex-col gap-3">
-		<h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-			{title}
-		</h3>
+		<h3 className="text-sm font-semibold">{title}</h3>
 		{children}
 	</section>
 )
@@ -155,4 +155,50 @@ export const Slider = ({
 		onChange={(event) => onChange(Number(event.target.value))}
 		className="w-32 cursor-pointer accent-(--ring) disabled:cursor-default disabled:opacity-50"
 	/>
+)
+
+export const Paint = ({
+	label,
+	value,
+	onChange,
+}: {
+	label: string
+	value: number
+	onChange: (value: number) => void
+}) => {
+	const id = useId()
+	return (
+		<Row label={label} htmlFor={id}>
+			<RgbaInput id={id} label={label} value={value} onChange={onChange} />
+		</Row>
+	)
+}
+
+export const Palette = ({
+	label,
+	values,
+	itemLabel,
+	onChange,
+}: {
+	label: string
+	values: readonly number[]
+	itemLabel: (index: number) => string
+	onChange: (values: number[]) => void
+}) => (
+	<fieldset className="m-0 grid grid-cols-[10rem_minmax(0,16rem)] items-start gap-3 border-0 p-0 text-sm">
+		<legend className="float-left w-40">{label}</legend>
+		<span className="flex flex-wrap gap-2">
+			{values.map((value, index) => (
+				<RgbaInput
+					key={index}
+					compact
+					label={itemLabel(index)}
+					value={value}
+					onChange={(next) =>
+						onChange(values.map((item, at) => (at === index ? next : item)))
+					}
+				/>
+			))}
+		</span>
+	</fieldset>
 )

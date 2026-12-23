@@ -50,19 +50,21 @@ export const WorkbenchPage = () => {
 	const shortcuts = usePageShortcuts(data, session, alerts, dialogs)
 	const settings = useChartSettings()
 	const vision = settings.canvas.colorVision
-	const { scale, motion, locale, toolDock } = settings.interface
+	const { scale, motion, locale, editorFont } = settings.interface
 
 	useEffect(() => {
 		const root = document.documentElement
 		root.dataset.vision = vision
 		root.dataset.motion = motion
 		root.style.fontSize = `${scale}%`
+		root.style.setProperty('--editor-font', `${String(editorFont)}px`)
 		return () => {
 			delete root.dataset.vision
 			delete root.dataset.motion
 			root.style.removeProperty('font-size')
+			root.style.removeProperty('--editor-font')
 		}
-	}, [vision, motion, scale])
+	}, [vision, motion, scale, editorFont])
 	setNumberLocale(resolveLocale(locale, navigator.languages))
 
 	return (
@@ -70,9 +72,7 @@ export const WorkbenchPage = () => {
 			<div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
 				<TopBar state={state} data={data} dialogs={dialogs} alerts={alerts} />
 				<div className="flex min-h-0 flex-1">
-					{toolDock === 'rail' && (
-						<LeftBar placement="rail" state={state} session={session} />
-					)}
+					<LeftBar state={state} session={session} />
 					<div className="flex min-w-0 flex-1 flex-col">
 						<div className={cn('grid min-h-0 flex-1', GRID[state.layout])}>
 							<div className="flex min-h-0 min-w-0 flex-col">
@@ -82,15 +82,6 @@ export const WorkbenchPage = () => {
 									session={session}
 									alerts={alerts}
 									indicatorSettings={indicatorSettings}
-									dock={
-										toolDock === 'dock' && (
-											<LeftBar
-												placement="dock"
-												state={state}
-												session={session}
-											/>
-										)
-									}
 									onChooseSymbol={() => dialogs.setSearching(true)}
 								/>
 							</div>
