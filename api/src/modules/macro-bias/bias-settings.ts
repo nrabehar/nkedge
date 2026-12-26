@@ -1,0 +1,204 @@
+import { z } from 'zod';
+
+export const FACTORS = [
+  'surprise',
+  'rates',
+  'expectations',
+  'risk',
+  'positioning',
+  'tone',
+] as const;
+export type Factor = (typeof FACTORS)[number];
+
+const subjectCode = z.string().trim().min(2).max(12).toUpperCase();
+const seriesRef = z.string().trim().min(3).max(200);
+
+const pairSchema = z.object({ base: subjectCode, quote: subjectCode });
+
+const surpriseSchema = z.object({
+  lookbackHours: z.int().min(1).max(2160),
+  halfLifeHours: z.number().min(1).max(720),
+  clip: z.number().min(0.5).max(10),
+  minSamples: z.int().min(3).max(200),
+  scale: z.number().min(0.1).max(20),
+  importanceWeights: z.tuple([
+    z.number().min(0).max(1),
+    z.number().min(0).max(1),
+    z.number().min(0).max(1),
+    z.number().min(0).max(1),
+  ]),
+  inversePatterns: z.array(z.string().trim().min(2).max(60)).max(100),
+  trustBackfilledConsensus: z.boolean(),
+});
+
+const ratesSchema = z.object({
+  refs: z.array(seriesRef).max(100),
+  horizonDays: z.int().min(1).max(365),
+  scaleBp: z.number().min(1).max(500),
+});
+
+const expectationsSchema = z.object({
+  scaleBp: z.number().min(1).max(500),
+  maxAgeHours: z.int().min(1).max(720),
+});
+
+const riskSchema = z.object({
+  refs: z.array(seriesRef).max(20),
+  lookbackDays: z.int().min(20).max(3650),
+  havens: z.record(subjectCode, z.number().min(-2).max(2)),
+});
+
+const positioningSchema = z.object({
+  lookbackWeeks: z.int().min(26).max(520),
+  extreme: z.number().min(1).max(40),
+});
+
+const validationSchema = z.object({
+  enforce: z.boolean(),
+  horizonsMinutes: z.array(z.int().min(5).max(43_200)).min(1).max(6),
+  gateHorizonMinutes: z.int().min(5).max(43_200),
+  sampleEveryMinutes: z.int().min(5).max(1440),
+  lookbackDays: z.int().min(30).max(3650),
+  folds: z.int().min(2).max(12),
+  minPositiveFolds: z.int().min(1).max(12),
+  minIc: z.number().min(0).max(0.5),
+  minTStat: z.number().min(0).max(10),
+  minSamples: z.int().min(30).max(1_000_000),
+  everyHours: z.int().min(1).max(168),
+});
+
+const blackoutSchema = z.object({
+  minImportance: z.int().min(1).max(3),
+  beforeMinutes: z.int().min(0).max(240),
+  afterMinutes: z.int().min(0).max(240),
+});
+
+const fields = {
+  everySeconds: z.int().min(10).max(3600),
+  retentionDays: z.int().min(7).max(3650),
+  weights: z.record(z.enum(FACTORS), z.number().min(0).max(5)),
+  surprise: surpriseSchema,
+  rates: ratesSchema,
+  expectations: expectationsSchema,
+  risk: riskSchema,
+  positioning: positioningSchema,
+  validation: validationSchema,
+  blackout: blackoutSchema,
+  aliases: z.record(z.string().trim().min(1).max(40).toUpperCase(), pairSchema),
+};
+
+const storedSchema = z.object(fields);
+
+export type BiasSettings = z.infer<typeof storedSchema>;
+export type FactorWeights = BiasSettings['weights'];
+export type BlackoutSettings = BiasSettings['blackout'];
+
+export const biasSettingsPatchSchema = z.strictObject(fields).partial();
+export type BiasSettingsPatch = z.infer<typeof biasSettingsPatchSchema>;
+
+const DEFAULT_BIAS_SETTINGS: BiasSettings = {
+  everySeconds: 60,
+  retentionDays: 730,
+  weights: {
+    surprise: 1,
+    rates: 1,
+    expectations: 0.5,
+    risk: 0.5,
+    positioning: 0.5,
+    tone: 0,
+  },
+  surprise: {
+    lookbackHours: 240,
+    halfLifeHours: 48,
+    clip: 3,
+    minSamples: 8,
+    scale: 2,
+    importanceWeights: [0, 0.25, 0.6, 1],
+    inversePatterns: [
+      'unemployment',
+      'jobless',
+      'claims',
+      'claimant',
+      'jobseekers',
+    ],
+    trustBackfilledConsensus: true,
+  },
+  rates: {
+    refs: [
+      'us-treasury:2 Yr',
+      'ecb:YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_2Y',
+      'boe:IUDSNPY',
+      'boc:BD.CDN.2YR.DQ.YLD',
+      'boj:FM01/STRDCLUCON',
+      'snb:snboffzisa:LZ',
+    ],
+    horizonDays: 20,
+    scaleBp: 25,
+  },
+  expectations: { scaleBp: 25, maxAgeHours: 48 },
+  risk: {
+    refs: ['cboe:VIX'],
+    lookbackDays: 250,
+    havens: {
+      JPY: 1,
+      CHF: 0.7,
+      USD: 0.5,
+      XAU: 0.6,
+      AUD: -0.8,
+      NZD: -0.8,
+      CAD: -0.4,
+      SPX: -1,
+      NDX: -1,
+      BTC: -0.7,
+    },
+  },
+  positioning: { lookbackWeeks: 156, extreme: 10 },
+  validation: {
+    enforce: true,
+    horizonsMinutes: [60, 240, 1440],
+    gateHorizonMinutes: 240,
+    sampleEveryMinutes: 60,
+    lookbackDays: 365,
+    folds: 5,
+    minPositiveFolds: 4,
+    minIc: 0.02,
+    minTStat: 2,
+    minSamples: 300,
+    everyHours: 6,
+  },
+  blackout: { minImportance: 3, beforeMinutes: 5, afterMinutes: 10 },
+  aliases: {
+    US500: { base: 'SPX', quote: 'USD' },
+    SPX500: { base: 'SPX', quote: 'USD' },
+    US100: { base: 'NDX', quote: 'USD' },
+    USTEC: { base: 'NDX', quote: 'USD' },
+    NAS100: { base: 'NDX', quote: 'USD' },
+    GOLD: { base: 'XAU', quote: 'USD' },
+    SILVER: { base: 'XAG', quote: 'USD' },
+    OIL_CRUDE: { base: 'WTI', quote: 'USD' },
+    USOIL: { base: 'WTI', quote: 'USD' },
+    WTI: { base: 'WTI', quote: 'USD' },
+  },
+};
+
+export const mergeBiasSettings = (
+  current: BiasSettings,
+  patch: BiasSettingsPatch,
+): BiasSettings | string => {
+  const merged = storedSchema.safeParse({ ...current, ...patch });
+  if (!merged.success) return 'invalid_bias_settings';
+  const { validation } = merged.data;
+  if (!validation.horizonsMinutes.includes(validation.gateHorizonMinutes)) {
+    return 'gate_horizon_not_validated';
+  }
+  if (validation.minPositiveFolds > validation.folds) {
+    return 'more_positive_folds_than_folds';
+  }
+  return merged.data;
+};
+
+export const readBiasSettings = (stored: unknown): BiasSettings => {
+  const values = typeof stored === 'object' && stored !== null ? stored : {};
+  const merged = mergeBiasSettings(DEFAULT_BIAS_SETTINGS, values);
+  return typeof merged === 'string' ? DEFAULT_BIAS_SETTINGS : merged;
+};

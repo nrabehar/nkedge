@@ -19,6 +19,8 @@ const STORED_FIELDS = {
   previous: true,
   firstActual: true,
   actualAt: true,
+  consensus: true,
+  consensusAt: true,
 } as const;
 
 export interface UpcomingEvent {

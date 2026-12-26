@@ -22,10 +22,14 @@ const event = (patch: Partial<CalendarEvent> = {}): CalendarEvent => ({
   ...patch,
 });
 
+const SEEN = new Date('2026-12-14T09:00:00Z');
+
 const stored = (patch: Partial<StoredEvent> = {}): StoredEvent => ({
   ...event(),
   firstActual: null,
   actualAt: null,
+  consensus: 0.3,
+  consensusAt: SEEN,
   ...patch,
 });
 
@@ -66,6 +70,37 @@ describe('event plans', () => {
     expect(
       planEvent(stored(), event({ scheduledAt: moved }), NOW),
     ).toMatchObject({ scheduledAt: moved });
+  });
+});
+
+describe('consensus plans', () => {
+  it('records the consensus seen before the release', () => {
+    expect(planEvent(undefined, event(), NOW)).toMatchObject({
+      consensus: 0.3,
+      consensusAt: NOW,
+    });
+  });
+
+  it('follows consensus changes until the release', () => {
+    expect(planEvent(stored(), event({ forecast: 0.2 }), NOW)).toMatchObject({
+      consensus: 0.2,
+      consensusAt: NOW,
+    });
+  });
+
+  it('freezes the consensus once the actual is out', () => {
+    const next = planEvent(
+      stored(),
+      event({ actual: 0.4, forecast: 0.4 }),
+      NOW,
+    );
+    expect(next).toMatchObject({ consensus: 0.3, consensusAt: SEEN });
+  });
+
+  it('marks a consensus first seen after the release as untrusted', () => {
+    const later = new Date('2026-12-20T00:00:00Z');
+    const next = planEvent(undefined, event({ actual: 0.4 }), later);
+    expect(next).toMatchObject({ consensus: 0.3, consensusAt: null });
   });
 });
 
