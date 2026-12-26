@@ -43,9 +43,14 @@ export class SecretsService {
   }
 
   async deleteSecret(name: string): Promise<void> {
-    const sources = await this.prisma.dataSource.findMany({
-      select: { name: true, config: true },
-    });
+    const sources = [
+      ...(await this.prisma.dataSource.findMany({
+        select: { name: true, config: true },
+      })),
+      ...(await this.prisma.macroSource.findMany({
+        select: { name: true, config: true },
+      })),
+    ];
     const users = sources.filter((item) =>
       secretNames(item.config).includes(name),
     );
