@@ -1,3 +1,6 @@
+import { useCan } from '#/auth'
+import { SignalsPanel } from '#/signals'
+
 import { AlertsPanel } from '../components/alerts-panel'
 import { DataWindowPanel } from '../components/data-window-panel'
 import { ObjectTreePanel } from '../components/object-tree-panel'
@@ -41,6 +44,7 @@ type Props = {
 
 export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => {
 	const lockedIds = lockedIndicatorIds(state.indicators, state.drawingOptions.lockIndicators)
+	const signals = useCan('use_signals')
 	return (
 		<>
 			{state.panels.alerts && (
@@ -64,6 +68,24 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 						update((current) => ({
 							...current,
 							panels: { ...current.panels, alerts: false },
+						}))
+					}
+				/>
+			)}
+			{state.panels.signals && signals && (
+				<SignalsPanel
+					activeInstrumentId={state.instrumentId}
+					onShow={(signal) =>
+						update((current) => ({
+							...current,
+							instrumentId: signal.instrumentId,
+							resolution: signal.resolution,
+						}))
+					}
+					onClose={() =>
+						update((current) => ({
+							...current,
+							panels: { ...current.panels, signals: false },
 						}))
 					}
 				/>

@@ -273,6 +273,57 @@
 	}
 }
 
+@keyframes arrive-up {
+	from {
+		background-color: color-mix(in oklab, var(--up) 18%, transparent);
+	}
+}
+
+@keyframes arrive-down {
+	from {
+		background-color: color-mix(in oklab, var(--down) 18%, transparent);
+	}
+}
+
+@utility arrive-flash {
+	@media (prefers-reduced-motion: no-preference) {
+		&[data-arrive='long'] {
+			animation:
+				arrive-up 1600ms var(--ease-out-strong),
+				enter-rise 360ms var(--ease-out-strong) backwards;
+		}
+		&[data-arrive='short'] {
+			animation:
+				arrive-down 1600ms var(--ease-out-strong),
+				enter-rise 360ms var(--ease-out-strong) backwards;
+		}
+	}
+}
+
+@keyframes beacon-ring {
+	from {
+		opacity: 0.7;
+		transform: scale(1);
+	}
+	to {
+		opacity: 0;
+		transform: scale(2.6);
+	}
+}
+
+@utility beacon {
+	@media (prefers-reduced-motion: no-preference) {
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			background: inherit;
+			animation: beacon-ring 2.4s var(--ease-out-strong) infinite;
+		}
+	}
+}
+
 :root[data-motion='reduce'] *,
 :root[data-motion='reduce'] *::before,
 :root[data-motion='reduce'] *::after {

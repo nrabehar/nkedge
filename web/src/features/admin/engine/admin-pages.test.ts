@@ -19,18 +19,24 @@ describe('allowedPages', () => {
 		expect(keys).toEqual(['sources'])
 	})
 
+	it('shows signals to whoever manages them', () => {
+		const keys = allowedPages(['manage_signals'], none).map((page) => page.key)
+		expect(keys).toEqual(['signals'])
+	})
+
 	it('shows the owner everything', () => {
 		const owner = [
 			'view_monitor',
 			'manage_sources',
 			'manage_secrets',
 			'manage_library',
+			'manage_signals',
 			'manage_users',
 			'manage_access',
 			'manage_integrations',
 			'administer_platform',
 			'view_audit',
 		]
-		expect(allowedPages(owner, none)).toHaveLength(13)
+		expect(allowedPages(owner, none)).toHaveLength(14)
 	})
 })

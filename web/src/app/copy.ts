@@ -14,6 +14,7 @@ export const appCopy = {
 		adminSources: 'Sources · Admin',
 		adminSecrets: 'Secrets · Admin',
 		adminLibrary: 'Script library · Admin',
+		adminSignals: 'Signals · Admin',
 		adminUsers: 'Users · Admin',
 		adminUser: 'User · Admin',
 		adminGroups: 'Groups · Admin',

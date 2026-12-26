@@ -18,6 +18,7 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as InviteCodeRouteImport } from './routes/invite/$code'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminSecretsRouteImport } from './routes/_app/admin/secrets'
+import { Route as AppAdminSignalsRouteImport } from './routes/_app/admin/signals'
 import { Route as AppAdminAccessAppsRouteImport } from './routes/_app/admin/access/apps'
 import { Route as AppAdminAccessAuditRouteImport } from './routes/_app/admin/access/audit'
 import { Route as AppAdminAccessInvitationsRouteImport } from './routes/_app/admin/access/invitations'
@@ -80,6 +81,11 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
 const AppAdminSecretsRoute = AppAdminSecretsRouteImport.update({
   id: '/secrets',
   path: '/secrets',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminSignalsRoute = AppAdminSignalsRouteImport.update({
+  id: '/signals',
+  path: '/signals',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminAccessAppsRoute = AppAdminAccessAppsRouteImport.update({
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRouteWithChildren
   '/invite/$code': typeof InviteCodeRoute
   '/admin/secrets': typeof AppAdminSecretsRoute
+  '/admin/signals': typeof AppAdminSignalsRoute
   '/admin/': typeof AppAdminIndexRoute
   '/admin/access/apps': typeof AppAdminAccessAppsRoute
   '/admin/access/audit': typeof AppAdminAccessAuditRoute
@@ -225,6 +232,7 @@ export interface FileRoutesByTo {
   '/invite/$code': typeof InviteCodeRoute
   '/': typeof AppIndexRoute
   '/admin/secrets': typeof AppAdminSecretsRoute
+  '/admin/signals': typeof AppAdminSignalsRoute
   '/admin': typeof AppAdminIndexRoute
   '/admin/access/apps': typeof AppAdminAccessAppsRoute
   '/admin/access/audit': typeof AppAdminAccessAuditRoute
@@ -256,6 +264,7 @@ export interface FileRoutesById {
   '/invite/$code': typeof InviteCodeRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/secrets': typeof AppAdminSecretsRoute
+  '/_app/admin/signals': typeof AppAdminSignalsRoute
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/admin/access/apps': typeof AppAdminAccessAppsRoute
   '/_app/admin/access/audit': typeof AppAdminAccessAuditRoute
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/invite/$code'
     | '/admin/secrets'
+    | '/admin/signals'
     | '/admin/'
     | '/admin/access/apps'
     | '/admin/access/audit'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
     | '/invite/$code'
     | '/'
     | '/admin/secrets'
+    | '/admin/signals'
     | '/admin'
     | '/admin/access/apps'
     | '/admin/access/audit'
@@ -345,6 +356,7 @@ export interface FileRouteTypes {
     | '/invite/$code'
     | '/_app/'
     | '/_app/admin/secrets'
+    | '/_app/admin/signals'
     | '/_app/admin/'
     | '/_app/admin/access/apps'
     | '/_app/admin/access/audit'
@@ -437,6 +449,13 @@ declare module '@tanstack/react-router' {
       path: '/secrets'
       fullPath: '/admin/secrets'
       preLoaderRoute: typeof AppAdminSecretsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/signals': {
+      id: '/_app/admin/signals'
+      path: '/signals'
+      fullPath: '/admin/signals'
+      preLoaderRoute: typeof AppAdminSignalsRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/access/apps': {
@@ -577,6 +596,7 @@ declare module '@tanstack/react-router' {
 
 interface AppAdminRouteChildren {
   AppAdminSecretsRoute: typeof AppAdminSecretsRoute
+  AppAdminSignalsRoute: typeof AppAdminSignalsRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppAdminAccessAppsRoute: typeof AppAdminAccessAppsRoute
   AppAdminAccessAuditRoute: typeof AppAdminAccessAuditRoute
@@ -601,6 +621,7 @@ interface AppAdminRouteChildren {
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminSecretsRoute: AppAdminSecretsRoute,
+  AppAdminSignalsRoute: AppAdminSignalsRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
   AppAdminAccessAppsRoute: AppAdminAccessAppsRoute,
   AppAdminAccessAuditRoute: AppAdminAccessAuditRoute,

@@ -1,5 +1,6 @@
 import {
 	IconAlarm,
+	IconBroadcast,
 	IconCode,
 	IconHelpCircle,
 	IconInfoCircle,
@@ -9,6 +10,9 @@ import {
 	IconReportAnalytics,
 	IconTableOptions,
 } from '@tabler/icons-react'
+
+import { useCan } from '#/auth'
+import { signalsCopy } from '#/signals'
 
 import { workbenchCopy } from '../copy'
 import type { WorkbenchState } from '../state/workbench-state'
@@ -26,6 +30,7 @@ type SideRailProps = {
 
 export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProps) => {
 	const { toolbar, objectTree, dataWindow, symbolInfo, paper } = workbenchCopy
+	const signals = useCan('use_signals')
 	return (
 		<nav
 			aria-label={toolbar.panels}
@@ -48,6 +53,16 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 			>
 				<IconAlarm />
 			</RailButton>
+			{signals && (
+				<RailButton
+					label={signalsCopy.panel.title}
+					side="left"
+					active={panels.signals}
+					onClick={() => onPanel('signals')}
+				>
+					<IconBroadcast />
+				</RailButton>
+			)}
 			<RailButton
 				label={objectTree.title}
 				side="left"
