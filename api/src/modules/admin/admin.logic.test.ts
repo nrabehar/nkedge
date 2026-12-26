@@ -7,16 +7,19 @@ import {
   summarizeCoverage,
   targetChanges,
   matchSymbols,
-  missingFields,
-  plainSecretFields,
-  secretNames,
   targetRows,
   liveStatus,
   targetStatus,
-  unknownFields,
   unsupportedResolutions,
   type StatusInput,
 } from './admin.logic';
+import {
+  fieldProblem,
+  missingFields,
+  plainSecretFields,
+  secretNames,
+  unknownFields,
+} from '@common/config-fields';
 
 const field = (key: string, secret: boolean, required = true) => ({
   key,
@@ -70,6 +73,22 @@ describe('source credentials', () => {
     expect(unknownFields(single, { token: 'x', extra: 'y' })).toEqual([
       'extra',
     ]);
+  });
+
+  it('reports the first configuration problem in order', () => {
+    expect(fieldProblem(single, { token: 'plain', extra: 'y' })).toEqual({
+      code: 'unknown_fields',
+      fields: ['extra'],
+    });
+    expect(fieldProblem(multi, {})).toEqual({
+      code: 'missing_credentials',
+      fields: ['apiKey', 'identifier'],
+    });
+    expect(fieldProblem(single, { token: 'plain' })).toEqual({
+      code: 'credentials_must_use_vault',
+      fields: ['token'],
+    });
+    expect(fieldProblem(single, { token: '{{secret:t}}' })).toBeUndefined();
   });
 
   it('flags resolutions the provider cannot serve', () => {

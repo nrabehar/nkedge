@@ -1,0 +1,88 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const DEFAULT_TIMEOUT_MS = 15_000;
+const DEFAULT_ATTEMPTS = 3;
+const BASE_BACKOFF_MS = 500;
+const MAX_RETRY_AFTER_MS = 10_000;
+
+export interface HttpRequest {
+  url: string;
+  method?: 'GET' | 'POST' | 'DELETE';
+  headers?: Record<string, string>;
+  body?: string;
+  timeoutMs?: number;
+  attempts?: number;
+  retryRateLimited?: boolean;
+}
+
+export interface HttpReply {
+  status: number;
+  headers: Headers;
+  text: string;
+}
+
+export class HttpUnreachable extends Error {
+  constructor(
+    readonly url: string,
+    reason: string,
+  ) {
+    super(`${new URL(url).host}: ${reason}`);
+  }
+}
+
+const isRetryable = (status: number, retryRateLimited: boolean): boolean =>
+  (status === 429 && retryRateLimited) || status >= 500;
+
+export const retryAfterMs = (headers: Headers): number | undefined => {
+  const value = headers.get('retry-after');
+  if (value === null) return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
+};
+
+const backoffMs = (headers: Headers, attempt: number): number =>
+  Math.min(
+    retryAfterMs(headers) ?? BASE_BACKOFF_MS * 2 ** attempt,
+    MAX_RETRY_AFTER_MS,
+  );
+
+export const sendHttp = async (request: HttpRequest): Promise<HttpReply> => {
+  const attempts = request.attempts ?? DEFAULT_ATTEMPTS;
+  for (let attempt = 0; ; attempt++) {
+    const isLast = attempt >= attempts - 1;
+    try {
+      const response = await fetch(request.url, {
+        method: request.method ?? 'GET',
+        headers: request.headers,
+        body: request.body,
+        signal: AbortSignal.timeout(request.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+      });
+      const text = await response.text();
+      if (
+        isRetryable(response.status, request.retryRateLimited ?? true) &&
+        !isLast
+      ) {
+        await sleep(backoffMs(response.headers, attempt));
+        continue;
+      }
+      return { status: response.status, headers: response.headers, text };
+    } catch (error) {
+      if (isLast) {
+        const reason = error instanceof Error ? error.name : 'network error';
+        throw new HttpUnreachable(request.url, reason);
+      }
+      await sleep(backoffMs(new Headers(), attempt));
+    }
+  }
+};
+
+export const parseJsonText = (text: string): unknown => {
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
