@@ -10,6 +10,7 @@ import {
   compileModel,
   libraryIndex,
   loadLibrarySources,
+  readFundamentalPolicy,
   readModelParams,
 } from '#/signal-engine';
 import type { CreateModel, UpdateModel } from './signals.schemas';
@@ -22,6 +23,7 @@ interface ModelRow {
   entryId: string;
   name: string;
   params: unknown;
+  fundamentals: unknown;
   resolutions: string[];
   enabled: boolean;
   createdAt: Date;
@@ -45,6 +47,7 @@ const modelView = (row: ModelRow): ModelView => ({
   strategy: row.entry.name,
   name: row.name,
   params: readModelParams(row.params),
+  fundamentals: readFundamentalPolicy(row.fundamentals),
   resolutions: row.resolutions,
   enabled: row.enabled,
   tracks: countStatuses(row.tracks),

@@ -1,3 +1,4 @@
+import { readFundamentalVerdict } from '#/signal-engine';
 import type { SignalView, TrackRecord } from './signals.types';
 
 interface DecimalLike {
@@ -21,6 +22,7 @@ export interface SignalRow {
   exitPrice: DecimalLike | null;
   exitReason: string | null;
   resultPercent: DecimalLike | null;
+  fundamentals: unknown;
   revisedAt: Date | null;
   track: {
     resolution: string;
@@ -68,6 +70,7 @@ export const signalView = (row: SignalRow): SignalView => ({
   exitPrice: numberOrNull(row.exitPrice),
   exitReason: row.exitReason,
   resultPercent: numberOrNull(row.resultPercent),
+  fundamentals: readFundamentalVerdict(row.fundamentals),
   revisedAt: isoOrNull(row.revisedAt),
 });
 

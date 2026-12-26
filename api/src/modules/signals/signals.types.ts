@@ -1,4 +1,9 @@
-import type { ModelParams, SignalSettings } from '#/signal-engine';
+import type {
+  FundamentalPolicy,
+  FundamentalVerdict,
+  ModelParams,
+  SignalSettings,
+} from '#/signal-engine';
 
 export interface SignalView {
   id: string;
@@ -21,6 +26,7 @@ export interface SignalView {
   exitPrice: number | null;
   exitReason: string | null;
   resultPercent: number | null;
+  fundamentals: FundamentalVerdict | null;
   revisedAt: string | null;
 }
 
@@ -55,6 +61,7 @@ export interface ModelView {
   params: ModelParams;
   resolutions: string[];
   enabled: boolean;
+  fundamentals: FundamentalPolicy;
   tracks: Record<string, number>;
   createdAt: string;
   updatedAt: string;
