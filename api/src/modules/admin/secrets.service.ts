@@ -50,6 +50,11 @@ export class SecretsService {
       ...(await this.prisma.macroSource.findMany({
         select: { name: true, config: true },
       })),
+      ...(
+        await this.prisma.aiProvider.findMany({
+          select: { name: true, apiKey: true },
+        })
+      ).map((item) => ({ name: item.name, config: { apiKey: item.apiKey } })),
     ];
     const users = sources.filter((item) =>
       secretNames(item.config).includes(name),

@@ -1,0 +1,211 @@
+import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
+
+import { secretNames } from '@common/config-fields';
+import { badRequest, conflict, notFound } from '@common/errors/api.errors';
+import {
+  isMissingRecord,
+  isUniqueViolation,
+  PrismaService,
+} from '@core/database';
+import { VaultService } from '@core/vault';
+import { aiLimitsSchema, readAiLimits, type AiLimits } from './ai-limits';
+import { AI_KINDS } from './ai-types';
+
+const DAY_MS = 86_400_000;
+const SECRET_REFERENCE = /^\{\{secret:[A-Za-z0-9_.-]+\}\}$/;
+
+const fields = {
+  name: z.string().trim().min(1).max(100),
+  kind: z.enum(AI_KINDS),
+  baseUrl: z
+    .url({ protocol: /^https$/ })
+    .max(500)
+    .nullable(),
+  model: z.string().trim().min(1).max(200),
+  apiKey: z.string().regex(SECRET_REFERENCE, 'use a vault secret reference'),
+  account: z.string().trim().min(1).max(100),
+  priority: z.int().min(0).max(1000),
+  limits: aiLimitsSchema,
+  enabled: z.boolean(),
+};
+
+export const createProviderSchema = z.object({
+  ...fields,
+  baseUrl: fields.baseUrl.default(null),
+  priority: fields.priority.default(100),
+  limits: fields.limits.default({}),
+  enabled: fields.enabled.default(true),
+});
+export type CreateProvider = z.infer<typeof createProviderSchema>;
+
+export const updateProviderSchema = z
+  .object(fields)
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: 'at least one field is required',
+  });
+export type UpdateProvider = z.infer<typeof updateProviderSchema>;
+
+interface ProviderUsage {
+  calls: number;
+  failures: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface ProviderView {
+  id: string;
+  name: string;
+  kind: string;
+  baseUrl: string | null;
+  model: string;
+  apiKey: string;
+  account: string;
+  priority: number;
+  limits: AiLimits;
+  enabled: boolean;
+  cooldownUntil: string | null;
+  lastError: string | null;
+  sharedAccount: boolean;
+  usage: ProviderUsage;
+}
+
+export interface CallView {
+  id: string;
+  provider: string;
+  purpose: string;
+  status: string;
+  inputTokens: number;
+  outputTokens: number;
+  latencyMs: number;
+  error: string | null;
+  at: string;
+}
+
+const usageOf = (
+  calls: readonly {
+    status: string;
+    inputTokens: number;
+    outputTokens: number;
+  }[],
+): ProviderUsage => ({
+  calls: calls.length,
+  failures: calls.filter((call) => call.status !== 'ok').length,
+  inputTokens: calls.reduce((sum, call) => sum + call.inputTokens, 0),
+  outputTokens: calls.reduce((sum, call) => sum + call.outputTokens, 0),
+});
+
+@Injectable()
+export class AiProvidersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly vault: VaultService,
+  ) {}
+
+  async list(): Promise<ProviderView[]> {
+    const since = new Date(Date.now() - DAY_MS);
+    const [rows, calls] = await Promise.all([
+      this.prisma.aiProvider.findMany({
+        orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
+      }),
+      this.prisma.aiCall.findMany({
+        where: { at: { gte: since } },
+        select: {
+          providerId: true,
+          status: true,
+          inputTokens: true,
+          outputTokens: true,
+        },
+      }),
+    ]);
+    const perAccount = new Map<string, number>();
+    for (const row of rows) {
+      const key = `${row.kind}|${row.account.toLowerCase()}`;
+      perAccount.set(key, (perAccount.get(key) ?? 0) + 1);
+    }
+    return rows.map((row) => {
+      return {
+        id: row.id,
+        name: row.name,
+        kind: row.kind,
+        baseUrl: row.baseUrl,
+        model: row.model,
+        apiKey: row.apiKey,
+        account: row.account,
+        priority: row.priority,
+        limits: readAiLimits(row.limits),
+        enabled: row.enabled,
+        cooldownUntil: row.cooldownUntil?.toISOString() ?? null,
+        lastError: row.lastError,
+        sharedAccount:
+          (perAccount.get(`${row.kind}|${row.account.toLowerCase()}`) ?? 0) > 1,
+        usage: usageOf(calls.filter((call) => call.providerId === row.id)),
+      };
+    });
+  }
+
+  async calls(limit: number): Promise<CallView[]> {
+    const rows = await this.prisma.aiCall.findMany({
+      orderBy: { at: 'desc' },
+      take: limit,
+      include: { provider: { select: { name: true } } },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      provider: row.provider.name,
+      purpose: row.purpose,
+      status: row.status,
+      inputTokens: row.inputTokens,
+      outputTokens: row.outputTokens,
+      latencyMs: row.latencyMs,
+      error: row.error,
+      at: row.at.toISOString(),
+    }));
+  }
+
+  async create(input: CreateProvider): Promise<string> {
+    await this.requireSecret(input.apiKey);
+    try {
+      const row = await this.prisma.aiProvider.create({
+        data: input,
+        select: { id: true },
+      });
+      return row.id;
+    } catch (error) {
+      if (isUniqueViolation(error)) throw conflict('provider_name_taken');
+      throw error;
+    }
+  }
+
+  async update(id: string, input: UpdateProvider): Promise<void> {
+    if (input.apiKey) await this.requireSecret(input.apiKey);
+    try {
+      await this.prisma.aiProvider.update({
+        where: { id },
+        data: { ...input, cooldownUntil: null, lastError: null },
+      });
+    } catch (error) {
+      if (isMissingRecord(error)) throw notFound('ai_provider_not_found');
+      if (isUniqueViolation(error)) throw conflict('provider_name_taken');
+      throw error;
+    }
+  }
+
+  async remove(id: string): Promise<void> {
+    try {
+      await this.prisma.aiProvider.delete({ where: { id } });
+    } catch (error) {
+      if (isMissingRecord(error)) throw notFound('ai_provider_not_found');
+      throw error;
+    }
+  }
+
+  private async requireSecret(reference: string): Promise<void> {
+    const unknown = await this.vault.missing(
+      secretNames({ apiKey: reference }),
+    );
+    if (unknown.length > 0)
+      throw badRequest('unknown_secret', unknown.join(', '));
+  }
+}
