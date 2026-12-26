@@ -3,6 +3,7 @@ export type AdminPageKey =
 	| 'sources'
 	| 'secrets'
 	| 'library'
+	| 'signals'
 	| 'users'
 	| 'groups'
 	| 'permissions'
@@ -18,6 +19,7 @@ type AdminPath =
 	| '/admin/sources'
 	| '/admin/secrets'
 	| '/admin/library'
+	| '/admin/signals'
 	| '/admin/access/users'
 	| '/admin/access/groups'
 	| '/admin/access/permissions'
@@ -57,6 +59,12 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
 		to: '/admin/library',
 		section: 'data',
 		allowed: (can, owns) => can('manage_library') || owns.library,
+	},
+	{
+		key: 'signals',
+		to: '/admin/signals',
+		section: 'data',
+		allowed: (can) => can('manage_signals'),
 	},
 	{
 		key: 'users',

@@ -16,6 +16,7 @@ import { RedisThrottlerStorage } from '@core/throttler';
 import { AccessModule } from '#/access';
 import { AccountModule } from '#/account';
 import { AdminModule } from '#/admin';
+import { SignalsModule } from '#/signals';
 import { AuthModule } from '#/auth';
 import { ChartModule } from '#/chart';
 import { FeedModule } from '#/feed';
@@ -51,6 +52,7 @@ import { MarketDataModule } from '#/market-data';
     FundamentalsModule,
     LibraryModule,
     AdminModule,
+    SignalsModule,
     AuthModule,
     AccountModule,
     AccessModule,

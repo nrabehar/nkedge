@@ -1,0 +1,57 @@
+import type { Model, Signal, Track } from '../api/signals-api'
+
+export const makeSignal = (patch: Partial<Signal> = {}): Signal => ({
+	id: 'signal',
+	trackId: 'track',
+	model: 'Model',
+	instrumentId: 'instrument',
+	symbol: 'EURUSD',
+	resolution: 'M5',
+	side: 'long',
+	label: 'Buy',
+	state: 'pending',
+	late: false,
+	signaledAt: '2026-01-01T10:00:00Z',
+	orderPrice: null,
+	entryAt: null,
+	entryPrice: null,
+	stop: null,
+	target: null,
+	exitAt: null,
+	exitPrice: null,
+	exitReason: null,
+	resultPercent: null,
+	revisedAt: null,
+	...patch,
+})
+
+export const makeTrack = (patch: Partial<Track> = {}): Track => ({
+	id: 'track',
+	model: 'Model',
+	modelId: 'model',
+	instrumentId: 'instrument',
+	symbol: 'EURUSD',
+	resolution: 'M5',
+	status: 'rejected',
+	reason: null,
+	costPercent: null,
+	qualification: null,
+	qualifiedAt: null,
+	checkedAt: null,
+	record: { closed: 0, wins: 0, netPercent: 0, profitFactor: null },
+	...patch,
+})
+
+export const makeModel = (patch: Partial<Model> = {}): Model => ({
+	id: 'model',
+	entryId: 'entry',
+	strategy: 'Strategy',
+	name: 'Model',
+	params: {},
+	resolutions: [],
+	enabled: true,
+	tracks: {},
+	createdAt: '2026-01-01T10:00:00Z',
+	updatedAt: '2026-01-01T10:00:00Z',
+	...patch,
+})

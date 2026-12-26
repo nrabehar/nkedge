@@ -17,7 +17,8 @@ x-database-url: &database-url postgresql://${POSTGRES_USER:-nkedge}:${POSTGRES_P
 services:
   api:
     build:
-      context: .
+      context: ..
+      dockerfile: api/Dockerfile
       target: production
     image: ${API_IMAGE:-nkedge/api:latest}
     restart: unless-stopped
@@ -101,9 +102,48 @@ services:
       - data
     logging: *logging
 
+  signals:
+    image: ${API_IMAGE:-nkedge/api:latest}
+    command: ['node', '--enable-source-maps', 'dist/signals.main.js']
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${API_LOG_LEVEL:-info}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN is required}
+      DATABASE_URL: *database-url
+      DATABASE_POOL_MAX: ${SIGNALS_DATABASE_POOL_MAX:-5}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      VAULT_MASTER_KEYS: ${VAULT_MASTER_KEYS:?run npm run vault:keygen in api and export VAULT_MASTER_KEYS}
+      SIGNALS_INTERVAL_SECONDS: ${SIGNALS_INTERVAL_SECONDS:-5}
+      SIGNALS_LOCK_TTL_SECONDS: ${SIGNALS_LOCK_TTL_SECONDS:-30}
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 768M
+    stop_grace_period: 60s
+    networks:
+      - default
+      - data
+    logging: *logging
+
   migrate:
     build:
-      context: .
+      context: ..
+      dockerfile: api/Dockerfile
       target: migrator
     image: ${API_MIGRATOR_IMAGE:-nkedge/api-migrator:latest}
     restart: 'no'

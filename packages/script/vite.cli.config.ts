@@ -6,7 +6,7 @@ export default defineConfig({
     outDir: 'dist',
     target: 'node26',
     minify: false,
-    emptyOutDir: true,
+    emptyOutDir: false,
     rollupOptions: {
       output: {
         format: 'es',
