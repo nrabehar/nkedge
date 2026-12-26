@@ -1,0 +1,45 @@
+model AiProvider {
+  id   String @id @default(uuid(7)) @db.Uuid
+  name String @unique
+
+  kind     String
+  baseUrl  String? @map("base_url")
+  model    String
+  apiKey   String  @map("api_key")
+  account  String
+  priority Int     @default(100)
+  limits   Json    @default("{}")
+  enabled  Boolean @default(true)
+
+  cooldownUntil DateTime? @map("cooldown_until") @db.Timestamptz(3)
+  lastError     String?   @map("last_error")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  calls AiCall[]
+
+  @@map("providers")
+  @@schema("ai")
+}
+
+model AiCall {
+  id         String @id @default(uuid(7)) @db.Uuid
+  providerId String @map("provider_id") @db.Uuid
+
+  purpose      String
+  promptHash   String   @map("prompt_hash")
+  status       String
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  latencyMs    Int      @map("latency_ms")
+  error        String?
+  at           DateTime @default(now()) @db.Timestamptz(3)
+
+  provider AiProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId, at])
+  @@index([at])
+  @@map("calls")
+  @@schema("ai")
+}

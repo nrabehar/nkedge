@@ -5,3 +5,4 @@ export {
   retryAfterMs,
   sendHttp,
 } from './http-client';
+export type { HttpReply } from './http-client';

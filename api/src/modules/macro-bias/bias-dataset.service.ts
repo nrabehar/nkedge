@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '@core/database';
-import type { BiasDataset, BiasSeries } from './bias-dataset';
+import type { BiasDataset, BiasSeries, ToneObservation } from './bias-dataset';
+import { pickTones } from './tone-pick';
 import type { BiasSettings } from './bias-settings';
 import { scoreEvents } from './event-surprise';
 
@@ -26,13 +27,15 @@ export class BiasDatasetService {
     settings: BiasSettings,
     extraDays = 0,
   ): Promise<BiasDataset> {
-    const [events, series] = await Promise.all([
+    const since = new Date(
+      now.getTime() - historyDays(settings, extraDays) * DAY_MS,
+    );
+    const [events, series, tones] = await Promise.all([
       this.events(now, settings),
-      this.series(
-        new Date(now.getTime() - historyDays(settings, extraDays) * DAY_MS),
-      ),
+      this.series(since),
+      this.tones(since, settings),
     ]);
-    return { events, series };
+    return { events, series, tones };
   }
 
   private async events(now: Date, settings: BiasSettings) {
@@ -61,6 +64,33 @@ export class BiasDatasetService {
       },
     });
     return scoreEvents(rows, settings.surprise);
+  }
+
+  private async tones(
+    since: Date,
+    settings: BiasSettings,
+  ): Promise<ToneObservation[]> {
+    const rows = await this.prisma.documentTone.findMany({
+      where: {
+        document: { publishedAt: { gte: since }, source: { enabled: true } },
+      },
+      select: {
+        method: true,
+        score: true,
+        confidence: true,
+        document: {
+          select: {
+            id: true,
+            subject: true,
+            kind: true,
+            title: true,
+            publishedAt: true,
+            seenAt: true,
+          },
+        },
+      },
+    });
+    return pickTones(rows, settings.tone.preferAi);
   }
 
   private async series(since: Date): Promise<BiasSeries[]> {

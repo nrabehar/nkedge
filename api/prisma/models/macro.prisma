@@ -110,17 +110,21 @@ model MacroDocument {
   id       String @id @default(uuid(7)) @db.Uuid
   sourceId String @map("source_id") @db.Uuid
 
-  externalId  String   @map("external_id")
+  externalId  String    @map("external_id")
   subject     String
   title       String
   url         String
   kind        String
-  publishedAt DateTime @map("published_at") @db.Timestamptz(3)
+  publishedAt DateTime  @map("published_at") @db.Timestamptz(3)
   summary     String?
+  body        String?
+  bodyAt      DateTime? @map("body_at") @db.Timestamptz(3)
+  bodyError   String?   @map("body_error")
 
   seenAt DateTime @default(now()) @map("seen_at") @db.Timestamptz(3)
 
-  source MacroSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  source MacroSource    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  tones  DocumentTone[]
 
   @@unique([sourceId, externalId])
   @@index([subject, publishedAt])
@@ -177,5 +181,24 @@ model BiasValidation {
 
   @@id([factor, horizonMinutes])
   @@map("bias_validations")
+  @@schema("macro")
+}
+
+model DocumentTone {
+  documentId String @map("document_id") @db.Uuid
+  method     String
+
+  score      Float
+  confidence Float
+  detail     Json     @default("{}")
+  providerId String?  @map("provider_id") @db.Uuid
+  model      String?
+  promptHash String?  @map("prompt_hash")
+  computedAt DateTime @map("computed_at") @db.Timestamptz(3)
+
+  document MacroDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, method])
+  @@map("document_tones")
   @@schema("macro")
 }

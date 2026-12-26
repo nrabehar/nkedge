@@ -1,0 +1,91 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
+
+import { badRequest } from '@common/errors/api.errors';
+import { Platform } from '@core/auth';
+import {
+  AiCallError,
+  AiPool,
+  AiProvidersService,
+  createProviderSchema,
+  updateProviderSchema,
+  type CallView,
+  type CreateProvider,
+  type ProviderView,
+  type UpdateProvider,
+} from '#/ai';
+import { idParamSchema } from './macro.schemas';
+
+const callsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+});
+
+@ApiTags('macro')
+@Platform('manage_fundamentals')
+@Controller('macro/admin/ai')
+export class AiAdminController {
+  constructor(
+    private readonly providers: AiProvidersService,
+    private readonly pool: AiPool,
+  ) {}
+
+  @Get('providers')
+  list(): Promise<ProviderView[]> {
+    return this.providers.list();
+  }
+
+  @Post('providers')
+  async create(
+    @Body({ schema: createProviderSchema }) body: CreateProvider,
+  ): Promise<{ id: string }> {
+    return { id: await this.providers.create(body) };
+  }
+
+  @Patch('providers/:id')
+  @HttpCode(204)
+  update(
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: updateProviderSchema }) body: UpdateProvider,
+  ): Promise<void> {
+    return this.providers.update(id, body);
+  }
+
+  @Delete('providers/:id')
+  @HttpCode(204)
+  remove(@Param('id', { schema: idParamSchema }) id: string): Promise<void> {
+    return this.providers.remove(id);
+  }
+
+  @Post('providers/:id/test')
+  async test(
+    @Param('id', { schema: idParamSchema }) id: string,
+  ): Promise<{ ok: true; model: string }> {
+    try {
+      const completion = await this.pool.test(id);
+      return { ok: true, model: completion.model };
+    } catch (error) {
+      if (error instanceof AiCallError) {
+        throw badRequest('ai_provider_failed', error.message);
+      }
+      throw error;
+    }
+  }
+
+  @Get('calls')
+  calls(
+    @Query({ schema: callsQuerySchema }) query: { limit: number },
+  ): Promise<CallView[]> {
+    return this.providers.calls(query.limit);
+  }
+}

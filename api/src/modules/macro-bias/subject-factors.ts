@@ -7,6 +7,7 @@ import {
   ratesAt,
   riskAt,
 } from './series-factors';
+import { toneAt } from './tone-factor';
 
 export type FactorValues = Partial<Record<Factor, number>>;
 
@@ -36,6 +37,11 @@ export const subjectFactorsAt = (
     const item = entry(subject);
     item.factors.surprise = surprise.value;
     item.drivers.push(...surprise.drivers);
+  }
+  for (const [subject, tone] of toneAt(dataset.tones, time, settings.tone)) {
+    const item = entry(subject);
+    item.factors.tone = tone.value;
+    item.drivers.push(...tone.drivers);
   }
   const seriesFactors: [Factor, Map<string, number>][] = [
     ['rates', ratesAt(dataset.series, time, settings.rates)],
