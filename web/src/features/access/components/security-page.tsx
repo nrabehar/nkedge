@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { AdminHeader, AdminLoading } from '#/admin/components/admin-header'
+import { PageHeader, PageLoading } from '@ui/page-layout'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
@@ -93,8 +93,8 @@ export const SecurityPage = () => {
 	const settings = useAccessQuery(['settings'], accessApi.settings)
 	return (
 		<>
-			<AdminHeader title={copy.security.title} description={copy.security.description} />
-			{settings.isPending && <AdminLoading />}
+			<PageHeader title={copy.security.title} description={copy.security.description} />
+			{settings.isPending && <PageLoading />}
 			{settings.data && (
 				<SettingsForm key={JSON.stringify(settings.data)} settings={settings.data} />
 			)}

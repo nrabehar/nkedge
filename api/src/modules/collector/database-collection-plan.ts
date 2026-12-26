@@ -1,15 +1,15 @@
 import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { z } from 'zod';
 
-import { PrismaService } from '@core/database/prisma.service';
-import { VaultService } from '@core/vault/vault.service';
-import { resolutionSchema } from '#/market-data/market-data.types';
-import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
+import { PrismaService } from '@core/database';
+import { VaultService } from '@core/vault';
 import {
+  resolutionSchema,
+  type MarketDataProvider,
   collectableResolutions,
   providerResolutions,
-} from '#/market-data/providers/provider-descriptor';
-import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
+  ProviderRegistry,
+} from '#/market-data';
 import { CollectionPlan, type CollectionTask } from './collector.ports';
 import { collectionWindow } from './retention';
 

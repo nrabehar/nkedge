@@ -8,7 +8,7 @@ import { toast } from '@ui/toast-manager'
 import { adminApi } from '../api/admin-api'
 import type { AdminSource } from '../api/admin-api'
 import { useAdminMutation, useRemoteInstruments } from '../hooks/use-admin'
-import { useDebounced } from '../hooks/use-debounced'
+import { useDebounced } from '$/use-debounced'
 import { adminCopy as copy } from '../copy'
 
 const SEARCH_DELAY_MS = 400

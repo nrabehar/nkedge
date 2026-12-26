@@ -13,7 +13,7 @@ import {
 	INSTRUMENT_CATEGORIES,
 	filterByCategory,
 } from '../engine/instrument-category'
-import { useDebounced } from '../hooks/use-debounced'
+import { useDebounced } from '$/use-debounced'
 import { useInstrumentSearch } from '../hooks/use-instruments'
 import { workbenchCopy } from '../copy'
 

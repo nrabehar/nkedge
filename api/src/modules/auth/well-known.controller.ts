@@ -1,8 +1,8 @@
 import { Controller, Get, Header, VERSION_NEUTRAL } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import { Public } from '@core/auth/access.decorators';
-import { PrismaService } from '@core/database/prisma.service';
+import { Public } from '@core/auth';
+import { PrismaService } from '@core/database';
 
 @ApiTags('well-known')
 @Public()

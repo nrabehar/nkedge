@@ -2,17 +2,16 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Subscription } from 'rxjs';
 
-import { PrismaService } from '@core/database/prisma.service';
-import type { Candle } from '#/market-data/market-data.types';
+import { PrismaService } from '@core/database';
 import {
+  type Candle,
   LIVE_RESOLUTIONS,
   SECOND_RESOLUTION,
   TICK_RESOLUTION,
-} from '#/market-data/market-data.types';
-import { liveResolutions } from '#/market-data/providers/provider-descriptor';
-import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
-import { QuoteStreamService } from '#/stream/quote-stream.service';
-import type { LiveQuote } from '#/stream/stream.schemas';
+  liveResolutions,
+  ProviderRegistry,
+} from '#/market-data';
+import { QuoteStreamService, type LiveQuote } from '#/stream';
 import { upsertCandles } from './prisma-candle-sink';
 import {
   EMPTY_TAPE,

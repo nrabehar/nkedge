@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { HealthIndicatorService } from '@nestjs/terminus';
 import type { Redis } from 'ioredis';
 
-import { REDIS_CLIENT } from '@core/redis/redis.constants';
+import { REDIS_CLIENT } from '@core/redis';
 
 @Injectable()
 export class RedisHealthIndicator {

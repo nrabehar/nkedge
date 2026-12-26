@@ -18,34 +18,28 @@ import {
   CurrentPrincipal,
   Platform,
   RecentAuth,
-} from '@core/auth/access.decorators';
-import {
   authSettingsPatchSchema,
   type AuthSettingsPatch,
-} from '@core/auth/auth-settings';
-import { AuditService } from '@core/auth/audit.service';
-import { AuthSettingsService } from '@core/auth/auth-settings.service';
-import type { Principal } from '@core/auth/principal';
-import { PrismaService } from '@core/database/prisma.service';
+  AuditService,
+  AuthSettingsService,
+} from '@core/auth';
+import type { Principal } from '@core/principal';
+import { PrismaService } from '@core/database';
 import {
   IdentityProvidersService,
   providerInputSchema,
   providerPatchSchema,
   type ProviderInput,
   type ProviderPatch,
-} from '#/auth/identity-providers.service';
-import {
   InvitationsService,
   invitationInputSchema,
   type InvitationInput,
-} from '#/auth/invitations.service';
-import {
   NativeClientsService,
   clientInputSchema,
   clientPatchSchema,
   type ClientInput,
   type ClientPatch,
-} from '#/auth/native-clients.service';
+} from '#/auth';
 import { auditQuerySchema, idSchema, type AuditQuery } from './access.schemas';
 import { LabelsService } from './labels.service';
 

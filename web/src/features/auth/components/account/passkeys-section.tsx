@@ -2,7 +2,7 @@ import { startRegistration } from '@simplewebauthn/browser'
 import { IconFingerprint } from '@tabler/icons-react'
 import { useState } from 'react'
 
-import { ConfirmButton } from '#/admin/components/confirm-button'
+import { ConfirmButton } from '@ui/confirm-button'
 import { Button } from '@ui/button'
 
 import { accountApi } from '../../api/account-api'

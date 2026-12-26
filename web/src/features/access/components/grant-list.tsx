@@ -1,7 +1,5 @@
-import { ConfirmButton } from '#/admin/components/confirm-button'
-import type { LabelledRelationship } from '#/auth/api/schemas'
-import { words } from '#/auth/engine/describe-grant'
-import { formatMoment } from '#/auth/engine/moment'
+import { ConfirmButton } from '@ui/confirm-button'
+import { type LabelledRelationship, words, formatMoment } from '#/auth'
 
 import { accessApi } from '../api/access-api'
 import { accessCopy as copy, fillIn } from '../copy'

@@ -1,4 +1,4 @@
-import type { Subject } from '@core/authz/engine/tuples';
+import type { Subject } from '@core/authz';
 
 interface PrincipalBase {
   scopes: string[] | null;

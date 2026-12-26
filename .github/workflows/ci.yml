@@ -33,6 +33,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run knip
+      - run: npm run boundaries
       - run: npm test
       - run: npm run build
 
@@ -54,6 +55,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run knip
+      - run: npm run boundaries
       - run: npm run build
 
   script:

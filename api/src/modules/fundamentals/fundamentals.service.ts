@@ -2,8 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { badRequest, notFound } from '@common/errors/api.errors';
 import { ConfigService } from '$config/config.service';
-import type { FeedRow } from '#/feed/feed.logic';
-import { FeedService } from '#/feed/feed.service';
+import { type FeedRow, FeedService } from '#/feed';
 import { fundamentalsAddress } from './fundamentals.logic';
 
 @Injectable()

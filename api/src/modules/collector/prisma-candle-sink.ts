@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
-import { PrismaService } from '@core/database/prisma.service';
+import { PrismaService } from '@core/database';
 import { Prisma } from '$prisma/client';
-import type { Candle } from '#/market-data/market-data.types';
+import type { Candle } from '#/market-data';
 import { CandleSink, type CollectionTask } from './collector.ports';
 
 const BATCH_SIZE = 1000;

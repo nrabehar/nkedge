@@ -3,13 +3,17 @@ import type { Request, Response } from 'express';
 import * as client from 'openid-client';
 
 import { ApiError, conflict, unauthorized } from '@common/errors/api.errors';
-import { AuditService } from '@core/auth/audit.service';
-import { AuthSettingsService } from '@core/auth/auth-settings.service';
-import { clearCookie, readCookie, writeCookie } from '@core/auth/cookies';
-import type { Principal } from '@core/auth/principal';
-import { SessionService } from '@core/auth/session.service';
-import { sameSecret } from '@core/auth/tokens';
-import { PrismaService } from '@core/database/prisma.service';
+import {
+  AuditService,
+  AuthSettingsService,
+  clearCookie,
+  readCookie,
+  writeCookie,
+  SessionService,
+  sameSecret,
+} from '@core/auth';
+import type { Principal } from '@core/principal';
+import { PrismaService } from '@core/database';
 import { ConfigService } from '$config/config.service';
 import type { IdentityProvider, User } from '$prisma/client';
 import {

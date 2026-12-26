@@ -1,8 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 
-import { MonitorPage, TARGET_STATES } from '#/admin'
-import { allowedPages } from '#/admin/engine/admin-pages'
+import { MonitorPage, TARGET_STATES, allowedPages } from '#/admin'
 import { requireSession } from '#/auth'
 
 const searchSchema = z.object({

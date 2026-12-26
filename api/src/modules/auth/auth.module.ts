@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import { VaultModule } from '@core/vault/vault.module';
+import { VaultModule } from '@core/vault';
 import { AuthController } from './auth.controller';
 import { DeviceKeysService } from './device-keys.service';
 import { FlowStore } from './flow-store.service';

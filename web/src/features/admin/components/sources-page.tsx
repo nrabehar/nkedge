@@ -9,7 +9,7 @@ import { healthOf } from '../engine/collection'
 import { formatBytes, sizeOf } from '../engine/storage'
 import { useProviders, useSources, useTargets } from '../hooks/use-admin'
 import { adminCopy as copy, fill } from '../copy'
-import { AdminHeader, AdminLoading, AdminNotice } from './admin-header'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 
 const AddSource = () => (
 	<Button asChild size="sm">
@@ -30,14 +30,14 @@ export const SourcesPage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.sources.title}
 				description={copy.sources.description}
 				actions={<AddSource />}
 			/>
-			{sources.isPending && <AdminLoading />}
+			{sources.isPending && <PageLoading />}
 			{sources.data?.length === 0 && (
-				<AdminNotice action={<AddSource />}>{copy.sources.empty}</AdminNotice>
+				<PageNotice action={<AddSource />}>{copy.sources.empty}</PageNotice>
 			)}
 			{list.length > 0 && (
 				<div className="relative overflow-x-auto">

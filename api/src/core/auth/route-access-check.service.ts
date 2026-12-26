@@ -1,7 +1,7 @@
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
 
-import { AuthzService } from '@core/authz/authz.service';
+import { AuthzService } from '@core/authz';
 import { ACCESS_POLICY, type AccessPolicy } from './access.decorators';
 import {
   isRoute,

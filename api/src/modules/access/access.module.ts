@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import { AuthModule } from '#/auth/auth.module';
+import { AuthModule } from '#/auth';
 import { AccessController } from './access.controller';
 import { AccessService } from './access.service';
 import { DirectoryController } from './directory.controller';

@@ -1,10 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Observable } from 'rxjs';
 
-import { PrismaService } from '@core/database/prisma.service';
-import { formingCandle } from '#/chart/forming-candle';
-import { toChartCandle } from '#/chart/price-side';
-import { SECOND_RESOLUTION } from '#/market-data/market-data.types';
+import { PrismaService } from '@core/database';
+import { formingCandle, toChartCandle } from '#/chart';
+import { SECOND_RESOLUTION } from '#/market-data';
 import { QuoteStreamService } from './quote-stream.service';
 import { SharedBars, type BarRequest } from './shared-bars';
 import { bucketOf, type LiveBar } from './bar-logic';

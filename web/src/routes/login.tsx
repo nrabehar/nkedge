@@ -2,8 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 
 import { usePageTitle } from '@/app/layouts/use-page-title'
-import { LoginPage, sessionQuery } from '#/auth'
-import { safeReturnPath } from '#/auth/engine/return-path'
+import { LoginPage, sessionQuery, safeReturnPath } from '#/auth'
 
 const searchSchema = z.object({
 	return_to: z.string().max(500).optional(),

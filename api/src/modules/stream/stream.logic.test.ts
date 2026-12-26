@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { streamingUrl } from '#/market-data/providers/streaming';
+import { streamingUrl } from '#/market-data';
 import { RefCounter, instrumentFor, nextDelay, sameSet } from './stream.logic';
 
 describe('RefCounter', () => {

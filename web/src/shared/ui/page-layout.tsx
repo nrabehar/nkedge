@@ -2,9 +2,9 @@ import { IconChevronRight } from '@tabler/icons-react'
 import { Fragment } from 'react'
 import type { ReactNode } from 'react'
 
-import { adminCopy as copy } from '../copy'
+import { commonCopy as copy } from '@/shared/copy'
 
-type AdminHeaderProps = {
+type PageHeaderProps = {
 	title: ReactNode
 	description?: ReactNode
 	trail?: readonly ReactNode[]
@@ -12,7 +12,7 @@ type AdminHeaderProps = {
 	actions?: ReactNode
 }
 
-export const AdminHeader = ({ title, description, trail, meta, actions }: AdminHeaderProps) => (
+export const PageHeader = ({ title, description, trail, meta, actions }: PageHeaderProps) => (
 	<header className="flex flex-col gap-2">
 		{trail && trail.length > 0 && (
 			<nav aria-label={copy.breadcrumb}>
@@ -51,7 +51,7 @@ export const AdminHeader = ({ title, description, trail, meta, actions }: AdminH
 	</header>
 )
 
-export const AdminSection = ({
+export const PageSection = ({
 	title,
 	actions,
 	children,
@@ -69,16 +69,16 @@ export const AdminSection = ({
 	</section>
 )
 
-export const AdminNotice = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
+export const PageNotice = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
 	<div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
 		<p className="max-w-md text-balance">{children}</p>
 		{action}
 	</div>
 )
 
-export const AdminLoading = () => (
+export const PageLoading = () => (
 	<div aria-busy="true" className="relative flex flex-col gap-2">
-		<span className="sr-only">{copy.common.loading}</span>
+		<span className="sr-only">{copy.loading}</span>
 		{[0, 1, 2].map((row) => (
 			<div
 				key={row}

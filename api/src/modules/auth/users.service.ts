@@ -3,9 +3,9 @@ import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 
 import { conflict, forbidden, notFound } from '@common/errors/api.errors';
-import type { AuthSettings } from '@core/auth/auth-settings';
-import { AuthzService } from '@core/authz/authz.service';
-import { PrismaService } from '@core/database/prisma.service';
+import type { AuthSettings } from '@core/auth';
+import { AuthzService } from '@core/authz';
+import { PrismaService } from '@core/database';
 import type { Prisma, User } from '$prisma/client';
 
 const WEBAUTHN_ID_BYTES = 32;

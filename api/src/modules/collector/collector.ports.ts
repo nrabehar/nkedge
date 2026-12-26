@@ -1,5 +1,4 @@
-import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
-import type { Candle, Resolution } from '#/market-data/market-data.types';
+import type { MarketDataProvider, Candle, Resolution } from '#/market-data';
 import type { Interval } from './intervals';
 
 export interface CollectionTask {

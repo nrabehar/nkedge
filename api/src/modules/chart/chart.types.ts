@@ -1,4 +1,4 @@
-import type { InstrumentCategory } from '#/market-data/providers/provider-descriptor';
+import type { InstrumentCategory } from '#/market-data';
 import type { PriceSide } from './chart.schemas';
 
 export interface ChartCandle {
@@ -29,4 +29,4 @@ export interface InstrumentSummary {
   category?: InstrumentCategory;
 }
 
-export type { InstrumentDetails } from '#/market-data/market-data.types';
+export type { InstrumentDetails } from '#/market-data';

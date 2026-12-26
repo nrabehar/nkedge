@@ -2,15 +2,15 @@ import { Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 
 import { notFound } from '@common/errors/api.errors';
-import { AuditService } from '@core/auth/audit.service';
-import { subjectOf, type Principal } from '@core/auth/principal';
+import { AuditService } from '@core/auth';
+import { subjectOf, type Principal } from '@core/principal';
 import {
   AuthzService,
   type RelationshipFilter,
   type RelationshipInput,
   type RelationshipView,
-} from '@core/authz/authz.service';
-import { PLATFORM_ID } from '@core/authz/nkedge-model';
+  PLATFORM_ID,
+} from '@core/authz';
 import { LabelsService, type Labelled } from './labels.service';
 
 export interface LabelledRelationship extends RelationshipView {

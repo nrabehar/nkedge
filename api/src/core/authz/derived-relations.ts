@@ -1,4 +1,4 @@
-import type { PrismaService } from '@core/database/prisma.service';
+import type { PrismaService } from '@core/database';
 import type { DerivedResolver } from './engine/memory-source';
 import type { Subject } from './engine/tuples';
 import { PLATFORM_ID } from './nkedge-model';

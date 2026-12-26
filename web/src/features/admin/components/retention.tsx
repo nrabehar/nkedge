@@ -22,7 +22,7 @@ import {
 } from '../engine/storage'
 import { useAdminMutation } from '../hooks/use-admin'
 import { adminCopy as copy, fill } from '../copy'
-import { ConfirmButton } from './confirm-button'
+import { ConfirmButton } from '@ui/confirm-button'
 import { Fact } from './fact'
 
 type Scope = 'pair' | 'all'

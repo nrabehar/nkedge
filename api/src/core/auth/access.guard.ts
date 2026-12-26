@@ -8,7 +8,7 @@ import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 
 import { badRequest, forbidden, unauthorized } from '@common/errors/api.errors';
-import { AuthzService } from '@core/authz/authz.service';
+import { AuthzService } from '@core/authz';
 import { ConfigService } from '$config/config.service';
 import {
   ACCESS_FLAGS,
@@ -21,7 +21,7 @@ import {
 import { AuditService } from './audit.service';
 import { AuthSettingsService } from './auth-settings.service';
 import { isAllowedOrigin, isUnsafeMethod } from './origin';
-import { DEV_PRINCIPAL, isInteractive, type Principal } from './principal';
+import { DEV_PRINCIPAL, isInteractive, type Principal } from '@core/principal';
 import { PrincipalResolver } from './principal-resolver.service';
 import { setPrincipal } from './request-context';
 

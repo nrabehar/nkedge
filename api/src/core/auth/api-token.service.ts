@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 
 import { badRequest, notFound } from '@common/errors/api.errors';
-import { AuthzService } from '@core/authz/authz.service';
-import { PrismaService } from '@core/database/prisma.service';
-import type { ServicePrincipal, UserPrincipal } from './principal';
+import { AuthzService } from '@core/authz';
+import { PrismaService } from '@core/database';
+import type { ServicePrincipal, UserPrincipal } from '@core/principal';
 import { clientInfo } from './request-context';
 import { hashToken, newToken, tokenPreview } from './tokens';
 

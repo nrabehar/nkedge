@@ -21,8 +21,8 @@ import {
 	useLibraryFamilies,
 } from '../hooks/use-library-admin'
 import { adminCopy as copy, count, kindLabel } from '../copy'
-import { AdminHeader, AdminLoading, AdminNotice, AdminSection } from './admin-header'
-import { ConfirmButton } from './confirm-button'
+import { PageHeader, PageLoading, PageNotice, PageSection } from '@ui/page-layout'
+import { ConfirmButton } from '@ui/confirm-button'
 import { Glyph } from './icon-picker'
 import { TaxonomyForm } from './taxonomy-form'
 
@@ -65,13 +65,13 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 		</Link>,
 	]
 
-	if (families.isPending) return <AdminLoading />
+	if (families.isPending) return <PageLoading />
 	const family = families.data?.find((item) => item.slug === slug)
 	if (!family) {
 		return (
 			<>
-				<AdminHeader trail={trail} title={copy.library.title} />
-				<AdminNotice
+				<PageHeader trail={trail} title={copy.library.title} />
+				<PageNotice
 					action={
 						<Button asChild variant="outline" size="sm">
 							<Link to="/admin/library">{copy.common.back}</Link>
@@ -79,7 +79,7 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 					}
 				>
 					{copy.common.notFound}
-				</AdminNotice>
+				</PageNotice>
 			</>
 		)
 	}
@@ -114,7 +114,7 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				trail={trail}
 				title={
 					<>
@@ -186,7 +186,7 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 			)}
 
 			<div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-				<AdminSection
+				<PageSection
 					title={copy.library.categories}
 					actions={
 						<Button
@@ -286,9 +286,9 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 							</li>
 						))}
 					</ul>
-				</AdminSection>
+				</PageSection>
 
-				<AdminSection
+				<PageSection
 					title={
 						<>
 							{category === undefined
@@ -323,13 +323,13 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 						</label>
 					}
 				>
-					{entries.isPending && <AdminLoading />}
+					{entries.isPending && <PageLoading />}
 					{entries.data && shown.length === 0 && (
-						<AdminNotice>
+						<PageNotice>
 							{familyEntries.length === 0
 								? copy.library.empty
 								: copy.library.emptyCategory}
-						</AdminNotice>
+						</PageNotice>
 					)}
 					{sections.map((section) => (
 						<section key={section.slug} className="flex flex-col gap-2">
@@ -404,7 +404,7 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 							</ul>
 						</section>
 					))}
-				</AdminSection>
+				</PageSection>
 			</div>
 		</>
 	)

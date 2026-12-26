@@ -2,7 +2,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { AdminHeader, AdminLoading, AdminNotice } from '#/admin/components/admin-header'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 import { useCan } from '#/auth'
 import { Button } from '@ui/button'
 
@@ -20,7 +20,7 @@ export const ServiceAccountsPage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.serviceAccounts.title}
 				description={copy.serviceAccounts.description}
 				actions={
@@ -41,9 +41,9 @@ export const ServiceAccountsPage = () => {
 					onSubmit={(value) => create.mutate(value, { onSuccess: () => setOpen(false) })}
 				/>
 			)}
-			{accounts.isPending && <AdminLoading />}
+			{accounts.isPending && <PageLoading />}
 			{accounts.data && list.length === 0 && !open && (
-				<AdminNotice>{copy.serviceAccounts.empty}</AdminNotice>
+				<PageNotice>{copy.serviceAccounts.empty}</PageNotice>
 			)}
 			{list.length > 0 && (
 				<ul className="flex flex-col divide-y rounded-lg border">

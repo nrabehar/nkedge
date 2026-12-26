@@ -4,27 +4,25 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import type { Redis } from 'ioredis';
 
 import { AllExceptionsFilter } from '@common/filters/all-exceptions.filter';
-import { AccessGuard } from '@core/auth/access.guard';
-import { AuthCoreModule } from '@core/auth/auth-core.module';
-import { AuthzModule } from '@core/authz/authz.module';
+import { AccessGuard, AuthCoreModule } from '@core/auth';
+import { AuthzModule } from '@core/authz';
 import { ConfigModule } from '$config/config.module';
 import { ConfigService } from '$config/config.service';
-import { DatabaseModule } from '@core/database/database.module';
-import { HealthModule } from '@core/health/health.module';
-import { LoggerModule } from '@core/logger/logger.module';
-import { REDIS_CLIENT } from '@core/redis/redis.constants';
-import { RedisModule } from '@core/redis/redis.module';
-import { RedisThrottlerStorage } from '@core/throttler/redis-throttler.storage';
-import { AccessModule } from '#/access/access.module';
-import { AccountModule } from '#/account/account.module';
-import { AdminModule } from '#/admin/admin.module';
-import { AuthModule } from '#/auth/auth.module';
-import { ChartModule } from '#/chart/chart.module';
-import { FeedModule } from '#/feed/feed.module';
-import { FundamentalsModule } from '#/fundamentals/fundamentals.module';
-import { LibraryModule } from '#/library/library.module';
-import { StreamModule } from '#/stream/stream.module';
-import { MarketDataModule } from '#/market-data/market-data.module';
+import { DatabaseModule } from '@core/database';
+import { HealthModule } from '@core/health';
+import { LoggerModule } from '@core/logger';
+import { REDIS_CLIENT, RedisModule } from '@core/redis';
+import { RedisThrottlerStorage } from '@core/throttler';
+import { AccessModule } from '#/access';
+import { AccountModule } from '#/account';
+import { AdminModule } from '#/admin';
+import { AuthModule } from '#/auth';
+import { ChartModule } from '#/chart';
+import { FeedModule } from '#/feed';
+import { FundamentalsModule } from '#/fundamentals';
+import { LibraryModule } from '#/library';
+import { StreamModule } from '#/stream';
+import { MarketDataModule } from '#/market-data';
 
 @Module({
   imports: [

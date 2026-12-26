@@ -1,7 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 
 import { adminCopy as copy } from '../copy'
-import { AdminHeader } from './admin-header'
+import { PageHeader } from '@ui/page-layout'
 import { SourceForm } from './source-form'
 
 export const NewSourcePage = () => {
@@ -9,7 +9,7 @@ export const NewSourcePage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				trail={[
 					<Link key="sources" to="/admin/sources">
 						{copy.sources.title}

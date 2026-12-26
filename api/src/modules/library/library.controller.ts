@@ -29,13 +29,8 @@ import type {
   LibraryCatalogView,
   LibraryEntryView,
 } from './library.types';
-import {
-  Allow,
-  Authenticated,
-  CurrentPrincipal,
-  fromParam,
-} from '@core/auth/access.decorators';
-import type { Principal } from '@core/auth/principal';
+import { Allow, Authenticated, CurrentPrincipal, fromParam } from '@core/auth';
+import type { Principal } from '@core/principal';
 
 @ApiTags('library')
 @Controller()

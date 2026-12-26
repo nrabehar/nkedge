@@ -1,4 +1,4 @@
-import type { Candle } from '#/market-data/market-data.types';
+import type { Candle } from '#/market-data';
 
 const SECOND_MS = 1000;
 

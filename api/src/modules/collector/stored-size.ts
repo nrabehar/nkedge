@@ -1,4 +1,4 @@
-import type { PrismaService } from '@core/database/prisma.service';
+import type { PrismaService } from '@core/database';
 
 export interface StoredSize {
   bytes: number;

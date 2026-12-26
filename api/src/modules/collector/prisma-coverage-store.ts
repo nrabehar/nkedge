@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { PrismaService } from '@core/database/prisma.service';
+import { PrismaService } from '@core/database';
 import { CoverageStore, type CollectionTask } from './collector.ports';
 import { mergeIntervals, type Interval } from './intervals';
 

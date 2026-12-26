@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 
-import { VaultModule } from '@core/vault/vault.module';
-import { MarketDataModule } from '#/market-data/market-data.module';
+import { VaultModule } from '@core/vault';
+import { MarketDataModule } from '#/market-data';
 import { BarStreamService } from './bar-stream.service';
 import { QuoteStreamService } from './quote-stream.service';
 import { StreamController } from './stream.controller';

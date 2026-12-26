@@ -1,22 +1,20 @@
 import { Injectable } from '@nestjs/common';
 
 import { notFound } from '@common/errors/api.errors';
-import type { Principal } from '@core/auth/principal';
-import { AuthzService } from '@core/authz/authz.service';
-import { PrismaService } from '@core/database/prisma.service';
-import { VaultService } from '@core/vault/vault.service';
+import type { Principal } from '@core/principal';
+import { AuthzService } from '@core/authz';
+import { PrismaService } from '@core/database';
+import { VaultService } from '@core/vault';
 import { Prisma } from '$prisma/client';
 import {
   categoryOf,
   liveResolutions,
-} from '#/market-data/providers/provider-descriptor';
-import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
-import {
+  ProviderRegistry,
   parseResolution,
   resolutionSeconds,
   TICK_RESOLUTION,
   tickCount,
-} from '#/market-data/market-data.types';
+} from '#/market-data';
 import type { CandleQuery, InstrumentQuery } from './chart.schemas';
 import type {
   CandleSeries,

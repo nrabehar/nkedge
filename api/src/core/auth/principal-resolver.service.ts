@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 
 import { unauthorized } from '@common/errors/api.errors';
 import { ApiTokenService } from './api-token.service';
-import type { Principal } from './principal';
+import type { Principal } from '@core/principal';
 import { principalOf, setPrincipal } from './request-context';
 import { SessionService } from './session.service';
 import { tokenKind } from './tokens';

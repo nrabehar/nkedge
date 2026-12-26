@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 
 import { ApiError, badRequest, notFound } from '@common/errors/api.errors';
-import { PrismaService } from '@core/database/prisma.service';
+import { PrismaService } from '@core/database';
 import { ConfigService } from '$config/config.service';
 import { openSecret, sealSecret, type SealedSecret } from './vault.crypto';
 

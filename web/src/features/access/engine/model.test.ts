@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { AccessModel } from '#/auth/api/schemas'
+import { type AccessModel } from '#/auth'
 import {
 	grantableTypes,
 	membershipRelation,

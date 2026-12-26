@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseSettings } from '@core/auth/auth-settings';
+import { parseSettings } from '@core/auth';
 import { cleanDisplayName, signupDecision } from './users.service';
 
 const settings = (signup: 'open' | 'invitation' | 'closed') =>

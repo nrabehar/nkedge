@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { ConfirmButton } from '#/admin/components/confirm-button'
+import { ConfirmButton } from '@ui/confirm-button'
 import { Button } from '@ui/button'
 
 import { accountApi } from '../../api/account-api'

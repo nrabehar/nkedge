@@ -1,4 +1,4 @@
-import type { PrismaService } from '@core/database/prisma.service';
+import type { PrismaService } from '@core/database';
 import type { Prisma } from '$prisma/client';
 import {
   derivedTuples,

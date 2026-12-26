@@ -1,8 +1,8 @@
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 
 import { badRequest, conflict, forbidden } from '@common/errors/api.errors';
-import { PrismaService } from '@core/database/prisma.service';
-import { scopeAllows, subjectOf, type Principal } from '@core/auth/principal';
+import { PrismaService } from '@core/database';
+import { scopeAllows, subjectOf, type Principal } from '@core/principal';
 import type { Prisma } from '$prisma/client';
 import { derivedRelations } from './derived-relations';
 import { Evaluation } from './engine/evaluation';

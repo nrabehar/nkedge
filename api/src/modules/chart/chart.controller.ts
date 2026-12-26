@@ -21,8 +21,8 @@ import {
   CurrentPrincipal,
   fromParam,
   fromQuery,
-} from '@core/auth/access.decorators';
-import type { Principal } from '@core/auth/principal';
+} from '@core/auth';
+import type { Principal } from '@core/principal';
 
 const idSchema = z.uuid();
 

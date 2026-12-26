@@ -2,19 +2,19 @@ import { IconPlus } from '@tabler/icons-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { PageHeader, PageLoading, PageNotice, PageSection } from '@ui/page-layout'
+import { ConfirmButton } from '@ui/confirm-button'
 import {
-	AdminHeader,
-	AdminLoading,
-	AdminNotice,
-	AdminSection,
-} from '#/admin/components/admin-header'
-import { ConfirmButton } from '#/admin/components/confirm-button'
-import { useCan, useSession } from '#/auth'
-import { AuditList } from '#/auth/components/audit-list'
-import { TokenRows } from '#/auth/components/token-rows'
-import { words } from '#/auth/engine/describe-grant'
-import { formatMoment, formatRelative } from '#/auth/engine/moment'
-import { describeAgent, describeMethods } from '#/auth/engine/session-labels'
+	useCan,
+	useSession,
+	AuditList,
+	TokenRows,
+	words,
+	formatMoment,
+	formatRelative,
+	describeAgent,
+	describeMethods,
+} from '#/auth'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 
@@ -62,8 +62,8 @@ export const UserPage = ({ userId }: { userId: string }) => {
 		() => copy.common.deleted,
 	)
 
-	if (user.isPending) return <AdminLoading />
-	if (!user.data) return <AdminNotice>{copy.errors.generic}</AdminNotice>
+	if (user.isPending) return <PageLoading />
+	if (!user.data) return <PageNotice>{copy.errors.generic}</PageNotice>
 	const data = user.data
 	const principal = session.data?.principal
 	const self = principal?.type === 'user' && principal.user.id === userId
@@ -72,7 +72,7 @@ export const UserPage = ({ userId }: { userId: string }) => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				trail={[
 					<Link key="users" to="/admin/access/users">
 						{copy.users.title}
@@ -163,7 +163,7 @@ export const UserPage = ({ userId }: { userId: string }) => {
 				}
 			/>
 
-			<AdminSection
+			<PageSection
 				title={copy.grants.title}
 				actions={
 					!granting && (
@@ -181,9 +181,9 @@ export const UserPage = ({ userId }: { userId: string }) => {
 					/>
 				)}
 				<GrantList rows={grants.data ?? []} showSubject={false} />
-			</AdminSection>
+			</PageSection>
 
-			<AdminSection title={copy.user.permissions}>
+			<PageSection title={copy.user.permissions}>
 				<ul className="flex flex-wrap gap-1.5">
 					{data.permissions.map((permission) => (
 						<li
@@ -194,11 +194,11 @@ export const UserPage = ({ userId }: { userId: string }) => {
 						</li>
 					))}
 				</ul>
-			</AdminSection>
+			</PageSection>
 
-			<AdminSection title={copy.user.methods}>
+			<PageSection title={copy.user.methods}>
 				{data.passkeys.length + data.identities.length + data.devices.length === 0 ? (
-					<AdminNotice>{copy.user.noMethods}</AdminNotice>
+					<PageNotice>{copy.user.noMethods}</PageNotice>
 				) : (
 					<ul className="flex flex-col divide-y rounded-lg border text-sm">
 						{data.passkeys.map((passkey) => (
@@ -252,11 +252,11 @@ export const UserPage = ({ userId }: { userId: string }) => {
 						))}
 					</ul>
 				)}
-			</AdminSection>
+			</PageSection>
 
-			<AdminSection title={copy.user.sessions}>
+			<PageSection title={copy.user.sessions}>
 				{data.sessions.length === 0 ? (
-					<AdminNotice>{copy.user.noSessions}</AdminNotice>
+					<PageNotice>{copy.user.noSessions}</PageNotice>
 				) : (
 					<ul className="flex flex-col divide-y rounded-lg border text-sm">
 						{data.sessions.map((item) => (
@@ -278,23 +278,23 @@ export const UserPage = ({ userId }: { userId: string }) => {
 						))}
 					</ul>
 				)}
-			</AdminSection>
+			</PageSection>
 
-			<AdminSection title={copy.user.tokens}>
+			<PageSection title={copy.user.tokens}>
 				{tokens.length === 0 ? (
-					<AdminNotice>{copy.user.noTokens}</AdminNotice>
+					<PageNotice>{copy.user.noTokens}</PageNotice>
 				) : (
 					<TokenRows
 						tokens={tokens}
 						onRevoke={administer ? (tokenId) => revokeToken.mutate(tokenId) : undefined}
 					/>
 				)}
-			</AdminSection>
+			</PageSection>
 
 			{canAudit && activity.data && activity.data.length > 0 && (
-				<AdminSection title={copy.user.activity}>
+				<PageSection title={copy.user.activity}>
 					<AuditList events={activity.data} />
-				</AdminSection>
+				</PageSection>
 			)}
 		</>
 	)

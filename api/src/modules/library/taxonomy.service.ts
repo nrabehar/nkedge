@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
 import { conflict, notFound } from '@common/errors/api.errors';
-import type { Principal } from '@core/auth/principal';
-import { AuthzService } from '@core/authz/authz.service';
-import { PrismaService } from '@core/database/prisma.service';
-import { Prisma } from '$prisma/client';
+import type { Principal } from '@core/principal';
+import { AuthzService } from '@core/authz';
+import {
+  isMissingRecord,
+  isUniqueViolation,
+  PrismaService,
+} from '@core/database';
 import {
   type CategoryQuery,
   type CreateCategory,
@@ -14,12 +17,6 @@ import {
 } from './library.schemas';
 import { categoryView, familyView } from './library.views';
 import type { LibraryCategoryView, LibraryFamilyView } from './library.types';
-
-const UNIQUE_VIOLATION = 'P2002';
-const NOT_FOUND = 'P2025';
-
-const isPrismaError = (error: unknown, code: string): boolean =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
 
 const familyCounts = {
   _count: { select: { categories: true, entries: true } },
@@ -60,7 +57,7 @@ export class TaxonomyService {
       });
       return familyView(row);
     } catch (error) {
-      if (isPrismaError(error, UNIQUE_VIOLATION)) {
+      if (isUniqueViolation(error)) {
         throw conflict(
           'family_exists',
           `family '${input.slug}' already exists`,
@@ -82,8 +79,8 @@ export class TaxonomyService {
       });
       return familyView(row);
     } catch (error) {
-      if (isPrismaError(error, NOT_FOUND)) throw notFound('family_not_found');
-      if (isPrismaError(error, UNIQUE_VIOLATION)) {
+      if (isMissingRecord(error)) throw notFound('family_not_found');
+      if (isUniqueViolation(error)) {
         throw conflict(
           'family_exists',
           'another family already uses this slug',
@@ -158,7 +155,7 @@ export class TaxonomyService {
       });
       return categoryView(row);
     } catch (error) {
-      if (isPrismaError(error, UNIQUE_VIOLATION)) {
+      if (isUniqueViolation(error)) {
         throw conflict(
           'category_exists',
           `category '${input.slug}' already exists in '${input.family}'`,
@@ -182,8 +179,8 @@ export class TaxonomyService {
       });
       return categoryView(row);
     } catch (error) {
-      if (isPrismaError(error, NOT_FOUND)) throw notFound('category_not_found');
-      if (isPrismaError(error, UNIQUE_VIOLATION)) {
+      if (isMissingRecord(error)) throw notFound('category_not_found');
+      if (isUniqueViolation(error)) {
         throw conflict(
           'category_exists',
           'another category of this family already uses this slug',

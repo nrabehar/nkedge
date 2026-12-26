@@ -5,7 +5,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 
-import { PrismaService } from '@core/database/prisma.service';
+import { PrismaService } from '@core/database';
 import { ConfigService } from '$config/config.service';
 import { AuthSettingsService } from './auth-settings.service';
 

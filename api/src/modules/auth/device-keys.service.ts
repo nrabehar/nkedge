@@ -5,10 +5,9 @@ import type { Request } from 'express';
 import { z } from 'zod';
 
 import { badRequest, notFound, unauthorized } from '@common/errors/api.errors';
-import { AuditService } from '@core/auth/audit.service';
-import type { Principal } from '@core/auth/principal';
-import { SessionService, type NativeTokens } from '@core/auth/session.service';
-import { PrismaService } from '@core/database/prisma.service';
+import { AuditService, SessionService, type NativeTokens } from '@core/auth';
+import type { Principal } from '@core/principal';
+import { PrismaService } from '@core/database';
 import type { DeviceKey } from '$prisma/client';
 import type { DeviceVerify } from './auth.schemas';
 import { FlowStore } from './flow-store.service';
