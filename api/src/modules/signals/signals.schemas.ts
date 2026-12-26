@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { resolutionSchema } from '#/market-data';
 import {
+  fundamentalPolicySchema,
   isEligibleResolution,
   modelParamsSchema,
   SIGNAL_STATES,
@@ -31,6 +32,9 @@ export const createModelSchema = z.object({
   params: modelParamsSchema.default({}),
   resolutions: modelResolutions.default([]),
   enabled: z.boolean().default(true),
+  fundamentals: fundamentalPolicySchema.default(
+    fundamentalPolicySchema.parse({}),
+  ),
 });
 export type CreateModel = z.infer<typeof createModelSchema>;
 
@@ -40,6 +44,7 @@ export const updateModelSchema = z
     params: modelParamsSchema.optional(),
     resolutions: modelResolutions.optional(),
     enabled: z.boolean().optional(),
+    fundamentals: fundamentalPolicySchema.optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: 'at least one field is required',

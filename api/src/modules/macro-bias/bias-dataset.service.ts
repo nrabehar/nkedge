@@ -1,0 +1,100 @@
+import { Injectable } from '@nestjs/common';
+
+import { PrismaService } from '@core/database';
+import type { BiasDataset, BiasSeries } from './bias-dataset';
+import type { BiasSettings } from './bias-settings';
+import { scoreEvents } from './event-surprise';
+
+const DAY_MS = 86_400_000;
+const WEEK_DAYS = 7;
+
+const historyDays = (settings: BiasSettings, extraDays: number): number =>
+  extraDays +
+  Math.max(
+    settings.rates.horizonDays + 7,
+    settings.risk.lookbackDays,
+    settings.positioning.lookbackWeeks * WEEK_DAYS + 14,
+    Math.ceil(settings.surprise.lookbackHours / 24) + 1,
+  );
+
+@Injectable()
+export class BiasDatasetService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async load(
+    now: Date,
+    settings: BiasSettings,
+    extraDays = 0,
+  ): Promise<BiasDataset> {
+    const [events, series] = await Promise.all([
+      this.events(now, settings),
+      this.series(
+        new Date(now.getTime() - historyDays(settings, extraDays) * DAY_MS),
+      ),
+    ]);
+    return { events, series };
+  }
+
+  private async events(now: Date, settings: BiasSettings) {
+    const minImportance = settings.surprise.importanceWeights.findIndex(
+      (weight) => weight > 0,
+    );
+    const rows = await this.prisma.macroEvent.findMany({
+      where: {
+        actualAt: { lte: now },
+        firstActual: { not: null },
+        consensus: { not: null },
+        importance: { gte: Math.max(0, minImportance) },
+        source: { enabled: true },
+      },
+      select: {
+        sourceId: true,
+        code: true,
+        title: true,
+        subject: true,
+        importance: true,
+        scheduledAt: true,
+        actualAt: true,
+        firstActual: true,
+        consensus: true,
+        consensusAt: true,
+      },
+    });
+    return scoreEvents(rows, settings.surprise);
+  }
+
+  private async series(since: Date): Promise<BiasSeries[]> {
+    const rows = await this.prisma.macroSeries.findMany({
+      where: { enabled: true, source: { enabled: true } },
+      select: {
+        ref: true,
+        subject: true,
+        kind: true,
+        source: { select: { connector: true } },
+        observations: {
+          where: { period: { gte: since } },
+          orderBy: { period: 'asc' },
+          select: {
+            period: true,
+            value: true,
+            firstValue: true,
+            availableAt: true,
+            revisedAt: true,
+          },
+        },
+      },
+    });
+    return rows.map((row) => ({
+      key: `${row.source.connector}:${row.ref}`,
+      subject: row.subject,
+      kind: row.kind,
+      observations: row.observations.map((item) => ({
+        period: item.period.getTime(),
+        value: item.value,
+        firstValue: item.firstValue,
+        availableAt: item.availableAt.getTime(),
+        revisedAt: item.revisedAt?.getTime() ?? null,
+      })),
+    }));
+  }
+}

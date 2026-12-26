@@ -91,6 +91,8 @@ model MacroEvent {
   previous    Float?
   firstActual Float?    @map("first_actual")
   actualAt    DateTime? @map("actual_at") @db.Timestamptz(3)
+  consensus   Float?
+  consensusAt DateTime? @map("consensus_at") @db.Timestamptz(3)
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -133,5 +135,47 @@ model MacroSettings {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("settings")
+  @@schema("macro")
+}
+
+model BiasSettings {
+  id     Int  @id @default(1)
+  values Json @default("{}")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("bias_settings")
+  @@schema("macro")
+}
+
+model BiasSnapshot {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  computedAt DateTime @map("computed_at") @db.Timestamptz(3)
+  subject    String
+
+  score   Float
+  factors Json
+  drivers Json
+
+  @@index([subject, computedAt])
+  @@index([computedAt])
+  @@map("bias_snapshots")
+  @@schema("macro")
+}
+
+model BiasValidation {
+  factor         String
+  horizonMinutes Int    @map("horizon_minutes")
+
+  computedAt DateTime @map("computed_at") @db.Timestamptz(3)
+  samples    Int
+  ic         Float
+  tStat      Float    @map("t_stat")
+  hitRate    Float    @map("hit_rate")
+  folds      Json
+  passed     Boolean
+
+  @@id([factor, horizonMinutes])
+  @@map("bias_validations")
   @@schema("macro")
 }

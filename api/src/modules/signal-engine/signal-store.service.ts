@@ -1,8 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 
+import { Prisma } from '$prisma/client';
 import { PrismaService } from '@core/database';
 import { REDIS_CLIENT } from '@core/redis';
+import type { FundamentalVerdict } from './fundamental-gate';
 import type { SignalSide } from './replay';
 import type {
   NewSignal,
@@ -86,12 +88,20 @@ const columns = (facts: SignalFacts) => ({
   resultPercent: facts.resultPercent ?? null,
 });
 
-const created = (trackId: string, signal: NewSignal, published: boolean) => ({
+export type SignalJudge = (signal: NewSignal) => FundamentalVerdict | null;
+
+const created = (
+  trackId: string,
+  signal: NewSignal,
+  published: boolean,
+  verdict: FundamentalVerdict | null,
+) => ({
   trackId,
   side: signal.side,
   label: signal.label,
   late: signal.late,
-  published,
+  published: published && !(verdict?.blocked ?? false),
+  fundamentals: verdict ? { ...verdict } : Prisma.DbNull,
   signaledAt: new Date(signal.signaledAt),
   ...columns(signal),
 });
@@ -129,6 +139,7 @@ export class SignalStore {
     changes: readonly SignalChange[],
     published: boolean,
     now: Date,
+    judge: SignalJudge = () => null,
   ): Promise<void> {
     if (changes.length === 0) return;
     const ids = await this.prisma.$transaction(async (tx) => {
@@ -145,7 +156,7 @@ export class SignalStore {
                 signaledAt: new Date(signal.signaledAt),
               },
             },
-            create: created(trackId, signal, published),
+            create: created(trackId, signal, published, judge(signal)),
             update: { ...columns(signal), revisedAt: now },
             select: { id: true },
           });

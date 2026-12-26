@@ -3,6 +3,8 @@ import type { Candle } from '@nkedge/script';
 
 import { Prisma } from '$prisma/client';
 import { PrismaService } from '@core/database';
+import { BiasReader } from '#/macro-bias';
+import { judgeSignal, type BiasReading } from './fundamental-gate';
 import { nextLiveStatus } from './live-record';
 import {
   closedBars,
@@ -13,13 +15,13 @@ import {
 } from './market-bars';
 import { MarketHistory } from './market-history.service';
 import { qualify, type TimedResult } from './qualification';
-import { reconcile } from './reconcile';
+import { reconcile, type SignalChange } from './reconcile';
 import type { Replay } from './replay';
 import { agreesSince, anchorIndex, checkIndex } from './replay-window';
 import { runStrategy, type RunTerms } from './script-runner';
 import type { SignalSettings } from './signal-settings';
 import type { TrackStatus } from './signal-states';
-import { SignalStore } from './signal-store.service';
+import { SignalStore, type SignalJudge } from './signal-store.service';
 import type {
   BrokenTrack,
   PlannedTrack,
@@ -28,6 +30,7 @@ import type {
 
 const WAITING_RETRY_MS = 10 * 60_000;
 const UNANCHORED_LIMIT = 4;
+const JUDGE_WINDOW_STEPS = 2;
 
 type TrackPatch = Parameters<PrismaService['signalTrack']['update']>[0]['data'];
 
@@ -57,6 +60,7 @@ export class TrackEvaluator {
     private readonly prisma: PrismaService,
     private readonly history: MarketHistory,
     private readonly store: SignalStore,
+    private readonly bias: BiasReader,
   ) {}
 
   async evaluate(
@@ -318,7 +322,14 @@ export class TrackEvaluator {
       trustedFrom,
       publishFrom,
     });
-    await this.store.apply(track.id, changes, track.status === 'live', stamp);
+    const judge = await this.judge(planned, changes, now);
+    await this.store.apply(
+      track.id,
+      changes,
+      track.status === 'live',
+      stamp,
+      judge,
+    );
     const results = await this.store.closedResults(
       track.id,
       track.qualifiedAt ?? new Date(publishFrom),
@@ -365,6 +376,45 @@ export class TrackEvaluator {
   ): Window | undefined {
     if (candles.length <= replayBars) return undefined;
     return this.anchor(terms, candles, replay, replayBars, stepMs);
+  }
+
+  private async judge(
+    planned: PlannedTrack,
+    changes: readonly SignalChange[],
+    now: number,
+  ): Promise<SignalJudge | undefined> {
+    const { policy, stepMs, track } = planned;
+    if (policy.mode === 'off') return undefined;
+    const fresh = (signaledAt: number): boolean =>
+      now - signaledAt <= JUDGE_WINDOW_STEPS * stepMs;
+    const needed = changes.some(
+      (change) => change.kind === 'create' && fresh(change.signal.signaledAt),
+    );
+    if (!needed) return undefined;
+    const reading = await this.reading(track.instrumentId);
+    return (signal) =>
+      fresh(signal.signaledAt)
+        ? judgeSignal(signal.side, reading, policy)
+        : null;
+  }
+
+  private async reading(
+    instrumentId: string,
+  ): Promise<BiasReading | undefined> {
+    try {
+      const found = await this.bias.instrumentById(instrumentId);
+      if (!found) return undefined;
+      return {
+        score: found.score,
+        computedAt: found.computedAt,
+        blackout: found.blackout
+          ? { title: found.blackout.title, until: found.blackout.until }
+          : null,
+      };
+    } catch (error) {
+      this.logger.warn(`bias unavailable: ${String(error)}`);
+      return undefined;
+    }
   }
 
   private async save(id: string, data: TrackPatch): Promise<void> {

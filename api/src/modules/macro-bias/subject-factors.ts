@@ -1,0 +1,69 @@
+import type { BiasDataset, Driver } from './bias-dataset';
+import { FACTORS, type BiasSettings, type Factor } from './bias-settings';
+import { surpriseAt } from './event-surprise';
+import {
+  expectationsAt,
+  positioningAt,
+  ratesAt,
+  riskAt,
+} from './series-factors';
+
+export type FactorValues = Partial<Record<Factor, number>>;
+
+export interface SubjectFactors {
+  factors: FactorValues;
+  drivers: Driver[];
+}
+
+export const subjectFactorsAt = (
+  dataset: BiasDataset,
+  time: number,
+  settings: BiasSettings,
+): Map<string, SubjectFactors> => {
+  const result = new Map<string, SubjectFactors>();
+  const entry = (subject: string): SubjectFactors => {
+    const existing = result.get(subject);
+    if (existing) return existing;
+    const created: SubjectFactors = { factors: {}, drivers: [] };
+    result.set(subject, created);
+    return created;
+  };
+  for (const [subject, surprise] of surpriseAt(
+    dataset.events,
+    time,
+    settings.surprise,
+  )) {
+    const item = entry(subject);
+    item.factors.surprise = surprise.value;
+    item.drivers.push(...surprise.drivers);
+  }
+  const seriesFactors: [Factor, Map<string, number>][] = [
+    ['rates', ratesAt(dataset.series, time, settings.rates)],
+    [
+      'expectations',
+      expectationsAt(dataset.series, time, settings.expectations),
+    ],
+    ['risk', riskAt(dataset.series, time, settings.risk)],
+    ['positioning', positioningAt(dataset.series, time, settings.positioning)],
+  ];
+  for (const [factor, values] of seriesFactors) {
+    for (const [subject, value] of values)
+      entry(subject).factors[factor] = value;
+  }
+  return result;
+};
+
+export const subjectScore = (
+  factors: FactorValues,
+  weights: BiasSettings['weights'],
+): number => {
+  let weighted = 0;
+  let total = 0;
+  for (const factor of FACTORS) {
+    const value = factors[factor];
+    if (value === undefined) continue;
+    weighted += weights[factor] * value;
+    total += weights[factor];
+  }
+  return total === 0 ? 0 : weighted / total;
+};

@@ -120,6 +120,17 @@ describe('Biquote calendar', () => {
   });
 });
 
+describe('Biquote calendar windows', () => {
+  it('never asks for a window that starts and ends on the same day', async () => {
+    const seen = serveReplies({ 'biquote.io': { body: '[]' } });
+    await calendar('biquote-calendar').events(
+      new Date('2026-10-01T00:00:00Z'),
+      new Date('2026-10-01T22:14:00Z'),
+    );
+    expect(seen[0]).toContain('from=2026-10-01&to=2026-10-02');
+  });
+});
+
 describe('Forex Factory calendar', () => {
   it('reads consensus values and keeps only the requested window', async () => {
     serveReplies({

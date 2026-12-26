@@ -14,6 +14,8 @@ export interface StoredEvent {
   previous: number | null;
   firstActual: number | null;
   actualAt: Date | null;
+  consensus: number | null;
+  consensusAt: Date | null;
 }
 
 export interface StoredObservation {
@@ -51,7 +53,29 @@ const sameEvent = (stored: StoredEvent, next: StoredEvent): boolean =>
   stored.forecast === next.forecast &&
   stored.previous === next.previous &&
   stored.firstActual === next.firstActual &&
-  sameTime(stored.actualAt, next.actualAt);
+  sameTime(stored.actualAt, next.actualAt) &&
+  stored.consensus === next.consensus &&
+  sameTime(stored.consensusAt, next.consensusAt);
+
+interface Consensus {
+  consensus: number | null;
+  consensusAt: Date | null;
+}
+
+const planConsensus = (
+  stored: StoredEvent | undefined,
+  event: CalendarEvent,
+  now: Date,
+): Consensus => {
+  const released = stored?.actual != null || event.actual !== null;
+  if (stored && (stored.actual !== null || stored.consensusAt !== null)) {
+    if (released || stored.consensus === event.forecast) {
+      return { consensus: stored.consensus, consensusAt: stored.consensusAt };
+    }
+  }
+  if (released) return { consensus: event.forecast, consensusAt: null };
+  return { consensus: event.forecast, consensusAt: now };
+};
 
 export const planEvent = (
   stored: StoredEvent | undefined,
@@ -66,6 +90,7 @@ export const planEvent = (
     actualAt: firstSeen
       ? actualKnownAt(event.scheduledAt, now)
       : (stored?.actualAt ?? null),
+    ...planConsensus(stored, event, now),
   };
   if (stored && event.actual === null && stored.actual !== null) {
     next.actual = stored.actual;

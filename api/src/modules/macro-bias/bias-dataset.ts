@@ -1,0 +1,48 @@
+export interface BiasEvent {
+  sourceId: string;
+  code: string;
+  title: string;
+  subject: string;
+  importance: number;
+  scheduledAt: Date;
+  actualAt: Date | null;
+  firstActual: number | null;
+  consensus: number | null;
+  consensusAt: Date | null;
+}
+
+export interface ScoredEvent {
+  subject: string;
+  title: string;
+  importance: number;
+  scheduledAt: number;
+  knownAt: number;
+  z: number;
+}
+
+export interface BiasObservation {
+  period: number;
+  value: number;
+  firstValue: number;
+  availableAt: number;
+  revisedAt: number | null;
+}
+
+export interface BiasSeries {
+  key: string;
+  subject: string;
+  kind: string;
+  observations: readonly BiasObservation[];
+}
+
+export interface BiasDataset {
+  events: readonly ScoredEvent[];
+  series: readonly BiasSeries[];
+}
+
+export interface Driver {
+  factor: string;
+  title: string;
+  at: string;
+  value: number;
+}

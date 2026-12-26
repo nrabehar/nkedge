@@ -7,6 +7,7 @@ import { fingerprint } from './fingerprint';
 import type { CatalogEntry } from './model-catalog.service';
 import type { CompiledModel } from './model-compiler';
 import type { TrackStatus } from './signal-states';
+import type { FundamentalPolicy } from './fundamental-gate';
 
 export interface TrackRow {
   id: string;
@@ -29,6 +30,7 @@ export interface TrackRow {
 export interface PlannedTrack {
   track: TrackRow;
   model: CompiledModel;
+  policy: FundamentalPolicy;
   ticker: string;
   stepMs: number;
   fingerprint: string;
@@ -66,7 +68,12 @@ export class TrackPlanner {
     const collected = [...new Set(targets.map((target) => target.resolution))];
     const wanted = new Map<
       string,
-      { model: CompiledModel; target: Target; print: string }
+      {
+        model: CompiledModel;
+        policy: FundamentalPolicy;
+        target: Target;
+        print: string;
+      }
     >();
     const failures = new Map<string, { reason: string; detail: string }>();
     for (const entry of catalog) {
@@ -88,6 +95,7 @@ export class TrackPlanner {
         if (!resolutions.has(target.resolution)) continue;
         wanted.set(trackKey(model.id, target.instrumentId, target.resolution), {
           model,
+          policy: entry.policy,
           target,
           print: fingerprint({
             source: model.source,
@@ -122,6 +130,7 @@ export class TrackPlanner {
       planned.push({
         track,
         model: want.model,
+        policy: want.policy,
         ticker: want.target.symbol,
         stepMs: stepMs(track.resolution),
         fingerprint: want.print,

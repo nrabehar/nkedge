@@ -2,10 +2,11 @@ model SignalModel {
   id      String @id @default(uuid(7)) @db.Uuid
   entryId String @map("entry_id") @db.Uuid
 
-  name        String   @unique
-  params      Json     @default("{}")
-  resolutions String[]
-  enabled     Boolean  @default(true)
+  name         String   @unique
+  params       Json     @default("{}")
+  resolutions  String[]
+  enabled      Boolean  @default(true)
+  fundamentals Json     @default("{}")
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -73,6 +74,7 @@ model Signal {
   exitPrice     Decimal?  @map("exit_price") @db.Decimal(24, 10)
   exitReason    String?   @map("exit_reason")
   resultPercent Decimal?  @map("result_percent") @db.Decimal(14, 8)
+  fundamentals  Json?
 
   revisedAt DateTime? @map("revised_at") @db.Timestamptz(3)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

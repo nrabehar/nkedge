@@ -7,12 +7,17 @@ import {
   type CompileOutcome,
   type ModelSource,
 } from './model-compiler';
+import {
+  readFundamentalPolicy,
+  type FundamentalPolicy,
+} from './fundamental-gate';
 import { readModelParams } from './model-params';
 import { loadLibrarySources } from './library-sources';
 
 export interface CatalogEntry {
   id: string;
   name: string;
+  policy: FundamentalPolicy;
   outcome: CompileOutcome;
 }
 
@@ -49,6 +54,7 @@ export class ModelCatalog {
       return {
         id: row.id,
         name: row.name,
+        policy: readFundamentalPolicy(row.fundamentals),
         outcome: this.compile(source, index, libraryKey),
       };
     });

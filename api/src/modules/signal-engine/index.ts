@@ -10,3 +10,9 @@ export { compileModel, libraryIndex } from './model-compiler';
 export { loadLibrarySources } from './library-sources';
 export { isEligibleResolution } from './eligibility';
 export { SIGNAL_STATES } from './signal-states';
+export {
+  fundamentalPolicySchema,
+  readFundamentalPolicy,
+  readFundamentalVerdict,
+} from './fundamental-gate';
+export type { FundamentalPolicy, FundamentalVerdict } from './fundamental-gate';

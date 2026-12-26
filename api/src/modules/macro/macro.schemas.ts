@@ -97,3 +97,23 @@ export const documentsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(100),
 });
 export type DocumentsQuery = z.infer<typeof documentsQuerySchema>;
+
+export const subjectParamSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(12)
+  .toUpperCase();
+
+export const biasHistoryQuerySchema = z
+  .object({
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+    limit: z.coerce.number().int().min(1).max(5000).default(1000),
+  })
+  .transform((query) => {
+    const to = query.to ?? new Date();
+    const from = query.from ?? new Date(to.getTime() - 30 * DAY_MS);
+    return { ...query, from, to };
+  });
+export type BiasHistoryQuery = z.infer<typeof biasHistoryQuerySchema>;
