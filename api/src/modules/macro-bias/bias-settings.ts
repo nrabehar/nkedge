@@ -67,6 +67,17 @@ const validationSchema = z.object({
   everyHours: z.int().min(1).max(168),
 });
 
+const toneSchema = z.object({
+  lookbackDays: z.int().min(1).max(365),
+  halfLifeDays: z.number().min(0.5).max(180),
+  kindWeights: z.record(z.string().min(1).max(40), z.number().min(0).max(2)),
+  useAi: z.boolean(),
+  preferAi: z.boolean(),
+  everySeconds: z.int().min(30).max(86_400),
+  bodiesPerRun: z.int().min(0).max(100),
+  aiPerRun: z.int().min(0).max(100),
+});
+
 const blackoutSchema = z.object({
   minImportance: z.int().min(1).max(3),
   beforeMinutes: z.int().min(0).max(240),
@@ -82,6 +93,7 @@ const fields = {
   expectations: expectationsSchema,
   risk: riskSchema,
   positioning: positioningSchema,
+  tone: toneSchema,
   validation: validationSchema,
   blackout: blackoutSchema,
   aliases: z.record(z.string().trim().min(1).max(40).toUpperCase(), pairSchema),
@@ -92,6 +104,7 @@ const storedSchema = z.object(fields);
 export type BiasSettings = z.infer<typeof storedSchema>;
 export type FactorWeights = BiasSettings['weights'];
 export type BlackoutSettings = BiasSettings['blackout'];
+export type ToneSettings = BiasSettings['tone'];
 
 export const biasSettingsPatchSchema = z.strictObject(fields).partial();
 export type BiasSettingsPatch = z.infer<typeof biasSettingsPatchSchema>;
@@ -105,7 +118,7 @@ const DEFAULT_BIAS_SETTINGS: BiasSettings = {
     expectations: 0.5,
     risk: 0.5,
     positioning: 0.5,
-    tone: 0,
+    tone: 0.5,
   },
   surprise: {
     lookbackHours: 240,
@@ -153,6 +166,22 @@ const DEFAULT_BIAS_SETTINGS: BiasSettings = {
     },
   },
   positioning: { lookbackWeeks: 156, extreme: 10 },
+  tone: {
+    lookbackDays: 60,
+    halfLifeDays: 14,
+    kindWeights: {
+      decision: 1,
+      statement: 1,
+      minutes: 0.8,
+      speech: 0.5,
+      press: 0.2,
+    },
+    useAi: false,
+    preferAi: true,
+    everySeconds: 300,
+    bodiesPerRun: 5,
+    aiPerRun: 2,
+  },
   validation: {
     enforce: true,
     horizonsMinutes: [60, 240, 1440],

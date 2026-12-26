@@ -10,6 +10,7 @@ import {
 import { Leadership } from '@core/leadership';
 import { ConfigService } from '$config/config.service';
 import { BiasEngine, BiasSettingsService, BiasStore } from '#/macro-bias';
+import { ToneService } from '#/macro-tone';
 
 const HOUR_MS = 3_600_000;
 
@@ -21,6 +22,7 @@ export class BiasWorker
   private readonly shutdown = new AbortController();
   private loop?: Promise<void>;
   private lastSnapshotAt = 0;
+  private lastToneAt = 0;
   private lastValidationAt?: number;
 
   constructor(
@@ -29,6 +31,7 @@ export class BiasWorker
     private readonly settings: BiasSettingsService,
     private readonly store: BiasStore,
     private readonly engine: BiasEngine,
+    private readonly tone: ToneService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -57,6 +60,15 @@ export class BiasWorker
   private async cycle(): Promise<void> {
     const settings = await this.settings.current();
     const now = new Date();
+    if (now.getTime() - this.lastToneAt >= settings.tone.everySeconds * 1000) {
+      this.lastToneAt = now.getTime();
+      const run = await this.tone.run(settings.tone, now);
+      if (run.bodies + run.lexicon + run.ai > 0) {
+        this.logger.log(
+          `tone: ${run.bodies} bodies, ${run.lexicon} lexicon, ${run.ai} ai`,
+        );
+      }
+    }
     if (now.getTime() - this.lastSnapshotAt >= settings.everySeconds * 1000) {
       this.lastSnapshotAt = now.getTime();
       await this.engine.snapshot(now, settings);

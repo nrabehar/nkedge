@@ -35,9 +35,19 @@ export interface BiasSeries {
   observations: readonly BiasObservation[];
 }
 
+export interface ToneObservation {
+  subject: string;
+  kind: string;
+  title: string;
+  knownAt: number;
+  score: number;
+  confidence: number;
+}
+
 export interface BiasDataset {
   events: readonly ScoredEvent[];
   series: readonly BiasSeries[];
+  tones: readonly ToneObservation[];
 }
 
 export interface Driver {
