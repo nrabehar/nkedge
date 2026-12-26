@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolutionSeconds } from '#/market-data/market-data.types';
-import type { ProviderDescriptor } from '#/market-data/providers/provider-descriptor';
+import { resolutionSeconds, type ProviderDescriptor } from '#/market-data';
 
 import {
+  asConfig,
+  summarizeCoverage,
   targetChanges,
   matchSymbols,
   missingFields,
@@ -237,5 +238,50 @@ describe('targetChanges', () => {
   it('passes a new start date through', () => {
     const since = new Date('2026-01-01T00:00:00Z');
     expect(targetChanges({ since })).toEqual({ since });
+  });
+});
+
+describe('summarizeCoverage', () => {
+  it('merges the intervals of one series into its widest span', () => {
+    const summaries = summarizeCoverage([
+      {
+        instrumentId: 'a',
+        resolution: 'M1',
+        fromAt: new Date('2026-01-02'),
+        toAt: new Date('2026-01-03'),
+      },
+      {
+        instrumentId: 'a',
+        resolution: 'M1',
+        fromAt: new Date('2026-01-01'),
+        toAt: new Date('2026-01-02'),
+      },
+      {
+        instrumentId: 'a',
+        resolution: 'H1',
+        fromAt: new Date('2026-01-05'),
+        toAt: new Date('2026-01-06'),
+      },
+    ]);
+    expect(summaries.get('a:M1')).toEqual({
+      intervals: 2,
+      firstFrom: new Date('2026-01-01'),
+      lastTo: new Date('2026-01-03'),
+    });
+    expect(summaries.get('a:H1')?.intervals).toBe(1);
+  });
+});
+
+describe('asConfig', () => {
+  it('turns a stored object into text values', () => {
+    expect(asConfig({ url: 'https://x', retries: 3 })).toEqual({
+      url: 'https://x',
+      retries: '3',
+    });
+  });
+
+  it('ignores anything that is not a plain object', () => {
+    expect(asConfig(null)).toEqual({});
+    expect(asConfig(['a'])).toEqual({});
   });
 });

@@ -19,15 +19,16 @@ import {
   Interactive,
   OptionalPrincipal,
   Public,
-} from '@core/auth/access.decorators';
-import { AuditService } from '@core/auth/audit.service';
-import { AuthSettingsService } from '@core/auth/auth-settings.service';
-import type { Principal } from '@core/auth/principal';
-import { readCookie } from '@core/auth/cookies';
-import { SessionService, type NativeTokens } from '@core/auth/session.service';
-import { tokenKind } from '@core/auth/tokens';
-import { AuthzService } from '@core/authz/authz.service';
-import { PrismaService } from '@core/database/prisma.service';
+  AuditService,
+  AuthSettingsService,
+  readCookie,
+  SessionService,
+  type NativeTokens,
+  tokenKind,
+} from '@core/auth';
+import type { Principal } from '@core/principal';
+import { AuthzService } from '@core/authz';
+import { PrismaService } from '@core/database';
 import { ConfigService } from '$config/config.service';
 import {
   deviceChallengeSchema,

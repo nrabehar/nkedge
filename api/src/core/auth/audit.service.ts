@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Request } from 'express';
 
-import { PrismaService } from '@core/database/prisma.service';
+import { PrismaService } from '@core/database';
 import type { Prisma } from '$prisma/client';
-import { actorOf, type Principal } from './principal';
+import { actorOf, type Principal } from '@core/principal';
 import { clientInfo } from './request-context';
 
 type AuditOutcome = 'success' | 'failure' | 'denied';

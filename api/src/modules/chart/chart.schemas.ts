@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { resolutionSchema } from '#/market-data/market-data.types';
+import { resolutionSchema } from '#/market-data';
 
 const MAX_CANDLES = 20_000;
 const DEFAULT_CANDLES = 5000;

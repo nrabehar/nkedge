@@ -4,7 +4,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { feedQuerySchema, type FeedQuery } from './feed.schemas';
 import { FeedService } from './feed.service';
 import type { FeedRow } from './feed.logic';
-import { Platform } from '@core/auth/access.decorators';
+import { Platform } from '@core/auth';
 
 @ApiTags('feed')
 @Platform('use_market')

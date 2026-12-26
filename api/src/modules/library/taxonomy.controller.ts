@@ -32,8 +32,8 @@ import {
   CurrentPrincipal,
   Platform,
   fromParam,
-} from '@core/auth/access.decorators';
-import type { Principal } from '@core/auth/principal';
+} from '@core/auth';
+import type { Principal } from '@core/principal';
 
 @ApiTags('library')
 @Controller('admin/library')

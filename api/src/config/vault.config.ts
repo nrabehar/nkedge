@@ -1,5 +1,5 @@
 import { loadEnv } from './env';
-import type { MasterKey } from '../core/vault/vault.crypto';
+import type { MasterKey } from './master-keys';
 
 export interface VaultConfig {
   vault: {

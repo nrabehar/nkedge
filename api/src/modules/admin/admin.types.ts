@@ -1,4 +1,4 @@
-import type { Resolution } from '#/market-data/market-data.types';
+import type { Resolution } from '#/market-data';
 import type { CollectionState } from './admin.logic';
 
 export interface SourceView {

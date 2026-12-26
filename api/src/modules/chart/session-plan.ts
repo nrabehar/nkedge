@@ -1,7 +1,4 @@
-import {
-  isCalendarResolution,
-  resolutionSeconds,
-} from '#/market-data/market-data.types';
+import { isCalendarResolution, resolutionSeconds } from '#/market-data';
 
 export interface SessionPlan {
   base: string;

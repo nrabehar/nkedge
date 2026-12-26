@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 
-import { useDebounced } from '#/admin/hooks/use-debounced'
+import { useDebounced } from '$/use-debounced'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { inputClass } from '@ui/input'

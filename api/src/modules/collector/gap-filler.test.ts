@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Candle, CandleRequest } from '#/market-data/market-data.types';
-import type { MarketDataProvider } from '#/market-data/providers/market-data-provider';
+import type { Candle, CandleRequest, MarketDataProvider } from '#/market-data';
 import {
   CandleSink,
   CoverageStore,

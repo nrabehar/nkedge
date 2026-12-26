@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
 import { badRequest, conflict, notFound } from '@common/errors/api.errors';
-import { PrismaService } from '@core/database/prisma.service';
-import { Prisma, type NativeClient } from '$prisma/client';
+import { isUniqueViolation, PrismaService } from '@core/database';
+import type { NativeClient } from '$prisma/client';
 
 const CERT_HASH = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 
@@ -46,10 +46,6 @@ export const clientInputSchema = z.strictObject({
 export type ClientInput = z.infer<typeof clientInputSchema>;
 export const clientPatchSchema = clientInputSchema.partial().strict();
 export type ClientPatch = z.infer<typeof clientPatchSchema>;
-
-const isUniqueViolation = (error: unknown): boolean =>
-  error instanceof Prisma.PrismaClientKnownRequestError &&
-  error.code === 'P2002';
 
 const androidOrigin = (fingerprint: string): string =>
   `android:apk-key-hash:${Buffer.from(fingerprint.replaceAll(':', ''), 'hex').toString('base64url')}`;

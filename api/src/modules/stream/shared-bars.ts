@@ -1,6 +1,6 @@
 import { Observable, ReplaySubject } from 'rxjs';
 
-import type { PriceSide } from '#/chart/chart.schemas';
+import type { PriceSide } from '#/chart';
 import {
   applyPrice,
   quotePrice,

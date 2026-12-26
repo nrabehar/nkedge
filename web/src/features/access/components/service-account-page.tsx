@@ -2,22 +2,20 @@ import { IconPlus } from '@tabler/icons-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { PageHeader, PageLoading, PageNotice, PageSection } from '@ui/page-layout'
+import { ConfirmButton } from '@ui/confirm-button'
 import {
-	AdminHeader,
-	AdminLoading,
-	AdminNotice,
-	AdminSection,
-} from '#/admin/components/admin-header'
-import { ConfirmButton } from '#/admin/components/confirm-button'
-import type { CreatedToken } from '#/auth/api/schemas'
-import { TokenForm, TokenReveal } from '#/auth/components/token-form'
-import { TokenRows } from '#/auth/components/token-rows'
-import { words } from '#/auth/engine/describe-grant'
-import { useAccessModel } from '#/auth/hooks/use-model'
+	type CreatedToken,
+	TokenForm,
+	TokenReveal,
+	TokenRows,
+	words,
+	useAccessModel,
+	type TokenInput,
+} from '#/auth'
 import { Button } from '@ui/button'
 
 import { accessApi } from '../api/access-api'
-import type { TokenInput } from '#/auth/api/schemas'
 import { accessCopy as copy, fillIn } from '../copy'
 import { grantableRelations } from '../engine/model'
 import { useAccessMutation, useAccessQuery } from '../hooks/use-access'
@@ -62,16 +60,16 @@ export const ServiceAccountPage = ({ accountId }: { accountId: string }) => {
 		() => copy.common.revoked,
 	)
 
-	if (accounts.isPending) return <AdminLoading />
+	if (accounts.isPending) return <PageLoading />
 	const account = accounts.data?.find((item) => item.id === accountId)
-	if (!account) return <AdminNotice>{copy.errors.generic}</AdminNotice>
+	if (!account) return <PageNotice>{copy.errors.generic}</PageNotice>
 	const relations = model.data ? grantableRelations(model.data, TYPE) : []
 	const rows = onAccount.data ?? []
 	const active = (tokens.data ?? []).filter((token) => !token.revokedAt)
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				trail={[
 					<Link key="accounts" to="/admin/access/service-accounts">
 						{copy.serviceAccounts.title}
@@ -124,7 +122,7 @@ export const ServiceAccountPage = ({ accountId }: { accountId: string }) => {
 				/>
 			)}
 
-			<AdminSection
+			<PageSection
 				title={copy.serviceAccounts.tokens}
 				actions={
 					!tokenOpen &&
@@ -157,10 +155,10 @@ export const ServiceAccountPage = ({ accountId }: { accountId: string }) => {
 						onRevoke={(tokenId) => revokeToken.mutate(tokenId)}
 					/>
 				)}
-			</AdminSection>
+			</PageSection>
 
 			{relations.map((relation) => (
-				<AdminSection
+				<PageSection
 					key={relation.name}
 					title={words(relation.name)}
 					actions={
@@ -187,10 +185,10 @@ export const ServiceAccountPage = ({ accountId }: { accountId: string }) => {
 						rows={rows.filter((row) => row.relation === relation.name)}
 						showObject={false}
 					/>
-				</AdminSection>
+				</PageSection>
 			))}
 
-			<AdminSection
+			<PageSection
 				title={copy.groups.held}
 				actions={
 					adding !== HELD && (
@@ -208,7 +206,7 @@ export const ServiceAccountPage = ({ accountId }: { accountId: string }) => {
 					/>
 				)}
 				<GrantList rows={held.data ?? []} showSubject={false} />
-			</AdminSection>
+			</PageSection>
 		</>
 	)
 }

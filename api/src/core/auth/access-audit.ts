@@ -1,6 +1,6 @@
 import { PATH_METADATA, METHOD_METADATA } from '@nestjs/common/constants';
 
-import type { AuthzService } from '@core/authz/authz.service';
+import type { AuthzService } from '@core/authz';
 import type { AccessPolicy } from './access.decorators';
 
 export interface RouteAccess {

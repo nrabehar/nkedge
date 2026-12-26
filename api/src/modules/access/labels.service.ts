@@ -1,8 +1,7 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 
-import { AuthzService } from '@core/authz/authz.service';
-import { PLATFORM_ID } from '@core/authz/nkedge-model';
-import { PrismaService } from '@core/database/prisma.service';
+import { AuthzService, PLATFORM_ID } from '@core/authz';
+import { PrismaService } from '@core/database';
 import { ConfigService } from '$config/config.service';
 
 export interface Ref {

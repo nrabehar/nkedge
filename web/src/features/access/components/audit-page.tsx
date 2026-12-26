@@ -1,9 +1,9 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { AdminHeader, AdminLoading, AdminNotice } from '#/admin/components/admin-header'
-import { useDebounced } from '#/admin/hooks/use-debounced'
-import { AuditList } from '#/auth/components/audit-list'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
+import { useDebounced } from '$/use-debounced'
+import { AuditList } from '#/auth'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
@@ -35,7 +35,7 @@ export const AuditPage = () => {
 
 	return (
 		<>
-			<AdminHeader title={copy.audit.title} description={copy.audit.description} />
+			<PageHeader title={copy.audit.title} description={copy.audit.description} />
 			<div className="flex flex-wrap gap-2">
 				<Input
 					aria-label={copy.audit.action}
@@ -57,8 +57,8 @@ export const AuditPage = () => {
 					))}
 				</Select>
 			</div>
-			{events.isPending && <AdminLoading />}
-			{events.data && list.length === 0 && <AdminNotice>{copy.audit.empty}</AdminNotice>}
+			{events.isPending && <PageLoading />}
+			{events.data && list.length === 0 && <PageNotice>{copy.audit.empty}</PageNotice>}
 			{list.length > 0 && <AuditList events={list} showActor />}
 			{events.hasNextPage && (
 				<div>

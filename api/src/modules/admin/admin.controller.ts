@@ -38,8 +38,11 @@ import {
   type UpdateTargets,
   type Budgets,
 } from './admin.schemas';
-import type { ProviderDescriptorView } from '#/market-data/providers/provider-descriptor';
-import { AdminService } from './admin.service';
+import type { ProviderDescriptorView } from '#/market-data';
+import { CollectionService } from './collection.service';
+import { InstrumentsService } from './instruments.service';
+import { SecretsService } from './secrets.service';
+import { SourcesService } from './sources.service';
 import type {
   ConnectionResult,
   InstrumentView,
@@ -58,24 +61,29 @@ import {
   Platform,
   RecentAuth,
   fromParam,
-} from '@core/auth/access.decorators';
-import type { Principal } from '@core/auth/principal';
+} from '@core/auth';
+import type { Principal } from '@core/principal';
 
 @ApiTags('admin')
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly sourceAdmin: SourcesService,
+    private readonly instrumentAdmin: InstrumentsService,
+    private readonly secretAdmin: SecretsService,
+    private readonly collectionAdmin: CollectionService,
+  ) {}
 
   @Authenticated()
   @Get('sources')
   sources(@CurrentPrincipal() principal: Principal): Promise<SourceView[]> {
-    return this.admin.sources(principal);
+    return this.sourceAdmin.sources(principal);
   }
 
   @Platform('open_admin')
   @Get('providers')
   providers(): ProviderDescriptorView[] {
-    return this.admin.providers();
+    return this.sourceAdmin.providers();
   }
 
   @Platform('manage_sources')
@@ -84,7 +92,7 @@ export class AdminController {
     @Body({ schema: createSourceSchema }) body: CreateSource,
     @CurrentPrincipal() principal: Principal,
   ): Promise<SourceView> {
-    return this.admin.createSource(body, principal);
+    return this.sourceAdmin.createSource(body, principal);
   }
 
   @Allow(['data_source', 'edit', fromParam('id')])
@@ -93,7 +101,7 @@ export class AdminController {
     @Param('id', { schema: idParamSchema }) id: string,
     @Body({ schema: updateSourceSchema }) body: UpdateSource,
   ): Promise<SourceView> {
-    return this.admin.updateSource(id, body);
+    return this.sourceAdmin.updateSource(id, body);
   }
 
   @Allow(['data_source', 'delete', fromParam('id')])
@@ -102,7 +110,7 @@ export class AdminController {
   deleteSource(
     @Param('id', { schema: idParamSchema }) id: string,
   ): Promise<void> {
-    return this.admin.deleteSource(id);
+    return this.sourceAdmin.deleteSource(id);
   }
 
   @Allow(['data_source', 'edit', fromParam('id')])
@@ -111,7 +119,7 @@ export class AdminController {
   testSource(
     @Param('id', { schema: idParamSchema }) id: string,
   ): Promise<ConnectionResult> {
-    return this.admin.testSource(id);
+    return this.sourceAdmin.testSource(id);
   }
 
   @Allow(['data_source', 'edit', fromParam('id')])
@@ -120,7 +128,7 @@ export class AdminController {
     @Param('id', { schema: idParamSchema }) id: string,
     @Query({ schema: remoteQuerySchema }) query: RemoteQuery,
   ): Promise<RemoteInstrument[]> {
-    return this.admin.remoteInstruments(id, query.q);
+    return this.instrumentAdmin.remoteInstruments(id, query.q);
   }
 
   @Allow(['data_source', 'edit', fromParam('id')])
@@ -129,7 +137,7 @@ export class AdminController {
     @Param('id', { schema: idParamSchema }) id: string,
     @Query({ schema: symbolQuerySchema }) query: SymbolQuery,
   ): Promise<string[]> {
-    return this.admin.detectResolutions(id, query.symbol);
+    return this.sourceAdmin.detectResolutions(id, query.symbol);
   }
 
   @Allow(['data_source', 'edit', fromParam('id')])
@@ -139,7 +147,7 @@ export class AdminController {
     @Param('id', { schema: idParamSchema }) id: string,
     @Body({ schema: registerInstrumentsSchema }) body: RegisterInstruments,
   ): Promise<RegisterResult> {
-    return this.admin.registerInstruments(id, body.symbols);
+    return this.instrumentAdmin.registerInstruments(id, body.symbols);
   }
 
   @Authenticated()
@@ -147,7 +155,7 @@ export class AdminController {
   instruments(
     @CurrentPrincipal() principal: Principal,
   ): Promise<InstrumentView[]> {
-    return this.admin.instruments(principal);
+    return this.instrumentAdmin.instruments(principal);
   }
 
   @Allow(['instrument', 'manage', fromParam('id')])
@@ -156,13 +164,13 @@ export class AdminController {
   deleteInstrument(
     @Param('id', { schema: idParamSchema }) id: string,
   ): Promise<void> {
-    return this.admin.deleteInstrument(id);
+    return this.instrumentAdmin.deleteInstrument(id);
   }
 
   @Authenticated()
   @Get('secrets')
   secrets(@CurrentPrincipal() principal: Principal): Promise<SecretView[]> {
-    return this.admin.secrets(principal);
+    return this.secretAdmin.secrets(principal);
   }
 
   @Allow(['secret', 'write', fromParam('name')])
@@ -172,7 +180,7 @@ export class AdminController {
     @Param('name', { schema: secretNameSchema }) name: string,
     @Body({ schema: secretValueSchema }) body: SecretValue,
   ): Promise<SecretView> {
-    return this.admin.saveSecret(name, body.value);
+    return this.secretAdmin.saveSecret(name, body.value);
   }
 
   @Allow(['secret', 'write', fromParam('name')])
@@ -182,13 +190,13 @@ export class AdminController {
   deleteSecret(
     @Param('name', { schema: secretNameSchema }) name: string,
   ): Promise<void> {
-    return this.admin.deleteSecret(name);
+    return this.secretAdmin.deleteSecret(name);
   }
 
   @Platform('view_monitor')
   @Get('targets')
   targets(): Promise<TargetView[]> {
-    return this.admin.targets();
+    return this.collectionAdmin.targets();
   }
 
   @Platform('view_monitor')
@@ -196,13 +204,13 @@ export class AdminController {
   signals(
     @Query({ schema: signalsQuerySchema }) query: SignalsQuery,
   ): Promise<SignalView[]> {
-    return this.admin.signals(query.bars);
+    return this.collectionAdmin.signals(query.bars);
   }
 
   @Platform('view_monitor')
   @Get('storage')
   storage(): Promise<StorageView> {
-    return this.admin.storage();
+    return this.collectionAdmin.storage();
   }
 
   @Platform('manage_collection')
@@ -210,7 +218,7 @@ export class AdminController {
   setBudgets(
     @Body({ schema: budgetsSchema }) body: Budgets,
   ): Promise<{ updated: number }> {
-    return this.admin.setBudgets(body);
+    return this.collectionAdmin.setBudgets(body);
   }
 
   @Platform('manage_collection')
@@ -218,7 +226,7 @@ export class AdminController {
   updateTargets(
     @Body({ schema: updateTargetsSchema }) body: UpdateTargets,
   ): Promise<{ updated: number }> {
-    return this.admin.updateTargets(body);
+    return this.collectionAdmin.updateTargets(body);
   }
 
   @Platform('manage_collection')
@@ -226,7 +234,7 @@ export class AdminController {
   createTargets(
     @Body({ schema: createTargetsSchema }) body: CreateTargets,
   ): Promise<{ created: number }> {
-    return this.admin.createTargets(body);
+    return this.collectionAdmin.createTargets(body);
   }
 
   @Platform('manage_collection')
@@ -236,7 +244,7 @@ export class AdminController {
     @Param('id', { schema: idParamSchema }) id: string,
     @Body({ schema: updateTargetSchema }) body: UpdateTarget,
   ): Promise<void> {
-    return this.admin.updateTarget(id, body);
+    return this.collectionAdmin.updateTarget(id, body);
   }
 
   @Platform('manage_collection')
@@ -245,6 +253,6 @@ export class AdminController {
   deleteTarget(
     @Param('id', { schema: idParamSchema }) id: string,
   ): Promise<void> {
-    return this.admin.deleteTarget(id);
+    return this.collectionAdmin.deleteTarget(id);
   }
 }

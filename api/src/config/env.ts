@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { parseMasterKeys } from '../core/vault/vault.crypto';
+import { parseMasterKeys } from './master-keys';
 
 const booleanString = z
   .enum(['true', 'false'])

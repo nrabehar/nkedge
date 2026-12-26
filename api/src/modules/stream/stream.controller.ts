@@ -10,7 +10,7 @@ import {
   type BarsQuery,
   type QuotesQuery,
 } from './stream.schemas';
-import { Allow, fromQuery } from '@core/auth/access.decorators';
+import { Allow, fromQuery } from '@core/auth';
 
 const HEARTBEAT_MS = 15_000;
 const CLOCK_MS = 1000;

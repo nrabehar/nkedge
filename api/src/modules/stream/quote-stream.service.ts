@@ -3,9 +3,9 @@ import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { Observable, Subject, filter } from 'rxjs';
 import { z } from 'zod';
 
-import { PrismaService } from '@core/database/prisma.service';
-import { VaultService } from '@core/vault/vault.service';
-import { ProviderRegistry } from '#/market-data/providers/provider-registry.service';
+import { PrismaService } from '@core/database';
+import { VaultService } from '@core/vault';
+import { ProviderRegistry } from '#/market-data';
 import type { LiveQuote } from './stream.schemas';
 import { RefCounter, instrumentFor, nextDelay, sameSet } from './stream.logic';
 

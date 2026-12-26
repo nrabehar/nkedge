@@ -7,7 +7,7 @@ import { Button } from '@ui/button'
 import { Logo } from '@ui/logo'
 import { UserMenu, useCan } from '#/auth'
 
-import { ThemeMenu } from './theme-menu'
+import { ThemeMenu } from '@/shared/theme/theme-menu'
 
 export const AppHeader = ({ bleed = false }: { bleed?: boolean }) => {
 	const header = appCopy.header

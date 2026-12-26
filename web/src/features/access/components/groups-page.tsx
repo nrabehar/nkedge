@@ -2,7 +2,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { AdminHeader, AdminLoading, AdminNotice } from '#/admin/components/admin-header'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 import { useCan } from '#/auth'
 import { Button } from '@ui/button'
 
@@ -20,7 +20,7 @@ export const GroupsPage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.groups.title}
 				description={copy.groups.description}
 				actions={
@@ -41,9 +41,9 @@ export const GroupsPage = () => {
 					onSubmit={(value) => create.mutate(value, { onSuccess: () => setOpen(false) })}
 				/>
 			)}
-			{groups.isPending && <AdminLoading />}
+			{groups.isPending && <PageLoading />}
 			{groups.data && list.length === 0 && !open && (
-				<AdminNotice>{copy.groups.empty}</AdminNotice>
+				<PageNotice>{copy.groups.empty}</PageNotice>
 			)}
 			{list.length > 0 && (
 				<ul className="flex flex-col divide-y rounded-lg border">

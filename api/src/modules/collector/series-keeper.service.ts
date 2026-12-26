@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { PrismaService } from '@core/database/prisma.service';
+import { PrismaService } from '@core/database';
 import { ConfigService } from '$config/config.service';
 import { allocateBars, extendedStart, measurementDue } from './retention';
 import { storedSize } from './stored-size';

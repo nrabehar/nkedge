@@ -19,31 +19,29 @@ import {
   CurrentPrincipal,
   Interactive,
   RecentAuth,
-} from '@core/auth/access.decorators';
-import { ApiTokenService } from '@core/auth/api-token.service';
-import { AuditService } from '@core/auth/audit.service';
-import type { Principal } from '@core/auth/principal';
-import { SessionService } from '@core/auth/session.service';
+  ApiTokenService,
+  AuditService,
+  SessionService,
+} from '@core/auth';
+import type { Principal } from '@core/principal';
 import {
   passkeyRegisterSchema,
   type PasskeyRegister,
-} from '#/auth/auth.schemas';
-import {
   DeviceKeysService,
   deviceKeyInputSchema,
   type DeviceKeyInput,
-} from '#/auth/device-keys.service';
-import { PasskeysService } from '#/auth/passkeys.service';
-import { LabelsService } from '#/access/labels.service';
-import { UsersService } from '#/auth/users.service';
+  PasskeysService,
+  UsersService,
+  tokenInputSchema,
+  type TokenInput,
+} from '#/auth';
+import { LabelsService } from '#/access';
 import {
   idSchema,
   profilePatchSchema,
   renameSchema,
-  tokenInputSchema,
   type ProfilePatch,
   type Rename,
-  type TokenInput,
 } from './account.schemas';
 import { AccountService, accountOwner } from './account.service';
 

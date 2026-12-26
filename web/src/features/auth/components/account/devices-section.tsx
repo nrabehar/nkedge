@@ -1,4 +1,4 @@
-import { ConfirmButton } from '#/admin/components/confirm-button'
+import { ConfirmButton } from '@ui/confirm-button'
 
 import { accountApi } from '../../api/account-api'
 import { accountCopy as copy } from '../../copy'

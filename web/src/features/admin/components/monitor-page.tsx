@@ -32,7 +32,7 @@ import {
 } from '../hooks/use-admin'
 import { useLibraryEntries } from '../hooks/use-library-admin'
 import { adminCopy as copy, fill } from '../copy'
-import { AdminHeader, AdminLoading, AdminNotice } from './admin-header'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 import { InstrumentRow } from './channel'
 import { Inspector } from './inspector'
 
@@ -171,7 +171,7 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.monitor.title}
 				description={copy.monitor.description}
 				meta={
@@ -220,13 +220,13 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 				}
 			/>
 
-			{targets.isPending && <AdminLoading />}
+			{targets.isPending && <PageLoading />}
 
 			{targets.isSuccess && all.length === 0 && (
-				<AdminNotice>
+				<PageNotice>
 					<span className="block font-medium text-foreground">{copy.monitor.empty}</span>
 					{copy.monitor.emptyHint}
-				</AdminNotice>
+				</PageNotice>
 			)}
 
 			{all.length > 0 && (
@@ -268,7 +268,7 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 					</nav>
 
 					{groups.length === 0 ? (
-						<AdminNotice>{copy.monitor.noMatch}</AdminNotice>
+						<PageNotice>{copy.monitor.noMatch}</PageNotice>
 					) : (
 						<div className="relative overflow-x-auto">
 							<table className="w-full min-w-[56rem] border-b">

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { stepMs as resolutionStepMs } from '#/market-data/market-data.types';
+import { stepMs as resolutionStepMs } from '#/market-data';
 import {
   CandleSink,
   CoverageStore,

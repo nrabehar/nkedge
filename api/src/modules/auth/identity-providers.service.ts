@@ -3,10 +3,10 @@ import * as client from 'openid-client';
 import { z } from 'zod';
 
 import { badRequest, conflict, notFound } from '@common/errors/api.errors';
-import { PrismaService } from '@core/database/prisma.service';
-import { VaultService } from '@core/vault/vault.service';
+import { isUniqueViolation, PrismaService } from '@core/database';
+import { VaultService } from '@core/vault';
 import { ConfigService } from '$config/config.service';
-import { Prisma, type IdentityProvider } from '$prisma/client';
+import type { IdentityProvider } from '$prisma/client';
 import { mergeClaimPaths } from './claims';
 import { IDENTITY_PRESETS, type IdentityPreset } from './identity-presets';
 
@@ -83,10 +83,6 @@ export interface PublicProvider {
   icon: string | null;
   allowSignup: boolean;
 }
-
-const isUniqueViolation = (error: unknown): boolean =>
-  error instanceof Prisma.PrismaClientKnownRequestError &&
-  error.code === 'P2002';
 
 const checkShape = (input: ProviderInput): void => {
   if (input.protocol === 'oidc' && !input.issuer) {

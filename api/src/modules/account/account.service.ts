@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
 import { forbidden, notFound } from '@common/errors/api.errors';
-import type { Principal, UserPrincipal } from '@core/auth/principal';
-import { AuthzService } from '@core/authz/authz.service';
-import { PrismaService } from '@core/database/prisma.service';
-import { UsersService } from '#/auth/users.service';
+import type { Principal, UserPrincipal } from '@core/principal';
+import { AuthzService } from '@core/authz';
+import { PrismaService } from '@core/database';
+import { UsersService } from '#/auth';
 
 const ACTIVITY_LIMIT = 100;
 const EXPORT_ACTIVITY_LIMIT = 5000;

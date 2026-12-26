@@ -1,16 +1,9 @@
 import { IconCheck, IconCopy, IconPlus, IconX } from '@tabler/icons-react'
 import { useState } from 'react'
 
-import {
-	AdminHeader,
-	AdminLoading,
-	AdminNotice,
-	AdminSection,
-} from '#/admin/components/admin-header'
-import { ConfirmButton } from '#/admin/components/confirm-button'
-import { describeGrant, words } from '#/auth/engine/describe-grant'
-import { formatMoment, formatRelative } from '#/auth/engine/moment'
-import { useAccessModel } from '#/auth/hooks/use-model'
+import { PageHeader, PageLoading, PageNotice, PageSection } from '@ui/page-layout'
+import { ConfirmButton } from '@ui/confirm-button'
+import { describeGrant, words, formatMoment, formatRelative, useAccessModel } from '#/auth'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
@@ -288,7 +281,7 @@ export const InvitationsPage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.invitations.title}
 				description={copy.invitations.description}
 				actions={
@@ -311,12 +304,12 @@ export const InvitationsPage = () => {
 					}}
 				/>
 			)}
-			{invitations.isPending && <AdminLoading />}
+			{invitations.isPending && <PageLoading />}
 			{invitations.data && list.length === 0 && !open && (
-				<AdminNotice>{copy.invitations.empty}</AdminNotice>
+				<PageNotice>{copy.invitations.empty}</PageNotice>
 			)}
 			{list.length > 0 && (
-				<AdminSection title={copy.invitations.title}>
+				<PageSection title={copy.invitations.title}>
 					<ul className="flex flex-col divide-y rounded-lg border text-sm">
 						{list.map((invitation) => (
 							<li
@@ -364,7 +357,7 @@ export const InvitationsPage = () => {
 							</li>
 						))}
 					</ul>
-				</AdminSection>
+				</PageSection>
 			)}
 		</>
 	)

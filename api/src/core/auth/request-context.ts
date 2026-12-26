@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 
-import type { Principal } from './principal';
+import type { Principal } from '@core/principal';
 
 const principals = new WeakMap<Request, Principal | null>();
 

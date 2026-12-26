@@ -2,9 +2,9 @@ import { IconPlus } from '@tabler/icons-react'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { AdminHeader, AdminLoading, AdminNotice } from '#/admin/components/admin-header'
-import { ConfirmButton } from '#/admin/components/confirm-button'
-import { ProviderIcon } from '#/auth/components/provider-icon'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
+import { ConfirmButton } from '@ui/confirm-button'
+import { ProviderIcon } from '#/auth'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 import { toast } from '@ui/toast-manager'
@@ -41,7 +41,7 @@ export const SignInPage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.signIn.title}
 				description={copy.signIn.description}
 				actions={
@@ -63,9 +63,9 @@ export const SignInPage = () => {
 					}
 				/>
 			)}
-			{providers.isPending && <AdminLoading />}
+			{providers.isPending && <PageLoading />}
 			{providers.data && list.length === 0 && !adding && (
-				<AdminNotice>{copy.signIn.empty}</AdminNotice>
+				<PageNotice>{copy.signIn.empty}</PageNotice>
 			)}
 			{list.length > 0 && (
 				<ul className="flex flex-col gap-3">

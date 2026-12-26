@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 
 import { badRequest, conflict, notFound } from '@common/errors/api.errors';
-import { SessionService } from '@core/auth/session.service';
-import type { Principal } from '@core/auth/principal';
-import { AuthzService } from '@core/authz/authz.service';
-import { PrismaService } from '@core/database/prisma.service';
+import { SessionService } from '@core/auth';
+import type { Principal } from '@core/principal';
+import { AuthzService } from '@core/authz';
+import { PrismaService } from '@core/database';
 import { Prisma } from '$prisma/client';
-import { UsersService } from '#/auth/users.service';
+import { UsersService } from '#/auth';
 import type {
   GroupBody,
   GroupPatch,

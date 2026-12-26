@@ -27,8 +27,8 @@ import {
 } from '../hooks/use-admin'
 import { pickMiddle } from '../engine/signal'
 import { adminCopy as copy } from '../copy'
-import { AdminHeader, AdminLoading, AdminNotice, AdminSection } from './admin-header'
-import { ConfirmButton } from './confirm-button'
+import { PageHeader, PageLoading, PageNotice, PageSection } from '@ui/page-layout'
+import { ConfirmButton } from '@ui/confirm-button'
 import { SeriesTrace } from './channel'
 import { InstrumentBrowser } from './instrument-browser'
 import { EnabledBadge } from './state-badge'
@@ -77,13 +77,13 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 		</Link>,
 	]
 
-	if (sources.isPending) return <AdminLoading />
+	if (sources.isPending) return <PageLoading />
 	const source = sources.data?.find((item) => item.id === sourceId)
 	if (!source) {
 		return (
 			<>
-				<AdminHeader trail={trail} title={copy.sources.title} />
-				<AdminNotice action={<BackToSources />}>{copy.common.notFound}</AdminNotice>
+				<PageHeader trail={trail} title={copy.sources.title} />
+				<PageNotice action={<BackToSources />}>{copy.common.notFound}</PageNotice>
 			</>
 		)
 	}
@@ -107,7 +107,7 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				trail={trail}
 				title={
 					<>
@@ -200,7 +200,7 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 				</section>
 			)}
 
-			<AdminSection
+			<PageSection
 				title={
 					<>
 						{copy.sources.instrumentsHeading}{' '}
@@ -237,7 +237,7 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 					<InstrumentBrowser source={source} onClose={() => setBrowsing(false)} />
 				)}
 				{own.length === 0 ? (
-					<AdminNotice>{copy.sources.instrumentsEmpty}</AdminNotice>
+					<PageNotice>{copy.sources.instrumentsEmpty}</PageNotice>
 				) : (
 					<div className="relative overflow-x-auto">
 						<table className="w-full min-w-[40rem] border-b text-sm">
@@ -318,7 +318,7 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 						</table>
 					</div>
 				)}
-			</AdminSection>
+			</PageSection>
 		</>
 	)
 }

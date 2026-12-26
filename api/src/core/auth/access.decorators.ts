@@ -5,9 +5,9 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 
-import { PLATFORM_ID } from '@core/authz/nkedge-model';
+import { PLATFORM_ID } from '@core/authz';
 import { unauthorized } from '@common/errors/api.errors';
-import type { Principal } from './principal';
+import type { Principal } from '@core/principal';
 import { principalOf } from './request-context';
 
 export type IdSelector =

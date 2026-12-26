@@ -2,11 +2,9 @@ import {
   stepMs as resolutionStepMs,
   type InstrumentInfo,
   type Resolution,
-} from '#/market-data/market-data.types';
-import {
   collectableResolutions,
   type ProviderDescriptor,
-} from '#/market-data/providers/provider-descriptor';
+} from '#/market-data';
 
 const SECRET_REFERENCE = /^\{\{secret:[A-Za-z0-9_.-]+\}\}$/;
 
@@ -127,6 +125,40 @@ export interface TargetStatus {
   coveredTo: Date | undefined;
   lagSeconds: number | undefined;
 }
+
+export interface CoverageInterval {
+  instrumentId: string;
+  resolution: string;
+  fromAt: Date;
+  toAt: Date;
+}
+
+export const coverageKey = (instrumentId: string, resolution: string): string =>
+  `${instrumentId}:${resolution}`;
+
+export const summarizeCoverage = (
+  intervals: readonly CoverageInterval[],
+): Map<string, CoverageSummary> => {
+  const summaries = new Map<string, CoverageSummary>();
+  for (const item of intervals) {
+    const key = coverageKey(item.instrumentId, item.resolution);
+    const known = summaries.get(key);
+    summaries.set(key, {
+      intervals: (known?.intervals ?? 0) + 1,
+      firstFrom:
+        known && known.firstFrom < item.fromAt ? known.firstFrom : item.fromAt,
+      lastTo: known && known.lastTo > item.toAt ? known.lastTo : item.toAt,
+    });
+  }
+  return summaries;
+};
+
+export const asConfig = (value: unknown): Record<string, string> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [key, String(item)]),
+      )
+    : {};
 
 const LAG_STEPS = 3;
 

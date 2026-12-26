@@ -11,8 +11,8 @@ import {
 	useLibraryFamilies,
 } from '../hooks/use-library-admin'
 import { adminCopy as copy } from '../copy'
-import { AdminHeader, AdminLoading, AdminNotice } from './admin-header'
-import { ConfirmButton } from './confirm-button'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
+import { ConfirmButton } from '@ui/confirm-button'
 import { ScriptEditor } from './script-editor'
 import { EnabledBadge } from './state-badge'
 
@@ -37,7 +37,7 @@ export const ScriptPage = ({ family: familySlug, script, category }: ScriptPageP
 		success: () => copy.common.deleted,
 	})
 
-	if (families.isPending || categories.isPending || entries.isPending) return <AdminLoading />
+	if (families.isPending || categories.isPending || entries.isPending) return <PageLoading />
 
 	const family = families.data?.find((item) => item.slug === familySlug)
 	const entry =
@@ -66,8 +66,8 @@ export const ScriptPage = ({ family: familySlug, script, category }: ScriptPageP
 	if (!family || (script !== undefined && !entry)) {
 		return (
 			<>
-				<AdminHeader trail={trail} title={copy.library.title} />
-				<AdminNotice
+				<PageHeader trail={trail} title={copy.library.title} />
+				<PageNotice
 					action={
 						<Button asChild variant="outline" size="sm">
 							<Link to="/admin/library">{copy.common.back}</Link>
@@ -75,14 +75,14 @@ export const ScriptPage = ({ family: familySlug, script, category }: ScriptPageP
 					}
 				>
 					{copy.common.notFound}
-				</AdminNotice>
+				</PageNotice>
 			</>
 		)
 	}
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				trail={trail}
 				title={entry ? entry.name : copy.library.newScript}
 				meta={

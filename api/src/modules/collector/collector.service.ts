@@ -7,10 +7,10 @@ import {
   type OnApplicationBootstrap,
 } from '@nestjs/common';
 
+import { Leadership } from '@core/leadership';
 import { ConfigService } from '$config/config.service';
 import { CollectionPlan, type CollectionTask } from './collector.ports';
 import { GapFiller, type FillReport } from './gap-filler.service';
-import { LeaderLock } from './leader-lock';
 import { SeriesKeeper } from './series-keeper.service';
 import { TickRecorder } from './tick-recorder.service';
 
@@ -22,13 +22,12 @@ export class CollectorService
   private readonly shutdown = new AbortController();
   private readonly lastConsolidation = new Map<string, number>();
   private loop?: Promise<void>;
-  private heartbeat?: NodeJS.Timeout;
-  private leadership?: AbortController;
   private recording?: Promise<void>;
+  private recordingFor?: AbortSignal;
 
   constructor(
     private readonly config: ConfigService,
-    private readonly lock: LeaderLock,
+    private readonly leadership: Leadership,
     private readonly plan: CollectionPlan,
     private readonly filler: GapFiller,
     private readonly keeper: SeriesKeeper,
@@ -43,20 +42,18 @@ export class CollectorService
     this.shutdown.abort();
     await this.loop;
     await this.recording;
-    this.stopHeartbeat();
-    await this.lock.release().catch((error: unknown) => {
-      this.logger.warn(`lock release failed: ${String(error)}`);
-    });
+    await this.leadership.release();
   }
 
   private async run(): Promise<void> {
     const { intervalMs } = this.config.collector;
     while (!this.shutdown.signal.aborted) {
       try {
-        if (!this.leadership && (await this.lock.acquire())) {
-          this.startLeadership();
+        const leadership = await this.leadership.claim();
+        if (leadership) {
+          this.keepRecording(leadership);
+          await this.cycle(leadership);
         }
-        if (this.leadership) await this.cycle(this.leadership.signal);
       } catch (error) {
         this.logger.error(`cycle failed: ${String(error)}`);
       }
@@ -66,31 +63,12 @@ export class CollectorService
     }
   }
 
-  private startLeadership(): void {
-    const leadership = new AbortController();
-    this.leadership = leadership;
-    this.logger.log('leadership acquired');
+  private keepRecording(leadership: AbortSignal): void {
+    if (this.recordingFor === leadership) return;
+    this.recordingFor = leadership;
     this.recording = this.recorder.record(
-      AbortSignal.any([leadership.signal, this.shutdown.signal]),
+      AbortSignal.any([leadership, this.shutdown.signal]),
     );
-    this.heartbeat = setInterval(
-      () => void this.renew(leadership),
-      this.lock.ttlMs / 3,
-    );
-  }
-
-  private async renew(leadership: AbortController): Promise<void> {
-    const held = await this.lock.renew().catch(() => false);
-    if (held) return;
-    this.logger.warn('leadership lost');
-    leadership.abort();
-    this.stopHeartbeat();
-    if (this.leadership === leadership) this.leadership = undefined;
-  }
-
-  private stopHeartbeat(): void {
-    clearInterval(this.heartbeat);
-    this.heartbeat = undefined;
   }
 
   private async cycle(leadership: AbortSignal): Promise<void> {

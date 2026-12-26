@@ -2,18 +2,12 @@ import { IconPlus } from '@tabler/icons-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import {
-	AdminHeader,
-	AdminLoading,
-	AdminNotice,
-	AdminSection,
-} from '#/admin/components/admin-header'
-import { ConfirmButton } from '#/admin/components/confirm-button'
+import { PageHeader, PageLoading, PageNotice, PageSection } from '@ui/page-layout'
+import { ConfirmButton } from '@ui/confirm-button'
 import { Button } from '@ui/button'
 
 import { accessApi } from '../api/access-api'
-import { words } from '#/auth/engine/describe-grant'
-import { useAccessModel } from '#/auth/hooks/use-model'
+import { words, useAccessModel } from '#/auth'
 
 import { accessCopy as copy, fillIn } from '../copy'
 import { grantableRelations, membershipRelation } from '../engine/model'
@@ -46,16 +40,16 @@ export const GroupPage = ({ groupId }: { groupId: string }) => {
 		() => copy.common.deleted,
 	)
 
-	if (groups.isPending) return <AdminLoading />
+	if (groups.isPending) return <PageLoading />
 	const group = groups.data?.find((item) => item.id === groupId)
-	if (!group) return <AdminNotice>{copy.errors.generic}</AdminNotice>
+	if (!group) return <PageNotice>{copy.errors.generic}</PageNotice>
 	const rows = onGroup.data ?? []
 	const relations = model.data ? grantableRelations(model.data, GROUP) : []
 	const membership = model.data ? membershipRelation(model.data, GROUP) : undefined
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				trail={[
 					<Link key="groups" to="/admin/access/groups">
 						{copy.groups.title}
@@ -98,7 +92,7 @@ export const GroupPage = ({ groupId }: { groupId: string }) => {
 			{relations.map((relation) => {
 				const rowsFor = rows.filter((row) => row.relation === relation.name)
 				return (
-					<AdminSection
+					<PageSection
 						key={relation.name}
 						title={words(relation.name)}
 						actions={
@@ -122,12 +116,12 @@ export const GroupPage = ({ groupId }: { groupId: string }) => {
 							/>
 						)}
 						<GrantList rows={rowsFor} showObject={false} />
-					</AdminSection>
+					</PageSection>
 				)
 			})}
 
 			{membership && (
-				<AdminSection
+				<PageSection
 					title={copy.groups.held}
 					actions={
 						adding !== HELD && (
@@ -145,7 +139,7 @@ export const GroupPage = ({ groupId }: { groupId: string }) => {
 						/>
 					)}
 					<GrantList rows={held.data ?? []} showSubject={false} />
-				</AdminSection>
+				</PageSection>
 			)}
 		</>
 	)

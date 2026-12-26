@@ -1,4 +1,4 @@
-import type { PriceSide } from '#/chart/chart.schemas';
+import type { PriceSide } from '#/chart';
 
 export interface LiveBar {
   time: number;

@@ -1,21 +1,25 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
+import type { Redis } from 'ioredis';
 
 import { ConfigModule } from '$config/config.module';
-import { DatabaseModule } from '@core/database/database.module';
-import { LoggerModule } from '@core/logger/logger.module';
-import { RedisModule } from '@core/redis/redis.module';
-import { VaultModule } from '@core/vault/vault.module';
-import { MarketDataModule } from '#/market-data/market-data.module';
-import { QuoteStreamService } from '#/stream/quote-stream.service';
+import { ConfigService } from '$config/config.service';
+import { DatabaseModule } from '@core/database';
+import { LoggerModule } from '@core/logger';
+import { LeaderLock, Leadership } from '@core/leadership';
+import { REDIS_CLIENT, RedisModule } from '@core/redis';
+import { VaultModule } from '@core/vault';
+import { MarketDataModule } from '#/market-data';
+import { QuoteStreamService } from '#/stream';
 import { CandleSink, CollectionPlan, CoverageStore } from './collector.ports';
 import { CollectorService } from './collector.service';
 import { DatabaseCollectionPlan } from './database-collection-plan';
 import { GapFiller } from './gap-filler.service';
-import { LeaderLock } from './leader-lock';
 import { PrismaCandleSink } from './prisma-candle-sink';
 import { PrismaCoverageStore } from './prisma-coverage-store';
 import { SeriesKeeper } from './series-keeper.service';
 import { TickRecorder } from './tick-recorder.service';
+
+const LEADER_KEY = 'nkedge:collector:leader';
 
 @Module({
   imports: [
@@ -27,7 +31,15 @@ import { TickRecorder } from './tick-recorder.service';
     MarketDataModule,
   ],
   providers: [
-    LeaderLock,
+    {
+      provide: Leadership,
+      inject: [REDIS_CLIENT, ConfigService],
+      useFactory: (redis: Redis, config: ConfigService): Leadership =>
+        new Leadership(
+          new LeaderLock(redis, LEADER_KEY, config.collector.lockTtlMs),
+          new Logger(CollectorService.name),
+        ),
+    },
     GapFiller,
     SeriesKeeper,
     QuoteStreamService,

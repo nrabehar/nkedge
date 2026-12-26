@@ -1,13 +1,13 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import type { FeedRow } from '#/feed/feed.logic';
+import type { FeedRow } from '#/feed';
 import {
   fundamentalsQuerySchema,
   type FundamentalsQuery,
 } from './fundamentals.schemas';
 import { FundamentalsService } from './fundamentals.service';
-import { Platform } from '@core/auth/access.decorators';
+import { Platform } from '@core/auth';
 
 @ApiTags('fundamentals')
 @Platform('use_market')

@@ -20,11 +20,11 @@ import {
   Platform,
   RecentAuth,
   fromParam,
-} from '@core/auth/access.decorators';
-import { ApiTokenService } from '@core/auth/api-token.service';
-import { AuditService } from '@core/auth/audit.service';
-import type { Principal } from '@core/auth/principal';
-import { tokenInputSchema, type TokenInput } from '#/account/account.schemas';
+  ApiTokenService,
+  AuditService,
+} from '@core/auth';
+import type { Principal } from '@core/principal';
+import { tokenInputSchema, type TokenInput } from '#/auth';
 import {
   groupPatchSchema,
   groupSchema,

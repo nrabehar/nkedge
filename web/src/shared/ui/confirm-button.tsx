@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@ui/button'
 
-import { adminCopy as copy } from '../copy'
+import { commonCopy as copy } from '@/shared/copy'
 
 interface ConfirmButtonProps {
 	label: string
@@ -65,10 +65,10 @@ export const ConfirmButton = ({
 					onConfirm()
 				}}
 			>
-				{copy.common.confirm}
+				{copy.confirm}
 			</Button>
 			<Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
-				{copy.common.cancel}
+				{copy.cancel}
 			</Button>
 		</span>
 	)

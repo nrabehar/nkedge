@@ -1,7 +1,6 @@
 import { useId, useState } from 'react'
 
-import { words } from '#/auth/engine/describe-grant'
-import { useAccessModel } from '#/auth/hooks/use-model'
+import { words, useAccessModel } from '#/auth'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'

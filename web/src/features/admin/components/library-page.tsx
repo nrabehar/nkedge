@@ -6,7 +6,7 @@ import { Button } from '@ui/button'
 
 import { useLibraryCategories, useLibraryFamilies } from '../hooks/use-library-admin'
 import { adminCopy as copy, kindLabel } from '../copy'
-import { AdminHeader, AdminLoading, AdminNotice } from './admin-header'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 import { Glyph } from './icon-picker'
 import { TaxonomyForm } from './taxonomy-form'
 
@@ -18,7 +18,7 @@ export const LibraryPage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.library.title}
 				description={copy.library.description}
 				actions={
@@ -34,9 +34,9 @@ export const LibraryPage = () => {
 				}
 			/>
 			{adding && <TaxonomyForm kind="family" onDone={() => setAdding(false)} />}
-			{families.isPending && <AdminLoading />}
+			{families.isPending && <PageLoading />}
 			{families.data?.length === 0 && !adding && (
-				<AdminNotice>{copy.library.noFamilies}</AdminNotice>
+				<PageNotice>{copy.library.noFamilies}</PageNotice>
 			)}
 			{sorted.length > 0 && (
 				<div className="relative overflow-x-auto">

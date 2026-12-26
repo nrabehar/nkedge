@@ -2,10 +2,8 @@ import { IconPlus } from '@tabler/icons-react'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { AdminHeader, AdminLoading, AdminSection } from '#/admin/components/admin-header'
-import { useCan } from '#/auth'
-import { words } from '#/auth/engine/describe-grant'
-import { useAccessModel } from '#/auth/hooks/use-model'
+import { PageHeader, PageLoading, PageSection } from '@ui/page-layout'
+import { useCan, words, useAccessModel } from '#/auth'
 import { Button } from '@ui/button'
 import { Select } from '@ui/select'
 import { toast } from '@ui/toast-manager'
@@ -50,7 +48,7 @@ const ExplainTool = () => {
 	const objectId = objectType === 'platform' ? data.platformId : object?.id
 
 	return (
-		<AdminSection title={copy.permissions.explain}>
+		<PageSection title={copy.permissions.explain}>
 			<p className="text-sm text-muted-foreground">{copy.permissions.explainHint}</p>
 			<form
 				className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
@@ -143,7 +141,7 @@ const ExplainTool = () => {
 					</ul>
 				</div>
 			)}
-		</AdminSection>
+		</PageSection>
 	)
 }
 
@@ -162,7 +160,7 @@ const ExpandTool = () => {
 	const objectId = objectType === 'platform' ? data.platformId : object?.id
 
 	return (
-		<AdminSection title={copy.permissions.expand}>
+		<PageSection title={copy.permissions.expand}>
 			<p className="text-sm text-muted-foreground">{copy.permissions.expandHint}</p>
 			<form
 				className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
@@ -217,7 +215,7 @@ const ExpandTool = () => {
 					<ExpandTree node={expand.data} />
 				</ul>
 			)}
-		</AdminSection>
+		</PageSection>
 	)
 }
 
@@ -240,7 +238,7 @@ export const PermissionsPage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.permissions.title}
 				description={copy.permissions.description}
 				actions={
@@ -306,7 +304,7 @@ export const PermissionsPage = () => {
 					</Select>
 				</div>
 			)}
-			{rows.isPending ? <AdminLoading /> : <GrantList rows={rows.data ?? []} />}
+			{rows.isPending ? <PageLoading /> : <GrantList rows={rows.data ?? []} />}
 			{canAudit && <ExplainTool />}
 			{canAudit && <ExpandTool />}
 		</>

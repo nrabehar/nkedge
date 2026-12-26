@@ -14,7 +14,7 @@ import {
 	IconUsersGroup,
 } from '@tabler/icons-react'
 
-import { accessCopy } from '#/access/copy'
+import { accessCopy } from '#/access'
 import { useSession } from '#/auth'
 
 import { allowedPages, type AdminPageKey } from '../engine/admin-pages'

@@ -6,9 +6,13 @@ import {
   forbidden,
   notFound,
 } from '@common/errors/api.errors';
-import type { Principal } from '@core/auth/principal';
-import { AuthzService } from '@core/authz/authz.service';
-import { PrismaService } from '@core/database/prisma.service';
+import type { Principal } from '@core/principal';
+import { AuthzService } from '@core/authz';
+import {
+  isMissingRecord,
+  isUniqueViolation,
+  PrismaService,
+} from '@core/database';
 import { Prisma } from '$prisma/client';
 import { duplicates, humanize, sourceProblem } from './library.logic';
 import {
@@ -23,12 +27,6 @@ import type {
   LibraryCatalogView,
   LibraryEntryView,
 } from './library.types';
-
-const UNIQUE_VIOLATION = 'P2002';
-const NOT_FOUND = 'P2025';
-
-const isPrismaError = (error: unknown, code: string): boolean =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
 
 const entryInclude = {
   family: { select: { slug: true } },
@@ -144,7 +142,7 @@ export class LibraryService {
       });
       return entryView(row);
     } catch (error) {
-      if (isPrismaError(error, UNIQUE_VIOLATION)) {
+      if (isUniqueViolation(error)) {
         throw conflict(
           'entry_exists',
           `${input.family} '${input.slug}' already exists`,
@@ -184,7 +182,7 @@ export class LibraryService {
     try {
       await this.prisma.libraryEntry.delete({ where: { id } });
     } catch (error) {
-      if (isPrismaError(error, NOT_FOUND)) throw notFound('entry_not_found');
+      if (isMissingRecord(error)) throw notFound('entry_not_found');
       throw error;
     }
   }

@@ -16,10 +16,9 @@ import {
   CurrentPrincipal,
   Platform,
   RecentAuth,
-} from '@core/auth/access.decorators';
-import type { Principal } from '@core/auth/principal';
-import { AuthzService } from '@core/authz/authz.service';
-import { PLATFORM_ID } from '@core/authz/nkedge-model';
+} from '@core/auth';
+import type { Principal } from '@core/principal';
+import { AuthzService, PLATFORM_ID } from '@core/authz';
 import {
   canSchema,
   checkSchema,

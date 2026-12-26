@@ -1,8 +1,8 @@
 import { IconBrandAndroid, IconBrandApple, IconPlus } from '@tabler/icons-react'
 import { useState } from 'react'
 
-import { AdminHeader, AdminLoading, AdminNotice } from '#/admin/components/admin-header'
-import { ConfirmButton } from '#/admin/components/confirm-button'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
+import { ConfirmButton } from '@ui/confirm-button'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
@@ -165,7 +165,7 @@ export const AppsPage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.apps.title}
 				description={copy.apps.description}
 				actions={
@@ -186,9 +186,9 @@ export const AppsPage = () => {
 					}
 				/>
 			)}
-			{clients.isPending && <AdminLoading />}
+			{clients.isPending && <PageLoading />}
 			{clients.data && list.length === 0 && !adding && (
-				<AdminNotice>{copy.apps.empty}</AdminNotice>
+				<PageNotice>{copy.apps.empty}</PageNotice>
 			)}
 			{list.length > 0 && (
 				<ul className="flex flex-col gap-3">

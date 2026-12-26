@@ -10,8 +10,8 @@ import { formatAge, formatMoment } from '../engine/collection'
 import { secretUsers } from '../engine/setup'
 import { useAdminMutation, useSecrets, useSources } from '../hooks/use-admin'
 import { adminCopy as copy, count, fill } from '../copy'
-import { AdminHeader, AdminLoading, AdminNotice } from './admin-header'
-import { ConfirmButton } from './confirm-button'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
+import { ConfirmButton } from '@ui/confirm-button'
 
 export const SecretsPage = () => {
 	const secrets = useSecrets()
@@ -43,7 +43,7 @@ export const SecretsPage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.secrets.title}
 				description={copy.secrets.description}
 				meta={
@@ -134,8 +134,8 @@ export const SecretsPage = () => {
 				</form>
 			)}
 
-			{secrets.isPending && <AdminLoading />}
-			{secrets.data?.length === 0 && !open && <AdminNotice>{copy.secrets.empty}</AdminNotice>}
+			{secrets.isPending && <PageLoading />}
+			{secrets.data?.length === 0 && !open && <PageNotice>{copy.secrets.empty}</PageNotice>}
 
 			{list.length > 0 && (
 				<div className="relative overflow-x-auto">

@@ -30,7 +30,7 @@ import type { NkIcon } from '@/shared/icons'
 import { Fragment } from 'react'
 import { Link } from '@tanstack/react-router'
 
-import { ThemeMenu } from '@/app/layouts/theme-menu'
+import { ThemeMenu } from '@/shared/theme/theme-menu'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import {

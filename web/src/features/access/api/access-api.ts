@@ -8,7 +8,7 @@ import {
 	labelledRelationshipSchema,
 	relationshipSchema,
 	type TokenInput,
-} from '#/auth/api/schemas'
+} from '#/auth'
 
 const none = { schema: z.unknown() }
 

@@ -2,12 +2,9 @@ import { randomBytes } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
-import {
-  openSecret,
-  parseMasterKeys,
-  sealSecret,
-  type MasterKey,
-} from './vault.crypto';
+import { parseMasterKeys, type MasterKey } from '$config/master-keys';
+
+import { openSecret, sealSecret } from './vault.crypto';
 
 const master = (version: string): MasterKey => ({
   version,

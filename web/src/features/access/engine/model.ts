@@ -1,4 +1,4 @@
-import type { AccessModel } from '#/auth/api/schemas'
+import { type AccessModel } from '#/auth'
 
 export interface SubjectOption {
 	key: string

@@ -2,10 +2,9 @@ import { IconUserPlus } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { AdminHeader, AdminLoading, AdminNotice } from '#/admin/components/admin-header'
-import { useDebounced } from '#/admin/hooks/use-debounced'
-import { formatMoment, formatRelative } from '#/auth/engine/moment'
-import { useCan } from '#/auth'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
+import { useDebounced } from '$/use-debounced'
+import { formatMoment, formatRelative, useCan } from '#/auth'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
@@ -30,7 +29,7 @@ export const UsersPage = () => {
 
 	return (
 		<>
-			<AdminHeader
+			<PageHeader
 				title={copy.users.title}
 				description={copy.users.description}
 				actions={
@@ -66,8 +65,8 @@ export const UsersPage = () => {
 					))}
 				</Select>
 			</div>
-			{users.isPending && <AdminLoading />}
-			{users.data && list.length === 0 && <AdminNotice>{copy.users.empty}</AdminNotice>}
+			{users.isPending && <PageLoading />}
+			{users.data && list.length === 0 && <PageNotice>{copy.users.empty}</PageNotice>}
 			{list.length > 0 && (
 				<div className="relative overflow-x-auto">
 					<table className="w-full min-w-[44rem] border-b text-sm">

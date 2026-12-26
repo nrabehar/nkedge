@@ -1,7 +1,7 @@
 import { Link, Outlet } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
-import { accessCopy } from '#/access/copy'
+import { accessCopy } from '#/access'
 import { cn } from '$/cn'
 
 import type { AdminPageKey } from '../engine/admin-pages'

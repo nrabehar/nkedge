@@ -3,13 +3,13 @@ import type { Request, Response } from 'express';
 import type { Redis } from 'ioredis';
 
 import { unauthorized } from '@common/errors/api.errors';
-import { PrismaService } from '@core/database/prisma.service';
-import { REDIS_CLIENT } from '@core/redis/redis.constants';
+import { PrismaService } from '@core/database';
+import { REDIS_CLIENT } from '@core/redis';
 import { ConfigService } from '$config/config.service';
 import { AuditService } from './audit.service';
 import { AuthSettingsService } from './auth-settings.service';
 import { clearCookie, readCookie, writeCookie } from './cookies';
-import type { UserPrincipal } from './principal';
+import type { UserPrincipal } from '@core/principal';
 import { clientInfo } from './request-context';
 import { hashToken, newToken } from './tokens';
 

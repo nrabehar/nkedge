@@ -1,14 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
-import { AuditService } from '@core/auth/audit.service';
-import { SessionService, type NativeTokens } from '@core/auth/session.service';
 import {
+  AuditService,
+  SessionService,
+  type NativeTokens,
   hashToken,
   newToken,
   pkceChallenge,
   sameSecret,
-} from '@core/auth/tokens';
+} from '@core/auth';
 import { badRequest } from '@common/errors/api.errors';
 import { FlowStore } from './flow-store.service';
 import { NativeClientsService } from './native-clients.service';

@@ -17,7 +17,6 @@ export const adminCopy = {
 		secrets: 'Secrets',
 		library: 'Library',
 	},
-	breadcrumb: 'Breadcrumb',
 	system: {
 		healthy: 'All {total} series up to date',
 		attention: '{count} of {total} series need a look',
@@ -27,7 +26,6 @@ export const adminCopy = {
 		open: 'Open',
 		loading: 'Loading…',
 		delete: 'Delete',
-		confirm: 'Confirm',
 		cancel: 'Cancel',
 		actions: 'Actions',
 		enabled: 'Enabled',

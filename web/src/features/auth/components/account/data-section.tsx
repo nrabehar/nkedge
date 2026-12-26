@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { IconDownload } from '@tabler/icons-react'
 
-import { ConfirmButton } from '#/admin/components/confirm-button'
+import { ConfirmButton } from '@ui/confirm-button'
 import { Button } from '@ui/button'
 
 import { accountApi } from '../../api/account-api'

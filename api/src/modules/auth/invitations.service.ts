@@ -2,11 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
 import { conflict, notFound } from '@common/errors/api.errors';
-import { AuthSettingsService } from '@core/auth/auth-settings.service';
-import type { Principal, UserPrincipal } from '@core/auth/principal';
-import { hashToken, newToken } from '@core/auth/tokens';
-import { AuthzService } from '@core/authz/authz.service';
-import { PrismaService } from '@core/database/prisma.service';
+import { AuthSettingsService, hashToken, newToken } from '@core/auth';
+import type { Principal, UserPrincipal } from '@core/principal';
+import { AuthzService } from '@core/authz';
+import { PrismaService } from '@core/database';
 import { ConfigService } from '$config/config.service';
 import type { Invitation, Prisma } from '$prisma/client';
 import { maskEmail } from './claims';

@@ -26,7 +26,7 @@ import { toast } from '@ui/toast-manager'
 
 import { CodeEditor } from '../editor/code-editor'
 import { downloadText, lineOf, readScriptFile, slugify } from '../engine/download'
-import { useDebounced } from '../hooks/use-debounced'
+import { useDebounced } from '$/use-debounced'
 import { compileCached } from '../engine/compile-cache'
 import { builtinScripts } from '../library/builtin-scripts'
 import { builtinTools } from '../library/builtin-tools'

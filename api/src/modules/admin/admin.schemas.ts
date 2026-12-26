@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { resolutionSchema } from '#/market-data/market-data.types';
+import { resolutionSchema } from '#/market-data';
 
 const name = z.string().trim().min(1);
 const configSchema = z.record(z.string().min(1), z.string());

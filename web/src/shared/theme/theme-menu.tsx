@@ -1,6 +1,6 @@
 import { IconMoon, IconSun } from '@tabler/icons-react'
 
-import { appCopy } from '@/app/copy'
+import { themeCopy as copy } from '@/shared/copy'
 import { THEMES } from '@/shared/theme/theme'
 import type { Theme } from '@/shared/theme/theme'
 import { useTheme } from '@/shared/theme/use-theme'
@@ -16,13 +16,12 @@ import {
 const isTheme = (value: string): value is Theme => THEMES.some((theme) => theme === value)
 
 export const ThemeMenu = () => {
-	const { header, theme: themeLabels } = appCopy
 	const { theme, setTheme, isDark } = useTheme()
 
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" size="icon" aria-label={header.changeTheme}>
+				<Button variant="ghost" size="icon" aria-label={copy.change}>
 					{isDark ? <IconMoon /> : <IconSun />}
 				</Button>
 			</DropdownMenuTrigger>
@@ -35,7 +34,7 @@ export const ThemeMenu = () => {
 				>
 					{THEMES.map((option) => (
 						<DropdownMenuRadioItem key={option} value={option}>
-							{themeLabels[option]}
+							{copy[option]}
 						</DropdownMenuRadioItem>
 					))}
 				</DropdownMenuRadioGroup>

@@ -16,11 +16,14 @@ import {
   conflict,
   unauthorized,
 } from '@common/errors/api.errors';
-import { AuditService } from '@core/auth/audit.service';
-import { AuthSettingsService } from '@core/auth/auth-settings.service';
-import type { Principal, UserPrincipal } from '@core/auth/principal';
-import { SessionService, type NativeTokens } from '@core/auth/session.service';
-import { PrismaService } from '@core/database/prisma.service';
+import {
+  AuditService,
+  AuthSettingsService,
+  SessionService,
+  type NativeTokens,
+} from '@core/auth';
+import type { Principal, UserPrincipal } from '@core/principal';
+import { PrismaService } from '@core/database';
 import { ConfigService } from '$config/config.service';
 import type { Passkey } from '$prisma/client';
 import type {

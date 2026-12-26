@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { ConfirmButton } from '#/admin/components/confirm-button'
+import { ConfirmButton } from '@ui/confirm-button'
 
 import type { ApiToken } from '../api/schemas'
 import { accountCopy as copy } from '../copy'

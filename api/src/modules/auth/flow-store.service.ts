@@ -2,8 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import type { z } from 'zod';
 
-import { randomId } from '@core/auth/tokens';
-import { REDIS_CLIENT } from '@core/redis/redis.constants';
+import { randomId } from '@core/auth';
+import { REDIS_CLIENT } from '@core/redis';
 
 export type FlowKind = 'oauth' | 'webauthn' | 'device' | 'code';
 

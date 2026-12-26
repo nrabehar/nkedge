@@ -3,12 +3,6 @@ export const appCopy = {
 		home: 'Home',
 		chart: 'Chart',
 		admin: 'Admin',
-		changeTheme: 'Theme',
-	},
-	theme: {
-		light: 'Light',
-		dark: 'Dark',
-		system: 'System',
 	},
 	titles: {
 		login: 'Sign in',

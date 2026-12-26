@@ -1,33 +1,24 @@
 import { randomUUID } from 'node:crypto';
 
-import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 
-import { ConfigService } from '$config/config.service';
-import { REDIS_CLIENT } from '@core/redis/redis.constants';
-
-const KEY = 'nkedge:collector:leader';
 const RENEW_SCRIPT =
   "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end";
 const RELEASE_SCRIPT =
   "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
 
-@Injectable()
 export class LeaderLock {
   private readonly token = randomUUID();
 
   constructor(
-    @Inject(REDIS_CLIENT) private readonly redis: Redis,
-    private readonly config: ConfigService,
+    private readonly redis: Redis,
+    private readonly key: string,
+    readonly ttlMs: number,
   ) {}
-
-  get ttlMs(): number {
-    return this.config.collector.lockTtlMs;
-  }
 
   async acquire(): Promise<boolean> {
     const result = await this.redis.set(
-      KEY,
+      this.key,
       this.token,
       'PX',
       this.ttlMs,
@@ -40,7 +31,7 @@ export class LeaderLock {
     const result = await this.redis.eval(
       RENEW_SCRIPT,
       1,
-      KEY,
+      this.key,
       this.token,
       this.ttlMs,
     );
@@ -48,6 +39,6 @@ export class LeaderLock {
   }
 
   async release(): Promise<void> {
-    await this.redis.eval(RELEASE_SCRIPT, 1, KEY, this.token);
+    await this.redis.eval(RELEASE_SCRIPT, 1, this.key, this.token);
   }
 }
