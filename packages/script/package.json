@@ -8,7 +8,11 @@
   },
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/lib/index.js"
+    }
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -19,7 +23,8 @@
     "knip": "knip",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:cli": "vite build --config vite.cli.config.ts"
+    "build:cli": "vite build --config vite.cli.config.ts",
+    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

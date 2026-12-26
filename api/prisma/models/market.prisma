@@ -10,11 +10,12 @@ model Instrument {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  source   DataSource         @relation(fields: [sourceId], references: [id], onDelete: Restrict)
-  candles  Candle[]
-  targets  CollectionTarget[]
-  coverage Coverage[]
-  budget   CollectionBudget?
+  source       DataSource         @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  candles      Candle[]
+  targets      CollectionTarget[]
+  coverage     Coverage[]
+  budget       CollectionBudget?
+  signalTracks SignalTrack[]
 
   @@unique([sourceId, symbol])
   @@map("instruments")

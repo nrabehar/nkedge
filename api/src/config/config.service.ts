@@ -8,6 +8,7 @@ import type { DbConfig } from './db.config';
 import type { FeedConfig } from './feed.config';
 import type { LoggerConfig } from './logger.config';
 import type { RedisConfig } from './redis.config';
+import type { SignalsConfig } from './signals.config';
 import type { ThrottleConfig } from './throttle.config';
 import type { VaultConfig } from './vault.config';
 
@@ -20,6 +21,7 @@ interface IConfigs
     LoggerConfig,
     ThrottleConfig,
     CollectorConfig,
+    SignalsConfig,
     VaultConfig,
     FeedConfig {}
 
@@ -51,6 +53,10 @@ export class ConfigService {
 
   get collector() {
     return this.nestConfigService.get('collector', { infer: true });
+  }
+
+  get signals() {
+    return this.nestConfigService.get('signals', { infer: true });
   }
 
   get feed() {

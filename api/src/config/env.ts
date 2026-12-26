@@ -64,6 +64,8 @@ const envSchema = z.object({
   COLLECTOR_CONSOLIDATE_INTERVAL_HOURS: z.coerce.number().positive().default(6),
   COLLECTOR_CONSOLIDATE_WINDOW_DAYS: z.coerce.number().positive().default(3),
   COLLECTOR_MEASURE_INTERVAL_MINUTES: z.coerce.number().positive().default(10),
+  SIGNALS_INTERVAL_SECONDS: z.coerce.number().positive().default(5),
+  SIGNALS_LOCK_TTL_SECONDS: z.coerce.number().min(5).default(30),
   PUBLIC_ORIGIN: unsetWhenBlank(z.url().optional()),
   PUBLIC_API_URL: unsetWhenBlank(z.url().optional()),
   AUTH_DEV_BYPASS: unsetWhenBlank(booleanString.optional()),

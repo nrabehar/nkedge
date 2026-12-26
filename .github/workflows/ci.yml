@@ -27,7 +27,11 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          cache-dependency-path: api/package-lock.json
+          cache-dependency-path: |
+            api/package-lock.json
+            packages/script/package-lock.json
+      - run: npm ci && npm run build:lib
+        working-directory: packages/script
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint

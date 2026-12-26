@@ -56,7 +56,8 @@ services:
 
   migrate:
     build:
-      context: ./api
+      context: .
+      dockerfile: api/Dockerfile
       target: development
     command: ["npx", "--no-install", "prisma", "migrate", "deploy"]
     restart: "no"
@@ -68,7 +69,8 @@ services:
 
   api:
     build:
-      context: ./api
+      context: .
+      dockerfile: api/Dockerfile
       target: development
     command: ["npm", "run", "start:debug"]
     environment:
@@ -118,7 +120,8 @@ services:
 
   collector:
     build:
-      context: ./api
+      context: .
+      dockerfile: api/Dockerfile
       target: development
     command: ["npm", "run", "start:collector"]
     environment:
@@ -139,6 +142,37 @@ services:
           target: /app/src
           ignore:
             - generated/
+        - action: rebuild
+          path: ./api/package.json
+        - action: rebuild
+          path: ./api/package-lock.json
+
+  signals:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      target: development
+    command: ["npm", "run", "start:signals"]
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: ${API_LOG_LEVEL:-debug}
+      DATABASE_URL: *database-url
+      REDIS_URL: redis://redis:6379/0
+      VAULT_MASTER_KEYS: ${VAULT_MASTER_KEYS:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./api/src
+          target: /app/src
+          ignore:
+            - generated/
+        - action: rebuild
+          path: ./packages/script/src
         - action: rebuild
           path: ./api/package.json
         - action: rebuild

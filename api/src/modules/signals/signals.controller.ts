@@ -1,0 +1,64 @@
+import { Controller, Get, Query, Sse, type MessageEvent } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { from, interval, map, merge, mergeMap, Observable, EMPTY } from 'rxjs';
+
+import { CurrentPrincipal, Platform } from '@core/auth';
+import type { Principal } from '@core/principal';
+import type { SignalEvent } from '#/signal-engine';
+import { SignalEventsService } from './signal-events.service';
+import { SignalFeedService } from './signal-feed.service';
+import { signalListQuerySchema, type SignalListQuery } from './signals.schemas';
+import type { SignalView, TrackView } from './signals.types';
+
+const HEARTBEAT_MS = 15_000;
+
+@ApiTags('signals')
+@Controller('signals')
+export class SignalsController {
+  constructor(
+    private readonly feed: SignalFeedService,
+    private readonly events: SignalEventsService,
+  ) {}
+
+  @Platform('use_signals')
+  @Get()
+  list(
+    @Query({ schema: signalListQuerySchema }) query: SignalListQuery,
+    @CurrentPrincipal() principal: Principal,
+  ): Promise<SignalView[]> {
+    return this.feed.list(principal, query);
+  }
+
+  @Platform('use_signals')
+  @Get('tracks')
+  tracks(@CurrentPrincipal() principal: Principal): Promise<TrackView[]> {
+    return this.feed.tracks(principal);
+  }
+
+  @Platform('use_signals')
+  @Sse('stream')
+  stream(@CurrentPrincipal() principal: Principal): Observable<MessageEvent> {
+    return merge(
+      this.events.events.pipe(
+        mergeMap((event) => this.toMessage(principal, event)),
+      ),
+      interval(HEARTBEAT_MS).pipe(
+        map((): MessageEvent => ({ type: 'ping', data: '' })),
+      ),
+    );
+  }
+
+  private toMessage(
+    principal: Principal,
+    event: SignalEvent,
+  ): Observable<MessageEvent> {
+    if (event.kind === 'track') {
+      return from([{ type: 'track', data: { id: event.id } }]);
+    }
+    return from(this.feed.one(principal, event.id)).pipe(
+      mergeMap((signal) =>
+        signal ? from([{ type: 'signal', data: signal }]) : EMPTY,
+      ),
+    );
+  }
+}

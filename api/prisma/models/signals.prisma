@@ -1,0 +1,98 @@
+model SignalModel {
+  id      String @id @default(uuid(7)) @db.Uuid
+  entryId String @map("entry_id") @db.Uuid
+
+  name        String   @unique
+  params      Json     @default("{}")
+  resolutions String[]
+  enabled     Boolean  @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  entry  LibraryEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  tracks SignalTrack[]
+
+  @@index([entryId])
+  @@map("models")
+  @@schema("signals")
+}
+
+model SignalTrack {
+  id           String @id @default(uuid(7)) @db.Uuid
+  modelId      String @map("model_id") @db.Uuid
+  instrumentId String @map("instrument_id") @db.Uuid
+  resolution   String
+
+  status      String
+  reason      String?
+  fingerprint String
+  costPercent Decimal? @map("cost_percent") @db.Decimal(12, 8)
+  mintick     Decimal? @db.Decimal(24, 10)
+
+  anchorAt    DateTime? @map("anchor_at") @db.Timestamptz(3)
+  trustedFrom DateTime? @map("trusted_from") @db.Timestamptz(3)
+  evaluatedTo DateTime? @map("evaluated_to") @db.Timestamptz(3)
+  publishFrom DateTime? @map("publish_from") @db.Timestamptz(3)
+
+  qualification Json?
+  qualifiedAt   DateTime? @map("qualified_at") @db.Timestamptz(3)
+  checkedAt     DateTime? @map("checked_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  model      SignalModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  instrument Instrument  @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+  signals    Signal[]
+
+  @@unique([modelId, instrumentId, resolution])
+  @@index([status])
+  @@map("tracks")
+  @@schema("signals")
+}
+
+model Signal {
+  id      String @id @default(uuid(7)) @db.Uuid
+  trackId String @map("track_id") @db.Uuid
+
+  side       String
+  label      String
+  state      String
+  published  Boolean
+  late       Boolean  @default(false)
+  signaledAt DateTime @map("signaled_at") @db.Timestamptz(3)
+
+  orderPrice Decimal?  @map("order_price") @db.Decimal(24, 10)
+  entryAt    DateTime? @map("entry_at") @db.Timestamptz(3)
+  entryPrice Decimal?  @map("entry_price") @db.Decimal(24, 10)
+  stop       Decimal?  @db.Decimal(24, 10)
+  target     Decimal?  @db.Decimal(24, 10)
+
+  exitAt        DateTime? @map("exit_at") @db.Timestamptz(3)
+  exitPrice     Decimal?  @map("exit_price") @db.Decimal(24, 10)
+  exitReason    String?   @map("exit_reason")
+  resultPercent Decimal?  @map("result_percent") @db.Decimal(14, 8)
+
+  revisedAt DateTime? @map("revised_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  track SignalTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@unique([trackId, side, label, signaledAt])
+  @@index([trackId, state])
+  @@index([published, signaledAt])
+  @@map("signals")
+  @@schema("signals")
+}
+
+model SignalSettings {
+  id     Int  @id @default(1)
+  values Json @default("{}")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+  @@schema("signals")
+}
