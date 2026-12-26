@@ -10,6 +10,8 @@ import { economyOf } from '../economies';
 import { isoDay } from '../parse-values';
 import type { SourceHttp } from '../source-http';
 
+const DAY_MS = 86_400_000;
+
 export const biquoteCalendarDescriptor: ConnectorDescriptor = {
   type: 'biquote-calendar',
   label: 'Biquote economic calendar',
@@ -78,8 +80,13 @@ export class BiquoteCalendar implements CalendarConnector {
 
   async events(from: Date, to: Date): Promise<CalendarEvent[]> {
     const url = new URL('https://biquote.io/api/calendar');
-    url.searchParams.set('from', isoDay(from));
-    url.searchParams.set('to', isoDay(to));
+    const first = isoDay(from);
+    const last = isoDay(to);
+    url.searchParams.set('from', first);
+    url.searchParams.set(
+      'to',
+      last === first ? isoDay(new Date(from.getTime() + DAY_MS)) : last,
+    );
     const rows = await this.http.json(
       { url: url.toString() },
       z.array(eventSchema),
