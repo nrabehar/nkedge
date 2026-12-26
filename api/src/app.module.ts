@@ -22,6 +22,7 @@ import { ChartModule } from '#/chart';
 import { FeedModule } from '#/feed';
 import { FundamentalsModule } from '#/fundamentals';
 import { LibraryModule } from '#/library';
+import { MacroModule } from '#/macro';
 import { StreamModule } from '#/stream';
 import { MarketDataModule } from '#/market-data';
 
@@ -51,6 +52,7 @@ import { MarketDataModule } from '#/market-data';
     FeedModule,
     FundamentalsModule,
     LibraryModule,
+    MacroModule,
     AdminModule,
     SignalsModule,
     AuthModule,

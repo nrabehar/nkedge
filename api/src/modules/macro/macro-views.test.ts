@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+
+import { connectorView, seriesView, sourceView } from './macro-views';
+
+const at = new Date('2026-12-20T10:00:00Z');
+
+describe('sourceView', () => {
+  it('keeps only text config values and resolves the connector kind', () => {
+    const view = sourceView({
+      id: 'a',
+      name: 'Cboe',
+      connector: 'cboe',
+      config: { url: 'x', bad: 3 },
+      enabled: true,
+      createdAt: at,
+      updatedAt: at,
+      state: null,
+      _count: { series: 2 },
+    });
+    expect(view.config).toEqual({ url: 'x' });
+    expect(view.kind).toBe('series');
+    expect(view.health).toBeNull();
+    expect(view.seriesCount).toBe(2);
+  });
+
+  it('reports no kind for an unknown connector', () => {
+    const view = sourceView({
+      id: 'a',
+      name: 'Gone',
+      connector: 'removed-connector',
+      config: null,
+      enabled: false,
+      createdAt: at,
+      updatedAt: at,
+      state: null,
+      _count: { series: 0 },
+    });
+    expect(view.kind).toBeNull();
+    expect(view.config).toEqual({});
+  });
+});
+
+describe('seriesView', () => {
+  it('exposes the newest observation when there is one', () => {
+    const view = seriesView({
+      id: 's',
+      sourceId: 'a',
+      ref: 'VIX',
+      name: 'VIX',
+      subject: 'USD',
+      kind: 'volatility',
+      unit: 'index',
+      enabled: true,
+      observations: [
+        {
+          period: at,
+          value: 15,
+          firstValue: 14,
+          availableAt: at,
+          revisedAt: null,
+        },
+      ],
+    });
+    expect(view.latest).toEqual({
+      period: at.toISOString(),
+      value: 15,
+      firstValue: 14,
+      availableAt: at.toISOString(),
+      revisedAt: null,
+    });
+  });
+});
+
+describe('connectorView', () => {
+  it('replaces presets with their count', () => {
+    const view = connectorView({
+      type: 't',
+      label: 'T',
+      kind: 'series',
+      site: 'https://x',
+      fields: [],
+      pollSeconds: 60,
+      minIntervalMs: 0,
+      publicationLagHours: 0,
+      presets: [
+        { ref: 'a', name: 'A', subject: 'USD', kind: 'other', unit: 'u' },
+      ],
+    });
+    expect(view.presetCount).toBe(1);
+    expect('presets' in view).toBe(false);
+  });
+});

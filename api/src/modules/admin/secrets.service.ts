@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
+import { secretNames } from '@common/config-fields';
 import { conflict, notFound } from '@common/errors/api.errors';
 import { AuthzService } from '@core/authz';
 import { isMissingRecord, PrismaService } from '@core/database';
 import type { Principal } from '@core/principal';
 import { VaultService } from '@core/vault';
-import { secretNames } from './admin.logic';
 import type { SecretView } from './admin.types';
 
 const SECRET_VIEW = { name: true, hint: true, updatedAt: true } as const;
@@ -43,9 +43,14 @@ export class SecretsService {
   }
 
   async deleteSecret(name: string): Promise<void> {
-    const sources = await this.prisma.dataSource.findMany({
-      select: { name: true, config: true },
-    });
+    const sources = [
+      ...(await this.prisma.dataSource.findMany({
+        select: { name: true, config: true },
+      })),
+      ...(await this.prisma.macroSource.findMany({
+        select: { name: true, config: true },
+      })),
+    ];
     const users = sources.filter((item) =>
       secretNames(item.config).includes(name),
     );

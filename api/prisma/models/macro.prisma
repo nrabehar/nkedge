@@ -1,0 +1,137 @@
+model MacroSource {
+  id   String @id @default(uuid(7)) @db.Uuid
+  name String @unique
+
+  connector String
+  config    Json
+  enabled   Boolean @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  state     MacroSourceState?
+  series    MacroSeries[]
+  events    MacroEvent[]
+  documents MacroDocument[]
+
+  @@map("sources")
+  @@schema("macro")
+}
+
+model MacroSourceState {
+  sourceId String @id @map("source_id") @db.Uuid
+
+  lastAttemptAt  DateTime? @map("last_attempt_at") @db.Timestamptz(3)
+  lastSuccessAt  DateTime? @map("last_success_at") @db.Timestamptz(3)
+  failures       Int       @default(0)
+  lastError      String?   @map("last_error")
+  nextRunAt      DateTime? @map("next_run_at") @db.Timestamptz(3)
+  backfilledFrom DateTime? @map("backfilled_from") @db.Timestamptz(3)
+
+  source MacroSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@map("source_states")
+  @@schema("macro")
+}
+
+model MacroSeries {
+  id       String @id @default(uuid(7)) @db.Uuid
+  sourceId String @map("source_id") @db.Uuid
+
+  ref     String
+  name    String
+  subject String
+  kind    String
+  unit    String
+  enabled Boolean @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  source       MacroSource        @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  observations MacroObservation[]
+
+  @@unique([sourceId, ref])
+  @@index([subject, kind])
+  @@map("series")
+  @@schema("macro")
+}
+
+model MacroObservation {
+  seriesId String   @map("series_id") @db.Uuid
+  period   DateTime @db.Timestamptz(3)
+
+  value       Float
+  firstValue  Float     @map("first_value")
+  availableAt DateTime  @map("available_at") @db.Timestamptz(3)
+  revisedAt   DateTime? @map("revised_at") @db.Timestamptz(3)
+
+  series MacroSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+
+  @@id([seriesId, period])
+  @@index([seriesId, availableAt])
+  @@map("observations")
+  @@schema("macro")
+}
+
+model MacroEvent {
+  id       String @id @default(uuid(7)) @db.Uuid
+  sourceId String @map("source_id") @db.Uuid
+
+  externalId  String    @map("external_id")
+  code        String
+  title       String
+  subject     String
+  importance  Int
+  scheduledAt DateTime  @map("scheduled_at") @db.Timestamptz(3)
+  period      String?
+  unit        String?
+  actual      Float?
+  forecast    Float?
+  previous    Float?
+  firstActual Float?    @map("first_actual")
+  actualAt    DateTime? @map("actual_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  source MacroSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, externalId])
+  @@index([subject, scheduledAt])
+  @@index([scheduledAt])
+  @@map("events")
+  @@schema("macro")
+}
+
+model MacroDocument {
+  id       String @id @default(uuid(7)) @db.Uuid
+  sourceId String @map("source_id") @db.Uuid
+
+  externalId  String   @map("external_id")
+  subject     String
+  title       String
+  url         String
+  kind        String
+  publishedAt DateTime @map("published_at") @db.Timestamptz(3)
+  summary     String?
+
+  seenAt DateTime @default(now()) @map("seen_at") @db.Timestamptz(3)
+
+  source MacroSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, externalId])
+  @@index([subject, publishedAt])
+  @@map("documents")
+  @@schema("macro")
+}
+
+model MacroSettings {
+  id     Int  @id @default(1)
+  values Json @default("{}")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+  @@schema("macro")
+}

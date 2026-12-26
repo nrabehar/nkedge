@@ -55,6 +55,16 @@ export class VaultService {
     });
   }
 
+  async missing(names: readonly string[]): Promise<string[]> {
+    if (names.length === 0) return [];
+    const rows = await this.prisma.secret.findMany({
+      where: { name: { in: [...names] } },
+      select: { name: true },
+    });
+    const known = new Set(rows.map((row) => row.name));
+    return names.filter((name) => !known.has(name));
+  }
+
   async resolve(value: unknown): Promise<unknown> {
     if (typeof value === 'string') return this.resolveText(value);
     if (Array.isArray(value)) {

@@ -140,6 +140,45 @@ services:
       - data
     logging: *logging
 
+  fundamentals:
+    image: ${API_IMAGE:-nkedge/api:latest}
+    command: ['node', '--enable-source-maps', 'dist/fundamentals.main.js']
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${API_LOG_LEVEL:-info}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN is required}
+      DATABASE_URL: *database-url
+      DATABASE_POOL_MAX: ${FUNDAMENTALS_DATABASE_POOL_MAX:-5}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      VAULT_MASTER_KEYS: ${VAULT_MASTER_KEYS:?run npm run vault:keygen in api and export VAULT_MASTER_KEYS}
+      MACRO_TICK_SECONDS: ${MACRO_TICK_SECONDS:-1}
+      MACRO_CONCURRENCY: ${MACRO_CONCURRENCY:-4}
+      MACRO_LOCK_TTL_SECONDS: ${MACRO_LOCK_TTL_SECONDS:-30}
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+    stop_grace_period: 60s
+    networks:
+      - default
+      - data
+    logging: *logging
+
   migrate:
     build:
       context: ..

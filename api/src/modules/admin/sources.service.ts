@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
+import { fieldProblem, secretNames } from '@common/config-fields';
 import { badRequest, conflict, notFound } from '@common/errors/api.errors';
 import { AuthzService } from '@core/authz';
 import { isUniqueViolation, PrismaService } from '@core/database';
 import type { Principal } from '@core/principal';
+import { VaultService } from '@core/vault';
 import {
   ProviderError,
   ProviderRegistry,
@@ -12,13 +14,7 @@ import {
   type ProviderDescriptorView,
 } from '#/market-data';
 import { AdminVisibility } from './admin-visibility.service';
-import {
-  asConfig,
-  missingFields,
-  plainSecretFields,
-  secretNames,
-  unknownFields,
-} from './admin.logic';
+import { asConfig } from './admin.logic';
 import type { CreateSource, UpdateSource } from './admin.schemas';
 import type { ConnectionResult, SourceView } from './admin.types';
 import { SourceConnections } from './source-connections.service';
@@ -32,6 +28,7 @@ export class SourcesService {
     private readonly registry: ProviderRegistry,
     private readonly authz: AuthzService,
     private readonly visibility: AdminVisibility,
+    private readonly vault: VaultService,
     private readonly connections: SourceConnections,
   ) {}
 
@@ -199,31 +196,14 @@ export class SourcesService {
     descriptor: ProviderDescriptor,
     config: Record<string, string>,
   ): void {
-    const unknown = unknownFields(descriptor, config);
-    if (unknown.length > 0) {
-      throw badRequest('unknown_fields', unknown.join(', '));
-    }
-    const missing = missingFields(descriptor, config);
-    if (missing.length > 0) {
-      throw badRequest('missing_credentials', missing.join(', '));
-    }
-    const plain = plainSecretFields(descriptor, config);
-    if (plain.length > 0) {
-      throw badRequest('credentials_must_use_vault', plain.join(', '));
-    }
+    const problem = fieldProblem(descriptor, config);
+    if (problem) throw badRequest(problem.code, problem.fields.join(', '));
   }
 
   private async checkSecretsExist(
     config: Record<string, string>,
   ): Promise<void> {
-    const names = secretNames(config);
-    if (names.length === 0) return;
-    const rows = await this.prisma.secret.findMany({
-      where: { name: { in: names } },
-      select: { name: true },
-    });
-    const known = new Set(rows.map((row) => row.name));
-    const unknown = names.filter((item) => !known.has(item));
+    const unknown = await this.vault.missing(secretNames(config));
     if (unknown.length > 0) {
       throw badRequest('unknown_secret', unknown.join(', '));
     }

@@ -6,62 +6,12 @@ import {
   type ProviderDescriptor,
 } from '#/market-data';
 
-const SECRET_REFERENCE = /^\{\{secret:[A-Za-z0-9_.-]+\}\}$/;
-
-export const plainSecretFields = (
-  descriptor: ProviderDescriptor,
-  config: Readonly<Record<string, unknown>>,
-): string[] =>
-  descriptor.fields
-    .filter((field) => field.secret)
-    .map((field) => field.key)
-    .filter((key) => {
-      const value = config[key];
-      return (
-        value !== undefined &&
-        (typeof value !== 'string' || !SECRET_REFERENCE.test(value))
-      );
-    });
-
-export const missingFields = (
-  descriptor: ProviderDescriptor,
-  config: Readonly<Record<string, unknown>>,
-): string[] =>
-  descriptor.fields
-    .filter((field) => field.required && config[field.key] === undefined)
-    .map((field) => field.key);
-
-export const unknownFields = (
-  descriptor: ProviderDescriptor,
-  config: Readonly<Record<string, unknown>>,
-): string[] => {
-  const known = new Set(descriptor.fields.map((field) => field.key));
-  return Object.keys(config).filter((key) => !known.has(key));
-};
-
 export const unsupportedResolutions = (
   descriptor: ProviderDescriptor,
   resolutions: readonly string[],
 ): string[] => {
   const supported = new Set(collectableResolutions(descriptor));
   return resolutions.filter((code) => !supported.has(code));
-};
-
-export const secretNames = (value: unknown): string[] => {
-  const names = new Set<string>();
-  const visit = (item: unknown): void => {
-    if (typeof item === 'string') {
-      for (const match of item.matchAll(/\{\{secret:([A-Za-z0-9_.-]+)\}\}/g)) {
-        names.add(match[1] ?? '');
-      }
-    } else if (Array.isArray(item)) {
-      item.forEach(visit);
-    } else if (typeof item === 'object' && item !== null) {
-      Object.values(item).forEach(visit);
-    }
-  };
-  visit(value);
-  return [...names];
 };
 
 export const matchSymbols = (
