@@ -14,6 +14,8 @@
     "start:collector:prod": "node --enable-source-maps dist/collector.main.js",
     "start:signals": "nest start --watch --entryFile signals.main",
     "start:signals:prod": "node --enable-source-maps dist/signals.main.js",
+    "start:fundamentals": "nest start --watch --entryFile fundamentals.main",
+    "start:fundamentals:prod": "node --enable-source-maps dist/fundamentals.main.js",
     "pretypecheck": "prisma generate",
     "typecheck": "tsc --noEmit",
     "prelint": "prisma generate",

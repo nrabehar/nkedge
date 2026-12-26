@@ -9,6 +9,7 @@ import dbConfig from './db.config';
 import feedConfig from './feed.config';
 import loggerConfig from './logger.config';
 import redisConfig from './redis.config';
+import macroConfig from './macro.config';
 import signalsConfig from './signals.config';
 import throttleConfig from './throttle.config';
 import vaultConfig from './vault.config';
@@ -27,6 +28,7 @@ import vaultConfig from './vault.config';
         throttleConfig,
         collectorConfig,
         signalsConfig,
+        macroConfig,
         vaultConfig,
         feedConfig,
       ],
