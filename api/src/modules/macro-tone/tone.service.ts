@@ -2,8 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { HostPacer, HttpUnreachable, sendHttp } from '@core/http';
 import { PrismaService } from '@core/database';
-import { AiCallError, AiPool } from '#/ai';
-import { parseAiTone, toneRequest } from './ai-tone';
+import { AiCallError, AiPool, mapLimit } from '#/ai';
+import { toneRequest, toneRule } from './ai-tone';
 import { htmlToText } from './html-text';
 import { lexiconTone } from './tone-lexicon';
 
@@ -157,37 +157,57 @@ export class ToneService {
       take: limit,
       select: { id: true, subject: true, kind: true, title: true, body: true },
     });
-    let scored = 0;
-    for (const document of pending) {
-      try {
-        const completion = await this.pool.complete(
-          'central_bank_tone',
-          toneRequest({ ...document, text: document.body ?? '' }),
-        );
-        const tone = parseAiTone(completion.text);
-        if (!tone) {
-          this.logger.warn(`unreadable tone reply for document ${document.id}`);
-          continue;
-        }
-        await this.prisma.documentTone.create({
-          data: {
-            documentId: document.id,
-            method: AI,
-            score: tone.score,
-            confidence: tone.confidence,
-            detail: { reason: tone.reason },
-            providerId: completion.providerId,
-            model: completion.model,
-            promptHash: completion.promptHash,
-            computedAt: new Date(),
-          },
-        });
-        scored += 1;
-      } catch (error) {
-        if (error instanceof AiCallError) break;
-        throw error;
-      }
-    }
+    const capacity = await this.pool.capacity();
+    const results = await mapLimit(pending, capacity, (document) =>
+      this.scoreOne(document),
+    );
+    const scored = results.filter(
+      (result) => result.status === 'fulfilled' && result.value,
+    ).length;
+    for (const result of results)
+      if (
+        result.status === 'rejected' &&
+        !(result.reason instanceof AiCallError)
+      )
+        throw result.reason;
     return scored;
+  }
+
+  private async scoreOne(document: {
+    id: string;
+    subject: string;
+    kind: string;
+    title: string;
+    body: string | null;
+  }): Promise<boolean> {
+    const result = await this.pool.ask(
+      'central_bank_tone',
+      toneRequest({ ...document, text: document.body ?? '' }),
+      toneRule,
+    );
+    const lead = result.answers[0];
+    await this.prisma.documentTone.create({
+      data: {
+        documentId: document.id,
+        method: AI,
+        score: result.value.score,
+        confidence: result.value.confidence,
+        detail: {
+          reason: result.value.reason,
+          agreement: result.agreement,
+          answers: result.answers.map((answer) => ({
+            providerId: answer.providerId,
+            model: answer.model,
+            score: answer.value.score,
+            confidence: answer.value.confidence,
+          })),
+        },
+        providerId: lead?.providerId ?? null,
+        model: result.answers.map((answer) => answer.model).join(' + '),
+        promptHash: result.promptHash,
+        computedAt: new Date(),
+      },
+    });
+    return true;
   }
 }

@@ -12,6 +12,14 @@ import { VaultService } from '@core/vault';
 import { aiLimitsSchema, readAiLimits, type AiLimits } from './ai-limits';
 import { AI_KINDS } from './ai-types';
 import { listModels } from './ai-models';
+import { DEFAULT_STATS, headroom, slotsFor } from './ai-ranking';
+import {
+  PURPOSE_STRATEGIES,
+  strategyFor,
+  type AiStrategy,
+} from './ai-strategy';
+import { ProviderStatsService } from './provider-stats.service';
+import { UsageMeter } from './usage-meter.service';
 
 const DAY_MS = 86_400_000;
 const SECRET_REFERENCE = /^\{\{secret:[A-Za-z0-9_.-]+\}\}$/;
@@ -26,7 +34,6 @@ const fields = {
   model: z.string().trim().min(1).max(200),
   apiKey: z.string().regex(SECRET_REFERENCE, 'use a vault secret reference'),
   account: z.string().trim().min(1).max(100),
-  priority: z.int().min(0).max(1000),
   limits: aiLimitsSchema,
   enabled: z.boolean(),
 };
@@ -34,7 +41,6 @@ const fields = {
 export const createProviderSchema = z.object({
   ...fields,
   baseUrl: fields.baseUrl.default(null),
-  priority: fields.priority.default(100),
   limits: fields.limits.default({}),
   enabled: fields.enabled.default(true),
 });
@@ -70,19 +76,29 @@ export interface ProviderView {
   model: string;
   apiKey: string;
   account: string;
-  priority: number;
   limits: AiLimits;
   enabled: boolean;
   cooldownUntil: string | null;
   lastError: string | null;
   sharedAccount: boolean;
   usage: ProviderUsage;
+  live: ProviderLive;
+}
+
+interface ProviderLive {
+  inFlight: number;
+  slots: number;
+  latencyMs: number;
+  reliability: number;
+  agreement: number;
+  headroom: number;
 }
 
 export interface CallView {
   id: string;
   provider: string;
   purpose: string;
+  role: string;
   status: string;
   inputTokens: number;
   outputTokens: number;
@@ -99,7 +115,9 @@ const usageOf = (
   }[],
 ): ProviderUsage => ({
   calls: calls.length,
-  failures: calls.filter((call) => call.status !== 'ok').length,
+  failures: calls.filter(
+    (call) => call.status !== 'ok' && call.status !== 'cancelled',
+  ).length,
   inputTokens: calls.reduce((sum, call) => sum + call.inputTokens, 0),
   outputTokens: calls.reduce((sum, call) => sum + call.outputTokens, 0),
 });
@@ -107,6 +125,9 @@ const usageOf = (
 export interface PurposeUsage extends ProviderUsage {
   purpose: string;
   lastAt: string;
+  strategy: AiStrategy;
+  hedges: number;
+  retries: number;
 }
 
 @Injectable()
@@ -114,13 +135,15 @@ export class AiProvidersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly vault: VaultService,
+    private readonly stats: ProviderStatsService,
+    private readonly meter: UsageMeter,
   ) {}
 
   async list(): Promise<ProviderView[]> {
     const since = new Date(Date.now() - DAY_MS);
     const [rows, calls] = await Promise.all([
       this.prisma.aiProvider.findMany({
-        orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
+        orderBy: { name: 'asc' },
       }),
       this.prisma.aiCall.findMany({
         where: { at: { gte: since } },
@@ -132,12 +155,24 @@ export class AiProvidersService {
         },
       }),
     ]);
+    const live = await this.stats.read(rows.map((row) => row.id));
+    const usage = new Map(
+      await Promise.all(
+        [...new Set(rows.map((row) => row.account))].map(
+          async (account) =>
+            [account, await this.meter.usage(account)] as const,
+        ),
+      ),
+    );
     const perAccount = new Map<string, number>();
     for (const row of rows) {
       const key = `${row.kind}|${row.account.toLowerCase()}`;
       perAccount.set(key, (perAccount.get(key) ?? 0) + 1);
     }
     return rows.map((row) => {
+      const limits = readAiLimits(row.limits);
+      const stats = live.get(row.id) ?? DEFAULT_STATS;
+      const accountUsage = usage.get(row.account);
       return {
         id: row.id,
         name: row.name,
@@ -146,14 +181,21 @@ export class AiProvidersService {
         model: row.model,
         apiKey: row.apiKey,
         account: row.account,
-        priority: row.priority,
-        limits: readAiLimits(row.limits),
+        limits,
         enabled: row.enabled,
         cooldownUntil: row.cooldownUntil?.toISOString() ?? null,
         lastError: row.lastError,
         sharedAccount:
           (perAccount.get(`${row.kind}|${row.account.toLowerCase()}`) ?? 0) > 1,
         usage: usageOf(calls.filter((call) => call.providerId === row.id)),
+        live: {
+          inFlight: stats.inFlight,
+          slots: slotsFor(limits),
+          latencyMs: Math.round(stats.latencyMs),
+          reliability: stats.reliability,
+          agreement: stats.agreement,
+          headroom: accountUsage ? headroom(accountUsage, limits) : 1,
+        },
       };
     });
   }
@@ -171,6 +213,7 @@ export class AiProvidersService {
       where: { at: { gte: new Date(Date.now() - DAY_MS) } },
       select: {
         purpose: true,
+        role: true,
         status: true,
         inputTokens: true,
         outputTokens: true,
@@ -178,13 +221,21 @@ export class AiProvidersService {
       },
       orderBy: { at: 'desc' },
     });
-    const purposes = [...new Set(calls.map((call) => call.purpose))].toSorted();
+    const purposes = [
+      ...new Set([
+        ...Object.keys(PURPOSE_STRATEGIES),
+        ...calls.map((call) => call.purpose),
+      ]),
+    ].toSorted();
     return purposes.map((purpose) => {
       const mine = calls.filter((call) => call.purpose === purpose);
       return {
         purpose,
         ...usageOf(mine),
         lastAt: mine[0]?.at.toISOString() ?? '',
+        strategy: strategyFor(purpose),
+        hedges: mine.filter((call) => call.role === 'hedge').length,
+        retries: mine.filter((call) => call.role === 'retry').length,
       };
     });
   }
@@ -200,6 +251,7 @@ export class AiProvidersService {
       id: row.id,
       provider: row.provider.name,
       purpose: row.purpose,
+      role: row.role,
       status: row.status,
       inputTokens: row.inputTokens,
       outputTokens: row.outputTokens,

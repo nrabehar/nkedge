@@ -41,20 +41,28 @@ export class UsageMeter {
     };
   }
 
-  async record(
-    account: string,
-    tokens: number,
-    now = Date.now(),
-  ): Promise<void> {
+  async reserve(account: string, now = Date.now()): Promise<void> {
     const keys = keysOf(account, now);
     await this.redis
       .multi()
       .incr(keys.minuteRequests)
       .pexpire(keys.minuteRequests, 2 * MINUTE_MS)
-      .incrby(keys.minuteTokens, tokens)
-      .pexpire(keys.minuteTokens, 2 * MINUTE_MS)
       .incr(keys.dayRequests)
       .pexpire(keys.dayRequests, 2 * DAY_MS)
+      .exec();
+  }
+
+  async addTokens(
+    account: string,
+    tokens: number,
+    now = Date.now(),
+  ): Promise<void> {
+    if (tokens <= 0) return;
+    const keys = keysOf(account, now);
+    await this.redis
+      .multi()
+      .incrby(keys.minuteTokens, tokens)
+      .pexpire(keys.minuteTokens, 2 * MINUTE_MS)
       .incrby(keys.dayTokens, tokens)
       .pexpire(keys.dayTokens, 2 * DAY_MS)
       .exec();

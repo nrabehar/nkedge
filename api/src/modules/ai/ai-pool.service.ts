@@ -1,18 +1,28 @@
 import { createHash } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { Injectable, Logger } from '@nestjs/common';
 
 import { PrismaService } from '@core/database';
 import { VaultService } from '@core/vault';
 import { callProvider } from './ai-adapters';
+import { agreementOf, type ConsensusRule } from './ai-combine';
 import {
   estimateTokens,
-  limitReached,
   readAiLimits,
-  type AccountUsage,
   strictestLimits,
   type AiLimits,
 } from './ai-limits';
+import { race, type LaunchReason } from './ai-race';
+import {
+  diverseOrder,
+  headroom,
+  hedgeDelayMs,
+  rankCandidates,
+  slotsFor,
+  type Candidate,
+} from './ai-ranking';
+import { strategyFor, voterCount } from './ai-strategy';
 import {
   AI_KINDS,
   AiCallError,
@@ -20,6 +30,7 @@ import {
   type AiKind,
   type AiRequest,
 } from './ai-types';
+import { ProviderStatsService } from './provider-stats.service';
 import { UsageMeter } from './usage-meter.service';
 
 const COOLDOWN_MS: Record<AiFailure, number> = {
@@ -27,7 +38,11 @@ const COOLDOWN_MS: Record<AiFailure, number> = {
   auth: 3_600_000,
   unavailable: 30_000,
   invalid: 0,
+  cancelled: 0,
 };
+
+const CLAIM_ATTEMPTS = 40;
+const CLAIM_WAIT_MS = 250;
 
 export interface AiCompletion {
   providerId: string;
@@ -36,15 +51,17 @@ export interface AiCompletion {
   promptHash: string;
 }
 
-interface CallEntry {
+interface AiAnswer<T> {
   providerId: string;
-  purpose: string;
-  hash: string;
-  started: number;
-  status: string;
-  inputTokens: number;
-  outputTokens: number;
-  error?: string;
+  model: string;
+  value: T;
+}
+
+export interface AiConsensus<T> {
+  value: T;
+  agreement: number;
+  answers: AiAnswer<T>[];
+  promptHash: string;
 }
 
 interface ProviderRow {
@@ -59,6 +76,18 @@ interface ProviderRow {
   cooldownUntil: Date | null;
 }
 
+interface Lane extends Candidate {
+  row: ProviderRow;
+  kind: AiKind;
+}
+
+interface Call {
+  purpose: string;
+  request: AiRequest;
+  hash: string;
+  role: string;
+}
+
 const isKind = (value: string): value is AiKind =>
   (AI_KINDS as readonly string[]).includes(value);
 
@@ -67,15 +96,8 @@ const promptHash = (request: AiRequest): string =>
     .update(`${request.system}\n\n${request.prompt}`)
     .digest('hex');
 
-export const isEligible = (
-  cooldownUntil: Date | null,
-  usage: AccountUsage,
-  limits: AiLimits,
-  plannedTokens: number,
-  now: number,
-): boolean =>
-  !(cooldownUntil && cooldownUntil.getTime() > now) &&
-  !limitReached(usage, limits, plannedTokens);
+const plannedTokens = (request: AiRequest): number =>
+  estimateTokens(request.system + request.prompt) + request.maxTokens;
 
 const accountLimits = (rows: readonly ProviderRow[]): Map<string, AiLimits> => {
   const grouped = new Map<string, AiLimits[]>();
@@ -90,6 +112,15 @@ const accountLimits = (rows: readonly ProviderRow[]): Map<string, AiLimits> => {
   );
 };
 
+const roleOf = (reason: LaunchReason, voting: boolean): string =>
+  reason === 'first' ? (voting ? 'voter' : 'first') : reason;
+
+const asText: ConsensusRule<string> = {
+  parse: (text) => text,
+  combine: (answers) => answers[0] ?? '',
+  distance: () => 0,
+};
+
 @Injectable()
 export class AiPool {
   private readonly logger = new Logger(AiPool.name);
@@ -98,6 +129,7 @@ export class AiPool {
     private readonly prisma: PrismaService,
     private readonly vault: VaultService,
     private readonly meter: UsageMeter,
+    private readonly stats: ProviderStatsService,
   ) {}
 
   async ready(): Promise<boolean> {
@@ -107,31 +139,101 @@ export class AiPool {
     return count > 0;
   }
 
-  async complete(purpose: string, request: AiRequest): Promise<AiCompletion> {
+  async capacity(): Promise<number> {
     const rows = await this.prisma.aiProvider.findMany({
       where: { enabled: true },
-      orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
+      select: { limits: true },
     });
-    const limits = accountLimits(rows);
+    return rows.reduce(
+      (sum, row) => sum + slotsFor(readAiLimits(row.limits)),
+      0,
+    );
+  }
+
+  async complete(purpose: string, request: AiRequest): Promise<AiCompletion> {
+    const result = await this.ask(purpose, request, asText, 1);
+    const [answer] = result.answers;
+    if (!answer)
+      throw new AiCallError('unavailable', 'no AI provider answered');
+    return {
+      providerId: answer.providerId,
+      model: answer.model,
+      text: answer.value,
+      promptHash: result.promptHash,
+    };
+  }
+
+  async ask<T>(
+    purpose: string,
+    request: AiRequest,
+    rule: ConsensusRule<T>,
+    maxVoters?: number,
+  ): Promise<AiConsensus<T>> {
     const hash = promptHash(request);
-    const planned =
-      estimateTokens(request.system + request.prompt) + request.maxTokens;
-    for (const row of rows) {
-      const now = Date.now();
-      if (!isKind(row.kind)) continue;
-      const usage = await this.meter.usage(row.account, now);
-      const budget = limits.get(row.account) ?? {};
-      if (!isEligible(row.cooldownUntil, usage, budget, planned, now)) continue;
-      const completion = await this.attempt(
-        row,
-        row.kind,
-        purpose,
-        request,
-        hash,
-      );
-      if (completion) return completion;
+    const planned = plannedTokens(request);
+    const strategy = strategyFor(purpose);
+    const desired = strategy.mode === 'consensus' ? strategy.voters : 1;
+    const lanes = await this.lanes(planned);
+    const voters = voterCount(
+      Math.min(desired, maxVoters ?? desired),
+      lanes.map((lane) => headroom(lane.usage, lane.limits)),
+    );
+    const used = new Set<string>();
+    const voting = voters > 1;
+    const results = await Promise.allSettled(
+      Array.from({ length: voters }, () =>
+        race<Lane, T>({
+          next: () => this.claim(planned, used),
+          hedgeMs: (lane) => hedgeDelayMs(lane.stats),
+          run: async (lane, signal, reason) => {
+            const completion = await this.attempt(
+              lane,
+              { purpose, request, hash, role: roleOf(reason, voting) },
+              signal,
+            );
+            const value = rule.parse(completion.text);
+            if (value === undefined) {
+              await this.stats.failed(lane.id);
+              throw new AiCallError('invalid', 'unreadable answer');
+            }
+            return value;
+          },
+        }),
+      ),
+    );
+    const answers = results.flatMap((result) =>
+      result.status === 'fulfilled'
+        ? [
+            {
+              providerId: result.value.lane.id,
+              model: result.value.lane.row.model,
+              value: result.value.value,
+            },
+          ]
+        : [],
+    );
+    if (answers.length === 0) {
+      const failure = results.find((result) => result.status === 'rejected');
+      throw failure?.reason instanceof AiCallError
+        ? failure.reason
+        : new AiCallError('unavailable', 'no AI provider answered');
     }
-    throw new AiCallError('unavailable', 'no AI provider is available');
+    const value = rule.combine(answers.map((answer) => answer.value));
+    const distances = answers.map((answer) =>
+      rule.distance(answer.value, value),
+    );
+    if (answers.length > 1)
+      await Promise.all(
+        answers.map((answer, index) =>
+          this.stats.agreed(answer.providerId, 1 - (distances[index] ?? 0)),
+        ),
+      );
+    return {
+      value,
+      agreement: agreementOf(distances),
+      answers,
+      promptHash: hash,
+    };
   }
 
   async test(id: string): Promise<AiCompletion> {
@@ -145,100 +247,167 @@ export class AiPool {
       maxTokens: 512,
       json: true,
     };
-    const completion = await this.attempt(
-      row,
-      row.kind,
-      'test',
-      request,
-      promptHash(request),
+    const limits = readAiLimits(row.limits);
+    const usage = await this.meter.usage(row.account);
+    const stats = (await this.stats.read([row.id])).get(row.id);
+    if (!stats) throw new AiCallError('invalid', 'AI provider not found');
+    await this.stats.acquire(row.id, Number.MAX_SAFE_INTEGER);
+    await this.meter.reserve(row.account);
+    return this.attempt(
+      { ...row, kind: row.kind, row, limits, usage, stats },
+      { purpose: 'test', request, hash: promptHash(request), role: 'first' },
     );
-    if (!completion) {
-      const fresh = await this.prisma.aiProvider.findUnique({ where: { id } });
-      throw new AiCallError(
-        'unavailable',
-        fresh?.lastError ?? 'provider failed',
+  }
+
+  private async lanes(planned: number): Promise<Lane[]> {
+    const rows = await this.prisma.aiProvider.findMany({
+      where: { enabled: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    const limits = accountLimits(rows);
+    const stats = await this.stats.read(rows.map((row) => row.id));
+    const usage = new Map(
+      await Promise.all(
+        [...new Set(rows.map((row) => row.account))].map(
+          async (account) =>
+            [account, await this.meter.usage(account)] as const,
+        ),
+      ),
+    );
+    const lanes = rows.flatMap((row): Lane[] => {
+      const accountUsage = usage.get(row.account);
+      const rowStats = stats.get(row.id);
+      if (!isKind(row.kind) || !accountUsage || !rowStats) return [];
+      return [
+        {
+          id: row.id,
+          account: row.account,
+          cooldownUntil: row.cooldownUntil,
+          limits: limits.get(row.account) ?? {},
+          usage: accountUsage,
+          stats: rowStats,
+          row,
+          kind: row.kind,
+        },
+      ];
+    });
+    return diverseOrder(rankCandidates(lanes, planned, Date.now()));
+  }
+
+  private async claim(
+    planned: number,
+    used: Set<string>,
+  ): Promise<Lane | undefined> {
+    for (let attempt = 0; attempt < CLAIM_ATTEMPTS; attempt++) {
+      const open = (await this.lanes(planned)).filter(
+        (lane) => !used.has(lane.id),
       );
+      if (open.length === 0) return undefined;
+      for (const lane of open) {
+        if (used.has(lane.id)) continue;
+        used.add(lane.id);
+        if (await this.stats.acquire(lane.id, slotsFor(lane.limits))) {
+          await this.meter.reserve(lane.account);
+          return lane;
+        }
+        used.delete(lane.id);
+      }
+      await sleep(CLAIM_WAIT_MS);
     }
-    return completion;
+    return undefined;
   }
 
   private async attempt(
-    row: ProviderRow,
-    kind: AiKind,
-    purpose: string,
-    request: AiRequest,
-    hash: string,
-  ): Promise<AiCompletion | undefined> {
+    lane: Lane,
+    call: Call,
+    signal?: AbortSignal,
+  ): Promise<AiCompletion> {
+    const { row } = lane;
     const started = Date.now();
     try {
       const apiKey = await this.vault.resolve(row.apiKey);
       if (typeof apiKey !== 'string')
         throw new AiCallError('auth', 'api key missing');
       const reply = await callProvider(
-        { kind, baseUrl: row.baseUrl, model: row.model, apiKey },
-        request,
+        { kind: lane.kind, baseUrl: row.baseUrl, model: row.model, apiKey },
+        call.request,
+        signal,
       );
-      const tokens = reply.inputTokens + reply.outputTokens;
-      await this.meter.record(row.account, tokens);
-      await this.log({
-        providerId: row.id,
-        purpose,
-        hash,
-        started,
+      await this.meter.addTokens(
+        row.account,
+        reply.inputTokens + reply.outputTokens,
+      );
+      await this.stats.succeeded(row.id, Date.now() - started);
+      await this.log(row.id, call, started, {
         status: 'ok',
         inputTokens: reply.inputTokens,
         outputTokens: reply.outputTokens,
       });
-      await this.prisma.aiProvider.update({
-        where: { id: row.id },
-        data: { lastError: null, cooldownUntil: null },
-      });
+      if (row.cooldownUntil || lane.row.cooldownUntil)
+        await this.prisma.aiProvider.update({
+          where: { id: row.id },
+          data: { lastError: null, cooldownUntil: null },
+        });
       return {
         providerId: row.id,
         model: row.model,
         text: reply.text,
-        promptHash: hash,
+        promptHash: call.hash,
       };
     } catch (error) {
-      const failure = error instanceof AiCallError ? error : undefined;
-      const message = failure?.message ?? String(error);
-      const pause = failure
-        ? (failure.retryAfterMs ?? COOLDOWN_MS[failure.failure])
-        : COOLDOWN_MS.unavailable;
-      await this.meter.record(row.account, 0);
-      await this.log({
-        providerId: row.id,
-        purpose,
-        hash,
-        started,
-        status: failure?.failure ?? 'error',
-        inputTokens: 0,
-        outputTokens: 0,
-        error: message,
+      const failure =
+        error instanceof AiCallError
+          ? error
+          : new AiCallError('unavailable', String(error));
+      await this.log(row.id, call, started, {
+        status: failure.failure,
+        error: failure.message,
       });
-      await this.prisma.aiProvider.update({
-        where: { id: row.id },
-        data: {
-          lastError: message.slice(0, 500),
-          cooldownUntil: pause > 0 ? new Date(Date.now() + pause) : null,
-        },
-      });
-      this.logger.warn(`${row.name}: ${message}`);
-      return undefined;
+      if (failure.failure !== 'cancelled') await this.penalize(row, failure);
+      throw failure;
+    } finally {
+      await this.stats.release(row.id);
     }
   }
 
-  private async log(entry: CallEntry): Promise<void> {
+  private async penalize(
+    row: ProviderRow,
+    failure: AiCallError,
+  ): Promise<void> {
+    await this.stats.failed(row.id);
+    const pause = failure.retryAfterMs ?? COOLDOWN_MS[failure.failure];
+    await this.prisma.aiProvider.update({
+      where: { id: row.id },
+      data: {
+        lastError: failure.message.slice(0, 500),
+        cooldownUntil: pause > 0 ? new Date(Date.now() + pause) : null,
+      },
+    });
+    this.logger.warn(`${row.name}: ${failure.message}`);
+  }
+
+  private async log(
+    providerId: string,
+    call: Call,
+    started: number,
+    outcome: {
+      status: string;
+      inputTokens?: number;
+      outputTokens?: number;
+      error?: string;
+    },
+  ): Promise<void> {
     await this.prisma.aiCall.create({
       data: {
-        providerId: entry.providerId,
-        purpose: entry.purpose,
-        promptHash: entry.hash,
-        status: entry.status,
-        inputTokens: entry.inputTokens,
-        outputTokens: entry.outputTokens,
-        latencyMs: Date.now() - entry.started,
-        error: entry.error?.slice(0, 500) ?? null,
+        providerId,
+        purpose: call.purpose,
+        promptHash: call.hash,
+        role: call.role,
+        status: outcome.status,
+        inputTokens: outcome.inputTokens ?? 0,
+        outputTokens: outcome.outputTokens ?? 0,
+        latencyMs: Date.now() - started,
+        error: outcome.error?.slice(0, 500) ?? null,
       },
     });
   }

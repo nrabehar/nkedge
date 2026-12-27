@@ -2,14 +2,13 @@ model AiProvider {
   id   String @id @default(uuid(7)) @db.Uuid
   name String @unique
 
-  kind     String
-  baseUrl  String? @map("base_url")
-  model    String
-  apiKey   String  @map("api_key")
-  account  String
-  priority Int     @default(100)
-  limits   Json    @default("{}")
-  enabled  Boolean @default(true)
+  kind    String
+  baseUrl String? @map("base_url")
+  model   String
+  apiKey  String  @map("api_key")
+  account String
+  limits  Json    @default("{}")
+  enabled Boolean @default(true)
 
   cooldownUntil DateTime? @map("cooldown_until") @db.Timestamptz(3)
   lastError     String?   @map("last_error")
@@ -28,6 +27,7 @@ model AiCall {
   providerId String @map("provider_id") @db.Uuid
 
   purpose      String
+  role         String   @default("first")
   promptHash   String   @map("prompt_hash")
   status       String
   inputTokens  Int      @default(0) @map("input_tokens")

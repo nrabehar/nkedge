@@ -151,6 +151,7 @@ const failureOf = (reply: HttpReply): AiCallError => {
 export const callProvider = async (
   target: AiTarget,
   request: AiRequest,
+  signal?: AbortSignal,
 ): Promise<AiReply> => {
   const exchange = EXCHANGES[target.kind](target, request);
   let reply: HttpReply;
@@ -163,8 +164,10 @@ export const callProvider = async (
       timeoutMs: TIMEOUT_MS,
       attempts: 1,
       retryRateLimited: false,
+      signal,
     });
   } catch (error) {
+    if (signal?.aborted) throw new AiCallError('cancelled', 'cancelled');
     if (error instanceof HttpUnreachable) {
       throw new AiCallError('unavailable', error.message);
     }
