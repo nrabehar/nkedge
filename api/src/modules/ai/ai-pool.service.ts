@@ -142,7 +142,7 @@ export class AiPool {
     const request: AiRequest = {
       system: 'Reply with the JSON object {"ok": true}.',
       prompt: 'ping',
-      maxTokens: 20,
+      maxTokens: 512,
       json: true,
     };
     const completion = await this.attempt(
