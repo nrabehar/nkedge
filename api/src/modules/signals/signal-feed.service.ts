@@ -112,16 +112,17 @@ export class SignalFeedService {
   ): Promise<Map<string, TrackView['record']>> {
     if (trackIds.length === 0) return new Map();
     const rows = await this.prisma.$queryRaw<TotalsRow[]>`
-      SELECT track_id AS "trackId",
+      SELECT s.track_id AS "trackId",
              count(*) AS closed,
              count(*) FILTER (WHERE result_percent > 0) AS wins,
              sum(result_percent) AS net,
              sum(greatest(result_percent, 0)) AS gains,
              -sum(least(result_percent, 0)) AS losses
-      FROM signals.signals
-      WHERE state = 'closed' AND published
-        AND track_id IN (${Prisma.join(trackIds.map((id) => Prisma.sql`${id}::uuid`))})
-      GROUP BY track_id`;
+      FROM signals.signals s
+      JOIN signals.tracks t ON t.id = s.track_id
+      WHERE s.state = 'closed' AND (s.published OR t.status = 'trial')
+        AND s.track_id IN (${Prisma.join(trackIds.map((id) => Prisma.sql`${id}::uuid`))})
+      GROUP BY s.track_id`;
     return new Map(
       rows.map((row) => [row.trackId, trackRecord(totalsOf(row))]),
     );

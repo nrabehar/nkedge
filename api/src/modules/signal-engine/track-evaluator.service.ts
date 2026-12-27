@@ -14,13 +14,13 @@ import {
   toMidCandle,
 } from './market-bars';
 import { MarketHistory } from './market-history.service';
-import { qualify, type TimedResult } from './qualification';
+import { isProven, qualify, type TimedResult } from './qualification';
 import { reconcile, type SignalChange } from './reconcile';
 import type { Replay } from './replay';
 import { agreesSince, anchorIndex, checkIndex } from './replay-window';
 import { runStrategy, type RunTerms } from './script-runner';
 import type { SignalSettings } from './signal-settings';
-import type { TrackStatus } from './signal-states';
+import { runningStatus, type TrackStatus } from './signal-states';
 import { SignalStore, type SignalJudge } from './signal-store.service';
 import type {
   BrokenTrack,
@@ -66,6 +66,7 @@ export class TrackEvaluator {
   async evaluate(
     planned: PlannedTrack,
     settings: SignalSettings,
+    tests: number,
     now: number,
   ): Promise<void> {
     const { track } = planned;
@@ -73,12 +74,12 @@ export class TrackEvaluator {
       await this.reset(track, planned.fingerprint, now);
       return;
     }
-    if (track.status === 'live' || track.status === 'suspended') {
+    if (runningStatus(track.status)) {
       await this.advance(planned, settings, now);
       return;
     }
     if (this.qualificationDue(planned, settings, now)) {
-      await this.qualify(planned, settings, now);
+      await this.qualify(planned, settings, tests, now);
     }
   }
 
@@ -143,6 +144,7 @@ export class TrackEvaluator {
   private async qualify(
     planned: PlannedTrack,
     settings: SignalSettings,
+    tests: number,
     now: number,
   ): Promise<void> {
     const { track, stepMs } = planned;
@@ -191,6 +193,7 @@ export class TrackEvaluator {
         bars: candles.length,
       },
       settings,
+      tests,
     );
     const common = {
       costPercent: terms.costPercent,
@@ -221,17 +224,20 @@ export class TrackEvaluator {
       });
       return;
     }
+    const status = isProven(result) ? 'live' : 'trial';
     await this.save(track.id, {
       ...common,
-      status: 'live',
-      reason: null,
+      status,
+      reason: status === 'trial' ? 'may_be_luck' : null,
       anchorAt: new Date(window.anchorAt),
       trustedFrom: new Date(window.trustedFrom),
       publishFrom: new Date(reference.replay.lastCloseAt),
       evaluatedTo: new Date(candles[last]?.time ?? 0),
       qualifiedAt: checkedAt,
     });
-    this.logger.log(`track ${track.id} qualified on ${result.trades} trades`);
+    this.logger.log(
+      `track ${track.id} is now ${status} on ${result.trades} trades`,
+    );
   }
 
   private anchor(
@@ -335,7 +341,7 @@ export class TrackEvaluator {
       track.qualifiedAt ?? new Date(publishFrom),
     );
     const status = nextLiveStatus(
-      track.status === 'live' ? 'live' : 'suspended',
+      runningStatus(track.status) ?? 'suspended',
       results,
       settings,
     );
@@ -352,7 +358,7 @@ export class TrackEvaluator {
     }
     await this.save(track.id, {
       status,
-      reason: null,
+      reason: status === 'trial' ? 'may_be_luck' : null,
       evaluatedTo: new Date(newest),
       checkedAt: stamp,
       ...(window

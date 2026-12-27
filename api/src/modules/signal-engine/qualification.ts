@@ -1,3 +1,4 @@
+import { certaintyOf, requiredCertainty } from './luck';
 import type { SignalSettings } from './signal-settings';
 import {
   compoundedPercent,
@@ -27,6 +28,9 @@ export interface Qualification {
   maxDrawdownPercent: number;
   foldPercents: number[];
   profitableFoldShare: number;
+  tests: number;
+  certainty: number;
+  requiredCertainty: number;
   reasons: QualificationReason[];
 }
 
@@ -37,6 +41,7 @@ type Gates = Pick<
   | 'minProfitFactor'
   | 'minProfitableFoldShare'
   | 'maxDrawdownPercent'
+  | 'acceptedLuckyPasses'
 >;
 
 export const foldIndex = (
@@ -67,6 +72,7 @@ export const qualify = (
   results: readonly TimedResult[],
   window: { from: number; to: number; bars: number },
   gates: Gates,
+  tests: number,
 ): Qualification => {
   const percents = results.map((result) => result.percent);
   const factor = profitFactor(percents);
@@ -96,6 +102,13 @@ export const qualify = (
     maxDrawdownPercent: drawdown,
     foldPercents,
     profitableFoldShare,
+    tests,
+    certainty: certaintyOf(percents),
+    requiredCertainty: requiredCertainty(tests, gates.acceptedLuckyPasses),
     reasons,
   };
 };
+
+export const isProven = (
+  result: Pick<Qualification, 'certainty' | 'requiredCertainty'>,
+): boolean => result.certainty >= result.requiredCertainty;

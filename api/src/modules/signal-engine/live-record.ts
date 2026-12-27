@@ -1,7 +1,6 @@
 import type { SignalSettings } from './signal-settings';
+import type { RunningStatus } from './signal-states';
 import { profitFactor, reachesProfitFactor } from './trade-results';
-
-export type LiveStatus = 'live' | 'suspended';
 
 type Thresholds = Pick<
   SignalSettings,
@@ -12,12 +11,14 @@ type Thresholds = Pick<
 >;
 
 export const nextLiveStatus = (
-  current: LiveStatus,
+  current: RunningStatus,
   results: readonly number[],
   thresholds: Thresholds,
-): LiveStatus => {
+): RunningStatus => {
   const recent = results.slice(-thresholds.liveWindow);
-  if (recent.length < thresholds.liveMinTrades) return current;
+  const needed =
+    current === 'trial' ? thresholds.liveWindow : thresholds.liveMinTrades;
+  if (recent.length < needed) return current;
   const factor = profitFactor(recent);
   if (current === 'live') {
     return reachesProfitFactor(factor, thresholds.suspendBelowProfitFactor)
@@ -26,5 +27,5 @@ export const nextLiveStatus = (
   }
   return reachesProfitFactor(factor, thresholds.resumeAboveProfitFactor)
     ? 'live'
-    : 'suspended';
+    : current;
 };

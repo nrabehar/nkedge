@@ -15,6 +15,7 @@ const TRACK_STATUSES = [
   'qualifying',
   'waiting',
   'rejected',
+  'trial',
   'live',
   'suspended',
   'failed',
@@ -22,3 +23,10 @@ const TRACK_STATUSES = [
 ] as const;
 
 export type TrackStatus = (typeof TRACK_STATUSES)[number];
+
+const RUNNING_STATUSES = ['trial', 'live', 'suspended'] as const;
+
+export type RunningStatus = (typeof RUNNING_STATUSES)[number];
+
+export const runningStatus = (status: string): RunningStatus | undefined =>
+  RUNNING_STATUSES.find((known) => known === status);

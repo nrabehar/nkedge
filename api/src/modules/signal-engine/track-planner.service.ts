@@ -107,10 +107,7 @@ export class TrackPlanner {
       }
     }
     await this.createMissing(wanted);
-    const tracks = await this.prisma.signalTrack.findMany({
-      where: { status: { not: 'retired' } },
-      orderBy: { createdAt: 'asc' },
-    });
+    const tracks = await this.active();
     const planned: PlannedTrack[] = [];
     const retired: TrackRow[] = [];
     const broken: BrokenTrack[] = [];
@@ -158,15 +155,34 @@ export class TrackPlanner {
     }));
   }
 
+  private active(): Promise<TrackRow[]> {
+    return this.prisma.signalTrack.findMany({
+      where: { status: { not: 'retired' } },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
   private async createMissing(
     wanted: ReadonlyMap<
       string,
       { model: CompiledModel; target: Target; print: string }
     >,
   ): Promise<void> {
-    if (wanted.size === 0) return;
+    const known = await this.prisma.signalTrack.findMany({
+      where: { status: { not: 'retired' } },
+      select: { modelId: true, instrumentId: true, resolution: true },
+    });
+    const present = new Set(
+      known.map((row) =>
+        trackKey(row.modelId, row.instrumentId, row.resolution),
+      ),
+    );
+    const missing = [...wanted]
+      .filter(([key]) => !present.has(key))
+      .map(([, want]) => want);
+    if (missing.length === 0) return;
     await this.prisma.signalTrack.createMany({
-      data: [...wanted.values()].map(({ model, target, print }) => ({
+      data: missing.map(({ model, target, print }) => ({
         modelId: model.id,
         instrumentId: target.instrumentId,
         resolution: target.resolution,
@@ -178,7 +194,7 @@ export class TrackPlanner {
     await this.prisma.signalTrack.updateMany({
       where: {
         status: 'retired',
-        OR: [...wanted.values()].map(({ model, target }) => ({
+        OR: missing.map(({ model, target }) => ({
           modelId: model.id,
           instrumentId: target.instrumentId,
           resolution: target.resolution,

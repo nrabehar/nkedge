@@ -40,4 +40,16 @@ describe('nextLiveStatus', () => {
       'live',
     );
   });
+
+  it('starts publishing a trial only after a full window of good results', () => {
+    expect(
+      nextLiveStatus('trial', repeat(1, 29), DEFAULT_SIGNAL_SETTINGS),
+    ).toBe('trial');
+    expect(
+      nextLiveStatus('trial', repeat(1, 30), DEFAULT_SIGNAL_SETTINGS),
+    ).toBe('live');
+    expect(
+      nextLiveStatus('trial', repeat(-1, 30), DEFAULT_SIGNAL_SETTINGS),
+    ).toBe('trial');
+  });
 });
