@@ -52,6 +52,9 @@ services:
           path: ./web/public
           target: /app/public
         - action: sync
+          path: ./web/scripts
+          target: /app/scripts
+        - action: sync
           path: ./web/index.html
           target: /app/index.html
         - action: rebuild

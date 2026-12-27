@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
+import { serviceWorker } from './scripts/service-worker-plugin.ts'
+
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, process.cwd(), '')
 	const usePolling = env.VITE_DEV_USE_POLLING === 'true'
@@ -21,6 +23,7 @@ export default defineConfig(({ mode }) => {
 			}),
 			react(),
 			tailwindcss(),
+			serviceWorker(),
 		],
 		resolve: {
 			tsconfigPaths: true,
@@ -58,6 +61,13 @@ export default defineConfig(({ mode }) => {
 		build: {
 			target: 'es2023',
 			sourcemap: false,
+			rolldownOptions: {
+				treeshake: {
+					moduleSideEffects: [
+						{ test: /\/src\/(app|features|shared)\/.*\.tsx?$/, sideEffects: false },
+					],
+				},
+			},
 		},
 	}
 })

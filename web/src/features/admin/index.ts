@@ -1,4 +1,5 @@
 export { AdminLayout } from './components/admin-layout'
+export { PAGE_ICONS, PAGE_LABELS } from './components/admin-pages-ui'
 export { FamilyPage } from './components/family-page'
 export { LibraryPage } from './components/library-page'
 export { MonitorPage } from './components/monitor-page'

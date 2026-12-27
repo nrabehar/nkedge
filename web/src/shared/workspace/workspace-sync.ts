@@ -522,5 +522,3 @@ export const createWorkspaceSync = ({
 		},
 	}
 }
-
-export type WorkspaceSync = ReturnType<typeof createWorkspaceSync>

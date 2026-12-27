@@ -7,6 +7,17 @@ export const appCopy = {
 		more: 'More',
 		skip: 'Skip to the page',
 	},
+	search: {
+		placeholder: 'Find a page, a market, an action…',
+		chartOf: (symbol: string) => `${symbol} chart`,
+		themeOf: (name: string) => `Colours: ${name.toLowerCase()}`,
+		groups: { pages: 'Pages', actions: 'Actions', charts: 'Charts', admin: 'Admin' },
+	},
+	newVersion: {
+		text: 'A new version of NkEdge is ready.',
+		later: 'Later',
+		reload: 'Reload',
+	},
 	titles: {
 		login: 'Sign in',
 		invite: 'Invitation',

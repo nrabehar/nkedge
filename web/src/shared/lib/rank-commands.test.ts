@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { matchScore, rankCommands } from './commands'
+import { matchScore, rankCommands } from './rank-commands'
 
 describe('matchScore', () => {
 	it('matches letters in order, not necessarily adjacent', () => {

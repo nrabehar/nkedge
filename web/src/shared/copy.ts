@@ -67,3 +67,17 @@ export const themeCopy = {
 	dark: 'Dark',
 	system: 'System',
 }
+
+export const paletteCopy = {
+	title: 'Search and commands',
+	trigger: 'Search…',
+	empty: (query: string) => `Nothing matches “${query}”.`,
+	results: (count: number) => (count === 1 ? '1 result' : `${count} results`),
+	hint: 'Arrows to move, Enter to run, Esc to close',
+}
+
+export const installCopy = {
+	action: 'Install the app',
+	title: 'Put NkEdge on your home screen',
+	share: 'In Safari, press the Share button, then choose “Add to Home Screen”.',
+}

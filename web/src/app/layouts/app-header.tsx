@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { appCopy } from '@/app/copy'
 import { useMemberPages } from '@/app/navigation/use-member-pages'
+import { GlobalSearch } from '@/app/search/global-search'
 import { cn } from '$/cn'
 import { env } from '$config/env'
 import { Logo } from '@ui/logo'
@@ -70,6 +71,7 @@ export const AppHeader = ({ bleed = false }: { bleed?: boolean }) => {
 				</nav>
 				<div className="flex items-center gap-1 sm:gap-2">
 					<SaveState quiet />
+					<GlobalSearch />
 					{HEADER_SLOTS.map(({ key, Slot }) => (
 						<Slot key={key} />
 					))}

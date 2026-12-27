@@ -9,7 +9,6 @@ const summarySchema = z.object({
 	device: z.string().nullable(),
 	updatedAt: z.string(),
 })
-export type DocumentSummary = z.infer<typeof summarySchema>
 
 const documentSchema = summarySchema.extend({ value: z.unknown() })
 export type RemoteDocument = z.infer<typeof documentSchema>
@@ -18,7 +17,6 @@ const overviewSchema = z.object({
 	documents: z.array(summarySchema),
 	sync: z.object({ saveDelaySeconds: z.number(), refreshSeconds: z.number() }),
 })
-export type WorkspaceOverview = z.infer<typeof overviewSchema>
 
 const savedSchema = z.object({ outcome: z.literal('saved'), document: summarySchema })
 const conflictSchema = z.object({
@@ -33,7 +31,6 @@ const versionSchema = z.object({
 	device: z.string().nullable(),
 	savedAt: z.string(),
 })
-export type DocumentVersion = z.infer<typeof versionSchema>
 
 const settingsSchema = z.object({
 	maxDocumentKilobytes: z.number(),

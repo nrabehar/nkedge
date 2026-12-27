@@ -10,7 +10,7 @@ import { useSecrets, useSources, useTargets } from '../hooks/use-admin'
 import { useLibraryEntries } from '../hooks/use-library-admin'
 import { adminCopy as copy } from '../copy'
 import { PAGE_ICONS, PAGE_LABELS, useAdminPages } from './admin-pages-ui'
-import { CommandPalette } from './command-palette'
+import { AdminPalette } from './command-palette'
 
 const item =
 	'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground aria-[current=page]:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0'
@@ -59,7 +59,7 @@ export const AdminLayout = () => {
 		<div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)]">
 			<aside className="border-b lg:border-r lg:border-b-0">
 				<div className="flex flex-col gap-3 p-3 lg:sticky lg:top-[57px] lg:h-[calc(100dvh-57px)] lg:gap-3 lg:overflow-y-auto lg:px-4 lg:py-3">
-					<CommandPalette />
+					<AdminPalette />
 					<nav
 						aria-label={copy.nav.label}
 						className="flex gap-4 overflow-x-auto no-scrollbar lg:flex-col lg:gap-1.5 lg:overflow-visible"

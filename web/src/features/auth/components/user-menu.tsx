@@ -1,7 +1,8 @@
-import { IconLogout, IconUserCircle } from '@tabler/icons-react'
+import { IconDeviceMobileDown, IconLogout, IconUserCircle } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 
+import { installCopy } from '@/shared/copy'
 import { workspace } from '@/shared/workspace'
 import { Button } from '@ui/button'
 import {
@@ -12,6 +13,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from '@ui/dropdown-menu'
+import { useInstall } from '@ui/use-install'
 
 import { authApi } from '../api/auth-api'
 import { authCopy as copy } from '../copy'
@@ -29,6 +31,7 @@ export const UserMenu = () => {
 	const session = useSession()
 	const client = useQueryClient()
 	const navigate = useNavigate()
+	const install = useInstall()
 	const principal = session.data?.principal
 
 	const signOut = async () => {
@@ -93,6 +96,12 @@ export const UserMenu = () => {
 							<IconUserCircle aria-hidden="true" />
 							{copy.menu.account}
 						</Link>
+					</DropdownMenuItem>
+				)}
+				{install && (
+					<DropdownMenuItem onSelect={install}>
+						<IconDeviceMobileDown aria-hidden="true" />
+						{installCopy.action}
 					</DropdownMenuItem>
 				)}
 				<DropdownMenuItem onSelect={() => void signOut()}>

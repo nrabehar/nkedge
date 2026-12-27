@@ -158,12 +158,7 @@ export const adminCopy = {
 		saved: 'Size limit saved; the collector applies it within a minute.',
 	},
 	palette: {
-		title: 'Search and commands',
-		trigger: 'Search…',
 		placeholder: 'Go to, pause, find a script…',
-		empty: 'Nothing matches “{query}”.',
-		results: { one: '{count} result', many: '{count} results' },
-		hint: 'Arrows to move, Enter to run, Esc to close',
 		groups: {
 			go: 'Go to',
 			series: 'Series',
