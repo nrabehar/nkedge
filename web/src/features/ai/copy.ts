@@ -33,6 +33,7 @@ const failures: Record<CallFailure, string> = {
 	unreachable: 'Could not reach the provider',
 	key_refused: 'The provider refused the key',
 	rate_limited: 'Rate limit reached',
+	no_credit: 'No credit left at this provider',
 	unknown_model: 'This model does not exist for this key',
 	bad_format: 'The model answered in the wrong format',
 	provider_down: 'The provider had a problem',
@@ -41,8 +42,14 @@ const failures: Record<CallFailure, string> = {
 }
 
 const purposes: Record<string, string> = {
-	central_bank_tone: 'Central bank tone',
+	central_bank_tone: 'Reading central bank texts',
 	test: 'Connection tests',
+}
+
+const purposeHints: Record<string, string> = {
+	central_bank_tone:
+		'Reads what central banks publish and says whether it points to higher or lower interest rates. This feeds “Central bank words” in every market analysis.',
+	test: 'The checks you run from this page.',
 }
 
 const roles: Record<string, string> = {
@@ -68,7 +75,7 @@ export const aiCopy = {
 	page: {
 		title: 'AI',
 		description:
-			'Choose which AI services NkEdge can use, with which model. Work is shared between them on its own.',
+			'The AI only reads texts here. Prices, indicators and economic figures are computed with formulas, so everything keeps working without it.',
 	},
 	providers: {
 		title: 'Providers',
@@ -102,14 +109,21 @@ export const aiCopy = {
 	form: {
 		title: 'New provider',
 		editTitle: (name: string) => `Edit ${name}`,
-		editIntro: 'Changes apply to the next call. The provider is tested when you save.',
-		save: 'Save and test',
-		saved: 'Provider saved and answering.',
-		savedUntested: 'Provider saved, but the test failed. Check the model and key.',
+		editIntro: 'Test the model first. You can save once it answers.',
+		save: 'Save',
+		saved: 'Provider saved.',
+		test: 'Test',
+		testing: 'Testing…',
+		testPassed: (model: string, ms: number) =>
+			`${model} answered correctly in ${(ms / 1000).toFixed(1)} s. You can save.`,
+		testFailed: (reason: string) => `This model cannot be used: ${reason}`,
+		testLater: (reason: string) => `${reason}. Wait a moment, then test again.`,
+		testFirst: 'Test this model before saving.',
+		testFill: 'Fill in the key and the model, then test.',
 		chooseModel: 'Choose a model',
 		pickModel: 'Pick from the list',
 		typeModel: 'Type a name',
-		intro: 'The key is tested as soon as you add it.',
+		intro: 'Choose a model, test it, then add it.',
 		pickPreset: 'Choose a provider to continue.',
 		preset: 'Provider',
 		getKey: 'Get a key',
@@ -129,7 +143,8 @@ export const aiCopy = {
 		model: 'Model',
 		loadModels: 'Load models',
 		loadingModels: 'Asking the provider…',
-		modelsFound: (count: number) => `${count} models available for this key`,
+		modelsFound: (count: number) =>
+			`${count} text models for this key. Some may still refuse: the test tells you.`,
 		modelsNeedKey: 'Enter the key first, then load the models it can use.',
 		modelsFailed: 'The provider refused the key or could not be reached.',
 		advanced: 'Limits',
@@ -140,11 +155,10 @@ export const aiCopy = {
 		tokensPerMinute: 'Tokens per minute',
 		tokensPerDay: 'Tokens per day',
 		limitHint: 'Leave empty to rely on the provider’s own limit.',
-		submit: 'Add and test',
+		submit: 'Add',
 		saving: 'Adding…',
 		cancel: 'Cancel',
-		created: 'Provider added and answering.',
-		createdUntested: 'Provider added, but the first test failed. Check the model and key.',
+		created: 'Provider added.',
 		fixFields: (count: number) =>
 			count === 1 ? 'One field needs attention.' : `${count} fields need attention.`,
 	},
@@ -219,6 +233,8 @@ export const aiCopy = {
 		cancelled: 'Beaten by a faster answer',
 	},
 }
+
+export const purposeHint = (purpose: string): string | undefined => purposeHints[purpose]
 
 export const purposeName = (purpose: string): string => purposes[purpose] ?? purpose
 
