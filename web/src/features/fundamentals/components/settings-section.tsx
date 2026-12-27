@@ -24,6 +24,7 @@ import {
 	type Limit,
 	type SettingsDraft,
 } from '../engine/settings-draft'
+import { FactorDataDialog } from './factor-data-dialog'
 import { ToneDialog } from './tone-dialog'
 import { TuningDialog } from './tuning-dialog'
 import { useBiasSettings, useFundamentalsMutation } from '../hooks/use-fundamentals'
@@ -263,12 +264,16 @@ export const SettingsSection = () => {
 	const settings = useBiasSettings()
 	const [reading, setReading] = useState(false)
 	const [tuning, setTuning] = useState(false)
+	const [choosing, setChoosing] = useState(false)
 	return (
 		<PageSection
 			title={copy.title}
 			actions={
 				settings.data && (
 					<>
+						<Button size="sm" variant="outline" onClick={() => setChoosing(true)}>
+							{copy.factorData.open}
+						</Button>
 						<Button size="sm" variant="outline" onClick={() => setTuning(true)}>
 							{copy.tuning.open}
 						</Button>
@@ -279,6 +284,9 @@ export const SettingsSection = () => {
 				)
 			}
 		>
+			{choosing && settings.data && (
+				<FactorDataDialog settings={settings.data} onClose={() => setChoosing(false)} />
+			)}
 			{tuning && settings.data && (
 				<TuningDialog settings={settings.data} onClose={() => setTuning(false)} />
 			)}

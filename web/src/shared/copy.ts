@@ -10,11 +10,13 @@ export type CommonCopy = {
 	typeToConfirm: string
 	discard: { question: string; confirm: string; keep: string }
 	breadcrumb: string
+	row: (position: number) => string
+	removeRow: string
 	numberRange: (min: number, max: number) => string
 	backTo: (title: string) => string
 	denied: { title: string; needs: (actions: string) => string; or: string; back: string }
 	notFound: { title: string; text: string; back: string }
-	error: { title: string; fallback: string; retry: string }
+	error: { title: string; fallback: string; retry: string; away: string; awayHint: string }
 }
 
 export const commonCopy: CommonCopy = {
@@ -33,6 +35,8 @@ export const commonCopy: CommonCopy = {
 		keep: 'Keep editing',
 	},
 	breadcrumb: 'Breadcrumb',
+	row: (position) => `row ${position}`,
+	removeRow: 'Remove',
 	numberRange: (min, max) =>
 		`Use a number from ${min.toLocaleString('en-US')} to ${max.toLocaleString('en-US')}.`,
 	backTo: (title) => `Back to ${title}`,
@@ -52,6 +56,8 @@ export const commonCopy: CommonCopy = {
 		title: 'Something went wrong',
 		fallback: 'An unexpected error occurred.',
 		retry: 'Try again',
+		away: 'NkEdge is not answering',
+		awayHint: 'It may be restarting. Wait a few seconds, then try again.',
 	},
 }
 

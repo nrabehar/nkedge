@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { apiErrorCode, apiErrorDetail } from './api-error'
+import { apiErrorCode, apiErrorDetail, isUnreachable } from './api-error'
 import { HttpError } from './http-client'
 
 describe('api errors', () => {
@@ -13,5 +13,12 @@ describe('api errors', () => {
 	it('ignores anything that is not a problem response', () => {
 		expect(apiErrorCode(new Error('x'))).toBeUndefined()
 		expect(apiErrorDetail(new HttpError(500, 'oops'))).toBeUndefined()
+	})
+
+	it('tells a server that does not answer from a bug', () => {
+		expect(isUnreachable(new HttpError(502, ''))).toBe(true)
+		expect(isUnreachable(new TypeError('Failed to fetch'))).toBe(true)
+		expect(isUnreachable(new HttpError(500, ''))).toBe(false)
+		expect(isUnreachable(new TypeError('x is undefined'))).toBe(false)
 	})
 })

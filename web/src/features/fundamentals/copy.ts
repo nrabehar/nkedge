@@ -1,6 +1,7 @@
 import { FACTORS, type Factor, type SERIES_KINDS } from './api/fundamentals-api'
 import type { SourceStatus, StoredRows, StoredTable } from './api/fundamentals-api'
 import type { Stance } from './engine/bias-format'
+import type { RowList } from './engine/factor-data'
 import type { TuningKey } from './engine/tuning'
 
 const factors: Record<Factor | 'combined', string> = {
@@ -361,6 +362,72 @@ export const fundamentalsCopy = {
 				},
 				'validation.everyHours': { label: 'Test again every', unit: 'hours' },
 			} satisfies Record<TuningKey, { label: string; unit: string }>,
+		},
+		factorData: {
+			open: 'Data used',
+			title: 'Data each factor uses',
+			description:
+				'For experts. Changes apply to the next calculation, so they can move live signals.',
+			save: 'Save',
+			saved: 'Factor data saved.',
+			invalid: 'Fix the highlighted lines before saving.',
+			series: 'Series it reads',
+			missing: (ref: string) => `${ref} (not collected)`,
+			asset: 'Currency or asset',
+			weight: 'Weight',
+			havens: {
+				label: 'Who gains or loses in times of stress',
+				hint: 'From -2 (falls a lot) to 2 (rises a lot).',
+				add: 'Add an asset',
+			},
+			symbols: {
+				label: 'Symbols of your broker',
+				hint: 'Tells which economy a market depends on when its name does not say it.',
+				add: 'Add a symbol',
+			},
+			symbol: 'Symbol',
+			base: 'Asset',
+			quote: 'Priced in',
+			impact: 'Impact of the release',
+			impacts: ['None', 'Low', 'Medium', 'High'],
+			importance: { label: 'How much each release counts', hint: 'From 0 to 1.' },
+			inverse: 'Releases where a higher number is bad news',
+			inverseHint: 'One word per line, such as unemployment.',
+			inverseError: 'Each word needs 2 to 60 characters.',
+			pattern: 'Release name (pattern)',
+			estimate: 'Early estimate',
+			scale: 'Full score at',
+			sign: 'A higher number',
+			signs: [
+				{ value: '1', label: 'Lifts it' },
+				{ value: '-1', label: 'Weighs on it' },
+			],
+			maps: {
+				label: 'Early estimates to compare with the consensus',
+				hint: 'The pattern is a regular expression matched against the release name.',
+				add: 'Add an estimate',
+			},
+			document: 'Text',
+			documents: [
+				{ value: 'decision', label: 'Rate decision' },
+				{ value: 'statement', label: 'Statement' },
+				{ value: 'minutes', label: 'Minutes' },
+				{ value: 'speech', label: 'Speech' },
+				{ value: 'press', label: 'Press release' },
+			],
+			kinds: {
+				label: 'How much each text counts',
+				hint: 'From 0 to 2. 0 ignores it.',
+				add: 'Add a text type',
+			},
+			errors: {
+				riskHavens: 'Use each asset once, with a weight from -2 to 2.',
+				geoHavens: 'Use each asset once, with a weight from -2 to 2.',
+				importance: 'Use a weight from 0 to 1.',
+				kinds: 'Use each text type once, with a weight from 0 to 2.',
+				maps: 'Each line needs a valid pattern, an estimate and a number from 0.01 to 10.',
+				aliases: 'Use each symbol once and fill in both assets.',
+			} satisfies Record<RowList, string>,
 		},
 		toneDialog: {
 			open: 'How tone is read',

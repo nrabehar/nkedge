@@ -11,3 +11,7 @@ const bodyText = (error: unknown, key: string): string | undefined => {
 export const apiErrorCode = (error: unknown): string | undefined => bodyText(error, 'code')
 
 export const apiErrorDetail = (error: unknown): string | undefined => bodyText(error, 'detail')
+
+export const isUnreachable = (error: unknown): boolean =>
+	(error instanceof TypeError && /fetch|network|load failed/i.test(error.message)) ||
+	(error instanceof HttpError && [502, 503, 504].includes(error.status))
