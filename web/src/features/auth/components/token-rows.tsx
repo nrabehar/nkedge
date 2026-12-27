@@ -4,6 +4,7 @@ import { ConfirmButton } from '@ui/confirm-button'
 
 import type { ApiToken } from '../api/schemas'
 import { accountCopy as copy } from '../copy'
+import { actionName } from '../engine/plain-access'
 import { formatMoment, formatRelative } from '../engine/moment'
 import { Row, Rows, Tag } from './account/section'
 
@@ -32,7 +33,7 @@ export const TokenRows = ({
 						<>
 							<span className="flex flex-wrap gap-1">
 								{token.scopes.map((scope) => (
-									<Tag key={scope}>{scope}</Tag>
+									<Tag key={scope}>{actionName('platform', scope)}</Tag>
 								))}
 							</span>
 							<span>

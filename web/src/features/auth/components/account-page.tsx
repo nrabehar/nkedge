@@ -1,9 +1,11 @@
 import { Link } from '@tanstack/react-router'
 
 import { Button } from '@ui/button'
+import { PageHeader, PageLoading, PageNotice, PageTabs, pageTab } from '@ui/page-layout'
 
 import { accountApi } from '../api/account-api'
 import { accountCopy as copy, authCopy } from '../copy'
+import { ACCOUNT_TABS, type AccountTab } from '../engine/account-tab'
 import { useAccountQuery } from '../hooks/use-account'
 import { useSession } from '../hooks/use-session'
 import { AccessSection } from './account/access-section'
@@ -16,43 +18,65 @@ import { ProfileSection } from './account/profile-section'
 import { SessionsSection } from './account/sessions-section'
 import { TokensSection } from './account/tokens-section'
 
-const UserAccount = () => {
+const UserAccount = ({ tab }: { tab: AccountTab }) => {
 	const profile = useAccountQuery('profile', accountApi.profile)
-	if (!profile.data) return null
 	return (
 		<>
-			<ProfileSection profile={profile.data} />
-			<PasskeysSection />
-			<IdentitiesSection />
-			<SessionsSection />
-			<DevicesSection />
-			<TokensSection />
-			<AccessSection />
-			<ActivitySection />
-			<DataSection />
+			<PageTabs label={copy.title}>
+				{ACCOUNT_TABS.map((item) => (
+					<Link
+						key={item}
+						to="/account"
+						search={{ tab: item }}
+						aria-current={item === tab ? 'page' : undefined}
+						className={pageTab(item === tab)}
+					>
+						{copy.tabs[item]}
+					</Link>
+				))}
+			</PageTabs>
+			<div className="flex flex-col gap-8">
+				{tab === 'profile' && (
+					<>
+						{profile.data ? <ProfileSection profile={profile.data} /> : <PageLoading />}
+						<AccessSection />
+						<DataSection />
+					</>
+				)}
+				{tab === 'signin' && (
+					<>
+						<PasskeysSection />
+						<IdentitiesSection />
+						<DevicesSection />
+						<SessionsSection />
+					</>
+				)}
+				{tab === 'tokens' && <TokensSection />}
+				{tab === 'activity' && <ActivitySection />}
+			</div>
 		</>
 	)
 }
 
-export const AccountPage = () => {
+export const AccountPage = ({ tab }: { tab: AccountTab }) => {
 	const session = useSession()
 	const principal = session.data?.principal
 
 	return (
 		<div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-			<header className="flex flex-col gap-1">
-				<h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
-				<p className="text-sm text-muted-foreground">{copy.description}</p>
-			</header>
+			<PageHeader title={copy.title} description={copy.description} />
 			{principal?.type === 'user' ? (
-				<UserAccount />
+				<UserAccount tab={tab} />
 			) : (
-				<div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-					<p>{copy.devNotice}</p>
-					<Button asChild size="sm">
-						<Link to="/login">{authCopy.menu.signIn}</Link>
-					</Button>
-				</div>
+				<PageNotice
+					action={
+						<Button asChild size="sm">
+							<Link to="/login">{authCopy.menu.signIn}</Link>
+						</Button>
+					}
+				>
+					{copy.devNotice}
+				</PageNotice>
 			)}
 		</div>
 	)
