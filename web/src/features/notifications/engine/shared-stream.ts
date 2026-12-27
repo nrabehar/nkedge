@@ -14,6 +14,7 @@ export const openSharedStream = (
 	channel.addEventListener('message', ({ data }: MessageEvent<StreamEvent>) => onEvent(data))
 
 	const listen = (): Promise<void> => {
+		if (stop.signal.aborted) return Promise.resolve()
 		const source = new EventSource(url, { withCredentials: true })
 		const pass = (name: string, data = '') => {
 			if (stop.signal.aborted) return
