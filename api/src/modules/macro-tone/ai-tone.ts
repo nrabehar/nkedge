@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { combineScores, scoreDistance, type ConsensusRule } from '#/ai';
+
 const MAX_TEXT = 8000;
 
 const SYSTEM = [
@@ -54,4 +56,13 @@ export const parseAiTone = (text: string): AiTone | undefined => {
   } catch {
     return undefined;
   }
+};
+
+export const toneRule: ConsensusRule<AiTone> = {
+  parse: parseAiTone,
+  combine: (answers) => ({
+    ...combineScores(answers),
+    reason: answers[0]?.reason ?? '',
+  }),
+  distance: scoreDistance,
 };

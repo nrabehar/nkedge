@@ -13,6 +13,7 @@ export interface HttpRequest {
   timeoutMs?: number;
   attempts?: number;
   retryRateLimited?: boolean;
+  signal?: AbortSignal;
 }
 
 export interface HttpReply {
@@ -60,6 +61,11 @@ export const failureReason = (error: unknown): string => {
   return code ? `${error.name} ${code}` : error.name;
 };
 
+const signalFor = (request: HttpRequest): AbortSignal => {
+  const timeout = AbortSignal.timeout(request.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  return request.signal ? AbortSignal.any([timeout, request.signal]) : timeout;
+};
+
 export const sendHttp = async (request: HttpRequest): Promise<HttpReply> => {
   const attempts = request.attempts ?? DEFAULT_ATTEMPTS;
   for (let attempt = 0; ; attempt++) {
@@ -69,7 +75,7 @@ export const sendHttp = async (request: HttpRequest): Promise<HttpReply> => {
         method: request.method ?? 'GET',
         headers: request.headers,
         body: request.body,
-        signal: AbortSignal.timeout(request.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+        signal: signalFor(request),
       });
       const text = await response.text();
       if (
@@ -81,7 +87,7 @@ export const sendHttp = async (request: HttpRequest): Promise<HttpReply> => {
       }
       return { status: response.status, headers: response.headers, text };
     } catch (error) {
-      if (isLast) {
+      if (isLast || request.signal?.aborted) {
         throw new HttpUnreachable(request.url, failureReason(error));
       }
       await sleep(backoffMs(new Headers(), attempt));

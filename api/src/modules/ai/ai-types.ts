@@ -21,7 +21,12 @@ export interface AiTarget {
   apiKey: string;
 }
 
-export type AiFailure = 'rate_limited' | 'auth' | 'unavailable' | 'invalid';
+export type AiFailure =
+  | 'rate_limited'
+  | 'auth'
+  | 'unavailable'
+  | 'invalid'
+  | 'cancelled';
 
 export class AiCallError extends Error {
   constructor(

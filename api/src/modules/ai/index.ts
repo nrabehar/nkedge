@@ -1,5 +1,8 @@
 export { AiModule } from './ai.module';
 export { AiPool } from './ai-pool.service';
+export { combineScores, scoreDistance } from './ai-combine';
+export type { ConsensusRule } from './ai-combine';
+export { mapLimit } from './ai-parallel';
 export {
   AiProvidersService,
   createProviderSchema,

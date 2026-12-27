@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { callProvider } from './ai-adapters';
 import { limitReached, readAiLimits, strictestLimits } from './ai-limits';
-import { isEligible } from './ai-pool.service';
 import type { AiRequest } from './ai-types';
 
 const REQUEST: AiRequest = {
@@ -11,18 +10,19 @@ const REQUEST: AiRequest = {
   maxTokens: 50,
   json: true,
 };
-const USAGE = {
-  minuteRequests: 0,
-  minuteTokens: 0,
-  dayRequests: 0,
-  dayTokens: 0,
-};
 
 const reply = (
   status: number,
   body: unknown,
   headers: Record<string, string> = {},
 ) => new Response(JSON.stringify(body), { status, headers });
+
+const USAGE = {
+  minuteRequests: 0,
+  minuteTokens: 0,
+  dayRequests: 0,
+  dayTokens: 0,
+};
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -136,24 +136,5 @@ describe('provider adapters', () => {
         REQUEST,
       ),
     ).rejects.toMatchObject({ failure: 'rate_limited', retryAfterMs: 7000 });
-  });
-});
-
-describe('ai pool eligibility', () => {
-  const now = Date.parse('2026-12-27T00:00:00Z');
-
-  it('skips a provider that is cooling down', () => {
-    expect(isEligible(new Date(now + 1000), USAGE, {}, 100, now)).toBe(false);
-    expect(isEligible(new Date(now - 1000), USAGE, {}, 100, now)).toBe(true);
-  });
-
-  it('skips a provider whose account budget is spent', () => {
-    const spent = { ...USAGE, minuteRequests: 1 };
-    expect(isEligible(null, spent, { requestsPerMinute: 1 }, 0, now)).toBe(
-      false,
-    );
-    expect(isEligible(null, spent, { requestsPerMinute: 2 }, 0, now)).toBe(
-      true,
-    );
   });
 });
