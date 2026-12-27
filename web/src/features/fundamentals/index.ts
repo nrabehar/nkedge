@@ -1,3 +1,6 @@
 export { BiasPanel } from './components/bias-panel'
 export { FundamentalsPage } from './components/fundamentals-page'
 export { fundamentalsCopy } from './copy'
+export { DATA_VIEWS } from './engine/data-filters'
+export { PAGE_TABS, type SearchPatch } from './engine/page-search'
+export { useReleases, useBiasBoard, useSources as useMacroSources } from './hooks/use-fundamentals'

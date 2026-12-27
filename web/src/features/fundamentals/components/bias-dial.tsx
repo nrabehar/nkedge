@@ -10,9 +10,9 @@ export const BiasDial = ({ bias }: { bias: InstrumentBias }) => {
 	const direction = directionOf(bias.score)
 	const position = ((bias.score + 1) / 2) * 100
 	return (
-		<section aria-label={fundamentalsCopy.stances[stanceOf(bias.score)]} className="px-3 pb-3">
+		<section aria-label={fundamentalsCopy.stances[stanceOf(bias.score)]} className="px-4 pb-3">
 			<div className="flex items-baseline justify-between">
-				<span className="font-data text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
+				<span className="font-data text-xs text-muted-foreground">
 					{bias.pair.base}
 					<span className="px-1 opacity-50">/</span>
 					{bias.pair.quote}
@@ -57,7 +57,7 @@ export const BiasDial = ({ bias }: { bias: InstrumentBias }) => {
 					style={{ left: `${position}%` }}
 				/>
 			</div>
-			<div className="flex justify-between font-data text-[10px] text-muted-foreground tabular-nums">
+			<div className="flex justify-between font-data text-xs text-muted-foreground tabular-nums">
 				<span>−100</span>
 				<span>0</span>
 				<span>+100</span>
