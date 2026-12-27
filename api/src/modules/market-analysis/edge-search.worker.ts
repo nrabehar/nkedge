@@ -73,6 +73,7 @@ export class EdgeSearchWorker
       const stored = await this.search.find(instrument.id, settings);
       if (stored?.current && now - stored.computedAt.getTime() < every)
         continue;
+      if (!(await this.search.ready(instrument.id, settings, now))) continue;
       this.skippedUntil.set(instrument.id, now + HOUR_MS);
       const result = await this.search.run(instrument, settings, now);
       if (result) this.skippedUntil.delete(instrument.id);
