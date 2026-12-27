@@ -1,0 +1,49 @@
+model WorkspaceDocument {
+  id     String  @id @default(uuid(7)) @db.Uuid
+  owner  String
+  userId String? @map("user_id") @db.Uuid
+  key    String
+
+  value    Json
+  bytes    Int
+  revision Int     @default(1)
+  device   String?
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  versions WorkspaceVersion[]
+
+  @@unique([owner, key])
+  @@index([userId])
+  @@map("documents")
+  @@schema("workspace")
+}
+
+model WorkspaceVersion {
+  documentId String @map("document_id") @db.Uuid
+  revision   Int
+
+  value   Json
+  bytes   Int
+  device  String?
+  savedAt DateTime @map("saved_at") @db.Timestamptz(3)
+  keptAt  DateTime @default(now()) @map("kept_at") @db.Timestamptz(3)
+
+  document WorkspaceDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, revision])
+  @@map("versions")
+  @@schema("workspace")
+}
+
+model WorkspaceSettings {
+  id     Int  @id @default(1)
+  values Json @default("{}")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+  @@schema("workspace")
+}

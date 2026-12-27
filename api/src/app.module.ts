@@ -21,11 +21,14 @@ import { AuthModule } from '#/auth';
 import { ChartModule } from '#/chart';
 import { FeedModule } from '#/feed';
 import { FundamentalsModule } from '#/fundamentals';
+import { JournalModule } from '#/journal';
 import { LibraryModule } from '#/library';
 import { AiAdminModule } from '#/ai-admin';
 import { MarketAnalysisModule } from '#/market-analysis';
+import { MarketScannerModule } from '#/market-scanner';
 import { MacroModule } from '#/macro';
 import { StreamModule } from '#/stream';
+import { WorkspaceModule } from '#/workspace';
 import { MarketDataModule } from '#/market-data';
 
 @Module({
@@ -53,8 +56,10 @@ import { MarketDataModule } from '#/market-data';
     ChartModule,
     FeedModule,
     FundamentalsModule,
+    JournalModule,
     LibraryModule,
     MarketAnalysisModule,
+    MarketScannerModule,
     MacroModule,
     AiAdminModule,
     AdminModule,
@@ -63,6 +68,7 @@ import { MarketDataModule } from '#/market-data';
     AccountModule,
     AccessModule,
     StreamModule,
+    WorkspaceModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

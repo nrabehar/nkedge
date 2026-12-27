@@ -41,6 +41,19 @@ export const actorOf = (
   return { actorType: principal.type, actorId: principal.id };
 };
 
+export interface Owner {
+  owner: string;
+  userId: string | null;
+}
+
+export const ownerOf = (principal: Principal): Owner => {
+  if (principal.type === 'dev') return { owner: 'dev', userId: null };
+  return {
+    owner: `${principal.type}:${principal.id}`,
+    userId: principal.type === 'user' ? principal.id : null,
+  };
+};
+
 export const isInteractive = (principal: Principal): boolean =>
   principal.type === 'dev' ||
   (principal.type === 'user' && principal.via !== 'api_token');
