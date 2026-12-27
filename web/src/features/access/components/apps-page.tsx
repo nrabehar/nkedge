@@ -4,10 +4,12 @@ import { useState } from 'react'
 import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 import { ConfirmButton } from '@ui/confirm-button'
 import { Button } from '@ui/button'
+import { Field } from '@ui/field'
 import { FormDialog } from '@ui/form-dialog'
 import { Input } from '@ui/input'
-import { Select } from '@ui/select'
+import { Segmented } from '@ui/segmented'
 import { Status } from '@ui/status'
+import { Textarea } from '@ui/textarea'
 
 import {
 	accessApi,
@@ -66,74 +68,75 @@ const AppForm = ({
 				})
 			}
 		>
-			<div className="grid gap-3 sm:grid-cols-2">
-				<label className="flex flex-col gap-1.5 text-sm">
-					{copy.common.name}
+			<Field label={copy.common.name}>
+				{(control) => (
 					<Input
+						{...control}
 						value={name}
 						maxLength={80}
 						onChange={(event) => setName(event.target.value)}
 					/>
-				</label>
-				<label className="flex flex-col gap-1.5 text-sm">
-					{copy.apps.clientId}
+				)}
+			</Field>
+			<div className="flex flex-col gap-1.5">
+				<span className="text-sm font-medium">{copy.apps.platform}</span>
+				<Segmented
+					label={copy.apps.platform}
+					className="w-fit"
+					value={platform}
+					options={PLATFORMS.map((value) => ({
+						value,
+						label: copy.apps.platforms[value],
+					}))}
+					onChange={setPlatform}
+				/>
+			</div>
+			<Field label={copy.apps.appId} hint={copy.apps.appIdHints[platform]}>
+				{(control) => (
 					<Input
-						value={clientId}
-						className="font-mono"
-						onChange={(event) => setClientId(event.target.value)}
-					/>
-				</label>
-				<div className="flex flex-col gap-1.5 text-sm">
-					{copy.apps.platform}
-					<Select
-						aria-label={copy.apps.platform}
-						value={platform}
-						onValueChange={(value) => {
-							const next = PLATFORMS.find((item) => item === value)
-							if (next) setPlatform(next)
-						}}
-					>
-						{PLATFORMS.map((item) => (
-							<option key={item} value={item}>
-								{copy.apps.platforms[item]}
-							</option>
-						))}
-					</Select>
-				</div>
-				<label className="flex flex-col gap-1.5 text-sm">
-					{copy.apps.appId}
-					<Input
+						{...control}
 						value={appId}
+						spellCheck={false}
 						className="font-mono"
 						onChange={(event) => setAppId(event.target.value)}
 					/>
-					<span className="text-xs text-muted-foreground">{copy.apps.appIdHint}</span>
-				</label>
-				<label className="flex flex-col gap-1.5 text-sm">
-					{copy.apps.redirects}
-					<textarea
+				)}
+			</Field>
+			<Field label={copy.apps.clientId} hint={copy.apps.clientIdHint}>
+				{(control) => (
+					<Input
+						{...control}
+						value={clientId}
+						spellCheck={false}
+						className="font-mono"
+						onChange={(event) => setClientId(event.target.value)}
+					/>
+				)}
+			</Field>
+			<Field label={copy.apps.redirects} hint={copy.apps.redirectsHint}>
+				{(control) => (
+					<Textarea
+						{...control}
 						value={redirects}
-						rows={3}
-						className="rounded-lg border bg-transparent px-2.5 py-1.5 font-mono text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+						spellCheck={false}
+						className="min-h-20 font-mono"
 						onChange={(event) => setRedirects(event.target.value)}
 					/>
-					<span className="text-xs text-muted-foreground">{copy.apps.redirectsHint}</span>
-				</label>
-				{platform === 'android' && (
-					<label className="flex flex-col gap-1.5 text-sm">
-						{copy.apps.certificates}
-						<textarea
+				)}
+			</Field>
+			{platform === 'android' && (
+				<Field label={copy.apps.certificates} hint={copy.apps.certificatesHint}>
+					{(control) => (
+						<Textarea
+							{...control}
 							value={certificates}
-							rows={3}
-							className="rounded-lg border bg-transparent px-2.5 py-1.5 font-mono text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+							spellCheck={false}
+							className="min-h-20 font-mono text-xs"
 							onChange={(event) => setCertificates(event.target.value)}
 						/>
-						<span className="text-xs text-muted-foreground">
-							{copy.apps.certificatesHint}
-						</span>
-					</label>
-				)}
-			</div>
+					)}
+				</Field>
+			)}
 		</FormDialog>
 	)
 }

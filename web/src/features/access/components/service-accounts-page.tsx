@@ -24,7 +24,8 @@ export const ServiceAccountsPage = () => {
 				title={copy.serviceAccounts.title}
 				description={copy.serviceAccounts.description}
 				actions={
-					canCreate && (
+					canCreate &&
+					list.length > 0 && (
 						<Button size="sm" onClick={() => setOpen(true)}>
 							<IconPlus aria-hidden="true" />
 							{copy.serviceAccounts.new}

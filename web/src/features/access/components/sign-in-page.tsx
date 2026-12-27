@@ -12,15 +12,34 @@ import { toast } from '@ui/toast-manager'
 
 import { accessApi, type ProviderInput } from '../api/access-api'
 import { accessCopy as copy, fillIn } from '../copy'
+import { secretReference } from '../engine/secret-reference'
 import { accessErrorMessage, useAccessMutation, useAccessQuery } from '../hooks/use-access'
 import { ProviderForm } from './provider-form'
+
+const storeSecret = async (input: ProviderInput, secret: string): Promise<ProviderInput> => {
+	if (secret === '') return input
+	const name = `sign-in-${input.slug}`
+	await accessApi.saveSecret(name, secret)
+	return { ...input, clientSecret: secretReference(name) }
+}
+
+type Saved = { input: ProviderInput; secret: string }
 
 export const SignInPage = () => {
 	const providers = useAccessQuery(['providers'], accessApi.providers)
 	const presets = useAccessQuery(['presets'], accessApi.presets)
 	const [adding, setAdding] = useState(false)
 	const [editing, setEditing] = useState<string | null>(null)
-	const create = useAccessMutation(accessApi.createProvider, () => copy.common.created)
+	const create = useAccessMutation(
+		async ({ input, secret }: Saved) =>
+			accessApi.createProvider(await storeSecret(input, secret)),
+		() => copy.common.created,
+	)
+	const edit = useAccessMutation(
+		async ({ id, input, secret }: Saved & { id: string }) =>
+			accessApi.updateProvider(id, await storeSecret(input, secret)),
+		() => copy.common.saved,
+	)
 	const update = useAccessMutation(
 		(args: { id: string; body: Partial<ProviderInput> }) =>
 			accessApi.updateProvider(args.id, args.body),
@@ -55,10 +74,11 @@ export const SignInPage = () => {
 			{adding && presets.data && (
 				<ProviderForm
 					presets={presets.data}
+					takenSlugs={list.map((provider) => provider.slug)}
 					pending={create.isPending}
 					onCancel={() => setAdding(false)}
-					onSubmit={(input) =>
-						create.mutate(input, { onSuccess: () => setAdding(false) })
+					onSubmit={(input, secret) =>
+						create.mutate({ input, secret }, { onSuccess: () => setAdding(false) })
 					}
 				/>
 			)}
@@ -74,11 +94,14 @@ export const SignInPage = () => {
 								<ProviderForm
 									presets={presets.data}
 									provider={provider}
-									pending={update.isPending}
+									takenSlugs={list
+										.filter((item) => item.id !== provider.id)
+										.map((item) => item.slug)}
+									pending={edit.isPending}
 									onCancel={() => setEditing(null)}
-									onSubmit={(body) =>
-										update.mutate(
-											{ id: provider.id, body },
+									onSubmit={(input, secret) =>
+										edit.mutate(
+											{ id: provider.id, input, secret },
 											{ onSuccess: () => setEditing(null) },
 										)
 									}
