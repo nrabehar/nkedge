@@ -1,0 +1,149 @@
+model Alert {
+  id    String @id @default(uuid(7)) @db.Uuid
+  owner String
+  kind  String
+  name  String
+
+  instrumentId String? @map("instrument_id") @db.Uuid
+  resolution   String?
+  condition    Json
+  trigger      String
+  message      String  @default("")
+  urgent       Boolean @default(false)
+
+  cooldownSeconds Int       @default(0) @map("cooldown_seconds")
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz(3)
+  enabled         Boolean   @default(true)
+  stopReason      String?   @map("stop_reason")
+
+  revision    Int       @default(1)
+  state       Json      @default("{}")
+  firedCount  Int       @default(0) @map("fired_count")
+  lastFiredAt DateTime? @map("last_fired_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  instrument    Instrument?    @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@index([owner, createdAt])
+  @@index([enabled, kind])
+  @@index([instrumentId])
+  @@map("alerts")
+  @@schema("notify")
+}
+
+model Notification {
+  id      String  @id @default(uuid(7)) @db.Uuid
+  owner   String
+  alertId String? @map("alert_id") @db.Uuid
+
+  type      String
+  title     String
+  body      String
+  link      String?
+  urgent    Boolean @default(false)
+  dedupeKey String  @map("dedupe_key")
+
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  alert      Alert?     @relation(fields: [alertId], references: [id], onDelete: SetNull)
+  deliveries Delivery[]
+
+  @@unique([owner, dedupeKey])
+  @@index([owner, createdAt(sort: Desc)])
+  @@index([createdAt])
+  @@index([alertId])
+  @@map("notifications")
+  @@schema("notify")
+}
+
+model NotificationProfile {
+  owner  String @id
+  values Json   @default("{}")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("profiles")
+  @@schema("notify")
+}
+
+model NotificationChannel {
+  id      String  @id @default(uuid(7)) @db.Uuid
+  owner   String
+  kind    String
+  name    String
+  config  Json    @default("{}")
+  enabled Boolean @default(true)
+
+  failures  Int       @default(0)
+  lastError String?   @map("last_error")
+  lastOkAt  DateTime? @map("last_ok_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  deliveries Delivery[]
+
+  @@index([owner])
+  @@map("channels")
+  @@schema("notify")
+}
+
+model Delivery {
+  id             String @id @default(uuid(7)) @db.Uuid
+  notificationId String @map("notification_id") @db.Uuid
+  channelId      String @map("channel_id") @db.Uuid
+
+  status   String
+  held     Boolean  @default(false)
+  attempts Int      @default(0)
+  nextAt   DateTime @map("next_at") @db.Timestamptz(3)
+  reason   String?
+
+  sentAt    DateTime? @map("sent_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  notification Notification        @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  channel      NotificationChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, channelId])
+  @@index([status, nextAt])
+  @@index([channelId, createdAt])
+  @@map("deliveries")
+  @@schema("notify")
+}
+
+model MessageSender {
+  kind   String @id
+  config Json   @default("{}")
+
+  testedAt  DateTime @map("tested_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("senders")
+  @@schema("notify")
+}
+
+model WatchCursor {
+  name  String @id
+  value Json
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("watch_cursors")
+  @@schema("notify")
+}
+
+model NotificationSettings {
+  id     Int  @id @default(1)
+  values Json @default("{}")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+  @@schema("notify")
+}
