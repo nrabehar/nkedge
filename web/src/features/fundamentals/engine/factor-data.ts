@@ -11,7 +11,13 @@ const dataSchema = z.object({
 		.object({ inversePatterns: z.array(z.string()), importanceWeights: z.array(z.number()) })
 		.loose(),
 	rates: z.object({ refs: z.array(z.string()) }).loose(),
-	risk: z.object({ refs: z.array(z.string()), havens: havensSchema }).loose(),
+	risk: z
+		.object({
+			refs: z.array(z.string()),
+			curves: z.array(z.object({ front: z.string(), back: z.string() })),
+			havens: havensSchema,
+		})
+		.loose(),
 	geo: z.object({ refs: z.array(z.string()), havens: havensSchema }).loose(),
 	anticipation: z
 		.object({
@@ -34,6 +40,7 @@ export type RefFactor = (typeof REF_FACTORS)[number]
 
 export const ROW_LISTS = [
 	'riskHavens',
+	'riskCurves',
 	'geoHavens',
 	'importance',
 	'kinds',
@@ -57,6 +64,7 @@ export const factorDataOf = (settings: BiasSettings): FactorDataDraft => {
 		refs: { rates: data.rates.refs, risk: data.risk.refs, geo: data.geo.refs },
 		rows: {
 			riskHavens: weightRows(data.risk.havens),
+			riskCurves: data.risk.curves.map((curve) => ({ ...curve })),
 			geoHavens: weightRows(data.geo.havens),
 			importance: data.surprise.importanceWeights.map((weight, level) => ({
 				key: String(level),
@@ -95,6 +103,8 @@ const isPattern = (text: string): boolean => {
 
 const VALID: Record<RowList, (row: Row) => boolean> = {
 	riskHavens: (row) => sized(row.key, 2, 12) && within(row.weight, -2, 2),
+	riskCurves: (row) =>
+		sized(row.front, 3, 200) && sized(row.back, 3, 200) && row.front !== row.back,
 	geoHavens: (row) => sized(row.key, 2, 12) && within(row.weight, -2, 2),
 	importance: (row) => within(row.weight, 0, 1),
 	kinds: (row) => within(row.weight, 0, 2),
@@ -146,7 +156,15 @@ export const factorDataBody = (
 			importanceWeights: rows.importance.map((row) => Number(row.weight)),
 		},
 		rates: { ...data.rates, refs: refs.rates },
-		risk: { ...data.risk, refs: refs.risk, havens: weightsOf(rows.riskHavens, code) },
+		risk: {
+			...data.risk,
+			refs: refs.risk,
+			curves: rows.riskCurves.map((row) => ({
+				front: row.front ?? '',
+				back: row.back ?? '',
+			})),
+			havens: weightsOf(rows.riskHavens, code),
+		},
 		geo: { ...data.geo, refs: refs.geo, havens: weightsOf(rows.geoHavens, code) },
 		anticipation: {
 			...data.anticipation,

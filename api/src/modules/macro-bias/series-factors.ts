@@ -2,6 +2,7 @@ import { clamp, mean, standardDeviation } from './bias-math';
 import type { BiasSeries } from './bias-dataset';
 import type { BiasSettings } from './bias-settings';
 import { knownWindow, latestKnown, valueAt } from './series-values';
+import { curveKey, curveSeries } from './vol-curve';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -114,7 +115,14 @@ export const riskAt = (
   settings: BiasSettings['risk'],
 ): Map<string, number> =>
   spreadToHavens(
-    stressLevels(series, time, settings.refs, settings.lookbackDays, 20, 1),
+    stressLevels(
+      [...series, ...curveSeries(series, settings.curves)],
+      time,
+      [...settings.refs, ...settings.curves.map(curveKey)],
+      settings.lookbackDays,
+      20,
+      1,
+    ),
     settings.havens,
   );
 
