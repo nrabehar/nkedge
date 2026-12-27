@@ -5,8 +5,16 @@ import { formatDecimal } from '$/format-decimal'
 import { Status } from '@ui/status'
 
 import type { Analysis } from '../api/analysis-api'
-import { analysisCopy as copy } from '../copy'
-import { leanOf, outcomeOf, strongestParts, type Lean, type ProofOutcome } from '../engine/reading'
+import { analysisCopy as copy, ruleText } from '../copy'
+import {
+	balanceOf,
+	factorReadings,
+	leanOf,
+	outcomeOf,
+	strongestParts,
+	type Lean,
+	type ProofOutcome,
+} from '../engine/reading'
 import { frameName, horizonName } from '../engine/words'
 
 const ICONS = { up: IconArrowUpRight, down: IconArrowDownRight, flat: IconMinus } as const
@@ -24,6 +32,13 @@ const LEVELS: Record<ProofOutcome, 'fine' | 'warning'> = {
 
 const percent = new Intl.NumberFormat(undefined, { style: 'percent' })
 const clock = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
+const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
+const moment = new Intl.DateTimeFormat(undefined, {
+	day: 'numeric',
+	month: 'short',
+	hour: '2-digit',
+	minute: '2-digit',
+})
 const price = (value: number): string => formatDecimal(String(value), { maximumFractionDigits: 2 })
 
 export const ProofNote = ({ analysis }: { analysis: Analysis }) => {
@@ -118,22 +133,105 @@ export const LevelList = ({ analysis }: { analysis: Analysis }) => {
 	)
 }
 
-export const EconomyNote = ({ analysis }: { analysis: Analysis }) => {
+const LeanMark = ({ lean }: { lean: Lean }) => {
+	const Icon = ICONS[lean]
+	return (
+		<span className={cn('inline-flex items-center gap-1 font-medium', TONES[lean])}>
+			<Icon aria-hidden="true" className="size-4" />
+			{copy.pushes[lean]}
+		</span>
+	)
+}
+
+export const EconomyList = ({ analysis }: { analysis: Analysis }) => {
 	const { economy, news } = analysis
 	if (!economy && !news) return null
+	const readings = economy ? factorReadings(economy.factors) : []
 	return (
-		<section className="flex flex-col gap-1.5 text-sm">
-			<h3 className="font-medium">{copy.economy}</h3>
-			{economy && (
-				<p className="text-muted-foreground">
-					{copy.economyStates[economy.proven ? economy.alignment : 'unproven']}
-				</p>
-			)}
+		<section className="flex flex-col gap-2">
+			<h3 className="text-sm font-medium">{copy.economy}</h3>
 			{news && (
 				<Status level="warning">
 					{copy.newsUntil(news.title, clock.format(news.until))}
 				</Status>
 			)}
+			{economy && readings.length === 0 && (
+				<p className="text-sm text-muted-foreground">{copy.noFactor}</p>
+			)}
+			{readings.length > 0 && (
+				<ul className="flex flex-col divide-y">
+					{readings.map(({ factor, lean }) => (
+						<li
+							key={factor}
+							className="flex items-center justify-between gap-3 py-2 text-sm"
+						>
+							<span className="text-muted-foreground">{copy.factors[factor]}</span>
+							<LeanMark lean={lean} />
+						</li>
+					))}
+				</ul>
+			)}
+			{economy && readings.length > 0 && (
+				<p className="text-xs text-pretty text-muted-foreground">
+					{copy.economyStates[economy.proven ? economy.alignment : 'unproven']}
+				</p>
+			)}
 		</section>
+	)
+}
+
+export const EdgeNote = ({ analysis }: { analysis: Analysis }) => {
+	const { edge } = analysis
+	const text = copy.edge
+	const rule = edge?.rule ? ruleText(edge.rule.style, edge.rule.economy) : ''
+	const seen = edge?.search
+	const unseen = edge?.unseen
+	return (
+		<section className="flex flex-col gap-1.5 text-sm text-pretty text-muted-foreground">
+			<h3 className="font-medium text-foreground">{text.title}</h3>
+			{!edge && <p>{text.off}</p>}
+			{edge?.status === 'found' && unseen && (
+				<>
+					<p className="text-foreground">{text.found(rule)}</p>
+					<p>
+						{text.foundProof(
+							percent.format(unseen.hitRate),
+							unseen.cases.toLocaleString(),
+						)}
+					</p>
+				</>
+			)}
+			{edge?.status === 'failed_unseen' && seen && (
+				<p>{text.failed(edge.trials, rule, month.format(seen.to))}</p>
+			)}
+			{edge?.status === 'none' && <p>{text.none(edge.trials)}</p>}
+			{edge?.status === 'short_history' && <p>{text.short}</p>}
+			{edge && <p className="text-xs">{text.again(moment.format(edge.computedAt))}</p>}
+		</section>
+	)
+}
+
+export const LeanChips = ({ analysis }: { analysis: Analysis }) => {
+	const technical = balanceOf(analysis.frames.map((frame) => leanOf(frame.score)))
+	const economy = analysis.economy
+		? balanceOf(factorReadings(analysis.economy.factors).map((item) => item.lean))
+		: undefined
+	const items = [
+		{ label: copy.chip.technical, lean: technical },
+		...(economy ? [{ label: copy.chip.economy, lean: economy }] : []),
+	]
+	return (
+		<span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+			{items.map(({ label, lean }) => {
+				const Icon = ICONS[lean]
+				return (
+					<span key={label} className="inline-flex items-center gap-0.5">
+						{label}
+						<Icon aria-hidden="true" className={cn('size-3.5', TONES[lean])} />
+						<span className="sr-only">{copy.leans[lean]}</span>
+					</span>
+				)
+			})}
+		</span>
 	)
 }

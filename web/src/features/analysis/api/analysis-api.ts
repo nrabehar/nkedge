@@ -30,6 +30,37 @@ const proofSchema = z.object({
 })
 export type Proof = z.infer<typeof proofSchema>
 
+export const FACTORS = [
+	'surprise',
+	'anticipation',
+	'rates',
+	'expectations',
+	'tone',
+	'risk',
+	'geo',
+	'positioning',
+	'funding',
+] as const
+export type EconomyFactor = (typeof FACTORS)[number]
+
+export const STYLES = ['trend', 'breakout', 'pullback', 'reversal', 'balanced'] as const
+export const ECONOMY_GROUPS = ['news', 'rates', 'mood', 'crowd', 'banks', 'everything'] as const
+
+const edgeSchema = z.object({
+	status: z.enum(['found', 'failed_unseen', 'none', 'short_history']),
+	computedAt: z.coerce.date(),
+	trials: z.number(),
+	rule: z
+		.object({
+			style: z.enum(STYLES).nullable(),
+			economy: z.enum(ECONOMY_GROUPS).nullable(),
+		})
+		.nullable(),
+	horizonMinutes: z.number().nullable(),
+	search: proofSchema.nullable(),
+	unseen: proofSchema.nullable(),
+})
+
 const analysisSchema = z.object({
 	instrumentId: z.string(),
 	symbol: z.string(),
@@ -49,6 +80,7 @@ const analysisSchema = z.object({
 			alignment: z.enum(['aligned', 'against', 'neutral']),
 			score: z.number(),
 			proven: z.boolean(),
+			factors: z.array(z.object({ factor: z.string(), value: z.number() })),
 			drivers: z.array(
 				z.object({ title: z.string(), factor: z.string(), value: z.number() }),
 			),
@@ -56,6 +88,8 @@ const analysisSchema = z.object({
 		.nullable(),
 	news: z.object({ title: z.string(), until: z.coerce.date() }).nullable(),
 	proof: proofSchema.nullable(),
+	edge: edgeSchema.nullable(),
+	adopted: z.boolean(),
 })
 export type Analysis = z.infer<typeof analysisSchema>
 
@@ -77,6 +111,13 @@ const settingsSchema = z.object({
 	minTStat: z.number(),
 	periods: z.number(),
 	minGoodPeriods: z.number(),
+	search: z.object({
+		enabled: z.boolean(),
+		days: z.number(),
+		unseenPercent: z.number(),
+		everyHours: z.number(),
+		minUnseenCases: z.number(),
+	}),
 })
 export type AnalysisSettings = z.infer<typeof settingsSchema>
 

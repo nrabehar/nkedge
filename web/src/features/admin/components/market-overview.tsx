@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { cn } from '$/cn'
 import { useNow } from '$/use-now'
-import { AnalysisRulesButton, RecommendationCard } from '#/analysis'
+import { AnalysisRulesButton, MarketLean, RecommendationCard } from '#/analysis'
 import { useCan } from '#/auth'
 import { Button } from '@ui/button'
 import { InstrumentIcon } from '@ui/instrument-icon'
@@ -172,8 +172,11 @@ export const MarketOverview = () => {
 												instrument={market}
 												className="size-8"
 											/>
-											<span className="min-w-0 flex-1 truncate font-medium">
-												{market.symbol}
+											<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+												<span className="truncate font-medium">
+													{market.symbol}
+												</span>
+												<MarketLean instrumentId={market.id} />
 											</span>
 											{market.target ? (
 												<Mini target={market.target} />

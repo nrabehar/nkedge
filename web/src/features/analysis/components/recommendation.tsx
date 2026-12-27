@@ -10,7 +10,7 @@ import { analysisCopy as copy } from '../copy'
 import { headlineOf } from '../engine/reading'
 import { useAnalysis } from '../hooks/use-analysis'
 import { Gauge } from './gauge'
-import { EconomyNote, FrameList, LevelList, ProofNote } from './parts'
+import { EconomyList, EdgeNote, FrameList, LeanChips, LevelList, ProofNote } from './parts'
 
 const STALE_MS = 2 * 3_600_000
 const moment = new Intl.DateTimeFormat(undefined, {
@@ -81,13 +81,18 @@ export const RecommendationCard = ({
 		</header>
 		<Loaded instrumentId={instrumentId}>
 			{(analysis) => (
-				<div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[17rem_minmax(0,1fr)_16rem]">
-					<Verdict analysis={analysis} large />
-					<FrameList analysis={analysis} />
+				<div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-[17rem_minmax(0,1fr)_minmax(0,1fr)]">
 					<div className="flex flex-col gap-5 md:max-lg:col-span-2">
-						<ProofNote analysis={analysis} />
+						<Verdict analysis={analysis} large />
+						{!analysis.adopted && <ProofNote analysis={analysis} />}
+					</div>
+					<div className="flex flex-col gap-6">
+						<FrameList analysis={analysis} />
 						<LevelList analysis={analysis} />
-						<EconomyNote analysis={analysis} />
+					</div>
+					<div className="flex flex-col gap-6">
+						<EconomyList analysis={analysis} />
+						<EdgeNote analysis={analysis} />
 					</div>
 				</div>
 			)}
@@ -101,12 +106,18 @@ export const RecommendationDetails = ({ instrumentId }: { instrumentId: string |
 			{(analysis) => (
 				<>
 					<Verdict analysis={analysis} />
-					<ProofNote analysis={analysis} />
+					{!analysis.adopted && <ProofNote analysis={analysis} />}
 					<FrameList analysis={analysis} />
+					<EconomyList analysis={analysis} />
 					<LevelList analysis={analysis} />
-					<EconomyNote analysis={analysis} />
+					<EdgeNote analysis={analysis} />
 				</>
 			)}
 		</Loaded>
 	</div>
 )
+
+export const MarketLean = ({ instrumentId }: { instrumentId: string }) => {
+	const analysis = useAnalysis(instrumentId).data
+	return analysis ? <LeanChips analysis={analysis} /> : null
+}

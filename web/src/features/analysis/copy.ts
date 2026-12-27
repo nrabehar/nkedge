@@ -1,16 +1,17 @@
+import type { ECONOMY_GROUPS, EconomyFactor, STYLES } from './api/analysis-api'
 import type { Headline, Lean, Part, ProofOutcome } from './engine/reading'
 
 const headlines: Record<Headline, { title: string; text: string }> = {
 	strongBuy: {
 		title: 'Strong buy',
-		text: 'Most time frames point up, and this has worked before.',
+		text: 'The rule in use points clearly up, and it has worked before.',
 	},
-	buy: { title: 'Buy', text: 'More signs point up than down, and this has worked before.' },
+	buy: { title: 'Buy', text: 'The rule in use points up, and it has worked before.' },
 	strongSell: {
 		title: 'Strong sell',
-		text: 'Most time frames point down, and this has worked before.',
+		text: 'The rule in use points clearly down, and it has worked before.',
 	},
-	sell: { title: 'Sell', text: 'More signs point down than up, and this has worked before.' },
+	sell: { title: 'Sell', text: 'The rule in use points down, and it has worked before.' },
 	leanUp: {
 		title: 'Leaning up',
 		text: 'More signs point up than down. This is not a buy signal.',
@@ -41,6 +42,44 @@ const outcomes: Record<ProofOutcome, string> = {
 	few: 'Not enough past cases to judge',
 }
 
+const factors: Record<EconomyFactor, string> = {
+	surprise: 'Economic figures',
+	anticipation: 'Next inflation figures',
+	rates: 'Interest rates',
+	expectations: 'Expected rate moves',
+	tone: 'Central bank words',
+	risk: 'Market fear',
+	geo: 'World tensions',
+	positioning: 'Big traders',
+	funding: 'Crypto funding',
+}
+
+const styles: Record<(typeof STYLES)[number], string> = {
+	trend: 'follow the trend',
+	breakout: 'follow a breakout',
+	pullback: 'enter on a pause in the trend',
+	reversal: 'go against moves that went too far',
+	balanced: 'follow the average of all signs',
+}
+
+const groups: Record<(typeof ECONOMY_GROUPS)[number], string> = {
+	news: 'economic figures',
+	rates: 'interest rates',
+	mood: 'fear and world tensions',
+	crowd: 'big traders',
+	banks: 'central bank words',
+	everything: 'the whole economy',
+}
+
+export const ruleText = (
+	style: (typeof STYLES)[number] | null,
+	economy: (typeof ECONOMY_GROUPS)[number] | null,
+): string => {
+	if (style && economy) return `${styles[style]}, only when ${groups[economy]} agree`
+	if (economy) return `follow ${groups[economy]}`
+	return style ? styles[style] : ''
+}
+
 export const analysisCopy = {
 	title: 'Recommendation',
 	panelTitle: 'Market analysis',
@@ -59,19 +98,40 @@ export const analysisCopy = {
 		`Right ${rate} of the time over ${cases} past cases, ${horizon} later.`,
 	proofCost: { gain: 'It earned money after costs.', loss: 'It lost money after costs.' },
 	proofPeriods: (good: number, all: number) => `Good in ${good} of ${all} periods.`,
-	frames: 'By time frame',
+	frames: 'Price, by time frame',
 	leans: { up: 'Up', down: 'Down', flat: 'Flat' } satisfies Record<Lean, string>,
 	mixed: 'no strong sign',
 	levels: 'Prices to watch',
 	resistance: 'Ceiling',
 	support: 'Floor',
 	touches: (count: number) => (count === 1 ? 'touched once' : `touched ${count} times`),
-	economy: 'Economy',
+	economy: 'Economy, effect on the price',
+	pushes: { up: 'Pushes up', down: 'Pushes down', flat: 'No effect' } satisfies Record<
+		Lean,
+		string
+	>,
+	factors,
+	noFactor: 'No economic data covers this market yet.',
+	chip: { technical: 'Price', economy: 'Economy' },
+	edge: {
+		title: 'Automatic search',
+		waiting: 'Looking for a rule that works on this market…',
+		off: 'The first search has not run yet.',
+		found: (rule: string) => `Rule in use: ${rule}.`,
+		foundProof: (rate: string, cases: string) =>
+			`On months it had never seen, it was right ${rate} of the time over ${cases} cases and earned money after costs.`,
+		failed: (trials: number, rule: string, until: string) =>
+			`${trials} rules tried. The best one (${rule}) worked until ${until}, then stopped working on the months it had never seen. It is not used.`,
+		none: (trials: number) =>
+			`${trials} rules tried, on prices and on the economy. None is strong enough to be more than luck.`,
+		short: 'Not enough price history to search yet.',
+		again: (when: string) => `Last search ${when}. It runs again on its own.`,
+	},
 	economyStates: {
 		aligned: 'It points the same way.',
 		against: 'It points the other way.',
 		neutral: 'It has no strong effect right now.',
-		unproven: 'No proven effect on this market right now.',
+		unproven: 'For information: none of this has proven its effect on this market yet.',
 	},
 	newsUntil: (title: string, until: string) => `${title}, until ${until}`,
 	open: 'See the full analysis',
@@ -92,6 +152,8 @@ export const analysisCopy = {
 		weights: 'What counts, and how much',
 		decision: 'When to speak up',
 		test: 'Proof required',
+		search: 'Automatic search for a rule',
+		searchOn: 'Search on its own',
 		conflict:
 			'Check the limits: a minimum is higher than its maximum, or every weight is zero.',
 		numbers: {
@@ -113,6 +175,14 @@ export const analysisCopy = {
 			minTStat: { label: 'Lowest statistical strength', unit: 't-stat' },
 			periods: { label: 'Split the past into', unit: 'periods' },
 			minGoodPeriods: { label: 'Periods that must earn money', unit: 'periods' },
+			searchDays: { label: 'Search in the last', unit: 'days' },
+			unseenPercent: {
+				label: 'Kept hidden for the final check',
+				unit: '%',
+				hint: 'The most recent part. The search never sees it.',
+			},
+			minUnseenCases: { label: 'Cases needed in the hidden part', unit: 'cases' },
+			everyHours: { label: 'Search again every', unit: 'hours' },
 		},
 	},
 }

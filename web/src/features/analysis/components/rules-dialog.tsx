@@ -5,6 +5,7 @@ import { useCan } from '#/auth'
 import { Button } from '@ui/button'
 import { FormDialog } from '@ui/form-dialog'
 import { NumberFields } from '@ui/number-fields'
+import { Switch } from '@ui/switch'
 import { RowsEditor, type Row } from '@ui/rows-editor'
 
 import type { AnalysisSettings } from '../api/analysis-api'
@@ -36,8 +37,22 @@ const TEST = [
 	{ key: 'retestHours', min: 1, max: 168 },
 ] as const
 
-type Key = (typeof WEIGHTS | typeof DECISION | typeof TEST)[number]['key']
-const FIELDS: readonly NumberField<Key>[] = [...WEIGHTS, ...DECISION, ...TEST]
+const SEARCH = [
+	{ key: 'searchDays', min: 180, max: 1095 },
+	{ key: 'unseenPercent', min: 15, max: 50 },
+	{ key: 'minUnseenCases', min: 20, max: 10_000 },
+	{ key: 'everyHours', min: 6, max: 720 },
+] as const
+
+type Key = (typeof WEIGHTS | typeof DECISION | typeof TEST | typeof SEARCH)[number]['key']
+const FIELDS: readonly NumberField<Key>[] = [...WEIGHTS, ...DECISION, ...TEST, ...SEARCH]
+
+const valuesOf = (saved: AnalysisSettings): Record<Key, number> => ({
+	...saved.weights,
+	...saved,
+	...saved.search,
+	searchDays: saved.search.days,
+})
 
 const badFrames = (rows: readonly Row[]): ReadonlySet<number> => {
 	const seen = new Set<string>()
@@ -53,17 +68,9 @@ const badFrames = (rows: readonly Row[]): ReadonlySet<number> => {
 
 const RulesForm = ({ saved, onClose }: { saved: AnalysisSettings; onClose: () => void }) => {
 	const [draft, setDraft] = useState<Record<string, string>>(() =>
-		Object.fromEntries(
-			FIELDS.map(({ key }) => [
-				key,
-				String(
-					key in saved.weights
-						? Reflect.get(saved.weights, key)
-						: Reflect.get(saved, key),
-				),
-			]),
-		),
+		Object.fromEntries(FIELDS.map(({ key }) => [key, String(valuesOf(saved)[key])])),
 	)
+	const [searching, setSearching] = useState(saved.search.enabled)
 	const [frames, setFrames] = useState<Row[]>(() =>
 		saved.frames.map((frame) => ({
 			resolution: frame.resolution,
@@ -98,6 +105,7 @@ const RulesForm = ({ saved, onClose }: { saved: AnalysisSettings; onClose: () =>
 			pending={save.isPending}
 			disabled={blocked}
 			error={!outside && conflict ? copy.conflict : undefined}
+			dirty={searching !== saved.search.enabled}
 			onClose={onClose}
 			onSubmit={() =>
 				save.mutate(
@@ -115,6 +123,13 @@ const RulesForm = ({ saved, onClose }: { saved: AnalysisSettings; onClose: () =>
 						...Object.fromEntries(
 							[...DECISION, ...TEST].map(({ key }) => [key, value(key)]),
 						),
+						search: {
+							enabled: searching,
+							days: value('searchDays'),
+							unseenPercent: value('unseenPercent'),
+							minUnseenCases: value('minUnseenCases'),
+							everyHours: value('everyHours'),
+						},
 					},
 					{ onSuccess: onClose },
 				)
@@ -142,6 +157,7 @@ const RulesForm = ({ saved, onClose }: { saved: AnalysisSettings; onClose: () =>
 					[copy.weights, WEIGHTS],
 					[copy.decision, DECISION],
 					[copy.test, TEST],
+					[copy.search, SEARCH],
 				] as const
 			).map(([title, fields]) => (
 				<fieldset key={title} className="flex flex-col gap-4 border-t pt-5">
@@ -149,6 +165,16 @@ const RulesForm = ({ saved, onClose }: { saved: AnalysisSettings; onClose: () =>
 					<p aria-hidden="true" className="text-sm font-semibold">
 						{title}
 					</p>
+					{fields === SEARCH && (
+						<div className="flex items-center justify-between gap-3">
+							<span className="text-sm font-medium">{copy.searchOn}</span>
+							<Switch
+								checked={searching}
+								label={copy.searchOn}
+								onChange={setSearching}
+							/>
+						</div>
+					)}
 					{group(fields)}
 				</fieldset>
 			))}

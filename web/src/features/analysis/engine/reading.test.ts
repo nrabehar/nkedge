@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { headlineOf, leanOf, needlePoint, outcomeOf, strongestParts } from './reading'
+import {
+	balanceOf,
+	factorReadings,
+	headlineOf,
+	leanOf,
+	needlePoint,
+	outcomeOf,
+	strongestParts,
+} from './reading'
 
 const proof = {
 	cases: 1374,
@@ -54,6 +62,22 @@ describe('analysis reading', () => {
 			{ part: 'momentum', lean: 'down' },
 			{ part: 'trend', lean: 'up' },
 		])
+	})
+
+	it('reads each economic factor in a fixed order', () => {
+		const readings = factorReadings([
+			{ factor: 'risk', value: -0.3 },
+			{ factor: 'surprise', value: 0.02 },
+			{ factor: 'unknown', value: 1 },
+			{ factor: 'rates', value: 0.4 },
+		])
+		expect(readings).toEqual([
+			{ factor: 'surprise', lean: 'flat' },
+			{ factor: 'rates', lean: 'up' },
+			{ factor: 'risk', lean: 'down' },
+		])
+		expect(balanceOf(readings.map((item) => item.lean))).toBe('flat')
+		expect(balanceOf(['up', 'up', 'down'])).toBe('up')
 	})
 
 	it('points the needle', () => {
