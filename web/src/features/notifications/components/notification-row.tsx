@@ -16,6 +16,7 @@ import { formatDateTime } from '$/format-date'
 
 import type { Notification, NotificationType } from '../api/notifications-api'
 import { notificationsCopy as copy } from '../copy'
+import { localTimes } from '../engine/local-times'
 
 const ICONS: Readonly<Record<NotificationType, typeof IconBell>> = {
 	signal: IconBolt,
@@ -119,7 +120,7 @@ export const NotificationRow = ({
 								compact && 'line-clamp-2 text-xs leading-relaxed',
 							)}
 						>
-							{item.body}
+							{localTimes(item.body, new Date())}
 						</span>
 					)}
 				</span>

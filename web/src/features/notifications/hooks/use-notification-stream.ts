@@ -6,6 +6,7 @@ import { toast } from '@ui/toast-manager'
 
 import { notificationSchema, type Preferences } from '../api/notifications-api'
 import { chimeOnce, showsPopup } from '../engine/arrival'
+import { localTimes } from '../engine/local-times'
 import { openSharedStream } from '../engine/shared-stream'
 
 import { notificationKeys } from './notification-keys'
@@ -40,7 +41,7 @@ export const useNotificationStream = (): boolean => {
 			addArrival(client, item)
 			const preferences = client.getQueryData<Preferences>(notificationKeys.preferences)
 			if (!showsPopup(item, preferences)) return
-			toast.show(item.title, item.body)
+			toast.show(item.title, localTimes(item.body, new Date()))
 			if (preferences?.sound ?? true) chimeOnce(item.id)
 		}
 		const on: Readonly<Record<string, (data: string) => void>> = {
