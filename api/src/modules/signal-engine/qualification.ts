@@ -2,15 +2,22 @@ import { certaintyOf, requiredCertainty } from './luck';
 import type { SignalSettings } from './signal-settings';
 import {
   compoundedPercent,
+  equityCurve,
   maxDrawdownPercent,
   profitFactor,
   reachesProfitFactor,
+  shareQuantile,
+  type EquityPoint,
 } from './trade-results';
 
 export interface TimedResult {
   time: number;
   percent: number;
+  heldMinutes?: number;
 }
+
+const CURVE_POINTS = 60;
+const LONG_HOLD_SHARE = 0.8;
 
 type QualificationReason =
   | 'too_few_trades'
@@ -28,6 +35,10 @@ export interface Qualification {
   maxDrawdownPercent: number;
   foldPercents: number[];
   profitableFoldShare: number;
+  wins: number;
+  typicalHoldMinutes: number | null;
+  longHoldMinutes: number | null;
+  curve: EquityPoint[];
   tests: number;
   certainty: number;
   requiredCertainty: number;
@@ -75,6 +86,7 @@ export const qualify = (
   tests: number,
 ): Qualification => {
   const percents = results.map((result) => result.percent);
+  const held = results.flatMap((result) => result.heldMinutes ?? []);
   const factor = profitFactor(percents);
   const drawdown = maxDrawdownPercent(percents);
   const foldPercents = foldResults(
@@ -102,6 +114,10 @@ export const qualify = (
     maxDrawdownPercent: drawdown,
     foldPercents,
     profitableFoldShare,
+    wins: percents.filter((percent) => percent > 0).length,
+    typicalHoldMinutes: shareQuantile(held, 0.5),
+    longHoldMinutes: shareQuantile(held, LONG_HOLD_SHARE),
+    curve: equityCurve(results, CURVE_POINTS),
     tests,
     certainty: certaintyOf(percents),
     requiredCertainty: requiredCertainty(tests, gates.acceptedLuckyPasses),

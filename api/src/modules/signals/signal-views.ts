@@ -1,5 +1,12 @@
+import { z } from 'zod';
+
 import { readFundamentalVerdict } from '#/signal-engine';
-import type { SignalView, TrackRecord } from './signals.types';
+import type {
+  SignalView,
+  TrackRecord,
+  TrackTest,
+  TrackView,
+} from './signals.types';
 
 interface DecimalLike {
   toNumber(): number;
@@ -74,6 +81,29 @@ export const signalView = (row: SignalRow): SignalView => ({
   revisedAt: isoOrNull(row.revisedAt),
 });
 
+const testSchema = z.object({
+  trades: z.number(),
+  wins: z.number().nullable().default(null),
+  profitFactor: z.number().nullable().default(null),
+  typicalHoldMinutes: z.number().nullable().default(null),
+  longHoldMinutes: z.number().nullable().default(null),
+  certainty: z.number().nullable().default(null),
+  requiredCertainty: z.number().nullable().default(null),
+});
+
+export const trackTest = (
+  status: string,
+  qualification: unknown,
+): TrackTest | null => {
+  const parsed = testSchema.safeParse(qualification);
+  return parsed.success ? { status, ...parsed.data } : null;
+};
+
+export const withoutCurve = (qualification: unknown): unknown => {
+  if (typeof qualification !== 'object' || qualification === null) return null;
+  return { ...qualification, curve: undefined };
+};
+
 export interface RecordTotals {
   closed: number;
   wins: number;
@@ -99,4 +129,43 @@ export const trackRecord = (totals: RecordTotals): TrackRecord => ({
         ? null
         : 0
       : totals.gains / totals.losses,
+});
+
+export const trackInclude = {
+  model: { select: { name: true } },
+  instrument: { select: { symbol: true } },
+} as const;
+
+interface TrackRow {
+  id: string;
+  modelId: string;
+  instrumentId: string;
+  resolution: string;
+  status: string;
+  reason: string | null;
+  costPercent: DecimalLike | null;
+  qualification: unknown;
+  qualifiedAt: Date | null;
+  checkedAt: Date | null;
+  model: { name: string };
+  instrument: { symbol: string };
+}
+
+export const trackView = (
+  row: TrackRow,
+  record: TrackRecord = EMPTY_RECORD,
+): TrackView => ({
+  id: row.id,
+  model: row.model.name,
+  modelId: row.modelId,
+  instrumentId: row.instrumentId,
+  symbol: row.instrument.symbol,
+  resolution: row.resolution,
+  status: row.status,
+  reason: row.reason,
+  costPercent: numberOrNull(row.costPercent),
+  qualification: row.qualification,
+  qualifiedAt: isoOrNull(row.qualifiedAt),
+  checkedAt: isoOrNull(row.checkedAt),
+  record,
 });

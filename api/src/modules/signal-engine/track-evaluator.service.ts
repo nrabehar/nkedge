@@ -3,7 +3,7 @@ import type { Candle } from '@nkedge/script';
 
 import { Prisma } from '$prisma/client';
 import { PrismaService } from '@core/database';
-import { BiasReader } from '#/macro-bias';
+import { BiasReader, PairFactors } from '#/macro-bias';
 import { judgeSignal, type BiasReading } from './fundamental-gate';
 import { nextLiveStatus } from './live-record';
 import {
@@ -21,6 +21,7 @@ import { agreesSince, anchorIndex, checkIndex } from './replay-window';
 import { runStrategy, type RunTerms } from './script-runner';
 import type { SignalSettings } from './signal-settings';
 import { runningStatus, type TrackStatus } from './signal-states';
+import { trialOutcome } from './trial';
 import { SignalStore, type SignalJudge } from './signal-store.service';
 import type {
   BrokenTrack,
@@ -33,6 +34,11 @@ const UNANCHORED_LIMIT = 4;
 const JUDGE_WINDOW_STEPS = 2;
 
 type TrackPatch = Parameters<PrismaService['signalTrack']['update']>[0]['data'];
+
+export interface TestCounts {
+  tests: number;
+  trials: number;
+}
 
 interface Window {
   anchorAt: number;
@@ -49,7 +55,13 @@ const resultsOf = (replay: Replay): TimedResult[] =>
   replay.trades.flatMap((trade) =>
     trade.exitAt === undefined || trade.resultPercent === undefined
       ? []
-      : [{ time: trade.exitAt, percent: trade.resultPercent }],
+      : [
+          {
+            time: trade.exitAt,
+            percent: trade.resultPercent,
+            heldMinutes: (trade.exitAt - trade.entryAt) / 60_000,
+          },
+        ],
   );
 
 @Injectable()
@@ -61,12 +73,13 @@ export class TrackEvaluator {
     private readonly history: MarketHistory,
     private readonly store: SignalStore,
     private readonly bias: BiasReader,
+    private readonly factors: PairFactors,
   ) {}
 
   async evaluate(
     planned: PlannedTrack,
     settings: SignalSettings,
-    tests: number,
+    counts: TestCounts,
     now: number,
   ): Promise<void> {
     const { track } = planned;
@@ -75,11 +88,11 @@ export class TrackEvaluator {
       return;
     }
     if (runningStatus(track.status)) {
-      await this.advance(planned, settings, now);
+      await this.advance(planned, settings, counts.trials, now);
       return;
     }
     if (this.qualificationDue(planned, settings, now)) {
-      await this.qualify(planned, settings, tests, now);
+      await this.qualify(planned, settings, counts.tests, now);
     }
   }
 
@@ -198,7 +211,10 @@ export class TrackEvaluator {
     const common = {
       costPercent: terms.costPercent,
       mintick: terms.mintick,
-      qualification: { ...result },
+      qualification: {
+        ...result,
+        curve: result.curve.map((point) => ({ ...point })),
+      },
       checkedAt,
     };
     if (result.reasons.length > 0) {
@@ -270,6 +286,7 @@ export class TrackEvaluator {
   private async advance(
     planned: PlannedTrack,
     settings: SignalSettings,
+    trials: number,
     now: number,
   ): Promise<void> {
     const { track, stepMs } = planned;
@@ -340,11 +357,20 @@ export class TrackEvaluator {
       track.id,
       track.qualifiedAt ?? new Date(publishFrom),
     );
-    const status = nextLiveStatus(
-      runningStatus(track.status) ?? 'suspended',
-      results,
-      settings,
-    );
+    const running = runningStatus(track.status) ?? 'suspended';
+    const trial =
+      running === 'trial' ? trialOutcome(results, trials, settings) : undefined;
+    if (trial === 'lost') {
+      this.logger.log(`track ${track.id} lost money on trial`);
+      await this.stop(track, 'rejected', 'trial_lost', now);
+      return;
+    }
+    const status =
+      running === 'trial'
+        ? trial === 'proven'
+          ? 'live'
+          : 'trial'
+        : nextLiveStatus(running, results, settings);
     const window = this.reanchor(
       terms,
       candles,
@@ -411,6 +437,7 @@ export class TrackEvaluator {
       const found = await this.bias.instrumentById(instrumentId);
       if (!found) return undefined;
       return {
+        factors: await this.factors.latest(found.symbol),
         score: found.score,
         computedAt: found.computedAt,
         blackout: found.blackout

@@ -11,14 +11,12 @@ type Thresholds = Pick<
 >;
 
 export const nextLiveStatus = (
-  current: RunningStatus,
+  current: Exclude<RunningStatus, 'trial'>,
   results: readonly number[],
   thresholds: Thresholds,
-): RunningStatus => {
+): Exclude<RunningStatus, 'trial'> => {
   const recent = results.slice(-thresholds.liveWindow);
-  const needed =
-    current === 'trial' ? thresholds.liveWindow : thresholds.liveMinTrades;
-  if (recent.length < needed) return current;
+  if (recent.length < thresholds.liveMinTrades) return current;
   const factor = profitFactor(recent);
   if (current === 'live') {
     return reachesProfitFactor(factor, thresholds.suspendBelowProfitFactor)

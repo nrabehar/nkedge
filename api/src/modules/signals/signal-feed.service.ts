@@ -1,22 +1,21 @@
 import { Injectable } from '@nestjs/common';
 
+import { notFound } from '@common/errors/api.errors';
 import { Prisma } from '$prisma/client';
-import { AuthzService } from '@core/authz';
 import { PrismaService } from '@core/database';
 import type { Principal } from '@core/principal';
 import {
-  EMPTY_RECORD,
-  isoOrNull,
-  numberOrNull,
   signalInclude,
   signalView,
+  trackInclude,
   trackRecord,
+  trackView,
+  withoutCurve,
   type RecordTotals,
 } from './signal-views';
 import type { SignalListQuery } from './signals.schemas';
 import type { SignalView, TrackView } from './signals.types';
-
-const INSTRUMENT_VIEW = 'view';
+import { VisibleInstruments } from './visible-instruments.service';
 
 interface TotalsRow {
   trackId: string;
@@ -39,23 +38,20 @@ const totalsOf = (row: TotalsRow): RecordTotals => ({
 export class SignalFeedService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly authz: AuthzService,
+    private readonly visible: VisibleInstruments,
   ) {}
 
   async list(
     principal: Principal,
     query: SignalListQuery,
   ): Promise<SignalView[]> {
-    const instruments = await this.visibleInstruments(
-      principal,
-      query.instrument,
-    );
+    const instruments = await this.visible.ids(principal, query.instrument);
     const rows = await this.prisma.signal.findMany({
       where: {
-        published: true,
-        state: query.state,
+        published: query.kind === 'published',
+        state: query.kind === 'practice' ? 'closed' : query.state,
         signaledAt: query.before ? { lt: query.before } : undefined,
-        track: { instrumentId: { in: instruments } },
+        track: { instrumentId: { in: instruments }, modelId: query.model },
       },
       include: signalInclude,
       orderBy: { signaledAt: 'desc' },
@@ -70,41 +66,38 @@ export class SignalFeedService {
       include: signalInclude,
     });
     if (!row) return undefined;
-    const allowed = await this.authz.check(
+    const allowed = await this.visible.allows(
       principal,
-      'instrument',
       row.track.instrumentId,
-      INSTRUMENT_VIEW,
     );
     return allowed ? signalView(row) : undefined;
   }
 
   async tracks(principal: Principal): Promise<TrackView[]> {
-    const instruments = await this.visibleInstruments(principal, undefined);
+    const instruments = await this.visible.ids(principal);
     const rows = await this.prisma.signalTrack.findMany({
       where: { instrumentId: { in: instruments }, status: { not: 'retired' } },
-      include: {
-        model: { select: { name: true } },
-        instrument: { select: { symbol: true } },
-      },
+      include: trackInclude,
       orderBy: [{ status: 'asc' }, { createdAt: 'asc' }],
     });
     const records = await this.records(rows.map((row) => row.id));
-    return rows.map((row) => ({
-      id: row.id,
-      model: row.model.name,
-      modelId: row.modelId,
-      instrumentId: row.instrumentId,
-      symbol: row.instrument.symbol,
-      resolution: row.resolution,
-      status: row.status,
-      reason: row.reason,
-      costPercent: numberOrNull(row.costPercent),
-      qualification: row.qualification,
-      qualifiedAt: isoOrNull(row.qualifiedAt),
-      checkedAt: isoOrNull(row.checkedAt),
-      record: records.get(row.id) ?? EMPTY_RECORD,
-    }));
+    return rows.map((row) =>
+      trackView(
+        { ...row, qualification: withoutCurve(row.qualification) },
+        records.get(row.id),
+      ),
+    );
+  }
+
+  async track(principal: Principal, id: string): Promise<TrackView> {
+    const row = await this.prisma.signalTrack.findUnique({
+      where: { id },
+      include: trackInclude,
+    });
+    if (!row || !(await this.visible.allows(principal, row.instrumentId))) {
+      throw notFound('track_not_found');
+    }
+    return trackView(row, (await this.records([id])).get(id));
   }
 
   private async records(
@@ -126,25 +119,5 @@ export class SignalFeedService {
     return new Map(
       rows.map((row) => [row.trackId, trackRecord(totalsOf(row))]),
     );
-  }
-
-  private async visibleInstruments(
-    principal: Principal,
-    only: string | undefined,
-  ): Promise<string[]> {
-    const rows = await this.prisma.signalTrack.findMany({
-      where: only ? { instrumentId: only } : {},
-      distinct: ['instrumentId'],
-      select: { instrumentId: true },
-    });
-    const ids = rows.map((row) => row.instrumentId);
-    if (ids.length === 0) return [];
-    const visible = await this.authz.filter(
-      principal,
-      'instrument',
-      ids,
-      INSTRUMENT_VIEW,
-    );
-    return Array.from(visible);
   }
 }

@@ -9,7 +9,7 @@ export type { ModelParams } from './model-params';
 export { compileModel, libraryIndex } from './model-compiler';
 export { loadLibrarySources } from './library-sources';
 export { isEligibleResolution } from './eligibility';
-export { SIGNAL_STATES } from './signal-states';
+export { ACTIVE_STATES, SIGNAL_STATES } from './signal-states';
 export {
   fundamentalPolicySchema,
   judgeSignal,

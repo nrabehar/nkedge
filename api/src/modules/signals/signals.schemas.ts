@@ -10,7 +10,17 @@ import {
 
 export const idParamSchema = z.uuid();
 
+export const signalKindSchema = z.enum(['published', 'practice']);
+export type SignalKind = z.infer<typeof signalKindSchema>;
+
+export const recordQuerySchema = z.object({
+  kind: signalKindSchema.default('published'),
+});
+export type RecordQuery = z.infer<typeof recordQuerySchema>;
+
 export const signalListQuerySchema = z.object({
+  kind: signalKindSchema.default('published'),
+  model: z.uuid().optional(),
   state: z.enum(SIGNAL_STATES).optional(),
   instrument: z.uuid().optional(),
   before: z.coerce.date().optional(),
