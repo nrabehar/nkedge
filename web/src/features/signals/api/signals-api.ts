@@ -4,6 +4,39 @@ import { http } from '$api/http-client'
 
 export const SIGNAL_LIMIT = 200
 
+export const FUNDAMENTAL_MODES = ['off', 'display', 'filter', 'weight'] as const
+
+const policySchema = z.object({
+	mode: z.enum(FUNDAMENTAL_MODES),
+	minBias: z.number(),
+	blackout: z.boolean(),
+	strength: z.number(),
+	minSize: z.number(),
+	maxSize: z.number(),
+})
+export type FundamentalPolicy = z.infer<typeof policySchema>
+
+export const DEFAULT_POLICY: FundamentalPolicy = {
+	mode: 'off',
+	minBias: 0.2,
+	blackout: true,
+	strength: 0.5,
+	minSize: 0.25,
+	maxSize: 1.5,
+}
+
+const verdictSchema = z.object({
+	mode: z.enum(FUNDAMENTAL_MODES),
+	score: z.number(),
+	alignment: z.enum(['aligned', 'against', 'neutral']),
+	blocked: z.boolean(),
+	reason: z.enum(['blackout', 'against_bias']).nullable(),
+	sizeFactor: z.number().nullable(),
+	blackout: z.object({ title: z.string(), until: z.string() }).nullable(),
+	computedAt: z.string().nullable(),
+})
+export type FundamentalVerdict = z.infer<typeof verdictSchema>
+
 export const signalSchema = z.object({
 	id: z.string(),
 	trackId: z.string(),
@@ -26,6 +59,7 @@ export const signalSchema = z.object({
 	exitReason: z.string().nullable(),
 	resultPercent: z.number().nullable(),
 	revisedAt: z.string().nullable(),
+	fundamentals: verdictSchema.nullable().default(null),
 })
 export type Signal = z.infer<typeof signalSchema>
 
@@ -87,6 +121,7 @@ const modelSchema = z.object({
 	params: z.record(z.string(), paramValueSchema),
 	resolutions: z.array(z.string()),
 	enabled: z.boolean(),
+	fundamentals: policySchema.default(DEFAULT_POLICY),
 	tracks: z.record(z.string(), z.number()),
 	createdAt: z.string(),
 	updatedAt: z.string(),
@@ -133,6 +168,7 @@ export type NewModel = {
 	params: ModelParams
 	resolutions: string[]
 	enabled: boolean
+	fundamentals: FundamentalPolicy
 }
 
 export type ModelPatch = Partial<Omit<NewModel, 'entryId'>>

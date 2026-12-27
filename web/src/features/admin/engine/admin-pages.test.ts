@@ -24,6 +24,11 @@ describe('allowedPages', () => {
 		expect(keys).toEqual(['signals'])
 	})
 
+	it('shows fundamentals to whoever manages them', () => {
+		const keys = allowedPages(['manage_fundamentals'], none).map((page) => page.key)
+		expect(keys).toEqual(['fundamentals'])
+	})
+
 	it('shows the owner everything', () => {
 		const owner = [
 			'view_monitor',
@@ -31,12 +36,13 @@ describe('allowedPages', () => {
 			'manage_secrets',
 			'manage_library',
 			'manage_signals',
+			'manage_fundamentals',
 			'manage_users',
 			'manage_access',
 			'manage_integrations',
 			'administer_platform',
 			'view_audit',
 		]
-		expect(allowedPages(owner, none)).toHaveLength(14)
+		expect(allowedPages(owner, none)).toHaveLength(15)
 	})
 })
