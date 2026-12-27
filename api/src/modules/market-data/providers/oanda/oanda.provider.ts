@@ -110,7 +110,7 @@ export class OandaProvider implements MarketDataProvider {
         symbol: instrument.name,
         name: instrument.displayName,
         type: instrument.type,
-        tradeable: true,
+        status: 'unknown',
       }));
   }
 

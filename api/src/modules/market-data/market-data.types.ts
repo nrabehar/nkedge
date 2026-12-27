@@ -74,14 +74,14 @@ export interface Candle {
   volume: number;
 }
 
+export type MarketStatus = 'open' | 'closed' | 'unknown';
+
 export interface InstrumentInfo {
   symbol: string;
   name: string;
   type: string;
-  tradeable: boolean;
+  status: MarketStatus;
 }
-
-type MarketStatus = 'open' | 'closed' | 'unknown';
 
 interface TradingSession {
   day: string;

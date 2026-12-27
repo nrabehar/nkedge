@@ -6,6 +6,7 @@ import {
   type CandleRequest,
   type InstrumentDetails,
   type InstrumentInfo,
+  type MarketStatus,
   type Quote,
 } from '#/market-data/market-data.types';
 import { assertOk, parseBody, requestJson } from '../http';
@@ -92,6 +93,11 @@ const isNoPrices = (error: unknown): boolean =>
 const formatTime = (ms: number): string =>
   new Date(ms).toISOString().slice(0, 19);
 
+const marketStatusOf = (status: string | undefined): MarketStatus => {
+  if (status === undefined) return 'unknown';
+  return status === 'TRADEABLE' ? 'open' : 'closed';
+};
+
 export class CapitalProvider implements MarketDataProvider {
   private readonly baseUrl: string;
   private readonly limiter = new RateLimiter(REQUEST_INTERVAL_MS);
@@ -118,7 +124,7 @@ export class CapitalProvider implements MarketDataProvider {
       symbol: market.epic,
       name: market.instrumentName,
       type: market.instrumentType,
-      tradeable: market.marketStatus === 'TRADEABLE',
+      status: marketStatusOf(market.marketStatus),
     }));
   }
 
@@ -129,16 +135,10 @@ export class CapitalProvider implements MarketDataProvider {
     );
     const currencies = body.instrument?.currencies ?? [];
     const hours = body.instrument?.openingHours;
-    const status = body.snapshot?.marketStatus;
     return {
       currency: (currencies.find((item) => item.isDefault) ?? currencies[0])
         ?.code,
-      status:
-        status === undefined
-          ? 'unknown'
-          : status === 'TRADEABLE'
-            ? 'open'
-            : 'closed',
+      status: marketStatusOf(body.snapshot?.marketStatus),
       timezone: hours?.zone ?? undefined,
       sessions: DAYS.flatMap((day) => {
         const ranges = hours?.[day];

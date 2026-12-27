@@ -1,4 +1,4 @@
-import type { Resolution } from '#/market-data';
+import type { MarketStatus, Resolution } from '#/market-data';
 import type { CollectionState } from './admin.logic';
 
 export interface SourceView {
@@ -26,7 +26,7 @@ export interface RemoteInstrument {
   symbol: string;
   name: string;
   type: string;
-  tradeable: boolean;
+  status: MarketStatus;
   registered: boolean;
 }
 

@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { notFound } from '@common/errors/api.errors';
 import { PrismaService } from '@core/database';
 import type { Principal } from '@core/principal';
-import { collectableResolutions } from '#/market-data';
+import { collectableResolutions, type InstrumentInfo } from '#/market-data';
 import { AdminVisibility } from './admin-visibility.service';
 import { matchSymbols, targetRows } from './admin.logic';
 import type {
@@ -12,13 +12,6 @@ import type {
   RemoteInstrument,
 } from './admin.types';
 import { SourceConnections } from './source-connections.service';
-
-interface FoundInstrument {
-  symbol: string;
-  name: string;
-  type: string;
-  tradeable: boolean;
-}
 
 @Injectable()
 export class InstrumentsService {
@@ -77,11 +70,11 @@ export class InstrumentsService {
     const source = await this.connections.source(sourceId);
     const descriptor = this.connections.descriptorOf(source.provider);
     const instrumentIds: string[] = [];
-    for (const item of found) {
+    for (const { symbol, name, type } of found) {
       const row = await this.prisma.instrument.upsert({
-        where: { sourceId_symbol: { sourceId, symbol: item.symbol } },
-        create: { sourceId, ...item },
-        update: { name: item.name, type: item.type, tradeable: item.tradeable },
+        where: { sourceId_symbol: { sourceId, symbol } },
+        create: { sourceId, symbol, name, type },
+        update: { name, type, tradeable: true },
       });
       instrumentIds.push(row.id);
     }
@@ -120,8 +113,8 @@ export class InstrumentsService {
   private async lookUp(
     sourceId: string,
     symbols: readonly string[],
-  ): Promise<{ found: FoundInstrument[]; missing: string[] }> {
-    const found: FoundInstrument[] = [];
+  ): Promise<{ found: InstrumentInfo[]; missing: string[] }> {
+    const found: InstrumentInfo[] = [];
     const missing: string[] = [];
     await this.connections.withProvider(sourceId, async (provider) => {
       for (const symbol of symbols) {

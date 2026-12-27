@@ -115,8 +115,13 @@ describe('source credentials', () => {
 
 describe('matchSymbols', () => {
   const remote = [
-    { symbol: 'EURUSD', name: 'Euro', type: 'forex', tradeable: true },
-    { symbol: 'EURUSD.m', name: 'Euro mini', type: 'forex', tradeable: true },
+    { symbol: 'EURUSD', name: 'Euro', type: 'forex', status: 'open' as const },
+    {
+      symbol: 'EURUSD.m',
+      name: 'Euro mini',
+      type: 'forex',
+      status: 'open' as const,
+    },
   ];
 
   it('matches symbols exactly, ignoring case, and reports the unknown ones', () => {
