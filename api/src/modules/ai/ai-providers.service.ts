@@ -96,6 +96,11 @@ const usageOf = (
   outputTokens: calls.reduce((sum, call) => sum + call.outputTokens, 0),
 });
 
+export interface PurposeUsage extends ProviderUsage {
+  purpose: string;
+  lastAt: string;
+}
+
 @Injectable()
 export class AiProvidersService {
   constructor(
@@ -145,8 +150,32 @@ export class AiProvidersService {
     });
   }
 
-  async calls(limit: number): Promise<CallView[]> {
+  async purposes(): Promise<PurposeUsage[]> {
+    const calls = await this.prisma.aiCall.findMany({
+      where: { at: { gte: new Date(Date.now() - DAY_MS) } },
+      select: {
+        purpose: true,
+        status: true,
+        inputTokens: true,
+        outputTokens: true,
+        at: true,
+      },
+      orderBy: { at: 'desc' },
+    });
+    const purposes = [...new Set(calls.map((call) => call.purpose))].toSorted();
+    return purposes.map((purpose) => {
+      const mine = calls.filter((call) => call.purpose === purpose);
+      return {
+        purpose,
+        ...usageOf(mine),
+        lastAt: mine[0]?.at.toISOString() ?? '',
+      };
+    });
+  }
+
+  async calls(limit: number, purpose?: string): Promise<CallView[]> {
     const rows = await this.prisma.aiCall.findMany({
+      where: purpose ? { purpose } : {},
       orderBy: { at: 'desc' },
       take: limit,
       include: { provider: { select: { name: true } } },
