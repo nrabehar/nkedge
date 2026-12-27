@@ -5,6 +5,7 @@ export { InvitePage } from './components/invite-page'
 export { LoginPage } from './components/login-page'
 export { UserMenu } from './components/user-menu'
 export {
+	accountOf,
 	requirePermission,
 	requireSession,
 	sessionQuery,

@@ -8,6 +8,7 @@ import { Logo } from '@ui/logo'
 import { UserMenu, useCan } from '#/auth'
 
 import { ThemeMenu } from '@/shared/theme/theme-menu'
+import { SaveState } from '@/shared/workspace'
 
 import { HEADER_SLOTS } from './header-slots'
 
@@ -68,6 +69,7 @@ export const AppHeader = ({ bleed = false }: { bleed?: boolean }) => {
 					)}
 				</nav>
 				<div className="flex items-center gap-1 sm:gap-2">
+					<SaveState quiet />
 					{HEADER_SLOTS.map(({ key, Slot }) => (
 						<Slot key={key} />
 					))}

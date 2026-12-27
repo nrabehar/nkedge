@@ -2,6 +2,7 @@ import { IconLogout, IconUserCircle } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 
+import { workspace } from '@/shared/workspace'
 import { Button } from '@ui/button'
 import {
 	DropdownMenu,
@@ -31,6 +32,7 @@ export const UserMenu = () => {
 	const principal = session.data?.principal
 
 	const signOut = async () => {
+		await workspace.leave()
 		await authApi.logout()
 		client.clear()
 		await navigate({ to: '/login' })
