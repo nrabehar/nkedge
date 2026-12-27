@@ -1,16 +1,20 @@
 import { useState } from 'react'
 
 import { cn } from '$/cn'
+import { PAGE_ROWS } from '$/listing'
 import { useNow } from '$/use-now'
+import { Button } from '@ui/button'
 import { DetailDialog } from '@ui/form-dialog'
 import { PageSection } from '@ui/page-layout'
 import { Select } from '@ui/select'
+import { Switch } from '@ui/switch'
 
 import { aiCopy, purposeName } from '../copy'
 import { callFailure } from '../engine/call-failure'
 import { useCalls, usePurposes } from '../hooks/use-ai'
 
 const copy = aiCopy.usage
+const FIRST_CALLS = 10
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 const ALL = 'all'
 
@@ -28,9 +32,14 @@ export const UsageSection = () => {
 	const [purpose, setPurpose] = useState(ALL)
 	const purposes = usePurposes()
 	const calls = useCalls(purpose === ALL ? '' : purpose)
+	const [onlyFailed, setOnlyFailed] = useState(false)
+	const [shown, setShown] = useState(FIRST_CALLS)
 	const [inspected, setInspected] = useState<string>()
 	const failed = calls.data?.find((call) => call.id === inspected)
 	const rows = purposes.data ?? []
+	const matching = (calls.data ?? []).filter(
+		(call) => !onlyFailed || (call.status !== 'ok' && call.status !== 'cancelled'),
+	)
 
 	return (
 		<PageSection title={copy.title}>
@@ -70,12 +79,6 @@ export const UsageSection = () => {
 									{copy.calls}
 								</th>
 								<th scope="col" className={cn(cell, 'text-right font-normal')}>
-									{copy.raced}
-								</th>
-								<th scope="col" className={cn(cell, 'text-right font-normal')}>
-									{copy.movedOn}
-								</th>
-								<th scope="col" className={cn(cell, 'text-right font-normal')}>
 									{copy.failed}
 								</th>
 								<th scope="col" className={cn(cell, 'text-right font-normal')}>
@@ -109,12 +112,6 @@ export const UsageSection = () => {
 											: copy.strategies.fastest}
 									</td>
 									<td className={cn(cell, 'border-t text-right')}>{row.calls}</td>
-									<td className={cn(cell, 'border-t text-right')}>
-										{row.hedges}
-									</td>
-									<td className={cn(cell, 'border-t text-right')}>
-										{row.retries}
-									</td>
 									<td
 										className={cn(
 											cell,
@@ -141,28 +138,40 @@ export const UsageSection = () => {
 					</table>
 				</div>
 			)}
-			<div className="mt-2 flex items-center justify-between gap-3">
+			<div className="mt-2 flex flex-wrap items-center justify-between gap-3">
 				<h3 className="text-sm font-medium">{copy.recent}</h3>
-				<Select
-					aria-label={copy.purpose}
-					className="w-48"
-					value={purpose}
-					onValueChange={setPurpose}
-				>
-					<option value={ALL}>{copy.all}</option>
-					{rows.map((row) => (
-						<option key={row.purpose} value={row.purpose}>
-							{purposeName(row.purpose)}
-						</option>
-					))}
-				</Select>
+				<div className="flex flex-wrap items-center gap-4">
+					<label className="flex items-center gap-2 text-sm text-muted-foreground">
+						{copy.onlyFailed}
+						<Switch
+							checked={onlyFailed}
+							label={copy.onlyFailed}
+							onChange={setOnlyFailed}
+						/>
+					</label>
+					<Select
+						aria-label={copy.purpose}
+						className="w-48"
+						value={purpose}
+						onValueChange={setPurpose}
+					>
+						<option value={ALL}>{copy.all}</option>
+						{rows.map((row) => (
+							<option key={row.purpose} value={row.purpose}>
+								{purposeName(row.purpose)}
+							</option>
+						))}
+					</Select>
+				</div>
 			</div>
-			{calls.data?.length === 0 && (
-				<p className="text-sm text-muted-foreground">{copy.noCalls}</p>
+			{calls.data && matching.length === 0 && (
+				<p className="text-sm text-muted-foreground">
+					{onlyFailed ? copy.noFailure : copy.noCalls}
+				</p>
 			)}
-			{calls.data && calls.data.length > 0 && (
+			{matching.length > 0 && (
 				<ul className="flex flex-col divide-y rounded-lg border">
-					{calls.data.map((call) => (
+					{matching.slice(0, shown).map((call) => (
 						<li
 							key={call.id}
 							className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-3 px-3 py-2 text-xs"
@@ -196,6 +205,16 @@ export const UsageSection = () => {
 						</li>
 					))}
 				</ul>
+			)}
+			{matching.length > shown && (
+				<Button
+					variant="outline"
+					size="sm"
+					className="self-start"
+					onClick={() => setShown((count) => count + PAGE_ROWS)}
+				>
+					{copy.more}
+				</Button>
 			)}
 		</PageSection>
 	)

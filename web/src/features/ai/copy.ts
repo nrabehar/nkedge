@@ -46,9 +46,8 @@ const purposes: Record<string, string> = {
 }
 
 const roles: Record<string, string> = {
-	voter: 'vote',
-	hedge: 'raced',
-	retry: 'moved on',
+	hedge: 'second try, the first was slow',
+	retry: 'second try, the first failed',
 }
 
 const errors: Record<string, string> = {
@@ -195,8 +194,8 @@ export const aiCopy = {
 	},
 	usage: {
 		title: 'Usage today',
-		description: 'What each feature asked the pool for in the last 24 hours.',
-		empty: 'Nothing has asked the pool yet.',
+		description: 'What the AI was used for in the last 24 hours.',
+		empty: 'The AI has not been used yet.',
 		purpose: 'Feature',
 		calls: 'Calls',
 		failed: 'Failed',
@@ -205,16 +204,17 @@ export const aiCopy = {
 		all: 'All features',
 		recent: 'Recent calls',
 		noCalls: 'No call recorded.',
+		onlyFailed: 'Only failures',
+		noFailure: 'No failure in the last calls.',
+		more: 'Show older calls',
 		detailsHint: (provider: string, when: string) => `${provider}, ${when}`,
 		raw: 'Answer from the provider',
 		latency: (ms: number) => `${ms} ms`,
 		strategy: 'How it asks',
 		strategies: {
 			fastest: 'Fastest answer',
-			consensus: (voters: number) => `Up to ${voters} models combined`,
+			consensus: (voters: number) => `${voters} models, answers combined`,
 		},
-		raced: 'Raced',
-		movedOn: 'Moved on',
 		roles,
 		cancelled: 'Beaten by a faster answer',
 	},
