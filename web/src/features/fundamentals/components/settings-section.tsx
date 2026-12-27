@@ -150,27 +150,6 @@ const SettingsForm = ({ saved }: { saved: BiasSettings }) => {
 			<div className="grid gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-2">
 				<fieldset className="flex flex-col bg-background p-4">
 					<legend className="contents">
-						<span className="text-sm font-semibold">{copy.weights}</span>
-					</legend>
-					<p className="mb-2 text-xs text-muted-foreground">{copy.weightsHint}</p>
-					<div className="grid grid-cols-2 gap-x-4">
-						{FACTORS.map((factor) => (
-							<NumberField
-								key={factor}
-								label={fundamentalsCopy.factors[factor]}
-								value={draft.weights[factor] ?? ''}
-								limit={WEIGHT_LIMIT}
-								invalid={shows(factor)}
-								onChange={(value) =>
-									change({ weights: { ...draft.weights, [factor]: value } })
-								}
-								onBlur={() => touch(factor)}
-							/>
-						))}
-					</div>
-				</fieldset>
-				<fieldset className="flex flex-col bg-background p-4">
-					<legend className="contents">
 						<span className="text-sm font-semibold">{copy.blackout}</span>
 					</legend>
 					<p className="mb-3 text-xs text-muted-foreground">{copy.blackoutHint}</p>
@@ -222,6 +201,27 @@ const SettingsForm = ({ saved }: { saved: BiasSettings }) => {
 						>
 							{draft.useAi && <AiHint />}
 						</ToggleField>
+					</div>
+				</fieldset>
+				<fieldset className="flex flex-col bg-background p-4">
+					<legend className="contents">
+						<span className="text-sm font-semibold">{copy.weights}</span>
+					</legend>
+					<p className="mb-2 text-xs text-muted-foreground">{copy.weightsHint}</p>
+					<div className="grid grid-cols-2 gap-x-4">
+						{FACTORS.map((factor) => (
+							<NumberField
+								key={factor}
+								label={fundamentalsCopy.factors[factor]}
+								value={draft.weights[factor] ?? ''}
+								limit={WEIGHT_LIMIT}
+								invalid={shows(factor)}
+								onChange={(value) =>
+									change({ weights: { ...draft.weights, [factor]: value } })
+								}
+								onBlur={() => touch(factor)}
+							/>
+						))}
 					</div>
 				</fieldset>
 			</div>

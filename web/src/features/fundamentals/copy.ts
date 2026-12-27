@@ -5,16 +5,29 @@ import type { RowList } from './engine/factor-data'
 import type { TuningKey } from './engine/tuning'
 
 const factors: Record<Factor | 'combined', string> = {
-	surprise: 'Data surprises',
-	rates: 'Rate momentum',
-	expectations: 'Policy pricing',
-	risk: 'Risk regime',
-	geo: 'Geopolitical and policy risk',
-	positioning: 'Crowded positioning',
-	funding: 'Crowded funding',
-	anticipation: 'Nowcast vs consensus',
-	tone: 'Central bank tone',
-	combined: 'Combined bias',
+	surprise: 'Economic figures',
+	rates: 'Interest rates',
+	expectations: 'Expected rate moves',
+	risk: 'Market fear',
+	geo: 'World tensions',
+	positioning: 'Big traders',
+	funding: 'Crypto funding',
+	anticipation: 'Next inflation figures',
+	tone: 'Central bank words',
+	combined: 'All together',
+}
+
+const factorHints: Record<Factor | 'combined', string> = {
+	surprise: 'Jobs, inflation or growth that come out better or worse than expected.',
+	rates: 'Money tends to go where interest rates are rising.',
+	expectations: 'What traders think central banks will do next.',
+	risk: 'When markets are afraid, money moves to safe places such as the yen or gold.',
+	geo: 'Wars and political uncertainty, measured in the press.',
+	positioning: 'When large traders are nearly all on one side, the move often runs out.',
+	funding: 'What crypto traders pay to keep their bets open. Too high is a warning.',
+	anticipation: 'An early estimate of inflation, compared with what is expected.',
+	tone: 'Whether central banks hint at higher or lower rates. The AI helps read them.',
+	combined: 'Every influence added up with your weights.',
 }
 
 const stances: Record<Stance, string> = {
@@ -30,6 +43,9 @@ const errors: Record<string, string> = {
 	gate_horizon_not_validated: 'The gate horizon must be one of the validated horizons.',
 	invalid_macro_settings: 'A retention value is out of its allowed range.',
 }
+
+export const factorHint = (name: string): string | undefined =>
+	Object.entries(factorHints).find(([key]) => key === name)?.[1]
 
 export const factorName = (name: string): string => {
 	if (name === 'combined') return factors.combined
@@ -73,8 +89,8 @@ const tables: Record<StoredTable, { name: string; detail: string }> = {
 		detail: 'Lexicon and AI readings of each document. Removed with their document.',
 	},
 	biasSnapshots: {
-		name: 'Bias history',
-		detail: 'Every published bias, kept for the history chart.',
+		name: 'Reading history',
+		detail: 'Every past reading of the economy.',
 	},
 	aiCalls: {
 		name: 'AI call log',
@@ -96,8 +112,8 @@ export const fundamentalsCopy = {
 		close: 'Close economy',
 		noInstrument: 'Open a chart to see what the economy says about it.',
 		unmapped: 'This instrument has no currency or asset pair the engine can read.',
-		failed: 'The bias could not be loaded.',
-		pending: 'The engine has not published a bias yet.',
+		failed: 'The economy could not be loaded.',
+		pending: 'The first reading is on its way.',
 		unproven: {
 			title: (pair: string) => `No clear direction for ${pair} yet`,
 			text: 'None of the economic factors has predicted past prices reliably enough, so they do not influence your signals. They are tested again every day.',
@@ -120,8 +136,8 @@ export const fundamentalsCopy = {
 	page: {
 		title: 'Fundamentals',
 		description:
-			'Economic data is collected on its own and turned into a bias for each market. Come here to check it or change the rules.',
-		tabs: { sources: 'Sources', data: 'Data', bias: 'Bias', storage: 'Storage' },
+			'Economic data is collected and read on its own, for every market. Come here to check it or change the rules.',
+		tabs: { sources: 'Sources', data: 'Data', bias: 'Influences', storage: 'Storage' },
 		failing: (count: number) => `${count} failing`,
 	},
 	sources: {
@@ -294,28 +310,39 @@ export const fundamentalsCopy = {
 		},
 	},
 	validation: {
-		title: 'Statistical gate',
+		title: 'What can move prices',
 		description:
-			'Each factor is replayed over the past year using only what was public at the time, then compared with what prices did next. A factor only moves the bias once it clears every bar below.',
-		empty: 'The first validation runs a few minutes after the worker starts.',
-		bars: (bars: {
+			'NkEdge follows these influences on its own. Before one can touch your signals, it must have predicted prices over the past year.',
+		empty: 'The first check runs a few minutes after the start.',
+		summary: (proven: number, total: number) =>
+			proven === 0
+				? `None of the ${total} influences has proven itself yet. Your signals ignore them for now.`
+				: `${proven} of ${total} influences ${proven === 1 ? 'has' : 'have'} proven themselves. Your signals use only ${proven === 1 ? 'that one' : 'those'}.`,
+		proven: (delay: string) => `Works, ${delay} later`,
+		unproven: 'Not proven',
+		waiting: 'Not enough data yet',
+		right: (rate: string) => `right ${rate} of the time`,
+		coin: '50% is a coin toss.',
+		details: 'Show the detailed figures',
+		detailsHint: (bars: {
 			minIc: number
 			minTStat: number
 			folds: number
 			minPositiveFolds: number
 		}) =>
-			`Bars: information coefficient ≥ ${bars.minIc}, t statistic ≥ ${bars.minTStat}, at least ${bars.minPositiveFolds} of ${bars.folds} folds positive.`,
+			`For experts. To count, an influence needs a link with later prices (IC) of at least ${bars.minIc}, a statistical strength (t) of at least ${bars.minTStat}, and good results in ${bars.minPositiveFolds} of ${bars.folds} periods.`,
 		passed: 'Counts',
-		held: 'Held at zero',
+		held: 'Ignored',
 		ic: 'IC',
 		t: 't',
-		hit: 'hit',
-		samples: 'samples',
-		factor: 'Factor',
+		hit: 'right',
+		samples: 'cases',
+		factor: 'Influence',
 		noData: 'Not measured yet',
 	},
+
 	settings: {
-		title: 'Bias rules',
+		title: 'Your rules',
 		tuning: {
 			open: 'Fine tuning',
 			title: 'Fine tuning',
@@ -430,8 +457,8 @@ export const fundamentalsCopy = {
 			} satisfies Record<RowList, string>,
 		},
 		toneDialog: {
-			open: 'How tone is read',
-			title: 'How central bank tone is read',
+			open: 'Central bank texts',
+			title: 'How central bank texts are read',
 			description: 'Decides whether a text points to higher or lower rates.',
 			instructions: 'Instructions for the AI',
 			instructionsHint:
@@ -444,21 +471,21 @@ export const fundamentalsCopy = {
 			save: 'Save',
 			saved: 'Tone settings saved.',
 		},
-		weights: 'Factor weights',
-		weightsHint: 'How much each factor counts once it passes the gate. 0 turns it off.',
-		blackout: 'Release blackout',
-		blackoutHint:
-			'New entries pause around important releases so a signal is not caught by the print.',
-		enforce: 'Hold unproven factors at zero',
-		enforceHint: 'Recommended. Turning this off lets untested factors move live signals.',
+		weights: 'How much each influence counts',
+		weightsHint: 'Only proven influences are used. 0 turns one off for good.',
+		blackout: 'Pause around important news',
+		blackoutHint: 'No new signal just before and after big announcements, when prices jump.',
+		enforce: 'Ignore what is not proven',
+		enforceHint:
+			'Recommended. Without it, influences that failed the check can change your signals.',
 		before: 'Pause before',
 		after: 'Resume after',
 		minutes: 'min',
-		importance: 'Releases that pause entries',
+		importance: 'Announcements that trigger the pause',
 		importances: { '1': 'Low and up', '2': 'Medium and high', '3': 'High only' },
-		aiTone: 'Ask AI for a second reading of central bank tone',
-		aiToneHint: 'Uses the shared AI pool. The lexicon reading keeps running either way.',
-		aiNoProvider: 'No AI provider is set up yet, so only the lexicon reads documents.',
+		aiTone: 'Let the AI read central bank texts',
+		aiToneHint: 'A list of key phrases reads them too, so this works without AI as well.',
+		aiNoProvider: 'No AI is set up yet, so only the key phrases are used.',
 		manageAi: 'Set up AI providers',
 		range: (min: number, max: number, whole: boolean) =>
 			`Use a ${whole ? 'whole ' : ''}number from ${min} to ${max}.`,
@@ -466,7 +493,7 @@ export const fundamentalsCopy = {
 		unsaved: (count: number) => (count === 1 ? '1 unsaved change' : `${count} unsaved changes`),
 		save: 'Save changes',
 		saving: 'Saving…',
-		saved: 'Bias rules saved. The next snapshot uses them.',
+		saved: 'Rules saved. The next reading uses them.',
 		reset: 'Discard',
 	},
 	storage: {
@@ -483,7 +510,7 @@ export const fundamentalsCopy = {
 		keepFor: (days: number) => `${days} days`,
 		cutoff: (date: string) => `Removes anything before ${date}`,
 		bodyCutoff: (date: string) => `Clears the text of documents published before ${date}`,
-		managedByBias: 'Set under Bias rules',
+		managedByBias: 'Set under Influences',
 		followsDocuments: 'Removed with their document',
 		table: 'Table',
 		saving: 'Saving…',

@@ -11,6 +11,8 @@ import {
 	stanceOf,
 	strengthLadder,
 	validationGrid,
+	delayText,
+	influenceStates,
 } from './bias-format'
 
 const cell = (factor: string, horizonMinutes: number): Validation => ({
@@ -93,5 +95,40 @@ describe('bias format', () => {
 		expect(ageLabel('2026-12-27T11:15:00Z', now)).toBe('45m ago')
 		expect(ageLabel('2026-12-27T02:00:00Z', now)).toBe('10h ago')
 		expect(ageLabel('2026-12-20T12:00:00Z', now)).toBe('7d ago')
+	})
+
+	it('sums up each influence with its best proven delay', () => {
+		const row = (factor: string, horizonMinutes: number, tStat: number, passed: boolean) => ({
+			factor,
+			horizonMinutes,
+			computedAt: '',
+			samples: tStat === 0 ? 0 : 500,
+			ic: 0,
+			tStat,
+			hitRate: 0.5 + tStat / 100,
+			passed,
+			folds: [],
+		})
+		const states = influenceStates([
+			row('rates', 60, 3, true),
+			row('rates', 240, 4, true),
+			row('risk', 60, 1, false),
+			row('tone', 60, 0, false),
+			row('combined', 60, 9, true),
+		])
+		expect(states).toHaveLength(3)
+		expect(states.find((item) => item.factor === 'rates')).toEqual({
+			factor: 'rates',
+			provenAt: 240,
+			hitRate: 0.54,
+		})
+		expect(states.find((item) => item.factor === 'risk')?.provenAt).toBeUndefined()
+		expect(states.find((item) => item.factor === 'tone')?.hitRate).toBeUndefined()
+		expect([60, 240, 1440, 45].map(delayText)).toEqual([
+			'1 hour',
+			'4 hours',
+			'1 day',
+			'45 minutes',
+		])
 	})
 })
