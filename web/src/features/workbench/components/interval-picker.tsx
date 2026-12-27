@@ -123,7 +123,7 @@ export const IntervalPicker = ({ resolution, onResolution }: Props) => {
 		: shown
 
 	return (
-		<fieldset className="m-0 flex items-center no-scrollbar gap-0.5 overflow-x-auto rounded-md border-0 bg-muted/50 p-0.5">
+		<fieldset className="m-0 flex relative items-center no-scrollbar gap-0.5 overflow-x-auto rounded-md border-0 bg-muted/50 p-0.5">
 			<legend className="sr-only">{toolbar.resolution}</legend>
 			{bar.map((item) => (
 				<Button

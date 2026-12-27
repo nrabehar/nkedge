@@ -7,6 +7,7 @@ import {
 	saveLayout,
 	setLayout,
 	setPaneResolution,
+	promotePane,
 	setPaneSymbol,
 	setSync,
 } from './layout-state'
@@ -33,6 +34,13 @@ describe('layout state', () => {
 		expect(pane.resolution).toBe('D1')
 		expect(pane.instrumentId).toBe('b')
 	})
+	it('swaps a small chart with the main one', () => {
+		const split = setPaneSymbol(setLayout(base, 'cols2'), 0, 'b')
+		const swapped = promotePane(split, 0)
+		expect(swapped.instrumentId).toBe('b')
+		expect(effectivePane(swapped, 0).instrumentId).toBe('a')
+	})
+
 	it('writes to the main chart when the setting is synced', () => {
 		const synced = setSync(setLayout(base, 'cols2'), 'symbol', true)
 		expect(setPaneSymbol(synced, 0, 'c').instrumentId).toBe('c')
@@ -43,12 +51,24 @@ describe('layout state', () => {
 		const { layout: _l, panes: _p, sync: _s, layouts: _y, ...legacy } = DEFAULT_STATE
 		const parsed = parseState(legacy)
 		expect(parsed.layout).toBe('single')
-		expect(parsed.sync).toEqual({ symbol: false, interval: true, cursor: true })
+		expect(parsed.sync).toEqual({
+			symbol: false,
+			interval: true,
+			cursor: true,
+			indicators: true,
+			drawings: true,
+		})
 		expect(parsed.layouts).toEqual([])
 	})
 	it('keeps older stored sync settings that have no cursor flag', () => {
 		const parsed = parseState({ ...DEFAULT_STATE, sync: { symbol: true, interval: false } })
-		expect(parsed.sync).toEqual({ symbol: true, interval: false, cursor: true })
+		expect(parsed.sync).toEqual({
+			symbol: true,
+			interval: false,
+			cursor: true,
+			indicators: true,
+			drawings: true,
+		})
 	})
 	it('builds layouts with up to eight charts', () => {
 		expect(setLayout(base, 'grid8').panes).toHaveLength(7)

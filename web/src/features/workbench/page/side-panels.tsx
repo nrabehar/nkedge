@@ -24,21 +24,19 @@ import {
 import { setGuideOpen, useGuideOpen } from '../state/guide-store'
 import { closeOtherPanels, toggleSidePanel } from '../state/toggles'
 import { workbenchStore } from '../state/workbench-store'
-import {
-	lockedIndicatorIds,
-	removeIndicator,
-	toggleWatch,
-	updateIndicator,
-} from '../state/workbench-state'
+import { lockedIndicatorIds, removeIndicator, updateIndicator } from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
 
 import { NEW_DRAWING, toWatchItem } from './helpers'
+import { watchActions } from './watch-actions'
 import type { AlertForm } from './use-alert-form'
 import type { ChartData } from './use-chart-data'
 import type { DialogState } from './use-dialogs'
 import type { DrawingSession } from './use-drawing-session'
 
 const update = workbenchStore.update
+const close = (panel: keyof WorkbenchState['panels']) => () =>
+	update((current) => ({ ...current, panels: { ...current.panels, [panel]: false } }))
 const TASK_PANELS = {
 	signals: 'signals',
 	economy: 'fundamentals',
@@ -59,8 +57,6 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 	const signals = useCan('use_signals')
 	const fundamentals = useCan('use_fundamentals')
 	const instrument = data.instrument.data
-	const close = (panel: keyof WorkbenchState['panels']) => () =>
-		update((current) => ({ ...current, panels: { ...current.panels, [panel]: false } }))
 	return (
 		<>
 			{state.panels.alerts && (
@@ -106,16 +102,11 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 			)}
 			{state.panels.watchlist && (
 				<WatchlistPanel
-					items={state.watchlist}
-					activeId={state.instrumentId}
+					state={state}
 					price={state.price}
-					onSelect={(item) =>
-						update((current) => ({ ...current, instrumentId: item.id }))
-					}
-					onRemove={(item) => update((current) => toggleWatch(current, item))}
 					current={instrument && toWatchItem(instrument)}
-					onFollow={(item) => update((current) => toggleWatch(current, item))}
-					onFind={() => dialogs.setSearching(true)}
+					actions={watchActions}
+					itemOf={toWatchItem}
 					onClose={close('watchlist')}
 				/>
 			)}

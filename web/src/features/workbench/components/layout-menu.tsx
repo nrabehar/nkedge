@@ -104,6 +104,7 @@ export const LayoutMenu = ({
 						})}
 					</DropdownMenuRadioGroup>
 					<DropdownMenuSeparator />
+					<DropdownMenuLabel>{copy.together}</DropdownMenuLabel>
 					<DropdownMenuCheckboxItem
 						checked={sync.symbol}
 						onCheckedChange={(value) => onSync('symbol', value)}
@@ -121,6 +122,18 @@ export const LayoutMenu = ({
 						onCheckedChange={(value) => onSync('cursor', value)}
 					>
 						{copy.syncCursor}
+					</DropdownMenuCheckboxItem>
+					<DropdownMenuCheckboxItem
+						checked={sync.indicators}
+						onCheckedChange={(value) => onSync('indicators', value)}
+					>
+						{copy.syncIndicators}
+					</DropdownMenuCheckboxItem>
+					<DropdownMenuCheckboxItem
+						checked={sync.drawings}
+						onCheckedChange={(value) => onSync('drawings', value)}
+					>
+						{copy.syncDrawings}
 					</DropdownMenuCheckboxItem>
 					<DropdownMenuSeparator />
 					<DropdownMenuLabel>{copy.saved}</DropdownMenuLabel>

@@ -186,10 +186,12 @@ export class WorkbenchLayer {
 		)
 		this.applyChartSettings()
 		if (shifted || styleChanged(previous, settings)) {
+			const following = this.navigator.followingLatest
 			this.painter.restyle()
 			this.pushData()
 			this.syncCompare()
 			this.painter.showVolume()
+			this.navigator.keepLatest(following)
 		}
 		this.painter.applyVolumeHeight()
 		this.controller.setMagnet(this.magnetMode, settings.canvas.magnetRange)
@@ -248,6 +250,7 @@ export class WorkbenchLayer {
 
 	setBars(bars: Bar[]): void {
 		const previous = this.bars
+		const following = previous.length > 0 && this.navigator.followingLatest
 		this.bars = bars
 		this.controller.setBars(bars)
 		const range = this.chart.timeScale().getVisibleLogicalRange()
@@ -255,6 +258,7 @@ export class WorkbenchLayer {
 		else if (this.painter.appendTail(previous)) this.syncIndicators()
 		else this.pushData()
 		this.navigator.followBars(previous, range, () => this.viewport.restore(this.chart, bars))
+		this.navigator.keepLatest(following)
 		this.crosshair.emit()
 	}
 

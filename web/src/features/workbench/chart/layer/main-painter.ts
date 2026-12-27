@@ -68,9 +68,9 @@ export class MainPainter {
 		if (!main || !last || growth === undefined) return false
 		const point = this.dataFor(bars.slice(-2)).at(-1)
 		if (!point) return false
+		if (growth === 1) this.future.push(bars, step)
 		main.update(point)
 		this.volume.updateLast(last, this.volumeColor)
-		if (growth === 1) this.future.push(bars, step)
 		return true
 	}
 

@@ -4,7 +4,7 @@ import { analysisCopy as copy } from '../copy'
 import { leanOf } from '../engine/reading'
 import { frameName } from '../engine/words'
 import { useAnalysis } from '../hooks/use-analysis'
-import { LEAN_ICONS, LEAN_TONES } from './parts'
+import { LEAN_ICONS, LEAN_TONES } from './lean-style'
 
 type Props = {
 	instrumentId: string | undefined

@@ -74,6 +74,16 @@ export const setPaneChartType = (
 	chartType: ChartKind,
 ): WorkbenchState => patchPane(state, index, { chartType })
 
+export const promotePane = (state: WorkbenchState, index: number): WorkbenchState => {
+	const chosen = effectivePane(state, index)
+	return {
+		...patchPane(state, index, seedPane(state)),
+		instrumentId: chosen.instrumentId,
+		resolution: chosen.resolution,
+		chartType: chosen.chartType,
+	}
+}
+
 export const saveLayout = (
 	state: WorkbenchState,
 	name: string,

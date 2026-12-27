@@ -110,6 +110,8 @@ const syncSchema = z.object({
 	symbol: z.boolean(),
 	interval: z.boolean(),
 	cursor: z.boolean().default(true),
+	indicators: z.boolean().default(true),
+	drawings: z.boolean().default(true),
 })
 
 const savedLayoutSchema = z.object({
@@ -146,6 +148,19 @@ const watchItemSchema = z.object({
 	type: z.string().optional(),
 })
 
+export const WATCH_SORTS = ['mine', 'name', 'rise', 'fall'] as const
+
+const watchListSchema = z.object({
+	id: z.string(),
+	name: z.string(),
+	members: z.array(z.string()),
+})
+
+const watchViewSchema = z.object({
+	list: z.string().optional(),
+	sort: z.enum(WATCH_SORTS),
+})
+
 export const workbenchStateSchema = z.object({
 	instrumentId: z.string().optional(),
 	resolution: resolutionSchema,
@@ -161,6 +176,8 @@ export const workbenchStateSchema = z.object({
 	indicators: z.array(indicatorSchema),
 	scripts: z.array(userScriptSchema),
 	watchlist: z.array(watchItemSchema),
+	watchlists: z.array(watchListSchema).default([]),
+	watchView: watchViewSchema.default({ sort: 'mine' }),
 	drawings: z.record(z.string(), z.array(drawingSchema)).default({}),
 	drawingOptions: z
 		.object({
@@ -197,7 +214,13 @@ export const workbenchStateSchema = z.object({
 	editing: z.string().optional(),
 	layout: z.enum(LAYOUTS).default('single'),
 	panes: z.array(paneSchema).default([]),
-	sync: syncSchema.default({ symbol: false, interval: true, cursor: true }),
+	sync: syncSchema.default({
+		symbol: false,
+		interval: true,
+		cursor: true,
+		indicators: true,
+		drawings: true,
+	}),
 	layouts: z.array(savedLayoutSchema).default([]),
 	paper: paperSchema.default(newAccount()),
 })
@@ -207,6 +230,8 @@ export type ChartKind = WorkbenchState['chartType']
 export type IndicatorInstance = WorkbenchState['indicators'][number]
 export type UserScript = WorkbenchState['scripts'][number]
 export type WatchItem = WorkbenchState['watchlist'][number]
+export type WatchList = WorkbenchState['watchlists'][number]
+export type WatchSort = WorkbenchState['watchView']['sort']
 export type Template = WorkbenchState['templates'][number]
 export type ScaleOptions = WorkbenchState['scaleOptions']
 export type CursorMode = WorkbenchState['cursor']
@@ -226,6 +251,8 @@ export const DEFAULT_STATE: WorkbenchState = {
 	indicators: [],
 	scripts: [],
 	watchlist: [],
+	watchlists: [],
+	watchView: { sort: 'mine' },
 	drawings: {},
 	drawingOptions: DEFAULT_DRAWING_OPTIONS,
 	cursor: 'cross',
@@ -250,7 +277,7 @@ export const DEFAULT_STATE: WorkbenchState = {
 	},
 	layout: 'single',
 	panes: [],
-	sync: { symbol: false, interval: true, cursor: true },
+	sync: { symbol: false, interval: true, cursor: true, indicators: true, drawings: true },
 	layouts: [],
 	paper: newAccount(),
 }
@@ -370,10 +397,3 @@ export const cloneDrawing = (
 		const source = items.find((item) => item.id === id)
 		return source ? [...items, { ...source, id: newId, locked: false }] : items
 	})
-
-export const toggleWatch = (state: WorkbenchState, item: WatchItem): WorkbenchState => ({
-	...state,
-	watchlist: state.watchlist.some((entry) => entry.id === item.id)
-		? state.watchlist.filter((entry) => entry.id !== item.id)
-		: [...state.watchlist, item],
-})

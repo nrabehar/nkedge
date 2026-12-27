@@ -8,6 +8,7 @@ const PLACE_KEYS = [
 	'layout',
 	'panes',
 	'editing',
+	'watchView',
 ] as const satisfies readonly (keyof WorkbenchState)[]
 
 type PlaceKey = (typeof PLACE_KEYS)[number]
@@ -28,7 +29,16 @@ export const placeOf = ({
 	layout,
 	panes,
 	editing,
-}: WorkbenchState): Place => ({ instrumentId, resolution, panels, layout, panes, editing })
+	watchView,
+}: WorkbenchState): Place => ({
+	instrumentId,
+	resolution,
+	panels,
+	layout,
+	panes,
+	editing,
+	watchView,
+})
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null

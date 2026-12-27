@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { ChartData } from './use-chart-data'
 
@@ -6,27 +6,29 @@ const MOST_PAGES = 20
 const EARLIEST = 0.3
 const LATEST = 0.85
 
-export const useReplayStart = ({ replay, bars, loadingOlder, loadOlder }: ChartData) => {
-	const [wanted, setWanted] = useState<{ time: number; pages: number }>()
+export const useReplayStart = ({ replay, bars, loadingOlder, exhausted, loadOlder }: ChartData) => {
+	const [wanted, setWanted] = useState<number>()
+	const pages = useRef(0)
 	const first = bars[0]?.time
 	const { select, selecting } = replay
+	if (wanted !== undefined && !selecting) setWanted(undefined)
 
 	useEffect(() => {
-		if (!wanted || first === undefined || loadingOlder) return
-		if (!selecting) {
-			setWanted(undefined)
-		} else if (first <= wanted.time || wanted.pages === 0) {
-			select(Math.max(first, wanted.time))
-			setWanted(undefined)
-		} else {
-			loadOlder()
-			setWanted({ ...wanted, pages: wanted.pages - 1 })
+		if (wanted === undefined || first === undefined || loadingOlder || !selecting) return
+		if (first <= wanted || exhausted || pages.current === 0) {
+			select(Math.max(first, wanted))
+			return
 		}
-	}, [wanted, first, loadingOlder, loadOlder, select, selecting])
+		pages.current -= 1
+		loadOlder()
+	}, [wanted, first, loadingOlder, exhausted, loadOlder, select, selecting])
 
 	return {
 		waiting: wanted !== undefined,
-		fromDate: (time: number) => setWanted({ time, pages: MOST_PAGES }),
+		fromDate: (time: number) => {
+			pages.current = MOST_PAGES
+			setWanted(time)
+		},
 		anywhere: () => {
 			const share = EARLIEST + Math.random() * (LATEST - EARLIEST)
 			const bar = bars[Math.floor(bars.length * share)]

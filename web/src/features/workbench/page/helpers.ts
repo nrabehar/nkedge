@@ -3,7 +3,9 @@ import type { AnchorLock, Value } from '@nkedge/script'
 
 import type { Instrument } from '../api/chart-api'
 import type { Draft } from '../chart/drawing-controller'
+import type { ChartObject } from '../chart/drawing-primitive'
 import { compileCached } from '../engine/compile-cache'
+import type { DrawingReport } from '../hooks/use-drawings'
 import { findScript } from '../library/script-library'
 import { addIndicator } from '../state/workbench-state'
 import type { Anchors, Drawing, WatchItem, WorkbenchState } from '../state/workbench-state'
@@ -60,6 +62,19 @@ export const toAnchorList = (anchors: Anchors, locks: Readonly<Record<string, An
 		price,
 		axis: locks[name]?.axis,
 	}))
+
+export const drawnObjects = (
+	reports: readonly DrawingReport[],
+	selection?: string,
+): ChartObject[] =>
+	reports
+		.filter((item) => item.drawing.visible && item.status === 'ok')
+		.map((item) => ({
+			id: item.drawing.id,
+			models: item.models,
+			anchors: toAnchorList(item.drawing.anchors, item.analysis?.locks ?? {}),
+			selected: item.drawing.id === selection,
+		}))
 
 export const addScript = (current: WorkbenchState, scriptId: string): WorkbenchState => {
 	const next = addIndicator(current, scriptId, crypto.randomUUID())

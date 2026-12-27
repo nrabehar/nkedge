@@ -145,7 +145,7 @@ export const TopToolbar = ({
 	const { canUndo, canRedo } = useHistoryFlags()
 
 	return (
-		<header className="no-scrollbar flex h-14 shrink-0 items-center gap-1 border-b bg-chrome px-3 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:*:shrink-0 min-[1720px]:gap-2">
+		<header className="no-scrollbar relative flex h-14 shrink-0 items-center gap-1 border-b bg-chrome px-3 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:*:shrink-0 min-[1720px]:gap-2">
 			<Link
 				to="/"
 				aria-label="NkEdge"

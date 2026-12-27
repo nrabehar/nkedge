@@ -1,5 +1,3 @@
-import { IconArrowDownRight, IconArrowUpRight, IconMinus } from '@tabler/icons-react'
-
 import { cn } from '$/cn'
 import { formatDecimal } from '$/format-decimal'
 import { Status } from '@ui/status'
@@ -16,17 +14,8 @@ import {
 	type ProofOutcome,
 } from '../engine/reading'
 import { frameName, horizonName, priceDecimals } from '../engine/words'
+import { LEAN_ICONS, LEAN_TONES } from './lean-style'
 
-export const LEAN_ICONS = {
-	up: IconArrowUpRight,
-	down: IconArrowDownRight,
-	flat: IconMinus,
-} as const
-export const LEAN_TONES: Record<Lean, string> = {
-	up: 'text-up',
-	down: 'text-down',
-	flat: 'text-muted-foreground',
-}
 const LEVELS: Record<ProofOutcome, 'fine' | 'warning'> = {
 	passed: 'fine',
 	losing: 'warning',

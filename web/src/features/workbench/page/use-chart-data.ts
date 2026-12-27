@@ -24,6 +24,7 @@ export const useChartData = (state: WorkbenchState) => {
 		status,
 		feed,
 		loadingOlder,
+		exhausted,
 		loadOlder,
 		reload,
 	} = useBars({
@@ -106,6 +107,7 @@ export const useChartData = (state: WorkbenchState) => {
 		status,
 		feed,
 		loadingOlder,
+		exhausted,
 		loadOlder,
 		reload,
 		replay,
