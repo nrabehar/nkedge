@@ -35,13 +35,14 @@ const plain = (name: string): string => name.replaceAll(/["\\\r\n]/g, ' ').trim(
 
 const decimal = (value: string): string => String(Number(value))
 
+const targetName = ({ target, value }: LineRule): string =>
+	target ? (target.code === 'close' ? target.name.toLowerCase() : target.name) : decimal(value)
+
 export const ruleTitle = (rule: LineRule): string =>
-	plain(
-		notificationsCopy.words.line[rule.direction](
-			rule.line.name,
-			rule.target?.name ?? decimal(rule.value),
-		),
-	).slice(0, 200)
+	plain(notificationsCopy.words.line[rule.direction](rule.line.name, targetName(rule))).slice(
+		0,
+		200,
+	)
 
 export const withRule = (condition: IndicatorCondition, rule: LineRule): IndicatorCondition => {
 	const title = ruleTitle(rule)
@@ -66,7 +67,7 @@ export const splitRule = (
 ): { indicator: IndicatorCondition; rule: LineRule | undefined } => {
 	const found = TAIL.exec(condition.script)
 	if (!found) return { indicator: condition, rule: undefined }
-	const [tail, line = '', lineName = '', target = '', targetName = '', fires] = found
+	const [tail, line = '', lineName = '', target = '', namedTarget = '', fires] = found
 	return {
 		indicator: {
 			...condition,
@@ -76,8 +77,8 @@ export const splitRule = (
 		rule: {
 			line: { name: lineName, code: line },
 			direction: RULE_DIRECTIONS.find((direction) => FIRES[direction] === fires) ?? 'either',
-			target: targetName ? { name: targetName, code: target } : undefined,
-			value: targetName ? '' : target,
+			target: namedTarget ? { name: namedTarget, code: target } : undefined,
+			value: namedTarget ? '' : target,
 		},
 	}
 }

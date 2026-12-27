@@ -16,6 +16,7 @@ export const useAlertForm = (state: WorkbenchState) => {
 	const [alertForm, setAlertForm] = useState<{
 		editing: ServerAlert | undefined
 		price?: number
+		about?: string
 	}>()
 	const { lines, onlyActive } = useChartSettings().alerts
 	const all = useAlerts().data ?? NONE

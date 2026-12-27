@@ -1,4 +1,5 @@
 import {
+	NkAlert,
 	NkCopy,
 	NkGrip,
 	NkEye,
@@ -26,6 +27,7 @@ type DrawingSelectionBarProps = {
 	onSettings: () => void
 	onLock: () => void
 	onVisibility: () => void
+	onAlert: (() => void) | undefined
 	onClone: () => void
 	onRemove: () => void
 }
@@ -55,6 +57,7 @@ export const DrawingSelectionBar = ({
 	onSettings,
 	onLock,
 	onVisibility,
+	onAlert,
 	onClone,
 	onRemove,
 }: DrawingSelectionBarProps) => {
@@ -100,6 +103,11 @@ export const DrawingSelectionBar = ({
 			<Action label={labels.settings} onClick={onSettings}>
 				<NkSettings />
 			</Action>
+			{onAlert && (
+				<Action label={labels.alert} onClick={onAlert}>
+					<NkAlert />
+				</Action>
+			)}
 			<Action label={locked ? labels.unlock : labels.lock} onClick={onLock}>
 				{locked ? <NkLock /> : <NkLockOpen />}
 			</Action>

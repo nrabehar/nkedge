@@ -8,6 +8,7 @@ import { ChartView } from '../components/chart-view'
 import { FavoritesBar } from '../components/favorites-bar'
 import { ZOOM_TOOL } from '../components/drawing-toolbar'
 import { ReplayBar } from '../components/replay-bar'
+import { drawingKey } from '../engine/drawing-alert'
 import { priceDigits } from '../engine/format'
 import { formatSigned } from '../engine/format-stats'
 import { equity, suggestedQuantity } from '../engine/paper'
@@ -25,6 +26,7 @@ import { drawingOverlay } from './drawing-overlay'
 import { useChartTools } from './use-chart-tools'
 import type { AlertForm } from './use-alert-form'
 import type { ChartData } from './use-chart-data'
+import { canWatchDrawings } from './use-drawing-alerts'
 import type { PaperActions } from './use-paper-actions'
 import { useReplayStart } from './use-replay-start'
 import type { DrawingSession } from './use-drawing-session'
@@ -55,7 +57,10 @@ export const ChartPane = ({
 }: Props) => {
 	const { replay, instrument, bars } = data
 	const { indicators } = state
-	const tools = useChartTools(state, data, session, onConfigure)
+	const drawingAlert = canWatchDrawings(state, data)
+		? (id: string) => alerts.setAlertForm({ editing: undefined, about: drawingKey(id) })
+		: undefined
+	const tools = useChartTools(state, data, session, onConfigure, drawingAlert)
 	const start = useReplayStart(data)
 	const share = useChartSettings().trading.orderShare
 	const replaying = replay.state.active
@@ -108,7 +113,7 @@ export const ChartPane = ({
 				cursor: state.cursor,
 				selected: session.selection,
 				events: session.events,
-				overlay: drawingOverlay({ state, session }),
+				overlay: drawingOverlay({ state, session, onAlert: drawingAlert }),
 			}}
 			favorites={
 				state.drawingOptions.favorites ? (
@@ -205,6 +210,18 @@ export const ChartPane = ({
 				})
 			}
 			onSettings={indicatorSettings.setSettingsFor}
+			onIndicatorAlert={
+				replaying
+					? undefined
+					: (id) => {
+							const about = alerts.choices.find(({ key }) =>
+								key.startsWith(`${id}:`),
+							)?.key
+							alerts.setAlertForm(
+								about ? { editing: undefined, about } : { editing: undefined },
+							)
+						}
+			}
 			syncCursor={state.sync.cursor}
 			tools={tools}
 			trades={trades}

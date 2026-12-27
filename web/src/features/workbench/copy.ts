@@ -355,6 +355,7 @@ export const workbenchCopy = {
 		settings: 'Settings',
 		remove: 'Remove',
 		locked: 'Locked',
+		alert: 'Create an alert on it',
 		addAlertAt: 'Add alert at this price',
 		missing: 'Script not found',
 		failed: 'Script error',
@@ -744,6 +745,7 @@ export const workbenchCopy = {
 			`${name}: click on the chart to place the points. Escape cancels.`,
 		selected: {
 			settings: 'Settings',
+			alert: 'Alert when the price reaches it',
 			lock: 'Lock',
 			unlock: 'Unlock',
 			clone: 'Clone',
@@ -1019,6 +1021,12 @@ export const workbenchCopy = {
 		today: 'Rang today',
 		reach: 'Choose how alerts reach you',
 		price: 'The price',
+		edges: {
+			price: 'The price',
+			hint: 'Lines go on to the right at the same angle. The alert follows when you move the drawing.',
+			top: (name: string) => `${name}, top edge`,
+			bottom: (name: string) => `${name}, bottom edge`,
+		},
 		sources: {
 			alerts: (script: string) => script,
 			orders: (script: string) => `${script} (orders)`,
@@ -1084,6 +1092,7 @@ export const workbenchCopy = {
 		settings: 'Chart settings',
 		drawing: {
 			settings: 'Change its look',
+			alert: 'Alert when the price reaches it',
 			copy: 'Copy',
 			duplicate: 'Duplicate',
 			lock: 'Lock in place',

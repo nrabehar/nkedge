@@ -18,6 +18,7 @@ export type IndicatorChoice = {
 	name: string
 	titles: readonly string[]
 	lines?: LineSet | undefined
+	hint?: string
 	condition: ConditionOf<'indicator'>
 }
 

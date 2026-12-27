@@ -14,6 +14,7 @@ export type ChartTools = {
 	onSettings: () => void
 	drawing: (id: string) => { name: string; locked: boolean } | undefined
 	onDrawingSettings: (id: string) => void
+	onDrawingAlert: ((id: string) => void) | undefined
 	onDrawingLock: (id: string) => void
 	onDrawingHide: (id: string) => void
 	onDrawingCopy: (id: string) => void

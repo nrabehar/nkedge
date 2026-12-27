@@ -22,6 +22,7 @@ export const useChartTools = (
 	data: ChartData,
 	session: DrawingSession,
 	onSettings: () => void,
+	onDrawingAlert: ((id: string) => void) | undefined,
 ): ChartTools => {
 	const { replay, bars, step, native } = data
 	const { instrumentId } = state
@@ -77,6 +78,7 @@ export const useChartTools = (
 			return report && { name: report.name, locked: report.drawing.locked }
 		},
 		onDrawingSettings: session.setDrawingSettings,
+		onDrawingAlert,
 		onDrawingLock: (id) => session.patchDrawing(id, { locked: !find(id)?.locked }),
 		onDrawingHide: (id) => session.patchDrawing(id, { visible: false }),
 		onDrawingCopy: (id) => {

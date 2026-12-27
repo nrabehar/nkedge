@@ -11,9 +11,10 @@ const update = workbenchStore.update
 type Props = {
 	state: WorkbenchState
 	session: DrawingSession
+	onAlert: ((id: string) => void) | undefined
 }
 
-export const drawingOverlay = ({ state, session }: Props) => {
+export const drawingOverlay = ({ state, session, onAlert }: Props) => {
 	const report = session.selectedReport
 	if (!report || report.drawing.id === NEW_DRAWING) return undefined
 	const id = report.drawing.id
@@ -27,6 +28,7 @@ export const drawingOverlay = ({ state, session }: Props) => {
 			onSettings={() => session.setDrawingSettings(id)}
 			onLock={() => session.patchDrawing(id, { locked: !report.drawing.locked })}
 			onVisibility={() => session.patchDrawing(id, { visible: !report.drawing.visible })}
+			onAlert={onAlert && (() => onAlert(id))}
 			onClone={() => {
 				const instrumentId = state.instrumentId
 				if (instrumentId === undefined) return

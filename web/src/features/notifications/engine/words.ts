@@ -21,6 +21,8 @@ export const conditionText = (condition: AlertCondition): string => {
 				lengthText(condition.minutes),
 			)
 		case 'indicator':
+			if (condition.scriptId.startsWith('drawing:') && condition.title)
+				return copy.drawing(condition.title)
 			return condition.title
 				? copy.indicatorTitle(condition.scriptName, condition.title)
 				: condition.source === 'orders'

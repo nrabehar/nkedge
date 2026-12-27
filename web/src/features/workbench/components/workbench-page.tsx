@@ -16,6 +16,7 @@ import { TopBar } from '../page/top-bar'
 import { useAlertForm } from '../page/use-alert-form'
 import { useChartData } from '../page/use-chart-data'
 import { useDialogs } from '../page/use-dialogs'
+import { useDrawingAlerts } from '../page/use-drawing-alerts'
 import { useDrawingSession } from '../page/use-drawing-session'
 import { useIndicatorSettings } from '../page/use-indicator-settings'
 import { usePageShortcuts } from '../page/use-page-shortcuts'
@@ -43,6 +44,7 @@ export const WorkbenchPage = () => {
 	const data = useChartData(state)
 	const session = useDrawingSession(state, data)
 	const alerts = useAlertForm(state)
+	useDrawingAlerts(state, data, session)
 	const dialogs = useDialogs()
 	const scripts = useScriptActions(state)
 	const prices = usePaperFeed(state.paper, state.instrumentId, state.price)

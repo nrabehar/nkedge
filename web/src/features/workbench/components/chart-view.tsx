@@ -94,6 +94,7 @@ type ChartViewProps = {
 	onNeedOlder: () => void
 	onToggle: (instanceId: string) => void
 	onSettings: (instanceId: string) => void
+	onIndicatorAlert?: ((instanceId: string) => void) | undefined
 	onRemove: (instanceId: string) => void
 	lockedIndicators: ReadonlySet<string>
 	onRetry: () => void
@@ -143,6 +144,7 @@ export const ChartView = ({
 	onNeedOlder,
 	onToggle,
 	onSettings,
+	onIndicatorAlert,
 	onRemove,
 	lockedIndicators,
 	onRetry,
@@ -368,6 +370,7 @@ export const ChartView = ({
 					dayClose={readout.dayClose}
 					onToggle={onToggle}
 					onSettings={onSettings}
+					onAlert={onIndicatorAlert}
 					onRemove={onRemove}
 					locked={lockedIndicators}
 				/>

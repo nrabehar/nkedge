@@ -93,6 +93,13 @@ const DrawingItems = ({
 				label={copy.settings}
 				onSelect={() => tools.onDrawingSettings(id)}
 			/>
+			{tools.onDrawingAlert && (
+				<Item
+					icon={<NkAlert />}
+					label={copy.alert}
+					onSelect={() => tools.onDrawingAlert?.(id)}
+				/>
+			)}
 			<Item icon={<NkCopy />} label={copy.copy} onSelect={() => tools.onDrawingCopy(id)} />
 			<Item
 				icon={<IconCopyPlus />}

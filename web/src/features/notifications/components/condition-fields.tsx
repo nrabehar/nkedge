@@ -311,7 +311,7 @@ const IndicatorFields = ({ draft, indicators, errorOf, onChange, onTouch }: Fiel
 	return (
 		<>
 			<div className={pair}>
-				<Field label={copy.indicator}>
+				<Field label={copy.indicator} hint={chosen.hint}>
 					{(control) => (
 						<Select
 							{...control}

@@ -1,7 +1,5 @@
 import { memo } from 'react'
 
-import { AlertForm } from '#/notifications'
-
 import { ChartSettingsDialog } from '../components/chart-settings-dialog'
 import { IndicatorSettingsDialog } from '../components/indicator-settings-dialog'
 import { IndicatorsDialog } from '../components/indicators-dialog'
@@ -18,6 +16,7 @@ import { toggleWatch } from '../state/watch-state'
 import { updateIndicator } from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
 
+import { ChartAlertForm } from './chart-alert-form'
 import { addScript, sameShallow, toWatchItem } from './helpers'
 import type { AlertForm as AlertFormState } from './use-alert-form'
 import type { ChartData } from './use-chart-data'
@@ -68,11 +67,12 @@ const PageDialogsView = ({
 	return (
 		<>
 			{alerts.alertForm && (
-				<AlertForm
-					alert={alerts.alertForm.editing}
-					initial={alerts.initialAt(alerts.alertForm.price ?? data.bars.at(-1)?.close)}
-					indicators={alerts.choices}
-					onDone={() => alerts.setAlertForm(undefined)}
+				<ChartAlertForm
+					state={state}
+					data={data}
+					session={session}
+					alerts={alerts}
+					form={alerts.alertForm}
 				/>
 			)}
 			<ChartSettingsDialog open={dialogs.configuring} onOpenChange={dialogs.setConfiguring} />
