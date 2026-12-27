@@ -1,6 +1,23 @@
-import { Controller, Get, Query, Sse, type MessageEvent } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  Sse,
+  type BeforeApplicationShutdown,
+  type MessageEvent,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { from, interval, map, merge, mergeMap, Observable, EMPTY } from 'rxjs';
+import {
+  from,
+  interval,
+  map,
+  merge,
+  mergeMap,
+  Observable,
+  EMPTY,
+  Subject,
+  takeUntil,
+} from 'rxjs';
 
 import { CurrentPrincipal, Platform } from '@core/auth';
 import type { Principal } from '@core/principal';
@@ -14,11 +31,17 @@ const HEARTBEAT_MS = 15_000;
 
 @ApiTags('signals')
 @Controller('signals')
-export class SignalsController {
+export class SignalsController implements BeforeApplicationShutdown {
+  private readonly closing = new Subject<void>();
+
   constructor(
     private readonly feed: SignalFeedService,
     private readonly events: SignalEventsService,
   ) {}
+
+  beforeApplicationShutdown(): void {
+    this.closing.next();
+  }
 
   @Platform('use_signals')
   @Get()
@@ -45,7 +68,7 @@ export class SignalsController {
       interval(HEARTBEAT_MS).pipe(
         map((): MessageEvent => ({ type: 'ping', data: '' })),
       ),
-    );
+    ).pipe(takeUntil(this.closing));
   }
 
   private toMessage(
