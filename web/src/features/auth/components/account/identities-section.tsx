@@ -34,7 +34,7 @@ export const IdentitiesSection = () => {
 					<a
 						href={authApi.oauthStartUrl(provider.slug, {
 							intent: 'link',
-							returnTo: '/account',
+							returnTo: '/account?tab=signin',
 						})}
 					>
 						<ProviderIcon icon={provider.icon} />

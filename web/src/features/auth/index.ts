@@ -1,4 +1,5 @@
 export { AccountPage } from './components/account-page'
+export { ACCOUNT_TABS } from './engine/account-tab'
 export { AuthBridge } from './components/auth-bridge'
 export { InvitePage } from './components/invite-page'
 export { LoginPage } from './components/login-page'

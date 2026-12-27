@@ -118,8 +118,13 @@ export const authErrorMessage = (code: string | undefined): string => {
 export const accountCopy = {
 	title: 'Account',
 	description: 'Your profile, how you sign in, and what you can access.',
-	devNotice:
-		'You are using the development bypass, which has no account. Sign in with a real account to manage one.',
+	tabs: {
+		profile: 'Profile',
+		signin: 'Sign-in and devices',
+		tokens: 'API tokens',
+		activity: 'Activity',
+	},
+	devNotice: 'Development mode has no account. Sign in to see yours.',
 	saved: 'Saved',
 	removed: 'Removed',
 	cancel: 'Cancel',
@@ -179,13 +184,13 @@ export const accountCopy = {
 	tokens: {
 		formTitle: 'New API token',
 		formHint: 'Give it only the access the script needs. You can revoke it at any time.',
-		incomplete: 'Give it a name and pick at least one scope.',
+		incomplete: 'Give it a name and choose what it can do.',
 		title: 'API tokens',
 		description:
-			'Let scripts and integrations call the API as you, limited to the scopes you pick.',
+			'Let scripts and integrations call the API as you, limited to what you choose.',
 		create: 'New token',
 		name: 'Name',
-		scopes: 'Scopes',
+		scopes: 'What it can do',
 		everything: 'Everything I can do',
 		expires: 'Expires',
 		expiresNever: 'Never',
@@ -202,15 +207,16 @@ export const accountCopy = {
 	},
 	access: {
 		title: 'Access',
-		description: 'What you are allowed to do, and the grants that give it to you.',
-		permissions: 'Platform permissions',
-		grants: 'Grants',
-		none: 'No grant yet.',
+		description: 'What you can do, and where it comes from.',
+		permissions: 'You can',
+		grants: 'Because you were given',
+		none: 'Nothing yet.',
 		expires: 'until {date}',
 	},
 	activity: {
 		title: 'Recent activity',
 		empty: 'Nothing recorded yet.',
+		more: 'Show older activity',
 		details: 'Details',
 		hide: 'Hide',
 		refused: 'Refused',
@@ -225,10 +231,10 @@ export const accountCopy = {
 		title: 'Your data',
 		export: 'Download my data',
 		exportHint:
-			'A JSON file with your profile, sign-in methods, sessions, tokens, grants and activity.',
+			'A JSON file with your profile, sign-in methods, sessions, tokens, access and activity.',
 		delete: 'Delete my account',
 		deleteHint:
-			'Removes your account, sign-in methods, tokens and grants. This cannot be undone.',
+			'Removes your account, sign-in methods, tokens and access. This cannot be undone.',
 		deleteConfirm: 'Delete my account for good',
 		deleted: 'Account deleted',
 	},
