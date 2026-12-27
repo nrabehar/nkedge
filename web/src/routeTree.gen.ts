@@ -17,6 +17,7 @@ import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as InviteCodeRouteImport } from './routes/invite/$code'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminAiRouteImport } from './routes/_app/admin/ai'
 import { Route as AppAdminFundamentalsRouteImport } from './routes/_app/admin/fundamentals'
 import { Route as AppAdminSecretsRouteImport } from './routes/_app/admin/secrets'
 import { Route as AppAdminSignalsRouteImport } from './routes/_app/admin/signals'
@@ -77,6 +78,11 @@ const InviteCodeRoute = InviteCodeRouteImport.update({
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminAiRoute = AppAdminAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminFundamentalsRoute = AppAdminFundamentalsRouteImport.update({
@@ -208,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AppAccountRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/invite/$code': typeof InviteCodeRoute
+  '/admin/ai': typeof AppAdminAiRoute
   '/admin/fundamentals': typeof AppAdminFundamentalsRoute
   '/admin/secrets': typeof AppAdminSecretsRoute
   '/admin/signals': typeof AppAdminSignalsRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByTo {
   '/account': typeof AppAccountRoute
   '/invite/$code': typeof InviteCodeRoute
   '/': typeof AppIndexRoute
+  '/admin/ai': typeof AppAdminAiRoute
   '/admin/fundamentals': typeof AppAdminFundamentalsRoute
   '/admin/secrets': typeof AppAdminSecretsRoute
   '/admin/signals': typeof AppAdminSignalsRoute
@@ -271,6 +279,7 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/invite/$code': typeof InviteCodeRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/admin/ai': typeof AppAdminAiRoute
   '/_app/admin/fundamentals': typeof AppAdminFundamentalsRoute
   '/_app/admin/secrets': typeof AppAdminSecretsRoute
   '/_app/admin/signals': typeof AppAdminSignalsRoute
@@ -304,6 +313,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/invite/$code'
+    | '/admin/ai'
     | '/admin/fundamentals'
     | '/admin/secrets'
     | '/admin/signals'
@@ -334,6 +344,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/invite/$code'
     | '/'
+    | '/admin/ai'
     | '/admin/fundamentals'
     | '/admin/secrets'
     | '/admin/signals'
@@ -366,6 +377,7 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/invite/$code'
     | '/_app/'
+    | '/_app/admin/ai'
     | '/_app/admin/fundamentals'
     | '/_app/admin/secrets'
     | '/_app/admin/signals'
@@ -454,6 +466,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/ai': {
+      id: '/_app/admin/ai'
+      path: '/ai'
+      fullPath: '/admin/ai'
+      preLoaderRoute: typeof AppAdminAiRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/fundamentals': {
@@ -614,6 +633,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppAdminRouteChildren {
+  AppAdminAiRoute: typeof AppAdminAiRoute
   AppAdminFundamentalsRoute: typeof AppAdminFundamentalsRoute
   AppAdminSecretsRoute: typeof AppAdminSecretsRoute
   AppAdminSignalsRoute: typeof AppAdminSignalsRoute
@@ -640,6 +660,7 @@ interface AppAdminRouteChildren {
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
+  AppAdminAiRoute: AppAdminAiRoute,
   AppAdminFundamentalsRoute: AppAdminFundamentalsRoute,
   AppAdminSecretsRoute: AppAdminSecretsRoute,
   AppAdminSignalsRoute: AppAdminSignalsRoute,

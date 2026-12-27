@@ -11,6 +11,7 @@ import { workbenchCopy } from '../copy'
 import type { UserScript } from '../state/workbench-state'
 
 type IndicatorsDialogProps = {
+	category?: string | undefined
 	open: boolean
 	onOpenChange: (open: boolean) => void
 	scripts: readonly UserScript[]
@@ -33,10 +34,16 @@ const Row = ({ label, onClick }: { label: string; onClick: () => void }) => (
 	</li>
 )
 
-export const IndicatorsDialog = ({ open, onOpenChange, scripts, onAdd }: IndicatorsDialogProps) => {
+export const IndicatorsDialog = ({
+	category,
+	open,
+	onOpenChange,
+	scripts,
+	onAdd,
+}: IndicatorsDialogProps) => {
 	const copy = workbenchCopy.indicators
 	useCatalog()
-	const [view, setView] = useState<View>('all')
+	const [view, setView] = useState<View>(category ?? 'all')
 	const [filter, setFilter] = useState('')
 	const groups = groupBuiltins(filter)
 	const shown = view === 'all' ? groups : groups.filter((group) => group.category === view)

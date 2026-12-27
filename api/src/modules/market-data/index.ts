@@ -15,6 +15,7 @@ export type {
   CandleRequest,
   InstrumentDetails,
   InstrumentInfo,
+  MarketStatus,
   Resolution,
 } from './market-data.types';
 export type { MarketDataProvider } from './providers/market-data-provider';

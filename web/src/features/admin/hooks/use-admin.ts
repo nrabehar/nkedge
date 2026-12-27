@@ -11,6 +11,7 @@ import { adminCopy } from '../copy'
 
 const ROOT = 'admin'
 const SIGNAL = 'admin-signal'
+const HISTORY_BARS = 168
 
 export const useErrorMessage = () => {
 	const errors = adminCopy.errors
@@ -21,11 +22,17 @@ export const useErrorMessage = () => {
 	}
 }
 
-export const useAdminQuery = <T>(key: string, fn: () => Promise<T>, enabled = true) => {
+export const useAdminQuery = <T>(
+	key: string,
+	fn: () => Promise<T>,
+	enabled = true,
+	refetchInterval: number | false = false,
+) => {
 	const query = useQuery({
 		queryKey: [ROOT, key],
 		queryFn: fn,
 		enabled,
+		refetchInterval,
 		retry: false,
 		staleTime: 10_000,
 	})
@@ -39,7 +46,8 @@ export const useSecrets = () => {
 	const sources = useCan('manage_sources')
 	return useAdminQuery('secrets', adminApi.secrets, manage || sources)
 }
-export const useTargets = () => useAdminQuery('targets', adminApi.targets, useCan('view_monitor'))
+export const useTargets = () =>
+	useAdminQuery('targets', adminApi.targets, useCan('view_monitor'), 60_000)
 export const useStorage = () => useAdminQuery('storage', adminApi.storage, useCan('view_monitor'))
 export const useAdminInstruments = () => useAdminQuery('instruments', adminApi.instruments)
 
@@ -69,6 +77,17 @@ export const useCloses = (instrument: string, resolution: string, limit: number)
 	useQuery({
 		queryKey: [SIGNAL, instrument, resolution, limit],
 		queryFn: () => adminApi.closes(instrument, resolution, limit),
+		staleTime: 30_000,
+		refetchInterval: 60_000,
+		retry: false,
+	})
+
+export const useHistory = (target: { instrumentId: string; resolution: string } | undefined) =>
+	useQuery({
+		queryKey: [SIGNAL, 'history', target?.instrumentId, target?.resolution],
+		queryFn: () =>
+			adminApi.history(target?.instrumentId ?? '', target?.resolution ?? '', HISTORY_BARS),
+		enabled: target !== undefined,
 		staleTime: 30_000,
 		refetchInterval: 60_000,
 		retry: false,

@@ -36,6 +36,7 @@ export const auditEventSchema = z.object({
 	details: z.record(z.string(), z.unknown()),
 	actorLabel: z.string().nullish(),
 	targetLabel: z.string().nullish(),
+	subjectLabel: z.string().nullish(),
 })
 export type AuditEvent = z.infer<typeof auditEventSchema>
 

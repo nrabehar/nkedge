@@ -51,7 +51,8 @@ const Cell = ({
 		<Link
 			id={cellId(target.id)}
 			to="/admin"
-			search={(previous) => ({ ...previous, series: selected ? undefined : target.id })}
+			search={(previous) => ({ ...previous, series: target.id })}
+			state={{ overlay: true }}
 			aria-current={selected ? 'true' : undefined}
 			aria-label={cellLabel(target)}
 			className={cn(
@@ -77,17 +78,6 @@ const Cell = ({
 				</span>
 			)}
 		</Link>
-	)
-}
-
-export const SeriesTrace = ({ target, className }: { target: AdminTarget; className?: string }) => {
-	const closes = useSignal(target.id)
-	return (
-		<Trace
-			values={closes.isError ? [] : closes.data}
-			tone={STATE_TONE[target.state]}
-			className={className}
-		/>
 	)
 }
 

@@ -23,6 +23,18 @@ export const buildConfig = (
 	return config
 }
 
+export const valuesOf = (
+	fields: readonly ProviderField[],
+	config: Readonly<Record<string, string>>,
+): Record<string, string> =>
+	Object.fromEntries(
+		fields.flatMap((field) => {
+			const value = config[field.key]
+			if (value === undefined) return []
+			return [[field.key, field.secret ? (secretNameOf(value) ?? '') : value]]
+		}),
+	)
+
 export const missingFields = (
 	fields: readonly ProviderField[],
 	values: Readonly<Record<string, string>>,
@@ -30,3 +42,20 @@ export const missingFields = (
 	fields
 		.filter((field) => field.required && (values[field.key] ?? '').trim() === '')
 		.map((field) => field.key)
+
+export const freshSecretName = (
+	source: string,
+	field: string,
+	taken: ReadonlySet<string>,
+): string => {
+	const stem = source
+		.normalize('NFD')
+		.replaceAll(/\p{M}/gu, '')
+		.toLowerCase()
+		.replaceAll(/[^a-z0-9]+/g, '-')
+		.replaceAll(/^-+|-+$/g, '')
+	const base = `${stem || 'source'}.${field}`
+	let name = base
+	for (let suffix = 2; taken.has(name); suffix += 1) name = `${base}-${suffix}`
+	return name
+}

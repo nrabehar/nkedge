@@ -132,6 +132,8 @@ const PageDialogsView = ({
 				onToggleWatch={toggleWatched}
 			/>
 			<IndicatorsDialog
+				key={dialogs.addingFrom ?? 'all'}
+				category={dialogs.addingFrom}
 				open={dialogs.adding}
 				onOpenChange={dialogs.setAdding}
 				scripts={state.scripts}

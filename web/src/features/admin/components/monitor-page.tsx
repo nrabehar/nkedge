@@ -1,11 +1,14 @@
-import { IconArrowRight, IconCheck, IconSearch } from '@tabler/icons-react'
+import { IconSearch } from '@tabler/icons-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 
 import { cn } from '$/cn'
+import { showsFilters } from '$/listing'
+import { useNow } from '$/use-now'
+import { Button } from '@ui/button'
 import { Input } from '@ui/input'
+import { Status } from '@ui/status'
 
 import { adminApi } from '../api/admin-api'
-import type { AdminTarget } from '../api/admin-api'
 import {
 	columnOrder,
 	countStates,
@@ -17,24 +20,20 @@ import {
 	TARGET_STATES,
 } from '../engine/collection'
 import type { TargetState } from '../engine/collection'
-import { setupSteps } from '../engine/setup'
+import { silenceOf } from '../engine/market'
 import { formatBytes, sizeOf } from '../engine/storage'
-import type { SetupStepId } from '../engine/setup'
 import {
-	useAdminInstruments,
 	useAdminMutation,
 	useResolutionOrder,
 	useResolutionSeconds,
-	useSecrets,
 	useSources,
 	useStorage,
 	useTargets,
 } from '../hooks/use-admin'
-import { useLibraryEntries } from '../hooks/use-library-admin'
 import { adminCopy as copy, fill } from '../copy'
 import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 import { InstrumentRow } from './channel'
-import { Inspector } from './inspector'
+import { SeriesInspector } from './series-inspector'
 
 type MonitorPageProps = {
 	state: TargetState | undefined
@@ -42,82 +41,10 @@ type MonitorPageProps = {
 	selected: string | undefined
 }
 
-const STEP_LINK: Record<SetupStepId, '/admin/secrets' | '/admin/sources' | '/admin/library'> = {
-	secrets: '/admin/secrets',
-	source: '/admin/sources',
-	instruments: '/admin/sources',
-	collection: '/admin/sources',
-	library: '/admin/library',
-}
-
 const segment =
 	'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
 
 const segmentOn = 'bg-background text-foreground shadow-xs'
-
-const Setup = () => {
-	const secrets = useSecrets()
-	const sources = useSources()
-	const instruments = useAdminInstruments()
-	const targets = useTargets()
-	const entries = useLibraryEntries()
-	const steps = setupSteps({
-		secrets: secrets.data?.length ?? 0,
-		sources: sources.data?.length ?? 0,
-		instruments: instruments.data?.length ?? 0,
-		targets: targets.data?.length ?? 0,
-		scripts: entries.data?.length ?? 0,
-	})
-	const done = steps.filter((step) => step.done).length
-	const loaded = [secrets, sources, instruments, targets, entries].every((item) => item.isSuccess)
-	if (!loaded || done === steps.length) return null
-
-	return (
-		<section aria-labelledby="setup-heading" className="flex flex-col gap-3">
-			<h2 id="setup-heading" className="flex items-baseline gap-3 text-sm font-semibold">
-				{fill(copy.monitor.progress, { done, total: steps.length })}
-			</h2>
-			<ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-				{steps.map((step) => {
-					const text = copy.monitor.steps[step.id]
-					return (
-						<li key={step.id}>
-							<Link
-								to={STEP_LINK[step.id]}
-								className={cn(
-									'group flex h-full flex-col gap-1 rounded-lg border p-3 outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring',
-									step.done && 'border-dashed',
-								)}
-							>
-								<span className="flex items-center justify-between gap-2 text-sm font-medium">
-									<span
-										className={cn(
-											step.done && 'text-muted-foreground line-through',
-										)}
-									>
-										{text.title}
-									</span>
-									{step.done ? (
-										<IconCheck aria-hidden="true" className="size-4 text-up" />
-									) : (
-										<IconArrowRight
-											aria-hidden="true"
-											className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-										/>
-									)}
-									{step.done && (
-										<span className="sr-only">({copy.monitor.done})</span>
-									)}
-								</span>
-								<span className="text-xs text-muted-foreground">{text.hint}</span>
-							</Link>
-						</li>
-					)
-				})}
-			</ol>
-		</section>
-	)
-}
 
 export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 	const navigate = useNavigate()
@@ -132,13 +59,11 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 			adminApi.updateTargets(args.ids, { enabled: args.enabled }),
 		{ success: () => copy.common.updated },
 	)
-	const remove = useAdminMutation((id: string) => adminApi.deleteTarget(id), {
-		success: () => copy.common.deleted,
-	})
 
 	const all = targets.data ?? []
 	const states = countStates(all)
 	const health = healthOf(all)
+	const silence = silenceOf(all, useNow(60_000))
 	const everyGroup = groupTargets(all, order)
 	const columns = [
 		...new Set(everyGroup.flatMap((group) => group.targets.map((target) => target.resolution))),
@@ -149,15 +74,6 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 	const groups = groupTargets(filterTargets(all, undefined, query), order).filter((group) =>
 		group.targets.some((target) => matching.has(target.id)),
 	)
-	const current = all.find((target) => target.id === selected)
-	const siblings = current
-		? all
-				.filter(
-					(target) =>
-						target.instrumentId === current.instrumentId && target.id !== current.id,
-				)
-				.toSorted((a, b) => order(a) - order(b))
-		: []
 
 	const setQuery = (value: string) =>
 		void navigate({
@@ -165,9 +81,6 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 			search: (previous) => ({ ...previous, q: value === '' ? undefined : value }),
 			replace: true,
 		})
-
-	const closeInspector = () =>
-		void navigate({ to: '/admin', search: (previous) => ({ ...previous, series: undefined }) })
 
 	return (
 		<>
@@ -201,7 +114,7 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 					)
 				}
 				actions={
-					all.length > 0 && (
+					showsFilters(everyGroup.length, query !== '') && (
 						<label className="relative w-full sm:w-64">
 							<span className="sr-only">{copy.common.search}</span>
 							<IconSearch
@@ -221,10 +134,29 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 			/>
 
 			{targets.isPending && <PageLoading />}
+			{silence !== undefined && (
+				<div
+					role="alert"
+					className="rounded-xl border border-destructive/30 bg-destructive/5 px-5 py-4"
+				>
+					<Status level="critical" className="font-medium">
+						{fill(copy.system.stopped, { time: formatLag(silence) })}
+					</Status>
+					<p className="mt-1 pl-5 text-sm text-muted-foreground">
+						{copy.system.stoppedHint}
+					</p>
+				</div>
+			)}
 
 			{targets.isSuccess && all.length === 0 && (
-				<PageNotice>
-					<span className="block font-medium text-foreground">{copy.monitor.empty}</span>
+				<PageNotice
+					title={copy.monitor.empty}
+					action={
+						<Button asChild size="sm">
+							<Link to="/admin/sources">{copy.monitor.emptyAction}</Link>
+						</Button>
+					}
+				>
 					{copy.monitor.emptyHint}
 				</PageNotice>
 			)}
@@ -328,24 +260,7 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 				</div>
 			)}
 
-			<Setup />
-
-			<Inspector
-				target={current}
-				siblings={siblings}
-				all={all.toSorted((a, b) => order(a) - order(b))}
-				storage={storage.data}
-				sourceId={current ? sourceIds.get(current.source) : undefined}
-				step={current ? (stepOf(current.resolution) ?? undefined) : undefined}
-				busy={setEnabled.isPending}
-				onClose={closeInspector}
-				onToggle={(target: AdminTarget) =>
-					setEnabled.mutate({ ids: [target.id], enabled: !target.enabled })
-				}
-				onDelete={(target: AdminTarget) =>
-					remove.mutate(target.id, { onSuccess: closeInspector })
-				}
-			/>
+			<SeriesInspector selected={selected} />
 		</>
 	)
 }

@@ -1,16 +1,27 @@
-import { cn } from '$/cn'
+import { Status, type StatusLevel } from '@ui/status'
 
 import type { TrackStatus } from '../api/signals-api'
 import { signalsCopy as copy } from '../copy'
-import { TRACK_FILL } from '../engine/track-tone'
 
-export const StatusDot = ({ status }: { status: TrackStatus }) => (
-	<span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', TRACK_FILL[status])} />
-)
+const LEVEL: Record<TrackStatus, StatusLevel> = {
+	live: 'fine',
+	qualifying: 'fine',
+	waiting: 'fine',
+	rejected: 'fine',
+	suspended: 'warning',
+	failed: 'critical',
+	retired: 'off',
+}
 
 export const TrackStatusBadge = ({ status }: { status: TrackStatus }) => (
-	<span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
-		<StatusDot status={status} />
+	<Status
+		level={LEVEL[status]}
+		className={
+			status === 'live'
+				? 'font-medium whitespace-nowrap text-foreground'
+				: 'whitespace-nowrap'
+		}
+	>
 		{copy.statuses[status]}
-	</span>
+	</Status>
 )

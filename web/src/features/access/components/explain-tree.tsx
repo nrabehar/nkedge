@@ -14,9 +14,9 @@ export const ExplainTree = ({ node }: { node: ExplainNode }) => (
 			)}
 		>
 			{node.allowed ? (
-				<IconCheck aria-label={copy.permissions.allowed} className="size-3.5 text-up" />
+				<IconCheck aria-label={copy.permissions.allowedMark} className="size-3.5 text-up" />
 			) : (
-				<IconX aria-label={copy.permissions.denied} className="size-3.5" />
+				<IconX aria-label={copy.permissions.deniedMark} className="size-3.5" />
 			)}
 			<span className="font-mono text-xs">{node.label}</span>
 			<span className="text-xs text-muted-foreground">{node.kind}</span>

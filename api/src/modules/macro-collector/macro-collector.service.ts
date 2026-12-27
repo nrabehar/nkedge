@@ -20,6 +20,7 @@ const SOURCE_FIELDS = {
   name: true,
   connector: true,
   config: true,
+  pollSeconds: true,
   updatedAt: true,
   state: {
     select: {

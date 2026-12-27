@@ -1,6 +1,20 @@
-import { Controller, Query, Sse, type MessageEvent } from '@nestjs/common';
+import {
+  Controller,
+  Query,
+  Sse,
+  type BeforeApplicationShutdown,
+  type MessageEvent,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Observable, interval, map, merge, throttleTime } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  interval,
+  map,
+  merge,
+  takeUntil,
+  throttleTime,
+} from 'rxjs';
 
 import { BarStreamService } from './bar-stream.service';
 import { QuoteStreamService } from './quote-stream.service';
@@ -17,11 +31,17 @@ const CLOCK_MS = 1000;
 
 @ApiTags('stream')
 @Controller('stream')
-export class StreamController {
+export class StreamController implements BeforeApplicationShutdown {
+  private readonly closing = new Subject<void>();
+
   constructor(
     private readonly stream: QuoteStreamService,
     private readonly barStream: BarStreamService,
   ) {}
+
+  beforeApplicationShutdown(): void {
+    this.closing.next();
+  }
 
   @Allow(['instrument', 'view', fromQuery('instrument')])
   @Sse('bars')
@@ -47,7 +67,7 @@ export class StreamController {
       interval(HEARTBEAT_MS).pipe(
         map((): MessageEvent => ({ type: 'ping', data: '' })),
       ),
-    );
+    ).pipe(takeUntil(this.closing));
   }
 
   @Allow(['instrument', 'view', fromQuery('instruments', { many: true })])
@@ -62,6 +82,6 @@ export class StreamController {
       interval(HEARTBEAT_MS).pipe(
         map((): MessageEvent => ({ type: 'ping', data: '' })),
       ),
-    );
+    ).pipe(takeUntil(this.closing));
   }
 }

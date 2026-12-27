@@ -71,7 +71,7 @@ export const WorkbenchPage = () => {
 		<TooltipProvider>
 			<div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
 				<TopBar state={state} data={data} dialogs={dialogs} alerts={alerts} />
-				<div className="flex min-h-0 flex-1">
+				<div className="relative flex min-h-0 flex-1">
 					<LeftBar state={state} session={session} />
 					<div className="flex min-w-0 flex-1 flex-col">
 						<div className={cn('grid min-h-0 flex-1', GRID[state.layout])}>
@@ -96,6 +96,7 @@ export const WorkbenchPage = () => {
 							scripts={scripts}
 							indicatorSettings={indicatorSettings}
 							paper={paper}
+							onAddStrategy={() => dialogs.addFrom('strategy')}
 							prices={prices}
 						/>
 					</div>

@@ -16,6 +16,7 @@ const MonitorRoute = () => {
 }
 
 export const Route = createFileRoute('/_app/admin/')({
+	staticData: { titleKey: 'adminMonitor' },
 	validateSearch: searchSchema,
 	beforeLoad: async ({ context, location }) => {
 		const session = await requireSession(context.queryClient, location.href)

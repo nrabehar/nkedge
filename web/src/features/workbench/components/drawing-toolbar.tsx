@@ -13,17 +13,22 @@ import {
 	NkZoomIn,
 } from '@/shared/icons'
 
+import { IconDots } from '@tabler/icons-react'
 import { Fragment } from 'react'
 
 import { cn } from '$/cn'
+import { useMediaQuery } from '$/use-media-query'
 import { Button } from '@ui/button'
 import {
+	DropdownMenu,
 	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
+	DropdownMenuTrigger,
 } from '@ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
 
@@ -101,12 +106,13 @@ export const DrawingToolbar = ({
 }: DrawingToolbarProps) => {
 	useCatalog()
 	const copy = workbenchCopy.drawings
+	const compact = useMediaQuery('(max-height: 800px)')
 	const custom = userTools.find((tool) => tool.id === activeTool)
 	const CursorIcon = CURSOR_ICONS[cursor]
 	return (
 		<nav
 			aria-label={copy.toolbar}
-			className="flex w-11 shrink-0 flex-col items-center gap-1 overflow-x-clip overflow-y-auto border-r bg-chrome py-2"
+			className="no-scrollbar flex w-11 shrink-0 flex-col items-center gap-1 overflow-x-clip overflow-y-auto border-r bg-chrome py-2 [@media(max-height:800px)]:gap-0.5 [@media(max-height:800px)]:py-1"
 		>
 			<Flyout
 				label={copy.cursors[cursor]}
@@ -205,39 +211,85 @@ export const DrawingToolbar = ({
 					{copy.snapIndicators}
 				</DropdownMenuCheckboxItem>
 			</Flyout>
-			<RailButton label={copy.stay} side="right" active={stay} onClick={onStay}>
-				<NkPencilPlus />
-			</RailButton>
-			<Flyout
-				label={locked ? copy.unlockAll : copy.lockAll}
-				more={copy.lockMore}
-				icon={locked || lockedIndicators ? <NkLock /> : <NkLockOpen />}
-				active={locked || lockedIndicators}
-				onMain={onLocked}
-			>
-				<DropdownMenuLabel>{copy.lockMore}</DropdownMenuLabel>
-				<DropdownMenuCheckboxItem checked={locked} onCheckedChange={onLocked}>
-					{copy.lockAll}
-				</DropdownMenuCheckboxItem>
-				<DropdownMenuCheckboxItem
-					checked={lockedIndicators}
-					onCheckedChange={onLockedIndicators}
-				>
-					{copy.lockIndicators}
-				</DropdownMenuCheckboxItem>
-			</Flyout>
-			<RailButton
-				label={hidden ? copy.show : copy.hide}
-				side="right"
-				active={hidden}
-				onClick={onHidden}
-			>
-				{hidden ? <NkEyeOff /> : <NkEye />}
-			</RailButton>
-			<Separator />
-			<RailButton label={copy.clear} side="right" disabled={!hasDrawings} onClick={onClear}>
-				<NkTrash />
-			</RailButton>
+			{compact ? (
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<Button
+							variant={
+								stay || locked || lockedIndicators || hidden ? 'secondary' : 'ghost'
+							}
+							size="icon-sm"
+							aria-label={copy.more}
+							title={copy.more}
+						>
+							<IconDots />
+						</Button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent side="right" align="end" sideOffset={10} className="w-64">
+						<DropdownMenuCheckboxItem checked={stay} onCheckedChange={onStay}>
+							{copy.stay}
+						</DropdownMenuCheckboxItem>
+						<DropdownMenuCheckboxItem checked={locked} onCheckedChange={onLocked}>
+							{copy.lockAll}
+						</DropdownMenuCheckboxItem>
+						<DropdownMenuCheckboxItem
+							checked={lockedIndicators}
+							onCheckedChange={onLockedIndicators}
+						>
+							{copy.lockIndicators}
+						</DropdownMenuCheckboxItem>
+						<DropdownMenuCheckboxItem checked={hidden} onCheckedChange={onHidden}>
+							{copy.hide}
+						</DropdownMenuCheckboxItem>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem disabled={!hasDrawings} onSelect={onClear}>
+							<NkTrash />
+							{copy.clear}
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			) : (
+				<>
+					<RailButton label={copy.stay} side="right" active={stay} onClick={onStay}>
+						<NkPencilPlus />
+					</RailButton>
+					<Flyout
+						label={locked ? copy.unlockAll : copy.lockAll}
+						more={copy.lockMore}
+						icon={locked || lockedIndicators ? <NkLock /> : <NkLockOpen />}
+						active={locked || lockedIndicators}
+						onMain={onLocked}
+					>
+						<DropdownMenuLabel>{copy.lockMore}</DropdownMenuLabel>
+						<DropdownMenuCheckboxItem checked={locked} onCheckedChange={onLocked}>
+							{copy.lockAll}
+						</DropdownMenuCheckboxItem>
+						<DropdownMenuCheckboxItem
+							checked={lockedIndicators}
+							onCheckedChange={onLockedIndicators}
+						>
+							{copy.lockIndicators}
+						</DropdownMenuCheckboxItem>
+					</Flyout>
+					<RailButton
+						label={hidden ? copy.show : copy.hide}
+						side="right"
+						active={hidden}
+						onClick={onHidden}
+					>
+						{hidden ? <NkEyeOff /> : <NkEye />}
+					</RailButton>
+					<Separator />
+					<RailButton
+						label={copy.clear}
+						side="right"
+						disabled={!hasDrawings}
+						onClick={onClear}
+					>
+						<NkTrash />
+					</RailButton>
+				</>
+			)}
 			<span className="mt-auto" />
 			<Tooltip>
 				<TooltipTrigger asChild>

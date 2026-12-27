@@ -1,45 +1,66 @@
 import { IconPlus } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 
+import { useAiProviders } from '#/ai'
+import { useCan } from '#/auth'
+import { useMacroSources } from '#/fundamentals'
 import { Button } from '@ui/button'
-import { Input } from '@ui/input'
+import { ConfirmButton } from '@ui/confirm-button'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 
 import { adminApi } from '../api/admin-api'
 import { formatAge, formatMoment } from '../engine/collection'
-import { secretUsers } from '../engine/setup'
+import { secretUsers, type SecretUser } from '../engine/setup'
 import { useAdminMutation, useSecrets, useSources } from '../hooks/use-admin'
 import { adminCopy as copy, count, fill } from '../copy'
-import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
-import { ConfirmButton } from '@ui/confirm-button'
+import { SecretDialog } from './secret-dialog'
+
+const userLink =
+	'rounded-sm underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring'
+
+const OPENS = {
+	source: 'manage_sources',
+	ai: 'manage_ai',
+	macro: 'manage_fundamentals',
+} as const satisfies Record<SecretUser['kind'], string>
+
+const UserLink = ({ user }: { user: SecretUser }) => {
+	const canOpen = useCan(OPENS[user.kind])
+	if (!canOpen) return user.name
+	return user.kind === 'source' ? (
+		<Link to="/admin/sources/$sourceId" params={{ sourceId: user.id }} className={userLink}>
+			{user.name}
+		</Link>
+	) : (
+		<Link to={user.kind === 'ai' ? '/admin/ai' : '/admin/fundamentals'} className={userLink}>
+			{user.name}
+		</Link>
+	)
+}
+
+type Editing = { replacing: string | undefined }
 
 export const SecretsPage = () => {
 	const secrets = useSecrets()
 	const sources = useSources()
-	const [open, setOpen] = useState(false)
-	const [name, setName] = useState('')
-	const [value, setValue] = useState('')
+	const aiProviders = useAiProviders()
+	const macroSources = useMacroSources()
+	const [editing, setEditing] = useState<Editing>()
 	const [now] = useState(() => Date.now())
-	const nameRef = useRef<HTMLInputElement>(null)
-	const valueRef = useRef<HTMLInputElement>(null)
-	const users = secretUsers(sources.data ?? [])
+	const users = secretUsers(sources.data ?? [], aiProviders.data ?? [], macroSources.data ?? [])
+	const usageKnown = sources.isSuccess && aiProviders.isSuccess && macroSources.isSuccess
 
-	const save = useAdminMutation(
-		(args: { name: string; value: string }) => adminApi.saveSecret(args.name, args.value),
-		{ success: () => copy.common.saved },
-	)
 	const remove = useAdminMutation((secret: string) => adminApi.deleteSecret(secret), {
 		success: () => copy.common.deleted,
 	})
 	const list = (secrets.data ?? []).toSorted((a, b) => a.name.localeCompare(b.name))
-	const replacing = list.some((secret) => secret.name === name.trim())
-	const unused = list.filter((secret) => (users.get(secret.name) ?? []).length === 0).length
-
-	const close = () => {
-		setOpen(false)
-		setName('')
-		setValue('')
-	}
+	const add = (
+		<Button size="sm" onClick={() => setEditing({ replacing: undefined })}>
+			<IconPlus aria-hidden="true" />
+			{copy.secrets.add}
+		</Button>
+	)
 
 	return (
 		<>
@@ -47,95 +68,27 @@ export const SecretsPage = () => {
 				title={copy.secrets.title}
 				description={copy.secrets.description}
 				meta={
-					secrets.data && (
-						<>
-							<span>
-								{count(
-									list.length,
-									copy.secrets.stored.one,
-									copy.secrets.stored.many,
-								)}
-							</span>
-							{unused > 0 && (
-								<span className="text-warning">
-									{fill(copy.secrets.unusedCount, { count: unused })}
-								</span>
-							)}
-						</>
+					list.length > 0 && (
+						<span>
+							{count(list.length, copy.secrets.stored.one, copy.secrets.stored.many)}
+						</span>
 					)
 				}
-				actions={
-					!open && (
-						<Button
-							size="sm"
-							onClick={() => {
-								setOpen(true)
-								requestAnimationFrame(() => nameRef.current?.focus())
-							}}
-						>
-							<IconPlus aria-hidden="true" />
-							{copy.secrets.add}
-						</Button>
-					)
-				}
+				actions={list.length > 0 && add}
 			/>
-
-			{open && (
-				<form
-					aria-labelledby="secret-form"
-					className="flex flex-col gap-4 rounded-lg border p-4"
-					onSubmit={(event) => {
-						event.preventDefault()
-						save.mutate({ name: name.trim(), value }, { onSuccess: close })
-					}}
-				>
-					<h2 id="secret-form" className="text-sm font-medium">
-						{replacing ? fill(copy.secrets.replaceOne, { name }) : copy.secrets.add}
-					</h2>
-					<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-						<label className="flex flex-col gap-1.5 text-sm">
-							{copy.secrets.name}
-							<Input
-								ref={nameRef}
-								value={name}
-								autoComplete="off"
-								spellCheck={false}
-								className="font-mono"
-								onChange={(event) => setName(event.target.value)}
-							/>
-						</label>
-						<label className="flex flex-col gap-1.5 text-sm">
-							{copy.secrets.value}
-							<Input
-								ref={valueRef}
-								type="password"
-								autoComplete="new-password"
-								value={value}
-								aria-describedby="secret-hint"
-								onChange={(event) => setValue(event.target.value)}
-							/>
-						</label>
-					</div>
-					<p id="secret-hint" className="text-sm text-muted-foreground">
-						{copy.secrets.hint}
-					</p>
-					<div className="flex gap-2">
-						<Button
-							type="submit"
-							size="sm"
-							disabled={name.trim() === '' || value === '' || save.isPending}
-						>
-							{replacing ? copy.secrets.replace : copy.secrets.save}
-						</Button>
-						<Button type="button" size="sm" variant="ghost" onClick={close}>
-							{copy.common.cancel}
-						</Button>
-					</div>
-				</form>
+			{editing && (
+				<SecretDialog
+					replacing={editing.replacing}
+					taken={new Set(list.map((secret) => secret.name))}
+					onClose={() => setEditing(undefined)}
+				/>
 			)}
-
 			{secrets.isPending && <PageLoading />}
-			{secrets.data?.length === 0 && !open && <PageNotice>{copy.secrets.empty}</PageNotice>}
+			{secrets.data?.length === 0 && (
+				<PageNotice title={copy.secrets.emptyTitle} action={add}>
+					{copy.secrets.empty}
+				</PageNotice>
+			)}
 
 			{list.length > 0 && (
 				<div className="relative overflow-x-auto">
@@ -176,20 +129,13 @@ export const SecretsPage = () => {
 										</td>
 										<td className="py-3 pr-6">
 											{usedBy.length === 0 ? (
-												<span className="text-warning">
-													{copy.secrets.unused}
+												<span className="text-muted-foreground">
+													{usageKnown ? copy.secrets.unused : '—'}
 												</span>
 											) : (
 												<span className="flex flex-wrap gap-x-3 gap-y-1">
-													{usedBy.map((source) => (
-														<Link
-															key={source.id}
-															to="/admin/sources/$sourceId"
-															params={{ sourceId: source.id }}
-															className="rounded-sm underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
-														>
-															{source.name}
-														</Link>
+													{usedBy.map((user) => (
+														<UserLink key={user.id} user={user} />
 													))}
 												</span>
 											)}
@@ -209,20 +155,28 @@ export const SecretsPage = () => {
 												aria-label={fill(copy.secrets.replaceOne, {
 													name: secret.name,
 												})}
-												onClick={() => {
-													setOpen(true)
-													setName(secret.name)
-													setValue('')
-													requestAnimationFrame(() =>
-														valueRef.current?.focus(),
-													)
-												}}
+												onClick={() =>
+													setEditing({ replacing: secret.name })
+												}
 											>
 												{copy.secrets.replace}
 											</Button>
 											<ConfirmButton
 												compact
 												label={`${copy.common.delete} ${secret.name}`}
+												question={
+													usageKnown
+														? copy.secrets.deleteUnused
+														: copy.secrets.deleteUnknown
+												}
+												blocked={
+													usedBy.length > 0 &&
+													fill(copy.secrets.deleteUsed, {
+														users: usedBy
+															.map((user) => user.name)
+															.join(', '),
+													})
+												}
 												onConfirm={() => remove.mutate(secret.name)}
 											/>
 										</td>

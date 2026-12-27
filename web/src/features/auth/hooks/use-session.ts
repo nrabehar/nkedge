@@ -1,6 +1,9 @@
 import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
 import { redirect } from '@tanstack/react-router'
 
+import { AccessDeniedError } from '$/access-denied'
+
+import { actionName } from '../engine/plain-access'
 import { authApi, type Session } from '../api/auth-api'
 
 export const SESSION_KEY = ['auth', 'session'] as const
@@ -30,9 +33,13 @@ export const requireSession = async (queryClient: QueryClient, href: string): Pr
 export const requirePermission = async (
 	queryClient: QueryClient,
 	href: string,
-	permission: string,
+	...anyOf: readonly string[]
 ): Promise<Session> => {
 	const session = await requireSession(queryClient, href)
-	if (!hasPermission(session, permission)) throw redirect({ to: '/' })
+	if (!anyOf.some((permission) => hasPermission(session, permission))) {
+		throw new AccessDeniedError(
+			anyOf.map((permission) => `“${actionName('platform', permission)}”`),
+		)
+	}
 	return session
 }

@@ -17,6 +17,7 @@ import {
 } from '../engine/format-stats'
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import { workbenchCopy } from '../copy'
+import { PanelEmpty } from './side-panel'
 
 import type { Value } from '@nkedge/script'
 
@@ -39,6 +40,7 @@ type StrategyTesterProps = {
 	onApply: (instanceId: string, params: Record<string, Value>) => void
 	onFocus: (time: number) => void
 	onProperties: (instanceId: string) => void
+	onAdd: () => void
 	onClose: () => void
 }
 
@@ -58,6 +60,7 @@ export const StrategyTester = ({
 	onApply,
 	onFocus,
 	onProperties,
+	onAdd,
 	onClose,
 }: StrategyTesterProps) => {
 	const copy = workbenchCopy.tester
@@ -127,7 +130,15 @@ export const StrategyTester = ({
 				</div>
 			</header>
 			{!report || !result || !metrics ? (
-				<p className="p-4 text-sm text-muted-foreground">{copy.empty}</p>
+				<PanelEmpty
+					action={
+						<Button size="sm" onClick={onAdd}>
+							{copy.add}
+						</Button>
+					}
+				>
+					{copy.empty}
+				</PanelEmpty>
 			) : (
 				<div role="tabpanel" className="flex min-h-0 flex-1 flex-col gap-2 p-3">
 					{report.status === 'failed' && (

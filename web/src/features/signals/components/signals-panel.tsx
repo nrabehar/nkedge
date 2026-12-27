@@ -39,9 +39,7 @@ export const SignalsPanel = ({ activeInstrumentId, onShow, onClose }: SignalsPan
 			className="flex h-full w-80 shrink-0 flex-col border-l bg-background"
 		>
 			<header className="flex items-center gap-3 px-3 pt-3 pb-2">
-				<h2 className="font-data text-[11px] font-semibold tracking-[0.16em] uppercase">
-					{copy.title}
-				</h2>
+				<h2 className="font-semibold">{copy.title}</h2>
 				<StreamBeacon state={stream} />
 				<Button
 					variant="ghost"

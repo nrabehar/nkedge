@@ -12,7 +12,7 @@ export const FactorLedger = ({
 	const rows = contributionRows(contributions)
 	if (rows.length === 0) return null
 	return (
-		<ul className="flex flex-col gap-1.5 px-3 pb-3">
+		<ul className="flex flex-col gap-1.5 px-4 pb-3">
 			{rows.map((row) => (
 				<li
 					key={row.factor}
@@ -31,7 +31,7 @@ export const FactorLedger = ({
 							style={{ width: `${row.share * 50}%` }}
 						/>
 					</span>
-					<span className="text-right font-data text-[11px] tabular-nums">
+					<span className="text-right font-data text-xs tabular-nums">
 						{signedPercent(row.value)}
 					</span>
 				</li>

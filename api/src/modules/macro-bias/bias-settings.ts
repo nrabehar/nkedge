@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+import {
+  DEFAULT_DOVISH,
+  DEFAULT_HAWKISH,
+  DEFAULT_TONE_INSTRUCTIONS,
+} from '#/macro-tone';
+
 export const FACTORS = [
   'surprise',
   'rates',
@@ -105,7 +111,12 @@ const validationSchema = z.object({
   everyHours: z.int().min(1).max(168),
 });
 
+const phrases = z.array(z.string().trim().min(2).max(80)).min(1).max(300);
+
 const toneSchema = z.object({
+  instructions: z.string().trim().min(20).max(4000),
+  hawkish: phrases,
+  dovish: phrases,
   lookbackDays: z.int().min(1).max(365),
   halfLifeDays: z.number().min(0.5).max(180),
   kindWeights: z.record(z.string().min(1).max(40), z.number().min(0).max(2)),
@@ -259,6 +270,9 @@ const DEFAULT_BIAS_SETTINGS: BiasSettings = {
     ],
   },
   tone: {
+    instructions: DEFAULT_TONE_INSTRUCTIONS,
+    hawkish: [...DEFAULT_HAWKISH],
+    dovish: [...DEFAULT_DOVISH],
     lookbackDays: 60,
     halfLifeDays: 14,
     kindWeights: {

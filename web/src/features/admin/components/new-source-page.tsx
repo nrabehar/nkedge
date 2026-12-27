@@ -16,17 +16,10 @@ export const NewSourcePage = () => {
 					</Link>,
 				]}
 				title={copy.sources.newTitle}
-				description={
-					<>
-						{copy.sources.newDescription}{' '}
-						<Link to="/admin/secrets" className="underline underline-offset-4">
-							{copy.sources.manageSecrets}
-						</Link>
-					</>
-				}
+				description={copy.sources.newDescription}
 			/>
 			<SourceForm
-				onCreated={(source) =>
+				onSaved={(source) =>
 					void navigate({
 						to: '/admin/sources/$sourceId',
 						params: { sourceId: source.id },

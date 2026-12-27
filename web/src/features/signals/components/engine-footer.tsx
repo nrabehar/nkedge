@@ -7,7 +7,7 @@ export const EngineFooter = () => {
 	const markets = new Set(live.map((track) => track.instrumentId)).size
 	return (
 		<footer className="border-t px-3 py-2 font-data text-[10px] text-muted-foreground tabular-nums">
-			{live.length > 0 ? copy.panel.watching(live.length, markets) : copy.panel.idle}
+			{live.length > 0 ? copy.panel.watching(markets) : copy.panel.idle}
 		</footer>
 	)
 }

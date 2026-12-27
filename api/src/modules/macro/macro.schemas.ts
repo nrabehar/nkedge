@@ -18,6 +18,7 @@ export const updateSourceSchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
     config: configSchema.optional(),
+    pollSeconds: z.int().min(10).max(2_592_000).nullable().optional(),
     enabled: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {

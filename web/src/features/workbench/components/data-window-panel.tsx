@@ -4,12 +4,14 @@ import { formatBarTime, formatChange, formatPrice, formatVolume } from '../engin
 import type { InstanceReport } from '../hooks/use-indicator-inputs'
 import { workbenchCopy } from '../copy'
 import { useCrosshair } from '../state/crosshair-store'
+import { PanelEmpty, SidePanel } from './side-panel'
 
 type DataWindowPanelProps = {
 	symbol: string | undefined
 	digits: number
 	reports: readonly InstanceReport[]
 	previousClose: (time: number) => number | undefined
+	onClose: () => void
 }
 
 const Row = ({ label, value, color }: { label: string; value: string; color?: string }) => (
@@ -54,17 +56,17 @@ export const DataWindowPanel = ({
 	digits,
 	reports,
 	previousClose,
+	onClose,
 }: DataWindowPanelProps) => {
 	const copy = workbenchCopy.dataWindow
 	const snapshot = useCrosshair()
 	const bar = snapshot?.bar
 	const change = bar ? formatChange(bar.close, previousClose(bar.time), digits) : undefined
 	return (
-		<aside aria-label={copy.title} className="flex h-full w-72 shrink-0 flex-col border-l">
-			<h2 className="border-b px-3 py-2 text-sm font-semibold">{copy.title}</h2>
+		<SidePanel title={copy.title} onClose={onClose}>
 			<LogList reports={reports} />
 			{!bar ? (
-				<p className="p-4 text-sm text-muted-foreground">{copy.empty}</p>
+				<PanelEmpty>{copy.empty}</PanelEmpty>
 			) : (
 				<div className="min-h-0 flex-1 overflow-y-auto pb-2">
 					<div className="border-b px-3 py-2 text-sm font-semibold">{symbol}</div>
@@ -122,6 +124,6 @@ export const DataWindowPanel = ({
 					})}
 				</div>
 			)}
-		</aside>
+		</SidePanel>
 	)
 }

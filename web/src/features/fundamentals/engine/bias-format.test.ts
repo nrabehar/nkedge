@@ -51,7 +51,17 @@ describe('bias format', () => {
 	it('ranks currencies from strongest to weakest', () => {
 		const board = {
 			computedAt: null,
-			weights: { surprise: 1, rates: 1, expectations: 1, risk: 1, positioning: 1, tone: 1 },
+			weights: {
+				surprise: 1,
+				rates: 1,
+				expectations: 1,
+				risk: 1,
+				geo: 1,
+				positioning: 1,
+				funding: 1,
+				anticipation: 1,
+				tone: 1,
+			},
 			subjects: [
 				{ subject: 'EUR', score: -0.1, factors: {}, drivers: [] },
 				{ subject: 'USD', score: 0.3, factors: {}, drivers: [] },

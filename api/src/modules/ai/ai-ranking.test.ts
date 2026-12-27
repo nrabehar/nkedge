@@ -9,6 +9,7 @@ import {
   slotsFor,
   type Candidate,
 } from './ai-ranking';
+import { DEFAULT_AI_SETTINGS as SETTINGS } from './ai-settings';
 
 const NOW = Date.parse('2026-12-27T00:00:00Z');
 const FRESH = {
@@ -43,6 +44,7 @@ describe('provider ranking', () => {
       ],
       100,
       NOW,
+      SETTINGS,
     );
     expect(ids(ranked)).toEqual(['ok']);
   });
@@ -58,9 +60,9 @@ describe('provider ranking', () => {
       stats: { ...DEFAULT_STATS, inFlight: 3 },
     });
     const best = candidate('best');
-    expect(ids(rankCandidates([slow, flaky, busy, best], 100, NOW))[0]).toBe(
-      'best',
-    );
+    expect(
+      ids(rankCandidates([slow, flaky, busy, best], 100, NOW, SETTINGS))[0],
+    ).toBe('best');
   });
 
   it('keeps a full provider in the list so a slot can free up', () => {
@@ -68,7 +70,7 @@ describe('provider ranking', () => {
       limits: { requestsPerMinute: 6 },
       stats: { ...DEFAULT_STATS, inFlight: 1 },
     });
-    expect(ids(rankCandidates([full], 100, NOW))).toEqual(['full']);
+    expect(ids(rankCandidates([full], 100, NOW, SETTINGS))).toEqual(['full']);
   });
 
   it('measures the quota left as the tightest window', () => {
@@ -82,16 +84,22 @@ describe('provider ranking', () => {
   });
 
   it('derives parallel slots from the per minute quota', () => {
-    expect(slotsFor({})).toBe(4);
-    expect(slotsFor({ requestsPerMinute: 5 })).toBe(1);
-    expect(slotsFor({ requestsPerMinute: 30 })).toBe(5);
-    expect(slotsFor({ requestsPerMinute: 1000 })).toBe(6);
+    expect(slotsFor({}, SETTINGS)).toBe(4);
+    expect(slotsFor({ requestsPerMinute: 5 }, SETTINGS)).toBe(1);
+    expect(slotsFor({ requestsPerMinute: 30 }, SETTINGS)).toBe(5);
+    expect(slotsFor({ requestsPerMinute: 1000 }, SETTINGS)).toBe(6);
   });
 
   it('hedges after twice the usual latency within bounds', () => {
-    expect(hedgeDelayMs({ ...DEFAULT_STATS, latencyMs: 100 })).toBe(1500);
-    expect(hedgeDelayMs({ ...DEFAULT_STATS, latencyMs: 3000 })).toBe(6000);
-    expect(hedgeDelayMs({ ...DEFAULT_STATS, latencyMs: 60_000 })).toBe(20_000);
+    expect(hedgeDelayMs({ ...DEFAULT_STATS, latencyMs: 100 }, SETTINGS)).toBe(
+      1500,
+    );
+    expect(hedgeDelayMs({ ...DEFAULT_STATS, latencyMs: 3000 }, SETTINGS)).toBe(
+      6000,
+    );
+    expect(
+      hedgeDelayMs({ ...DEFAULT_STATS, latencyMs: 60_000 }, SETTINGS),
+    ).toBe(20_000);
   });
 
   it('puts one provider per account first so voters stay independent', () => {

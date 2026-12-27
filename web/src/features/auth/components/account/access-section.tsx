@@ -1,6 +1,7 @@
 import { accountApi } from '../../api/account-api'
 import { accountCopy as copy, fillAuth } from '../../copy'
-import { describeGrant, words } from '../../engine/describe-grant'
+import { describeGrant } from '../../engine/describe-grant'
+import { actionName } from '../../engine/plain-access'
 import { formatMoment } from '../../engine/moment'
 import { useAccountQuery } from '../../hooks/use-account'
 import { Empty, Section, Tag } from './section'
@@ -21,7 +22,7 @@ export const AccessSection = () => {
 							<ul className="flex flex-wrap gap-1.5">
 								{data.permissions.map((permission) => (
 									<li key={permission}>
-										<Tag>{words(permission)}</Tag>
+										<Tag>{actionName('platform', permission)}</Tag>
 									</li>
 								))}
 							</ul>

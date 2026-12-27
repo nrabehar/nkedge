@@ -47,6 +47,8 @@ const LIMIT = 60
 
 const isMac = () => /mac|iphone|ipad/i.test(navigator.userAgent)
 
+const LISTED: ReadonlySet<string> = new Set(['monitor', 'sources', 'secrets', 'library'])
+
 const useCommands = (): Command[] => {
 	const navigate = useNavigate()
 	const targets = useTargets()
@@ -63,15 +65,15 @@ const useCommands = (): Command[] => {
 	const pages = useAdminPages()
 	const allowed = new Set(pages.map((page) => page.key))
 	const canCreateSource = useCan('manage_sources')
-	const accessPages = pages
-		.filter((page) => page.section === 'access')
+	const otherPages = pages
+		.filter((page) => !LISTED.has(page.key))
 		.map((page): Command => {
 			const Icon = PAGE_ICONS[page.key]
 			return {
 				id: `go:${page.key}`,
 				group: 'go',
 				label: PAGE_LABELS[page.key],
-				keywords: 'access',
+				keywords: page.section,
 				icon: <Icon />,
 				run: () => void navigate({ to: page.to }),
 			}
@@ -122,7 +124,7 @@ const useCommands = (): Command[] => {
 			icon: <IconBooks />,
 			run: () => void navigate({ to: '/admin/library' }),
 		},
-		...accessPages,
+		...otherPages,
 		...(families.data ?? []).map((family): Command => ({
 			id: `go:family:${family.id}`,
 			group: 'go',
@@ -387,7 +389,7 @@ export const CommandPalette = () => {
 				type="button"
 				onClick={() => setOpen(true)}
 				aria-keyshortcuts="Control+K Meta+K"
-				className="flex h-9 w-full items-center gap-2 rounded-lg border bg-background px-3 text-sm text-muted-foreground transition-colors outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className="flex h-9 w-full shrink-0 items-center gap-2 rounded-lg border bg-background px-3 text-sm text-muted-foreground transition-colors outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 			>
 				<IconSearch aria-hidden="true" className="size-4 shrink-0" />
 				<span className="truncate">{copy.palette.trigger}</span>

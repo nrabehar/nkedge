@@ -147,6 +147,7 @@ const presetSchema = z.object({
 	emailsEndpoint: z.string().nullable(),
 	scopes: z.array(z.string()),
 	claims: claimsSchema,
+	callbackUrl: z.string(),
 })
 export type ProviderPreset = z.infer<typeof presetSchema>
 
@@ -337,6 +338,13 @@ export const accessApi = {
 	providers: () => http.get('/v1/admin/identity-providers', { schema: z.array(providerSchema) }),
 	presets: () =>
 		http.get('/v1/admin/identity-providers/presets', { schema: z.array(presetSchema) }),
+	secrets: () =>
+		http.get('/v1/admin/secrets', { schema: z.array(z.object({ name: z.string() })) }),
+	saveSecret: (name: string, value: string) =>
+		http.put(`/v1/admin/secrets/${encodeURIComponent(name)}`, {
+			schema: z.object({ name: z.string() }),
+			body: { value },
+		}),
 	createProvider: (body: ProviderInput) =>
 		http.post('/v1/admin/identity-providers', { schema: providerSchema, body }),
 	updateProvider: (id: string, body: Partial<ProviderInput>) =>

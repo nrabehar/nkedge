@@ -1,8 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { usePageTitle } from '@/app/layouts/use-page-title'
 import { requireSession } from '#/auth'
-import { WorkbenchPage, loadCatalog } from '#/workbench'
+import { WorkbenchPage, loadCatalog, openMarket } from '#/workbench'
+
+const searchSchema = z.object({ market: z.uuid().optional().catch(undefined) })
 
 const ChartRoute = () => {
 	usePageTitle()
@@ -11,7 +14,13 @@ const ChartRoute = () => {
 
 export const Route = createFileRoute('/chart')({
 	staticData: { titleKey: 'chart' },
-	beforeLoad: ({ context, location }) => requireSession(context.queryClient, location.href),
+	validateSearch: searchSchema,
+	beforeLoad: async ({ context, location, search, preload }) => {
+		await requireSession(context.queryClient, location.href)
+		if (preload || !search.market) return
+		openMarket(search.market)
+		throw redirect({ to: '/chart', replace: true })
+	},
 	loader: loadCatalog,
 	component: ChartRoute,
 })

@@ -17,38 +17,3 @@ export const StateBadge = ({ state }: { state: TargetState }) => (
 		{copy.monitor.states[state]}
 	</span>
 )
-
-export const Led = ({
-	tone,
-	className,
-}: {
-	tone: 'up' | 'warning' | 'down' | 'idle'
-	className?: string
-}) => (
-	<span
-		aria-hidden="true"
-		className={cn(
-			'inline-block size-2 shrink-0 rounded-full bg-current',
-			tone === 'up' && 'text-up',
-			tone === 'warning' && 'text-warning',
-			tone === 'down' && 'text-down',
-			tone === 'idle' && 'text-muted-foreground/50',
-			className,
-		)}
-	/>
-)
-
-export const EnabledBadge = ({
-	enabled,
-	on,
-	off,
-}: {
-	enabled: boolean
-	on: string
-	off: string
-}) => (
-	<span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
-		<Led tone={enabled ? 'up' : 'idle'} />
-		{enabled ? on : off}
-	</span>
-)

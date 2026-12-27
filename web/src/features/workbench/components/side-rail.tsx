@@ -27,20 +27,22 @@ type SideRailProps = {
 	panels: WorkbenchState['panels']
 	activeAlerts: number
 	onPanel: (panel: Panel) => void
+	helping: boolean
 	onHelp: () => void
 }
 
-export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProps) => {
-	const { toolbar, objectTree, dataWindow, symbolInfo, paper } = workbenchCopy
+export const SideRail = ({ panels, activeAlerts, onPanel, helping, onHelp }: SideRailProps) => {
+	const { toolbar, objectTree, dataWindow, symbolInfo, paper, rail, guide } = workbenchCopy
 	const signals = useCan('use_signals')
 	const fundamentals = useCan('use_fundamentals')
 	return (
 		<nav
 			aria-label={toolbar.panels}
-			className="flex w-11 shrink-0 flex-col items-center gap-1 border-l bg-chrome py-2"
+			className="no-scrollbar flex w-[4.5rem] shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-l bg-chrome px-1 py-1.5"
 		>
 			<RailButton
 				label={toolbar.watchlist}
+				text={rail.watchlist}
 				side="left"
 				active={panels.watchlist}
 				onClick={() => onPanel('watchlist')}
@@ -49,6 +51,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 			</RailButton>
 			<RailButton
 				label={toolbar.alerts}
+				text={rail.alerts}
 				side="left"
 				active={panels.alerts}
 				badge={activeAlerts}
@@ -59,6 +62,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 			{signals && (
 				<RailButton
 					label={signalsCopy.panel.title}
+					text={rail.signals}
 					side="left"
 					active={panels.signals}
 					onClick={() => onPanel('signals')}
@@ -69,6 +73,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 			{fundamentals && (
 				<RailButton
 					label={fundamentalsCopy.panel.title}
+					text={rail.economy}
 					side="left"
 					active={panels.fundamentals}
 					onClick={() => onPanel('fundamentals')}
@@ -78,6 +83,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 			)}
 			<RailButton
 				label={objectTree.title}
+				text={rail.objects}
 				side="left"
 				active={panels.objects}
 				onClick={() => onPanel('objects')}
@@ -86,6 +92,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 			</RailButton>
 			<RailButton
 				label={dataWindow.title}
+				text={rail.data}
 				side="left"
 				active={panels.data}
 				onClick={() => onPanel('data')}
@@ -94,6 +101,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 			</RailButton>
 			<RailButton
 				label={symbolInfo.title}
+				text={rail.info}
 				side="left"
 				active={panels.info}
 				onClick={() => onPanel('info')}
@@ -103,6 +111,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 			<span className="mt-auto" />
 			<RailButton
 				label={toolbar.editor}
+				text={rail.scripts}
 				side="left"
 				active={panels.editor}
 				onClick={() => onPanel('editor')}
@@ -111,6 +120,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 			</RailButton>
 			<RailButton
 				label={paper.toggle}
+				text={rail.practice}
 				side="left"
 				active={panels.paper}
 				onClick={() => onPanel('paper')}
@@ -119,13 +129,20 @@ export const SideRail = ({ panels, activeAlerts, onPanel, onHelp }: SideRailProp
 			</RailButton>
 			<RailButton
 				label={toolbar.tester}
+				text={rail.tester}
 				side="left"
 				active={panels.tester}
 				onClick={() => onPanel('tester')}
 			>
 				<IconReportAnalytics />
 			</RailButton>
-			<RailButton label={toolbar.shortcuts} side="left" onClick={onHelp}>
+			<RailButton
+				label={guide.title}
+				text={rail.help}
+				side="left"
+				active={helping}
+				onClick={onHelp}
+			>
 				<IconHelpCircle />
 			</RailButton>
 		</nav>

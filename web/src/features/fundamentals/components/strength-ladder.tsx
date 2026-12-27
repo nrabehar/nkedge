@@ -10,7 +10,7 @@ export const StrengthLadder = ({
 	board: BiasBoard
 	highlight: readonly string[]
 }) => (
-	<ul className="grid grid-cols-2 gap-x-4 gap-y-1 px-3 pb-3">
+	<ul className="grid grid-cols-2 gap-x-4 gap-y-1 px-4 pb-3">
 		{strengthLadder(board).map((row) => (
 			<li
 				key={row.subject}
@@ -21,7 +21,7 @@ export const StrengthLadder = ({
 			>
 				<span
 					className={cn(
-						'font-data text-[11px]',
+						'font-data text-xs',
 						highlight.includes(row.subject) && 'font-semibold',
 					)}
 				>
@@ -37,7 +37,7 @@ export const StrengthLadder = ({
 						style={{ width: `${Math.min(1, Math.abs(row.score)) * 50}%` }}
 					/>
 				</span>
-				<span className="text-right font-data text-[10px] tabular-nums">
+				<span className="text-right font-data text-xs tabular-nums">
 					{signedPercent(row.score)}
 				</span>
 			</li>

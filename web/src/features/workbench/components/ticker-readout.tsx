@@ -123,9 +123,12 @@ export function TickerReadout({
 				</div>
 			)}
 			{showStatus && instrument && (
-				<span className="hidden shrink-0 items-center gap-2 text-[11px] whitespace-nowrap text-muted-foreground xl:flex">
+				<span
+					title={copy.market[market]}
+					className="hidden shrink-0 items-center gap-2 text-[11px] whitespace-nowrap text-muted-foreground xl:flex"
+				>
 					<span aria-hidden className={cn('size-1.5 rounded-full', LED[market])} />
-					{copy.market[market]}
+					<span className="max-[1720px]:sr-only">{copy.market[market]}</span>
 				</span>
 			)}
 		</div>

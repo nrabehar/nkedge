@@ -7,7 +7,7 @@ import { ConfirmButton } from '@ui/confirm-button'
 import { Button } from '@ui/button'
 
 import { accessApi } from '../api/access-api'
-import { words, useAccessModel } from '#/auth'
+import { roleName, useAccessModel } from '#/auth'
 
 import { accessCopy as copy, fillIn } from '../copy'
 import { grantableRelations, membershipRelation } from '../engine/model'
@@ -67,6 +67,8 @@ export const GroupPage = ({ groupId }: { groupId: string }) => {
 						)}
 						<ConfirmButton
 							label={copy.common.delete}
+							title={`${copy.common.delete} ${group.name}?`}
+							phrase={group.name}
 							question={copy.groups.deleteQuestion}
 							onConfirm={() =>
 								remove.mutate(undefined, {
@@ -79,6 +81,7 @@ export const GroupPage = ({ groupId }: { groupId: string }) => {
 			/>
 			{editing && (
 				<NameForm
+					title={`${copy.common.edit} ${group.name}`}
 					initial={{ name: group.name, description: group.description }}
 					submitLabel={copy.common.save}
 					pending={update.isPending}
@@ -94,7 +97,7 @@ export const GroupPage = ({ groupId }: { groupId: string }) => {
 				return (
 					<PageSection
 						key={relation.name}
-						title={words(relation.name)}
+						title={roleName(GROUP, relation.name)}
 						actions={
 							adding !== relation.name && (
 								<Button
@@ -103,7 +106,9 @@ export const GroupPage = ({ groupId }: { groupId: string }) => {
 									onClick={() => setAdding(relation.name)}
 								>
 									<IconPlus aria-hidden="true" />
-									{fillIn(copy.groups.add, { relation: words(relation.name) })}
+									{fillIn(copy.groups.add, {
+										relation: roleName(GROUP, relation.name),
+									})}
 								</Button>
 							)
 						}

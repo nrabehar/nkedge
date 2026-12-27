@@ -6,6 +6,8 @@ model MacroSource {
   config    Json
   enabled   Boolean @default(true)
 
+  pollSeconds Int? @map("poll_seconds")
+
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 

@@ -177,6 +177,9 @@ export const accountCopy = {
 		via: 'Signed in with {methods}',
 	},
 	tokens: {
+		formTitle: 'New API token',
+		formHint: 'Give it only the access the script needs. You can revoke it at any time.',
+		incomplete: 'Give it a name and pick at least one scope.',
 		title: 'API tokens',
 		description:
 			'Let scripts and integrations call the API as you, limited to the scopes you pick.',
@@ -191,7 +194,6 @@ export const accountCopy = {
 		copyNow: 'Copy this token now. It will not be shown again.',
 		copy: 'Copy',
 		copied: 'Copied',
-		done: 'Done',
 		revoke: 'Revoke',
 		revoked: 'Revoked',
 		lastUsed: 'Last used',
@@ -209,6 +211,15 @@ export const accountCopy = {
 	activity: {
 		title: 'Recent activity',
 		empty: 'Nothing recorded yet.',
+		details: 'Details',
+		hide: 'Hide',
+		refused: 'Refused',
+		failed: 'Failed',
+		when: 'When',
+		from: 'IP address',
+		device: 'Device',
+		action: 'Event',
+		target: 'About',
 	},
 	data: {
 		title: 'Your data',

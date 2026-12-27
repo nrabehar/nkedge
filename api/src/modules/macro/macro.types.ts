@@ -34,6 +34,7 @@ export interface SourceView {
   kind: string | null;
   config: Record<string, string>;
   enabled: boolean;
+  pollSeconds: number | null;
   seriesCount: number;
   health: SourceHealthView | null;
   status: SourceStatus;

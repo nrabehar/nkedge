@@ -98,6 +98,11 @@ export const EntityPicker = ({
 					setOpen(true)
 				}}
 			/>
+			{open && results.data?.length === 0 && (
+				<output className="absolute z-20 mt-1 w-full rounded-lg bg-popover px-3 py-2.5 text-sm text-muted-foreground shadow-lg ring-1 ring-foreground/10">
+					{copy.grants.noResult}
+				</output>
+			)}
 			{options.length > 0 && (
 				<Listbox
 					id={listId}

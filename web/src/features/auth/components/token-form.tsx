@@ -2,12 +2,13 @@ import { IconCheck, IconCopy } from '@tabler/icons-react'
 import { useId, useState } from 'react'
 
 import { Button } from '@ui/button'
+import { DetailDialog, FormDialog } from '@ui/form-dialog'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
 import type { CreatedToken, TokenInput } from '../api/schemas'
 import { accountCopy as copy, fillAuth } from '../copy'
-import { words } from '../engine/describe-grant'
+import { actionName, kindName } from '../engine/plain-access'
 import { ALL_SCOPES, scopeCovers, scopeGroups, toggleScope } from '../engine/scopes'
 import { useAccessModel } from '../hooks/use-model'
 
@@ -31,10 +32,16 @@ export const TokenForm = ({
 	const groups = model.data ? scopeGroups(model.data) : []
 
 	return (
-		<form
-			className="flex flex-col gap-4 rounded-lg border p-4"
-			onSubmit={(event) => {
-				event.preventDefault()
+		<FormDialog
+			size="lg"
+			title={copy.tokens.formTitle}
+			description={copy.tokens.formHint}
+			submitLabel={copy.tokens.create}
+			pending={pending}
+			disabled={name.trim() === '' || scopes.length === 0}
+			disabledReason={copy.tokens.incomplete}
+			onClose={onCancel}
+			onSubmit={() => {
 				const days = Number(expiry)
 				onSubmit({
 					name: name.trim(),
@@ -83,7 +90,7 @@ export const TokenForm = ({
 				<div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
 					{groups.map((group) => (
 						<div key={group.type} className="flex flex-col gap-1.5">
-							<label className="flex items-center gap-2 text-sm font-medium capitalize">
+							<label className="flex items-center gap-2 text-sm font-medium">
 								<input
 									type="checkbox"
 									className="size-4 accent-primary"
@@ -94,7 +101,7 @@ export const TokenForm = ({
 										)
 									}
 								/>
-								{words(group.type)}
+								{kindName(group.type)}
 								<span className="text-xs font-normal text-muted-foreground normal-case">
 									{copy.tokens.all}
 								</span>
@@ -114,46 +121,30 @@ export const TokenForm = ({
 											)
 										}
 									/>
-									{words(scope.permission)}
+									{actionName(group.type, scope.permission)}
 								</label>
 							))}
 						</div>
 					))}
 				</div>
 			</fieldset>
-			<div className="flex gap-2">
-				<Button
-					type="submit"
-					size="sm"
-					disabled={pending || name.trim() === '' || scopes.length === 0}
-				>
-					{copy.tokens.create}
-				</Button>
-				<Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-					{copy.cancel}
-				</Button>
-			</div>
-		</form>
+		</FormDialog>
 	)
 }
 
 export const TokenReveal = ({ created, onDone }: { created: CreatedToken; onDone: () => void }) => {
 	const [copied, setCopied] = useState(false)
 	return (
-		<div
-			aria-live="polite"
-			className="flex flex-col gap-3 rounded-lg border border-primary/40 p-4"
-		>
-			<p className="text-sm font-medium">{copy.tokens.copyNow}</p>
+		<DetailDialog title={created.view.name} description={copy.tokens.copyNow} onClose={onDone}>
 			<div className="flex gap-2">
 				<Input
 					readOnly
+					aria-label={created.view.name}
 					value={created.token}
 					className="font-mono text-xs"
 					onFocus={(event) => event.target.select()}
 				/>
 				<Button
-					variant="outline"
 					onClick={() => {
 						void navigator.clipboard
 							.writeText(created.token)
@@ -164,11 +155,6 @@ export const TokenReveal = ({ created, onDone }: { created: CreatedToken; onDone
 					{copied ? copy.tokens.copied : copy.tokens.copy}
 				</Button>
 			</div>
-			<div>
-				<Button size="sm" onClick={onDone}>
-					{copy.tokens.done}
-				</Button>
-			</div>
-		</div>
+		</DetailDialog>
 	)
 }

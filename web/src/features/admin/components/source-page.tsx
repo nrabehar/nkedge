@@ -1,6 +1,7 @@
 import {
 	IconDatabasePlus,
 	IconKey,
+	IconPencil,
 	IconPlayerPause,
 	IconPlayerPlay,
 	IconPlugConnected,
@@ -9,14 +10,15 @@ import {
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { cn } from '$/cn'
+import { useCan } from '#/auth'
 import { Button } from '@ui/button'
-import { InstrumentIcon } from '@ui/instrument-icon'
+import { DetailDialog } from '@ui/form-dialog'
 import { ProviderLogo } from '@ui/provider-logo'
+import { Status } from '@ui/status'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
-import { missingSeries, needsAttention, resolutionOrder } from '../engine/collection'
+import { missingSeries, resolutionOrder } from '../engine/collection'
 import { secretNameOf } from '../engine/provider-fields'
 import {
 	useAdminInstruments,
@@ -25,13 +27,13 @@ import {
 	useSources,
 	useTargets,
 } from '../hooks/use-admin'
-import { pickMiddle } from '../engine/signal'
-import { adminCopy as copy } from '../copy'
+import { adminCopy as copy, count, fill } from '../copy'
 import { PageHeader, PageLoading, PageNotice, PageSection } from '@ui/page-layout'
 import { ConfirmButton } from '@ui/confirm-button'
-import { SeriesTrace } from './channel'
+import { SourceForm } from './source-form'
+import { SeriesInspector } from './series-inspector'
+import { InstrumentLine } from './instrument-line'
 import { InstrumentBrowser } from './instrument-browser'
-import { EnabledBadge } from './state-badge'
 
 const BackToSources = () => (
 	<Button asChild variant="outline" size="sm">
@@ -39,13 +41,22 @@ const BackToSources = () => (
 	</Button>
 )
 
-export const SourcePage = ({ sourceId }: { sourceId: string }) => {
+export const SourcePage = ({
+	sourceId,
+	selected,
+}: {
+	sourceId: string
+	selected: string | undefined
+}) => {
+	const canOpenSecrets = useCan('manage_secrets')
 	const navigate = useNavigate()
 	const sources = useSources()
 	const providers = useProviders()
 	const instruments = useAdminInstruments()
 	const targets = useTargets()
+	const canManage = useCan('manage_sources')
 	const [browsing, setBrowsing] = useState(false)
+	const [editing, setEditing] = useState(false)
 
 	const toggle = useAdminMutation(
 		(args: { id: string; enabled: boolean }) =>
@@ -122,11 +133,7 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 				meta={
 					<>
 						<span>{provider?.label ?? source.provider}</span>
-						<EnabledBadge
-							enabled={source.enabled}
-							on={copy.common.enabled}
-							off={copy.common.disabled}
-						/>
+						{!source.enabled && <Status level="off">{copy.sources.pausedNote}</Status>}
 						<span>
 							{copy.common.updated} {source.updatedAt.toLocaleString()}
 						</span>
@@ -134,6 +141,12 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 				}
 				actions={
 					<>
+						{canManage && provider && (
+							<Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+								<IconPencil aria-hidden="true" />
+								{copy.sources.edit}
+							</Button>
+						)}
 						<Button
 							variant="outline"
 							size="sm"
@@ -160,7 +173,18 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 						</Button>
 						<ConfirmButton
 							label={copy.common.delete}
+							title={`${copy.common.delete} ${source.name}?`}
 							question={copy.sources.confirmDelete}
+							blocked={
+								own.length > 0 &&
+								fill(copy.sources.deleteBlocked, {
+									instruments: count(
+										own.length,
+										copy.sources.instrument.one,
+										copy.sources.instrument.many,
+									),
+								})
+							}
 							onConfirm={() =>
 								remove.mutate(source.id, {
 									onSuccess: () => void navigate({ to: '/admin/sources' }),
@@ -173,7 +197,7 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 
 			{fields.length > 0 && (
 				<section aria-label={copy.sources.settings}>
-					<dl className="grid gap-x-6 gap-y-4 border-y py-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+					<dl className="grid gap-x-6 gap-y-4 rounded-xl border bg-card px-5 py-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
 						{fields.map((field) => {
 							const value = source.config[field.key]
 							const secret = field.secret ? secretNameOf(value) : undefined
@@ -181,7 +205,7 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 								<div key={field.key} className="flex min-w-0 flex-col gap-0.5">
 									<dt className="text-xs text-muted-foreground">{field.label}</dt>
 									<dd className="truncate" title={secret ?? value}>
-										{secret ? (
+										{secret && canOpenSecrets ? (
 											<Link
 												to="/admin/secrets"
 												className="inline-flex items-center gap-1 font-mono text-xs hover:underline"
@@ -190,7 +214,7 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 												{secret}
 											</Link>
 										) : (
-											(value ?? '—')
+											(secret ?? value ?? '—')
 										)}
 									</dd>
 								</div>
@@ -221,12 +245,7 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 								{copy.sources.collectMissing}
 							</Button>
 						)}
-						<Button
-							size="sm"
-							variant={browsing ? 'secondary' : 'default'}
-							aria-expanded={browsing}
-							onClick={() => setBrowsing(!browsing)}
-						>
+						<Button size="sm" onClick={() => setBrowsing(true)}>
 							<IconPlus aria-hidden="true" />
 							{copy.sources.browse}
 						</Button>
@@ -237,88 +256,59 @@ export const SourcePage = ({ sourceId }: { sourceId: string }) => {
 					<InstrumentBrowser source={source} onClose={() => setBrowsing(false)} />
 				)}
 				{own.length === 0 ? (
-					<PageNotice>{copy.sources.instrumentsEmpty}</PageNotice>
+					<PageNotice
+						title={copy.sources.instrumentsEmpty}
+						action={
+							<Button size="sm" onClick={() => setBrowsing(true)}>
+								<IconPlus aria-hidden="true" />
+								{copy.sources.browse}
+							</Button>
+						}
+					>
+						{copy.sources.instrumentsEmptyHint}
+					</PageNotice>
 				) : (
-					<div className="relative overflow-x-auto">
-						<table className="w-full min-w-[40rem] border-b text-sm">
-							<thead className="text-left text-xs text-muted-foreground">
-								<tr>
-									<th className="px-4 py-2 font-medium">{copy.sources.symbol}</th>
-									<th className="px-4 py-2 font-medium">{copy.sources.type}</th>
-									<th className="hidden w-36 px-4 py-2 font-medium md:table-cell">
-										<span className="sr-only">{copy.sources.trace}</span>
-									</th>
-									<th className="px-4 py-2 font-medium">{copy.sources.series}</th>
-									<th className="relative px-4 py-2">
-										<span className="sr-only">{copy.common.actions}</span>
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{own.map((item) => {
-									const series = seriesOf(item.id)
-									const summary = pickMiddle(series)
-									return (
-										<tr key={item.id} className="border-t">
-											<td className="px-4 py-2">
-												<span className="flex items-center gap-2">
-													<InstrumentIcon instrument={item} />
-													<span className="font-mono">{item.symbol}</span>
-													<span className="truncate text-muted-foreground">
-														{item.name}
-													</span>
-												</span>
-											</td>
-											<td className="px-4 py-2 text-muted-foreground lowercase first-letter:uppercase">
-												{item.type}
-											</td>
-											<td className="hidden px-4 py-2 md:table-cell">
-												{summary && (
-													<SeriesTrace
-														target={summary}
-														className="h-7 w-28"
-													/>
-												)}
-											</td>
-											<td className="px-4 py-2">
-												<ul className="flex flex-wrap gap-x-1 gap-y-0.5">
-													{series.map((target) => (
-														<li key={target.id}>
-															<Link
-																to="/admin"
-																search={{ series: target.id }}
-																aria-label={`${target.symbol} ${target.resolution}: ${copy.monitor.states[target.state]}`}
-																className={cn(
-																	'rounded-sm px-1 py-0.5 font-mono text-xs text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-																	needsAttention(target.state) &&
-																		'text-warning',
-																	!target.enabled &&
-																		'line-through',
-																)}
-															>
-																{target.resolution}
-															</Link>
-														</li>
-													))}
-												</ul>
-											</td>
-											<td className="px-4 py-2 text-right">
-												<ConfirmButton
-													compact
-													label={`${copy.common.delete} ${item.symbol}`}
-													onConfirm={() =>
-														removeInstrument.mutate(item.id)
-													}
-												/>
-											</td>
-										</tr>
-									)
-								})}
-							</tbody>
-						</table>
-					</div>
+					<ul className="divide-y overflow-hidden rounded-xl border bg-card">
+						{own.map((item) => {
+							const series = seriesOf(item.id)
+							return (
+								<InstrumentLine
+									key={item.id}
+									instrument={item}
+									series={series}
+									action={
+										<ConfirmButton
+											compact
+											label={`${copy.common.delete} ${item.symbol}`}
+											question={fill(copy.sources.confirmInstrument, {
+												series: count(
+													series.length,
+													copy.sources.seriesCount.one,
+													copy.sources.seriesCount.many,
+												),
+											})}
+											onConfirm={() => removeInstrument.mutate(item.id)}
+										/>
+									}
+								/>
+							)
+						})}
+					</ul>
 				)}
 			</PageSection>
+			{editing && provider && (
+				<DetailDialog
+					title={fill(copy.sources.editTitle, { name: source.name })}
+					description={copy.sources.editDescription}
+					onClose={() => setEditing(false)}
+				>
+					<SourceForm
+						editing={{ source, fields: provider.fields }}
+						onSaved={() => setEditing(false)}
+					/>
+				</DetailDialog>
+			)}
+			<SeriesInspector selected={selected} />
 		</>
 	)
 }

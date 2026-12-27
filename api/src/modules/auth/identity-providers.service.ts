@@ -120,8 +120,11 @@ export class IdentityProvidersService {
     private readonly appConfig: ConfigService,
   ) {}
 
-  presets(): IdentityPreset[] {
-    return IDENTITY_PRESETS;
+  presets(): (IdentityPreset & { callbackUrl: string })[] {
+    return IDENTITY_PRESETS.map((preset) => ({
+      ...preset,
+      callbackUrl: this.callbackUrl(preset.key),
+    }));
   }
 
   callbackUrl(slug: string): string {

@@ -4,8 +4,12 @@ import { useState } from 'react'
 import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 import { ConfirmButton } from '@ui/confirm-button'
 import { Button } from '@ui/button'
+import { Field } from '@ui/field'
+import { FormDialog } from '@ui/form-dialog'
 import { Input } from '@ui/input'
-import { Select } from '@ui/select'
+import { Segmented } from '@ui/segmented'
+import { Status } from '@ui/status'
+import { Textarea } from '@ui/textarea'
 
 import {
 	accessApi,
@@ -42,10 +46,17 @@ const AppForm = ({
 	const [certificates, setCertificates] = useState(client?.certificateHashes.join('\n') ?? '')
 
 	return (
-		<form
-			className="flex flex-col gap-4 rounded-lg border p-4"
-			onSubmit={(event) => {
-				event.preventDefault()
+		<FormDialog
+			title={client ? `${copy.common.edit} ${client.name}` : copy.apps.add}
+			description={copy.apps.description}
+			submitLabel={client ? copy.common.save : copy.common.create}
+			pending={pending}
+			disabled={
+				!name.trim() || !clientId.trim() || !appId.trim() || lines(redirects).length === 0
+			}
+			disabledReason={copy.apps.incomplete}
+			onClose={onCancel}
+			onSubmit={() =>
 				onSubmit({
 					clientId: clientId.trim(),
 					name: name.trim(),
@@ -55,95 +66,78 @@ const AppForm = ({
 					certificateHashes: platform === 'android' ? lines(certificates) : [],
 					enabled: client?.enabled ?? true,
 				})
-			}}
+			}
 		>
-			<div className="grid gap-3 sm:grid-cols-2">
-				<label className="flex flex-col gap-1.5 text-sm">
-					{copy.common.name}
+			<Field label={copy.common.name}>
+				{(control) => (
 					<Input
+						{...control}
 						value={name}
 						maxLength={80}
 						onChange={(event) => setName(event.target.value)}
 					/>
-				</label>
-				<label className="flex flex-col gap-1.5 text-sm">
-					{copy.apps.clientId}
+				)}
+			</Field>
+			<div className="flex flex-col gap-1.5">
+				<span className="text-sm font-medium">{copy.apps.platform}</span>
+				<Segmented
+					label={copy.apps.platform}
+					className="w-fit"
+					value={platform}
+					options={PLATFORMS.map((value) => ({
+						value,
+						label: copy.apps.platforms[value],
+					}))}
+					onChange={setPlatform}
+				/>
+			</div>
+			<Field label={copy.apps.appId} hint={copy.apps.appIdHints[platform]}>
+				{(control) => (
 					<Input
-						value={clientId}
-						className="font-mono"
-						onChange={(event) => setClientId(event.target.value)}
-					/>
-				</label>
-				<div className="flex flex-col gap-1.5 text-sm">
-					{copy.apps.platform}
-					<Select
-						aria-label={copy.apps.platform}
-						value={platform}
-						onValueChange={(value) => {
-							const next = PLATFORMS.find((item) => item === value)
-							if (next) setPlatform(next)
-						}}
-					>
-						{PLATFORMS.map((item) => (
-							<option key={item} value={item}>
-								{copy.apps.platforms[item]}
-							</option>
-						))}
-					</Select>
-				</div>
-				<label className="flex flex-col gap-1.5 text-sm">
-					{copy.apps.appId}
-					<Input
+						{...control}
 						value={appId}
+						spellCheck={false}
 						className="font-mono"
 						onChange={(event) => setAppId(event.target.value)}
 					/>
-					<span className="text-xs text-muted-foreground">{copy.apps.appIdHint}</span>
-				</label>
-				<label className="flex flex-col gap-1.5 text-sm">
-					{copy.apps.redirects}
-					<textarea
+				)}
+			</Field>
+			<Field label={copy.apps.clientId} hint={copy.apps.clientIdHint}>
+				{(control) => (
+					<Input
+						{...control}
+						value={clientId}
+						spellCheck={false}
+						className="font-mono"
+						onChange={(event) => setClientId(event.target.value)}
+					/>
+				)}
+			</Field>
+			<Field label={copy.apps.redirects} hint={copy.apps.redirectsHint}>
+				{(control) => (
+					<Textarea
+						{...control}
 						value={redirects}
-						rows={3}
-						className="rounded-lg border bg-transparent px-2.5 py-1.5 font-mono text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+						spellCheck={false}
+						className="min-h-20 font-mono"
 						onChange={(event) => setRedirects(event.target.value)}
 					/>
-					<span className="text-xs text-muted-foreground">{copy.apps.redirectsHint}</span>
-				</label>
-				{platform === 'android' && (
-					<label className="flex flex-col gap-1.5 text-sm">
-						{copy.apps.certificates}
-						<textarea
+				)}
+			</Field>
+			{platform === 'android' && (
+				<Field label={copy.apps.certificates} hint={copy.apps.certificatesHint}>
+					{(control) => (
+						<Textarea
+							{...control}
 							value={certificates}
-							rows={3}
-							className="rounded-lg border bg-transparent px-2.5 py-1.5 font-mono text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+							spellCheck={false}
+							className="min-h-20 font-mono text-xs"
 							onChange={(event) => setCertificates(event.target.value)}
 						/>
-						<span className="text-xs text-muted-foreground">
-							{copy.apps.certificatesHint}
-						</span>
-					</label>
-				)}
-			</div>
-			<div className="flex gap-2">
-				<Button
-					type="submit"
-					size="sm"
-					disabled={
-						pending ||
-						!name.trim() ||
-						!clientId.trim() ||
-						!appId.trim() ||
-						lines(redirects).length === 0
-					}
-				>
-					{client ? copy.common.save : copy.common.create}
-				</Button>
-				<Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-					{copy.common.cancel}
-				</Button>
-			</div>
-		</form>
+					)}
+				</Field>
+			)}
+		</FormDialog>
 	)
 }
 
@@ -169,12 +163,10 @@ export const AppsPage = () => {
 				title={copy.apps.title}
 				description={copy.apps.description}
 				actions={
-					!adding && (
-						<Button size="sm" onClick={() => setAdding(true)}>
-							<IconPlus aria-hidden="true" />
-							{copy.apps.add}
-						</Button>
-					)
+					<Button size="sm" onClick={() => setAdding(true)}>
+						<IconPlus aria-hidden="true" />
+						{copy.apps.add}
+					</Button>
 				}
 			/>
 			{adding && (
@@ -187,40 +179,39 @@ export const AppsPage = () => {
 				/>
 			)}
 			{clients.isPending && <PageLoading />}
-			{clients.data && list.length === 0 && !adding && (
-				<PageNotice>{copy.apps.empty}</PageNotice>
+			{clients.data && list.length === 0 && (
+				<PageNotice title={copy.apps.emptyTitle}>{copy.apps.empty}</PageNotice>
 			)}
 			{list.length > 0 && (
 				<ul className="flex flex-col gap-3">
 					{list.map((client) => {
 						const Icon = client.platform === 'ios' ? IconBrandApple : IconBrandAndroid
-						return editing === client.id ? (
-							<li key={client.id}>
-								<AppForm
-									client={client}
-									pending={update.isPending}
-									onCancel={() => setEditing(null)}
-									onSubmit={(body) =>
-										update.mutate(
-											{ id: client.id, body },
-											{ onSuccess: () => setEditing(null) },
-										)
-									}
-								/>
-							</li>
-						) : (
+						return (
 							<li
 								key={client.id}
 								className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm"
 							>
+								{editing === client.id && (
+									<AppForm
+										client={client}
+										pending={update.isPending}
+										onCancel={() => setEditing(null)}
+										onSubmit={(body) =>
+											update.mutate(
+												{ id: client.id, body },
+												{ onSuccess: () => setEditing(null) },
+											)
+										}
+									/>
+								)}
 								<span className="flex min-w-0 flex-col gap-0.5">
 									<span className="flex items-center gap-2 font-medium">
 										<Icon aria-hidden="true" className="size-4" />
 										{client.name}
 										{!client.enabled && (
-											<span className="rounded-md bg-muted px-1.5 py-0.5 text-[0.7rem] font-normal text-muted-foreground">
+											<Status level="off" className="text-xs font-normal">
 												{copy.common.disabled}
-											</span>
+											</Status>
 										)}
 									</span>
 									<span className="font-mono text-xs text-muted-foreground">

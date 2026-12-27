@@ -1,4 +1,5 @@
 import { limitReached, type AccountUsage, type AiLimits } from './ai-limits';
+import type { AiSettings } from './ai-settings';
 
 export interface ProviderStats {
   latencyMs: number;
@@ -24,12 +25,8 @@ export interface Candidate {
 }
 
 const MIN_SLOTS = 1;
-const MAX_SLOTS = 6;
-const DEFAULT_SLOTS = 4;
 const REQUESTS_PER_SLOT = 6;
-const MIN_HEDGE_MS = 1500;
 const MIN_LOAD = 0.05;
-const MAX_HEDGE_MS = 20_000;
 
 const share = (used: number, limit: number | undefined): number =>
   limit === undefined ? 1 : Math.max(0, 1 - used / limit);
@@ -42,11 +39,16 @@ export const headroom = (usage: AccountUsage, limits: AiLimits): number =>
     share(usage.dayTokens, limits.tokensPerDay),
   );
 
-export const slotsFor = (limits: AiLimits): number =>
+export type SlotSettings = Pick<
+  AiSettings,
+  'parallelCalls' | 'maxParallelCalls'
+>;
+
+export const slotsFor = (limits: AiLimits, settings: SlotSettings): number =>
   limits.requestsPerMinute === undefined
-    ? DEFAULT_SLOTS
+    ? settings.parallelCalls
     : Math.min(
-        MAX_SLOTS,
+        settings.maxParallelCalls,
         Math.max(
           MIN_SLOTS,
           Math.floor(limits.requestsPerMinute / REQUESTS_PER_SLOT),
@@ -57,11 +59,12 @@ const providerScore = (
   candidate: Candidate,
   plannedTokens: number,
   now: number,
+  settings: SlotSettings,
 ): number => {
   if (candidate.cooldownUntil && candidate.cooldownUntil.getTime() > now)
     return 0;
   if (limitReached(candidate.usage, candidate.limits, plannedTokens)) return 0;
-  const slots = slotsFor(candidate.limits);
+  const slots = slotsFor(candidate.limits, settings);
   const { latencyMs, reliability, agreement, inFlight } = candidate.stats;
   const room = Math.sqrt(headroom(candidate.usage, candidate.limits));
   const speed = 1 / (1 + latencyMs / 5000);
@@ -74,18 +77,25 @@ export const rankCandidates = <T extends Candidate>(
   candidates: readonly T[],
   plannedTokens: number,
   now: number,
+  settings: SlotSettings,
 ): T[] =>
   candidates
     .map((candidate) => ({
       candidate,
-      score: providerScore(candidate, plannedTokens, now),
+      score: providerScore(candidate, plannedTokens, now, settings),
     }))
     .filter((entry) => entry.score > 0)
     .toSorted((a, b) => b.score - a.score)
     .map((entry) => entry.candidate);
 
-export const hedgeDelayMs = (stats: ProviderStats): number =>
-  Math.min(MAX_HEDGE_MS, Math.max(MIN_HEDGE_MS, stats.latencyMs * 2));
+export const hedgeDelayMs = (
+  stats: ProviderStats,
+  settings: Pick<AiSettings, 'raceMinSeconds' | 'raceMaxSeconds'>,
+): number =>
+  Math.min(
+    settings.raceMaxSeconds * 1000,
+    Math.max(settings.raceMinSeconds * 1000, stats.latencyMs * 2),
+  );
 
 export const diverseOrder = <T extends { account: string }>(
   ranked: readonly T[],

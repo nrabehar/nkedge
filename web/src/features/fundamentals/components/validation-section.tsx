@@ -3,7 +3,7 @@ import { PageLoading, PageSection } from '@ui/page-layout'
 
 import { factorName, fundamentalsCopy } from '../copy'
 import { horizonLabel, validationGrid, type ValidationCell } from '../engine/bias-format'
-import { useValidations } from '../hooks/use-fundamentals'
+import { useBiasSettings, useValidations } from '../hooks/use-fundamentals'
 
 const copy = fundamentalsCopy.validation
 
@@ -22,8 +22,18 @@ const Cell = ({ cell }: { cell: ValidationCell | undefined }) => {
 				cell.passed && 'bg-up/10',
 			)}
 		>
-			<span className={cn('block', cell.passed ? 'text-up' : 'text-foreground')}>
-				{copy.ic} {cell.ic.toFixed(3)}
+			<span className="flex items-baseline justify-between gap-2">
+				<span className={cn(cell.passed ? 'text-up' : 'text-foreground')}>
+					{copy.ic} {cell.ic.toFixed(3)}
+				</span>
+				<span
+					className={cn(
+						'font-sans text-[10px]',
+						cell.passed ? 'text-up' : 'text-muted-foreground',
+					)}
+				>
+					{cell.passed ? copy.passed : copy.held}
+				</span>
 			</span>
 			<span className="block text-muted-foreground">
 				{copy.t} {cell.tStat.toFixed(1)} · {copy.hit} {Math.round(cell.hitRate * 100)}% ·{' '}
@@ -35,10 +45,16 @@ const Cell = ({ cell }: { cell: ValidationCell | undefined }) => {
 
 export const ValidationSection = () => {
 	const validations = useValidations()
+	const settings = useBiasSettings()
 	const grid = validationGrid(validations.data ?? [])
 	return (
 		<PageSection title={copy.title}>
 			<p className="max-w-3xl text-sm text-muted-foreground">{copy.description}</p>
+			{settings.data && (
+				<p className="font-data text-xs text-muted-foreground">
+					{copy.bars(settings.data.validation)}
+				</p>
+			)}
 			{validations.isPending && <PageLoading />}
 			{validations.data?.length === 0 && (
 				<p className="text-sm text-muted-foreground">{copy.empty}</p>

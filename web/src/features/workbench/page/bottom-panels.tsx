@@ -28,6 +28,7 @@ type Props = {
 	scripts: ScriptActions
 	indicatorSettings: IndicatorSettings
 	paper: PaperActions
+	onAddStrategy: () => void
 	prices: ReadonlyMap<string, number>
 }
 
@@ -38,6 +39,7 @@ export const BottomPanels = ({
 	scripts,
 	indicatorSettings,
 	paper,
+	onAddStrategy,
 	prices,
 }: Props) => {
 	const { editing } = scripts
@@ -84,6 +86,7 @@ export const BottomPanels = ({
 						data.setFocus((current) => ({ time, nonce: (current?.nonce ?? 0) + 1 }))
 					}
 					onProperties={indicatorSettings.setSettingsFor}
+					onAdd={onAddStrategy}
 					onClose={() =>
 						update((current) => ({
 							...current,

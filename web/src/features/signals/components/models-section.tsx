@@ -1,9 +1,12 @@
 import { IconPlus } from '@tabler/icons-react'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { apiErrorCode } from '$api/api-error'
+import { useCan } from '#/auth'
 import { Button } from '@ui/button'
-import { PageLoading, PageNotice, PageSection } from '@ui/page-layout'
+import { PageLoading, PageNotice } from '@ui/page-layout'
+import { Status } from '@ui/status'
 
 import { signalsApi, type Model } from '../api/signals-api'
 import { signalsCopy } from '../copy'
@@ -19,6 +22,7 @@ export const ModelsSection = () => {
 	const copy = signalsCopy.models
 	const models = useModels()
 	const strategies = useStrategies()
+	const canOpenLibrary = useCan('manage_library')
 	const [editing, setEditing] = useState<Editing>({ kind: 'closed' })
 	const [blocked, setBlocked] = useState<string>()
 
@@ -32,29 +36,60 @@ export const ModelsSection = () => {
 	const list = (models.data ?? []).toSorted((a, b) => a.name.localeCompare(b.name))
 	const close = () => setEditing({ kind: 'closed' })
 
+	const all = strategies.data ?? []
+	const runnable = all.filter((item) => item.runnable)
+	const canCreate = runnable.length > 0
+	const add = (
+		<Button size="sm" onClick={() => setEditing({ kind: 'new' })}>
+			<IconPlus aria-hidden="true" />
+			{copy.add}
+		</Button>
+	)
+	const library = canOpenLibrary && (
+		<Button asChild size="sm">
+			<Link to="/admin/library">{copy.noStrategy.action}</Link>
+		</Button>
+	)
+
 	return (
-		<PageSection
-			title={copy.title}
-			actions={
-				editing.kind === 'closed' && (
-					<Button size="sm" onClick={() => setEditing({ kind: 'new' })}>
-						<IconPlus aria-hidden="true" />
-						{copy.add}
-					</Button>
-				)
-			}
-		>
+		<section aria-label={copy.title} className="flex flex-col gap-4">
 			{editing.kind !== 'closed' && (
 				<ModelForm
 					key={editing.kind === 'edit' ? editing.model.id : 'new'}
-					strategies={strategies.data ?? []}
+					strategies={all}
 					model={editing.kind === 'edit' ? editing.model : undefined}
 					onDone={close}
 				/>
 			)}
-			{models.isPending && <PageLoading />}
-			{models.isSuccess && list.length === 0 && editing.kind === 'closed' && (
-				<PageNotice>{copy.empty}</PageNotice>
+			{(models.isPending || strategies.isPending) && <PageLoading />}
+			{models.isError && <Status level="critical">{copy.failed}</Status>}
+			{models.isSuccess && list.length > 0 && canCreate && (
+				<div className="flex justify-end">{add}</div>
+			)}
+			{models.isSuccess && list.length === 0 && strategies.isSuccess && (
+				<>
+					{canCreate && (
+						<PageNotice title={copy.none.title} action={add}>
+							{copy.none.text}
+						</PageNotice>
+					)}
+					{all.length === 0 && (
+						<PageNotice title={copy.noStrategy.title} action={library}>
+							{copy.noStrategy.text}
+						</PageNotice>
+					)}
+					{all.length > 0 && !canCreate && (
+						<PageNotice title={copy.notRunnable.title} action={library}>
+							{copy.notRunnable.text}
+							{all.map((item) => (
+								<span key={item.id} className="mt-2 block">
+									<span className="font-medium text-foreground">{item.name}</span>
+									{item.problem && `: ${item.problem}`}
+								</span>
+							))}
+						</PageNotice>
+					)}
+				</>
 			)}
 			{list.length > 0 && (
 				<ul aria-label={copy.caption} className="divide-y border-y">
@@ -76,6 +111,6 @@ export const ModelsSection = () => {
 					))}
 				</ul>
 			)}
-		</PageSection>
+		</section>
 	)
 }

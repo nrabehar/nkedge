@@ -11,11 +11,13 @@ import { useInstrumentDetails } from '../hooks/use-instruments'
 import { marketStatus, sessionKindOf } from '../engine/symbol-info'
 import type { SymbolStats } from '../engine/symbol-info'
 import { workbenchCopy } from '../copy'
+import { PanelEmpty, SidePanel } from './side-panel'
 
 type SymbolInfoPanelProps = {
 	instrument: Instrument | undefined
 	stats: SymbolStats | undefined
 	digits: number
+	onClose: () => void
 }
 
 const Row = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
@@ -25,7 +27,7 @@ const Row = ({ label, value, tone }: { label: string; value: string; tone?: stri
 	</div>
 )
 
-export const SymbolInfoPanel = ({ instrument, stats, digits }: SymbolInfoPanelProps) => {
+export const SymbolInfoPanel = ({ instrument, stats, digits, onClose }: SymbolInfoPanelProps) => {
 	const copy = workbenchCopy.symbolInfo
 	const [now, setNow] = useState(() => new Date())
 	const details = useInstrumentDetails(instrument?.id).data
@@ -37,10 +39,9 @@ export const SymbolInfoPanel = ({ instrument, stats, digits }: SymbolInfoPanelPr
 
 	if (!instrument) {
 		return (
-			<aside aria-label={copy.title} className="flex h-full w-72 shrink-0 flex-col border-l">
-				<h2 className="border-b px-3 py-2 text-sm font-semibold">{copy.title}</h2>
-				<p className="p-4 text-sm text-muted-foreground">{copy.empty}</p>
-			</aside>
+			<SidePanel title={copy.title} onClose={onClose}>
+				<PanelEmpty>{copy.empty}</PanelEmpty>
+			</SidePanel>
 		)
 	}
 	const kind = sessionKindOf(instrument.category)
@@ -55,8 +56,7 @@ export const SymbolInfoPanel = ({ instrument, stats, digits }: SymbolInfoPanelPr
 				: 'text-[var(--color-down)]'
 	const sign = stats && stats.change > 0 ? '+' : ''
 	return (
-		<aside aria-label={copy.title} className="flex h-full w-72 shrink-0 flex-col border-l">
-			<h2 className="border-b px-3 py-2 text-sm font-semibold">{copy.title}</h2>
+		<SidePanel title={copy.title} onClose={onClose}>
 			<div className="min-h-0 flex-1 overflow-y-auto pb-2">
 				<div className="border-b px-3 py-2">
 					<div className="text-base font-semibold">{instrument.symbol}</div>
@@ -111,6 +111,6 @@ export const SymbolInfoPanel = ({ instrument, stats, digits }: SymbolInfoPanelPr
 					<p className="px-3 py-2 text-sm text-muted-foreground">{copy.noData}</p>
 				)}
 			</div>
-		</aside>
+		</SidePanel>
 	)
 }

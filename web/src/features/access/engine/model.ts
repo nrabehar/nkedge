@@ -32,13 +32,16 @@ export const grantableTypes = (model: AccessModel): string[] =>
 export interface FixedSubject {
 	type: string
 	relation: string
+	wildcard?: boolean
 }
 
 const accepts = (relation: Relation, subject: FixedSubject): boolean =>
 	relation.subjects.some((value) => {
 		const option = parseSubject(value)
 		return (
-			!option.wildcard && option.type === subject.type && option.relation === subject.relation
+			option.wildcard === (subject.wildcard ?? false) &&
+			option.type === subject.type &&
+			option.relation === subject.relation
 		)
 	})
 
@@ -80,4 +83,18 @@ export const membershipRelation = (model: AccessModel, type: string): string | u
 			.map((option) => option.relation),
 	)
 	return grantableRelations(model, type).find((relation) => used.has(relation.name))?.name
+}
+
+export const receiversFor = (
+	model: AccessModel,
+	type: string | undefined,
+	relation: string | undefined,
+): SubjectOption[] => {
+	const types = type === undefined ? grantableTypes(model) : [type]
+	const values = types.flatMap((item) =>
+		grantableRelations(model, item)
+			.filter((candidate) => relation === undefined || candidate.name === relation)
+			.flatMap((candidate) => candidate.subjects),
+	)
+	return [...new Set(values)].map(parseSubject)
 }

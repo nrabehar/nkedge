@@ -14,7 +14,6 @@ import {
   type AiTarget,
 } from './ai-types';
 
-const TIMEOUT_MS = 60_000;
 const OPENAI_URL = 'https://api.openai.com/v1';
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -161,7 +160,7 @@ export const callProvider = async (
       method: 'POST',
       headers: { 'content-type': 'application/json', ...exchange.headers },
       body: JSON.stringify(exchange.body),
-      timeoutMs: TIMEOUT_MS,
+      timeoutMs: target.timeoutMs,
       attempts: 1,
       retryRateLimited: false,
       signal,

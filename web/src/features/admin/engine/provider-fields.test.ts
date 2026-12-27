@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildConfig, missingFields, secretNameOf, secretReference } from './provider-fields'
+import {
+	buildConfig,
+	missingFields,
+	secretNameOf,
+	secretReference,
+	freshSecretName,
+} from './provider-fields'
 import type { ProviderField } from './provider-fields'
 
 const fields: ProviderField[] = [
@@ -30,5 +36,12 @@ describe('provider fields', () => {
 		expect(secretNameOf(secretReference('a.b-c'))).toBe('a.b-c')
 		expect(secretNameOf('plain')).toBeUndefined()
 		expect(secretNameOf(undefined)).toBeUndefined()
+	})
+})
+
+describe('freshSecretName', () => {
+	it('derives a vault name from the source and never reuses one', () => {
+		expect(freshSecretName('Capital démo', 'apiKey', new Set())).toBe('capital-demo.apiKey')
+		expect(freshSecretName('A', 'key', new Set(['a.key', 'a.key-2']))).toBe('a.key-3')
 	})
 })

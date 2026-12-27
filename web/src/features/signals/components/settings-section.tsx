@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
-import { PageLoading, PageSection } from '@ui/page-layout'
+import { PageLoading } from '@ui/page-layout'
 
 import { signalsApi, type SignalSettings } from '../api/signals-api'
 import { signalsCopy } from '../copy'
@@ -25,14 +25,11 @@ const SettingsForm = ({ saved }: { saved: SignalSettings }) => {
 				if (changes && dirty) save.mutate(changes)
 			}}
 		>
-			<div className="grid gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-3">
-				{SETTING_GROUPS.map((group, step) => (
-					<fieldset key={group.key} className="flex min-w-0 flex-col bg-background p-4">
+			<div className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
+				{SETTING_GROUPS.map((group) => (
+					<fieldset key={group.key} className="flex min-w-0 flex-col">
 						<legend className="contents">
 							<span className="mb-4 flex items-baseline gap-2">
-								<span className="font-data text-[10px] text-muted-foreground tabular-nums">
-									{String(step + 1).padStart(2, '0')}
-								</span>
 								<span className="text-sm font-medium">
 									{copy.groups[group.key]}
 								</span>
@@ -88,20 +85,23 @@ const SettingsForm = ({ saved }: { saved: SignalSettings }) => {
 					</fieldset>
 				))}
 			</div>
-			<div className="flex gap-2">
-				<Button type="submit" size="sm" disabled={!dirty || save.isPending}>
-					{copy.save}
-				</Button>
-				<Button
-					type="button"
-					size="sm"
-					variant="ghost"
-					disabled={Object.keys(edits).length === 0}
-					onClick={() => setEdits({})}
-				>
-					{copy.reset}
-				</Button>
-			</div>
+			{Object.keys(edits).length > 0 && (dirty || changes === undefined) && (
+				<div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-lg border bg-popover px-4 py-3 shadow-lg">
+					<p aria-live="polite" className="mr-auto text-sm">
+						{changes === undefined ? (
+							<span className="text-destructive">{copy.invalid}</span>
+						) : (
+							copy.unsaved(Object.keys(changes).length)
+						)}
+					</p>
+					<Button type="button" size="sm" variant="ghost" onClick={() => setEdits({})}>
+						{copy.reset}
+					</Button>
+					<Button type="submit" size="sm" disabled={!dirty || save.isPending}>
+						{copy.save}
+					</Button>
+				</div>
+			)}
 		</form>
 	)
 }
@@ -109,7 +109,7 @@ const SettingsForm = ({ saved }: { saved: SignalSettings }) => {
 export const SettingsSection = () => {
 	const settings = useSignalSettings()
 	return (
-		<PageSection title={signalsCopy.settings.title}>
+		<section aria-label={signalsCopy.settings.title} className="flex flex-col gap-8">
 			<p className="max-w-3xl text-sm text-muted-foreground">
 				{signalsCopy.settings.description}
 			</p>
@@ -117,6 +117,6 @@ export const SettingsSection = () => {
 			{settings.data && (
 				<SettingsForm key={JSON.stringify(settings.data)} saved={settings.data} />
 			)}
-		</PageSection>
+		</section>
 	)
 }

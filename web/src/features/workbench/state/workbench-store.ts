@@ -90,3 +90,6 @@ export const useWorkbench = () => useSyncExternalStore(workbenchStore.subscribe,
 
 export const useHistoryFlags = () =>
 	useSyncExternalStore(workbenchStore.subscribe, workbenchStore.flags)
+
+export const openMarket = (instrumentId: string) =>
+	workbenchStore.update((state) => ({ ...state, instrumentId }))

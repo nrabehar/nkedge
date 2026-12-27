@@ -24,8 +24,7 @@ export const GroupsPage = () => {
 				title={copy.groups.title}
 				description={copy.groups.description}
 				actions={
-					canCreate &&
-					!open && (
+					canCreate && (
 						<Button size="sm" onClick={() => setOpen(true)}>
 							<IconPlus aria-hidden="true" />
 							{copy.groups.new}
@@ -35,6 +34,8 @@ export const GroupsPage = () => {
 			/>
 			{open && (
 				<NameForm
+					title={copy.groups.new}
+					intro={copy.groups.description}
 					submitLabel={copy.common.create}
 					pending={create.isPending}
 					onCancel={() => setOpen(false)}
@@ -42,8 +43,20 @@ export const GroupsPage = () => {
 				/>
 			)}
 			{groups.isPending && <PageLoading />}
-			{groups.data && list.length === 0 && !open && (
-				<PageNotice>{copy.groups.empty}</PageNotice>
+			{groups.data && list.length === 0 && (
+				<PageNotice
+					title={copy.groups.empty}
+					action={
+						canCreate && (
+							<Button size="sm" onClick={() => setOpen(true)}>
+								<IconPlus aria-hidden="true" />
+								{copy.groups.new}
+							</Button>
+						)
+					}
+				>
+					{copy.groups.emptyHint}
+				</PageNotice>
 			)}
 			{list.length > 0 && (
 				<ul className="flex flex-col divide-y rounded-lg border">

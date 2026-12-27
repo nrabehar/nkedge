@@ -1,11 +1,13 @@
-import { IconX } from '@tabler/icons-react'
+import { IconArrowDownRight, IconArrowUpRight, IconX } from '@tabler/icons-react'
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { useCan } from '#/auth'
 import { useNow } from '$/use-now'
 import { Button } from '@ui/button'
 
 import { factorName, fundamentalsCopy } from '../copy'
-import { countdown } from '../engine/bias-format'
+import { ageLabel, countdown } from '../engine/bias-format'
 import { useBiasBoard, useInstrumentBias, useReleases } from '../hooks/use-fundamentals'
 import { BiasDial } from './bias-dial'
 import { FactorLedger } from './factor-ledger'
@@ -15,21 +17,43 @@ import { StrengthLadder } from './strength-ladder'
 const copy = fundamentalsCopy.panel
 
 const Heading = ({ children }: { children: ReactNode }) => (
-	<h3 className="px-3 pt-3 pb-2 font-data text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-		{children}
-	</h3>
+	<h3 className="px-4 pt-5 pb-2 text-sm font-semibold">{children}</h3>
 )
 
 const Blackout = ({ title, until }: { title: string; until: string }) => {
 	const now = useNow(1000)
 	return (
-		<output className="mx-3 mb-3 flex items-center gap-2 border-l-2 border-warning bg-warning/10 px-2 py-1.5">
+		<output className="mx-4 my-3 flex items-center gap-2 border-l-2 border-warning bg-warning/10 px-2 py-1.5">
 			<span className="text-xs font-medium">{copy.blackout}</span>
 			<span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{title}</span>
 			<span className="font-data text-xs tabular-nums">{countdown(until, now)}</span>
 		</output>
 	)
 }
+
+const DirectionIcon = ({ value }: { value: number }) =>
+	value >= 0 ? (
+		<IconArrowUpRight aria-label={copy.pushesUp} className="mt-0.5 size-4 shrink-0 text-up" />
+	) : (
+		<IconArrowDownRight
+			aria-label={copy.pushesDown}
+			className="mt-0.5 size-4 shrink-0 text-down"
+		/>
+	)
+
+const Unproven = ({ pair, canCheck }: { pair: string; canCheck: boolean }) => (
+	<div className="mx-4 mb-1 flex flex-col items-start gap-2 rounded-lg border bg-card p-4">
+		<p className="font-medium">{copy.unproven.title(pair)}</p>
+		<p className="text-sm text-pretty text-muted-foreground">{copy.unproven.text}</p>
+		{canCheck && (
+			<Button asChild size="sm" variant="outline" className="mt-1">
+				<Link to="/admin/fundamentals" search={{ tab: 'bias', view: 'releases' }}>
+					{copy.unproven.action}
+				</Link>
+			</Button>
+		)}
+	</div>
+)
 
 type BiasPanelProps = {
 	instrumentId: string | undefined
@@ -38,6 +62,7 @@ type BiasPanelProps = {
 
 export const BiasPanel = ({ instrumentId, onClose }: BiasPanelProps) => {
 	const now = useNow(30_000)
+	const canCheck = useCan('manage_fundamentals')
 	const board = useBiasBoard()
 	const bias = useInstrumentBias(instrumentId)
 	const legs = bias.data ? [bias.data.pair.base, bias.data.pair.quote] : []
@@ -51,12 +76,10 @@ export const BiasPanel = ({ instrumentId, onClose }: BiasPanelProps) => {
 			aria-label={copy.title}
 			className="flex h-full w-80 shrink-0 flex-col border-l bg-background"
 		>
-			<header className="flex items-center gap-3 px-3 pt-3 pb-2">
-				<h2 className="font-data text-[11px] font-semibold tracking-[0.16em] uppercase">
-					{copy.title}
-				</h2>
+			<header className="flex items-center gap-3 px-4 pt-3 pb-2">
+				<h2 className="font-semibold">{copy.title}</h2>
 				{board.data?.computedAt && (
-					<span className="font-data text-[10px] text-muted-foreground tabular-nums">
+					<span className="text-xs text-muted-foreground tabular-nums">
 						{new Date(board.data.computedAt).toLocaleTimeString(undefined, {
 							hour: '2-digit',
 							minute: '2-digit',
@@ -82,40 +105,36 @@ export const BiasPanel = ({ instrumentId, onClose }: BiasPanelProps) => {
 				)}
 				{bias.data && (
 					<>
-						<BiasDial bias={bias.data} />
+						{gated ? (
+							<Unproven pair={legs.join(' / ')} canCheck={canCheck} />
+						) : (
+							<BiasDial bias={bias.data} />
+						)}
 						{bias.data.blackout && (
 							<Blackout
 								title={bias.data.blackout.title}
 								until={bias.data.blackout.until}
 							/>
 						)}
-						{gated && (
-							<p className="mx-3 mb-3 text-xs leading-relaxed text-muted-foreground">
-								{copy.gated}
-							</p>
-						)}
-						<FactorLedger contributions={bias.data.contributions} />
+						{!gated && <FactorLedger contributions={bias.data.contributions} />}
 						{bias.data.drivers.length > 0 && (
 							<>
-								<Heading>{copy.drivers}</Heading>
-								<ul className="flex flex-col gap-1 px-3 pb-3">
+								<Heading>{gated ? copy.news(legs) : copy.drivers}</Heading>
+								<ul className="flex flex-col px-4">
 									{bias.data.drivers.map((driver) => (
 										<li
 											key={`${driver.factor}-${driver.title}-${driver.at}`}
-											className="flex gap-2 text-xs"
+											className="flex gap-3 border-t py-2.5 first:border-t-0 first:pt-0"
 										>
-											<span
-												className={
-													driver.value >= 0 ? 'text-up' : 'text-down'
-												}
-											>
-												{driver.value >= 0 ? '▲' : '▼'}
-											</span>
-											<span className="min-w-0 flex-1 truncate">
-												{driver.title}
-											</span>
-											<span className="font-data text-[10px] text-muted-foreground">
-												{factorName(driver.factor)}
+											<DirectionIcon value={driver.value} />
+											<span className="flex min-w-0 flex-col">
+												<span className="text-sm text-pretty">
+													{driver.title}
+												</span>
+												<span className="text-xs text-muted-foreground">
+													{factorName(driver.factor)},{' '}
+													{ageLabel(driver.at, now)}
+												</span>
 											</span>
 										</li>
 									))}
@@ -126,7 +145,7 @@ export const BiasPanel = ({ instrumentId, onClose }: BiasPanelProps) => {
 						<ReleaseList events={releases.data ?? []} now={now} />
 					</>
 				)}
-				{board.data && board.data.subjects.length > 0 && (
+				{board.data && !gated && board.data.subjects.length > 0 && (
 					<>
 						<Heading>{copy.strength}</Heading>
 						<StrengthLadder board={board.data} highlight={legs} />
