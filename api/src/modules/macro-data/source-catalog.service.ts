@@ -25,6 +25,7 @@ export interface SourcePatch {
   name?: string;
   config?: Record<string, string>;
   enabled?: boolean;
+  pollSeconds?: number | null;
 }
 
 export interface SeriesPatch {

@@ -43,3 +43,13 @@ model AiCall {
   @@map("calls")
   @@schema("ai")
 }
+
+model AiSettings {
+  id     Int  @id @default(1)
+  values Json @default("{}")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+  @@schema("ai")
+}

@@ -6,7 +6,8 @@ import {
   median,
   scoreDistance,
 } from './ai-combine';
-import { strategyFor, voterCount } from './ai-strategy';
+import { DEFAULT_AI_SETTINGS, purposeSettings } from './ai-settings';
+import { strategyOf, voterCount } from './ai-strategy';
 
 describe('combining answers', () => {
   it('takes the middle value', () => {
@@ -41,6 +42,9 @@ describe('combining answers', () => {
 });
 
 describe('strategies', () => {
+  const strategyFor = (purpose: string) =>
+    strategyOf(purposeSettings(DEFAULT_AI_SETTINGS, purpose));
+
   it('asks several models for the central bank tone and one elsewhere', () => {
     expect(strategyFor('central_bank_tone')).toEqual({
       mode: 'consensus',
@@ -50,8 +54,8 @@ describe('strategies', () => {
   });
 
   it('drops to fewer voters when quota runs low but never below one', () => {
-    expect(voterCount(3, [1, 0.9, 0.8])).toBe(3);
-    expect(voterCount(3, [1, 0.1])).toBe(1);
-    expect(voterCount(3, [])).toBe(1);
+    expect(voterCount(3, [1, 0.9, 0.8], 25)).toBe(3);
+    expect(voterCount(3, [1, 0.1], 25)).toBe(1);
+    expect(voterCount(3, [], 25)).toBe(1);
   });
 });

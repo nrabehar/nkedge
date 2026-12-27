@@ -60,6 +60,7 @@ export interface SourceRow {
   connector: string;
   config: unknown;
   enabled: boolean;
+  pollSeconds: number | null;
   createdAt: Date;
   updatedAt: Date;
   state: StateRow | null;
@@ -100,6 +101,7 @@ export const sourceView = (
   kind: connectorDescriptor(row.connector)?.kind ?? null,
   config: textRecord(row.config),
   enabled: row.enabled,
+  pollSeconds: row.pollSeconds,
   seriesCount: row._count.series,
   health: healthView(row.state),
   status: sourceStatus(row.enabled, row.state, now),

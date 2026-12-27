@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseAiTone, toneRequest } from './ai-tone';
+import { DEFAULT_TONE_INSTRUCTIONS, parseAiTone, toneRequest } from './ai-tone';
 import { htmlToText } from './html-text';
-import { lexiconTone } from './tone-lexicon';
+import { DEFAULT_DOVISH, DEFAULT_HAWKISH, lexiconReader } from './tone-lexicon';
+
+const lexiconTone = lexiconReader({
+  hawkish: DEFAULT_HAWKISH,
+  dovish: DEFAULT_DOVISH,
+});
 
 describe('html text', () => {
   it('keeps the article and drops navigation and scripts', () => {
@@ -45,6 +50,15 @@ describe('lexicon tone', () => {
     ).toBe(0);
   });
 
+  it('reads the phrases it is given', () => {
+    const read = lexiconReader({
+      hawkish: ['firm hand (now)'],
+      dovish: ['soft'],
+    });
+    expect(read('A soft landing.')).toMatchObject({ hawkish: 0, dovish: 1 });
+    expect(read('Rates went up, a rate hike.').hawkish).toBe(0);
+  });
+
   it('stays neutral without signal words', () => {
     expect(lexiconTone('The meeting was held in Frankfurt.')).toEqual({
       score: 0,
@@ -70,12 +84,19 @@ describe('ai tone replies', () => {
   });
 
   it('caps the document text sent to the model', () => {
-    const request = toneRequest({
-      subject: 'USD',
-      kind: 'statement',
-      title: 'T',
-      text: 'x'.repeat(20_000),
-    });
+    const request = toneRequest(
+      {
+        subject: 'USD',
+        kind: 'statement',
+        title: 'T',
+        text: 'x'.repeat(20_000),
+      },
+      'Judge the tone.',
+    );
+    expect(request.system).toContain('Judge the tone.');
+    expect(request.system).toContain('JSON object');
+    expect(request.system).toContain('never use knowledge of later events');
+    expect(DEFAULT_TONE_INSTRUCTIONS).not.toContain('JSON');
     expect(request.prompt.length).toBeLessThan(8100);
     expect(request.json).toBe(true);
   });

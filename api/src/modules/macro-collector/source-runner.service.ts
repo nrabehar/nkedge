@@ -22,6 +22,7 @@ const SECOND_MS = 1000;
 
 export interface ScheduledSource extends SourceRecord {
   state: SourceState | null;
+  pollSeconds: number | null;
 }
 
 @Injectable()
@@ -86,7 +87,7 @@ export class SourceRunner {
         new Date(
           now.getTime() +
             (progress.complete
-              ? descriptor.pollSeconds
+              ? (source.pollSeconds ?? descriptor.pollSeconds)
               : settings.backfillPauseSeconds) *
               SECOND_MS,
         ),

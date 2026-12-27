@@ -80,6 +80,7 @@ describe('provider adapters', () => {
         baseUrl: 'https://api.groq.com/openai/v1/',
         model: 'm',
         apiKey: 'k',
+        timeoutMs: 1000,
       },
       REQUEST,
     );
@@ -106,7 +107,13 @@ describe('provider adapters', () => {
       }),
     );
     const result = await callProvider(
-      { kind: 'anthropic', baseUrl: null, model: 'm', apiKey: 'k' },
+      {
+        kind: 'anthropic',
+        baseUrl: null,
+        model: 'm',
+        apiKey: 'k',
+        timeoutMs: 1000,
+      },
       REQUEST,
     );
     expect(result.text).toBe('hi');
@@ -120,7 +127,13 @@ describe('provider adapters', () => {
       }),
     );
     const result = await callProvider(
-      { kind: 'gemini', baseUrl: null, model: 'gemini-x', apiKey: 'k' },
+      {
+        kind: 'gemini',
+        baseUrl: null,
+        model: 'gemini-x',
+        apiKey: 'k',
+        timeoutMs: 1000,
+      },
       REQUEST,
     );
     expect(result).toEqual({ text: 'ab', inputTokens: 4, outputTokens: 2 });
@@ -132,7 +145,13 @@ describe('provider adapters', () => {
     );
     await expect(
       callProvider(
-        { kind: 'openai', baseUrl: null, model: 'm', apiKey: 'k' },
+        {
+          kind: 'openai',
+          baseUrl: null,
+          model: 'm',
+          apiKey: 'k',
+          timeoutMs: 1000,
+        },
         REQUEST,
       ),
     ).rejects.toMatchObject({ failure: 'rate_limited', retryAfterMs: 7000 });

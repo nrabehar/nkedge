@@ -13,11 +13,9 @@ import { aiLimitsSchema, readAiLimits, type AiLimits } from './ai-limits';
 import { AI_KINDS } from './ai-types';
 import { listModels } from './ai-models';
 import { DEFAULT_STATS, headroom, slotsFor } from './ai-ranking';
-import {
-  PURPOSE_STRATEGIES,
-  strategyFor,
-  type AiStrategy,
-} from './ai-strategy';
+import { AI_PURPOSES, purposeSettings, withoutProvider } from './ai-settings';
+import { AiSettingsService } from './ai-settings.service';
+import { strategyOf, type AiStrategy } from './ai-strategy';
 import { ProviderStatsService } from './provider-stats.service';
 import { UsageMeter } from './usage-meter.service';
 
@@ -137,6 +135,7 @@ export class AiProvidersService {
     private readonly vault: VaultService,
     private readonly stats: ProviderStatsService,
     private readonly meter: UsageMeter,
+    private readonly settings: AiSettingsService,
   ) {}
 
   async list(): Promise<ProviderView[]> {
@@ -155,6 +154,7 @@ export class AiProvidersService {
         },
       }),
     ]);
+    const settings = await this.settings.current();
     const live = await this.stats.read(rows.map((row) => row.id));
     const usage = new Map(
       await Promise.all(
@@ -190,7 +190,7 @@ export class AiProvidersService {
         usage: usageOf(calls.filter((call) => call.providerId === row.id)),
         live: {
           inFlight: stats.inFlight,
-          slots: slotsFor(limits),
+          slots: slotsFor(limits, settings),
           latencyMs: Math.round(stats.latencyMs),
           reliability: stats.reliability,
           agreement: stats.agreement,
@@ -209,6 +209,7 @@ export class AiProvidersService {
   }
 
   async purposes(): Promise<PurposeUsage[]> {
+    const settings = await this.settings.current();
     const calls = await this.prisma.aiCall.findMany({
       where: { at: { gte: new Date(Date.now() - DAY_MS) } },
       select: {
@@ -222,10 +223,7 @@ export class AiProvidersService {
       orderBy: { at: 'desc' },
     });
     const purposes = [
-      ...new Set([
-        ...Object.keys(PURPOSE_STRATEGIES),
-        ...calls.map((call) => call.purpose),
-      ]),
+      ...new Set([...AI_PURPOSES, ...calls.map((call) => call.purpose)]),
     ].toSorted();
     return purposes.map((purpose) => {
       const mine = calls.filter((call) => call.purpose === purpose);
@@ -233,7 +231,7 @@ export class AiProvidersService {
         purpose,
         ...usageOf(mine),
         lastAt: mine[0]?.at.toISOString() ?? '',
-        strategy: strategyFor(purpose),
+        strategy: strategyOf(purposeSettings(settings, purpose)),
         hedges: mine.filter((call) => call.role === 'hedge').length,
         retries: mine.filter((call) => call.role === 'retry').length,
       };
@@ -282,6 +280,8 @@ export class AiProvidersService {
         where: { id },
         data: { ...input, cooldownUntil: null, lastError: null },
       });
+      if (input.model ?? input.kind ?? input.baseUrl)
+        await this.stats.forget(id);
     } catch (error) {
       if (isMissingRecord(error)) throw notFound('ai_provider_not_found');
       if (isUniqueViolation(error)) throw conflict('provider_name_taken');
@@ -292,6 +292,9 @@ export class AiProvidersService {
   async remove(id: string): Promise<void> {
     try {
       await this.prisma.aiProvider.delete({ where: { id } });
+      await this.settings.update({
+        purposes: withoutProvider(await this.settings.current(), id),
+      });
     } catch (error) {
       if (isMissingRecord(error)) throw notFound('ai_provider_not_found');
       throw error;

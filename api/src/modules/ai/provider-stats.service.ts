@@ -7,7 +7,7 @@ import { DEFAULT_STATS, type ProviderStats } from './ai-ranking';
 const PREFIX = 'nkedge:ai:stats';
 const SMOOTHING = 0.2;
 const STATS_TTL_MS = 7 * 86_400_000;
-const IN_FLIGHT_TTL_MS = 120_000;
+const IN_FLIGHT_TTL_MS = 360_000;
 
 const statsKey = (id: string) => `${PREFIX}:${id}`;
 const flightKey = (id: string) => `${PREFIX}:${id}:in-flight`;
@@ -79,6 +79,10 @@ export class ProviderStatsService {
   async agreed(id: string, agreement: number): Promise<void> {
     const current = (await this.read([id])).get(id) ?? DEFAULT_STATS;
     await this.write(id, { agreement: smooth(current.agreement, agreement) });
+  }
+
+  async forget(id: string): Promise<void> {
+    await this.redis.del(statsKey(id));
   }
 
   private async write(

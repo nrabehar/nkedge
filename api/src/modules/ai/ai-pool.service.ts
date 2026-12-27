@@ -22,7 +22,9 @@ import {
   slotsFor,
   type Candidate,
 } from './ai-ranking';
-import { strategyFor, voterCount } from './ai-strategy';
+import { purposeSettings, type AiSettings } from './ai-settings';
+import { AiSettingsService } from './ai-settings.service';
+import { voterCount } from './ai-strategy';
 import {
   AI_KINDS,
   AiCallError,
@@ -33,12 +35,11 @@ import {
 import { ProviderStatsService } from './provider-stats.service';
 import { UsageMeter } from './usage-meter.service';
 
-const COOLDOWN_MS: Record<AiFailure, number> = {
-  rate_limited: 60_000,
-  auth: 3_600_000,
-  unavailable: 30_000,
-  invalid: 0,
-  cancelled: 0,
+const pauseMs = (failure: AiFailure, settings: AiSettings): number => {
+  if (failure === 'rate_limited') return settings.rateLimitPauseSeconds * 1000;
+  if (failure === 'auth') return settings.refusedKeyPauseMinutes * 60_000;
+  if (failure === 'unavailable') return settings.outagePauseSeconds * 1000;
+  return 0;
 };
 
 const CLAIM_ATTEMPTS = 40;
@@ -86,6 +87,7 @@ interface Call {
   request: AiRequest;
   hash: string;
   role: string;
+  settings: AiSettings;
 }
 
 const isKind = (value: string): value is AiKind =>
@@ -130,6 +132,7 @@ export class AiPool {
     private readonly vault: VaultService,
     private readonly meter: UsageMeter,
     private readonly stats: ProviderStatsService,
+    private readonly settings: AiSettingsService,
   ) {}
 
   async ready(): Promise<boolean> {
@@ -140,12 +143,15 @@ export class AiPool {
   }
 
   async capacity(): Promise<number> {
-    const rows = await this.prisma.aiProvider.findMany({
-      where: { enabled: true },
-      select: { limits: true },
-    });
+    const [settings, rows] = await Promise.all([
+      this.settings.current(),
+      this.prisma.aiProvider.findMany({
+        where: { enabled: true },
+        select: { limits: true },
+      }),
+    ]);
     return rows.reduce(
-      (sum, row) => sum + slotsFor(readAiLimits(row.limits)),
+      (sum, row) => sum + slotsFor(readAiLimits(row.limits), settings),
       0,
     );
   }
@@ -171,24 +177,31 @@ export class AiPool {
   ): Promise<AiConsensus<T>> {
     const hash = promptHash(request);
     const planned = plannedTokens(request);
-    const strategy = strategyFor(purpose);
-    const desired = strategy.mode === 'consensus' ? strategy.voters : 1;
-    const lanes = await this.lanes(planned);
+    const settings = await this.settings.current();
+    const { voters: desired, providerIds } = purposeSettings(settings, purpose);
+    const lanes = await this.lanes(planned, settings, providerIds);
     const voters = voterCount(
       Math.min(desired, maxVoters ?? desired),
       lanes.map((lane) => headroom(lane.usage, lane.limits)),
+      settings.spareQuotaPercent,
     );
     const used = new Set<string>();
     const voting = voters > 1;
     const results = await Promise.allSettled(
       Array.from({ length: voters }, () =>
         race<Lane, T>({
-          next: () => this.claim(planned, used),
-          hedgeMs: (lane) => hedgeDelayMs(lane.stats),
+          next: () => this.claim(planned, used, settings, providerIds),
+          hedgeMs: (lane) => hedgeDelayMs(lane.stats, settings),
           run: async (lane, signal, reason) => {
             const completion = await this.attempt(
               lane,
-              { purpose, request, hash, role: roleOf(reason, voting) },
+              {
+                purpose,
+                request,
+                hash,
+                role: roleOf(reason, voting),
+                settings,
+              },
               signal,
             );
             const value = rule.parse(completion.text);
@@ -247,6 +260,7 @@ export class AiPool {
       maxTokens: 512,
       json: true,
     };
+    const settings = await this.settings.current();
     const limits = readAiLimits(row.limits);
     const usage = await this.meter.usage(row.account);
     const stats = (await this.stats.read([row.id])).get(row.id);
@@ -255,11 +269,21 @@ export class AiPool {
     await this.meter.reserve(row.account);
     return this.attempt(
       { ...row, kind: row.kind, row, limits, usage, stats },
-      { purpose: 'test', request, hash: promptHash(request), role: 'first' },
+      {
+        purpose: 'test',
+        request,
+        hash: promptHash(request),
+        role: 'first',
+        settings,
+      },
     );
   }
 
-  private async lanes(planned: number): Promise<Lane[]> {
+  private async lanes(
+    planned: number,
+    settings: AiSettings,
+    providerIds: readonly string[],
+  ): Promise<Lane[]> {
     const rows = await this.prisma.aiProvider.findMany({
       where: { enabled: true },
       orderBy: { createdAt: 'asc' },
@@ -291,22 +315,29 @@ export class AiPool {
         },
       ];
     });
-    return diverseOrder(rankCandidates(lanes, planned, Date.now()));
+    const chosen = lanes.filter(
+      (lane) => providerIds.length === 0 || providerIds.includes(lane.id),
+    );
+    return diverseOrder(rankCandidates(chosen, planned, Date.now(), settings));
   }
 
   private async claim(
     planned: number,
     used: Set<string>,
+    settings: AiSettings,
+    providerIds: readonly string[],
   ): Promise<Lane | undefined> {
     for (let attempt = 0; attempt < CLAIM_ATTEMPTS; attempt++) {
-      const open = (await this.lanes(planned)).filter(
+      const open = (await this.lanes(planned, settings, providerIds)).filter(
         (lane) => !used.has(lane.id),
       );
       if (open.length === 0) return undefined;
       for (const lane of open) {
         if (used.has(lane.id)) continue;
         used.add(lane.id);
-        if (await this.stats.acquire(lane.id, slotsFor(lane.limits))) {
+        if (
+          await this.stats.acquire(lane.id, slotsFor(lane.limits, settings))
+        ) {
           await this.meter.reserve(lane.account);
           return lane;
         }
@@ -329,7 +360,13 @@ export class AiPool {
       if (typeof apiKey !== 'string')
         throw new AiCallError('auth', 'api key missing');
       const reply = await callProvider(
-        { kind: lane.kind, baseUrl: row.baseUrl, model: row.model, apiKey },
+        {
+          kind: lane.kind,
+          baseUrl: row.baseUrl,
+          model: row.model,
+          apiKey,
+          timeoutMs: call.settings.requestTimeoutSeconds * 1000,
+        },
         call.request,
         signal,
       );
@@ -363,7 +400,8 @@ export class AiPool {
         status: failure.failure,
         error: failure.message,
       });
-      if (failure.failure !== 'cancelled') await this.penalize(row, failure);
+      if (failure.failure !== 'cancelled')
+        await this.penalize(row, failure, call.settings);
       throw failure;
     } finally {
       await this.stats.release(row.id);
@@ -373,9 +411,10 @@ export class AiPool {
   private async penalize(
     row: ProviderRow,
     failure: AiCallError,
+    settings: AiSettings,
   ): Promise<void> {
     await this.stats.failed(row.id);
-    const pause = failure.retryAfterMs ?? COOLDOWN_MS[failure.failure];
+    const pause = failure.retryAfterMs ?? pauseMs(failure.failure, settings);
     await this.prisma.aiProvider.update({
       where: { id: row.id },
       data: {

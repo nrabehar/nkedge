@@ -19,6 +19,7 @@ export interface AiTarget {
   baseUrl: string | null;
   model: string;
   apiKey: string;
+  timeoutMs: number;
 }
 
 export type AiFailure =

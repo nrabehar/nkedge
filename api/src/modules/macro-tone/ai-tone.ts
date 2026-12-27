@@ -4,9 +4,10 @@ import { combineScores, scoreDistance, type ConsensusRule } from '#/ai';
 
 const MAX_TEXT = 8000;
 
-const SYSTEM = [
-  'You are a central bank policy analyst.',
-  'Classify the monetary policy stance expressed in the document for the currency of the issuing central bank.',
+export const DEFAULT_TONE_INSTRUCTIONS =
+  'You are a central bank policy analyst. Classify the monetary policy stance expressed in the document for the currency of the issuing central bank.';
+
+const REPLY_RULES = [
   'Answer only with a JSON object {"stance": number, "confidence": number, "reason": string}.',
   'stance goes from -1 (clearly dovish, easing bias) to 1 (clearly hawkish, tightening bias), 0 when neutral or unrelated to policy.',
   'confidence goes from 0 to 1. reason is under 200 characters.',
@@ -20,8 +21,8 @@ export interface ToneDocument {
   text: string;
 }
 
-export const toneRequest = (document: ToneDocument) => ({
-  system: SYSTEM,
+export const toneRequest = (document: ToneDocument, instructions: string) => ({
+  system: `${instructions}\n${REPLY_RULES}`,
   prompt: `Currency: ${document.subject}\nType: ${document.kind}\nTitle: ${document.title}\n\n${document.text.slice(0, MAX_TEXT)}`,
   maxTokens: 1024,
   json: true,

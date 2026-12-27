@@ -5,7 +5,7 @@ import { PrismaService } from '@core/database';
 import { AiCallError, AiPool, mapLimit } from '#/ai';
 import { toneRequest, toneRule } from './ai-tone';
 import { htmlToText } from './html-text';
-import { lexiconTone } from './tone-lexicon';
+import { lexiconReader, type ToneWords } from './tone-lexicon';
 
 const DAY_MS = 86_400_000;
 const HOST_INTERVAL_MS = 2000;
@@ -17,7 +17,8 @@ const USER_AGENT =
 const LEXICON = 'lexicon';
 const AI = 'ai';
 
-export interface ToneRunSettings {
+export interface ToneRunSettings extends ToneWords {
+  instructions: string;
   lookbackDays: number;
   kindWeights: Record<string, number>;
   useAi: boolean;
@@ -53,8 +54,8 @@ export class ToneService {
     const scope = { kind: { in: kinds }, publishedAt: { gte: since } };
     return {
       bodies: await this.fetchBodies(kinds, since, settings.bodiesPerRun),
-      lexicon: await this.scoreLexicon(scope),
-      ai: settings.useAi ? await this.scoreAi(scope, settings.aiPerRun) : 0,
+      lexicon: await this.scoreLexicon(scope, settings),
+      ai: settings.useAi ? await this.scoreAi(scope, settings) : 0,
     };
   }
 
@@ -112,10 +113,16 @@ export class ToneService {
     }
   }
 
-  private async scoreLexicon(scope: {
-    kind: { in: string[] };
-    publishedAt: { gte: Date };
-  }): Promise<number> {
+  async forgetLexicon(): Promise<void> {
+    await this.prisma.documentTone.deleteMany({
+      where: { method: LEXICON, document: { body: { not: null } } },
+    });
+  }
+
+  private async scoreLexicon(
+    scope: { kind: { in: string[] }; publishedAt: { gte: Date } },
+    words: ToneWords,
+  ): Promise<number> {
     const pending = await this.prisma.macroDocument.findMany({
       where: {
         ...scope,
@@ -127,9 +134,10 @@ export class ToneService {
     });
     if (pending.length === 0) return 0;
     const now = new Date();
+    const read = lexiconReader(words);
     await this.prisma.documentTone.createMany({
       data: pending.map((document) => {
-        const tone = lexiconTone(
+        const tone = read(
           document.body ?? `${document.title}. ${document.summary ?? ''}`,
         );
         return {
@@ -148,7 +156,7 @@ export class ToneService {
 
   private async scoreAi(
     scope: { kind: { in: string[] }; publishedAt: { gte: Date } },
-    limit: number,
+    { aiPerRun: limit, instructions }: ToneRunSettings,
   ): Promise<number> {
     if (limit === 0 || !(await this.pool.ready())) return 0;
     const pending = await this.prisma.macroDocument.findMany({
@@ -159,7 +167,7 @@ export class ToneService {
     });
     const capacity = await this.pool.capacity();
     const results = await mapLimit(pending, capacity, (document) =>
-      this.scoreOne(document),
+      this.scoreOne(document, instructions),
     );
     const scored = results.filter(
       (result) => result.status === 'fulfilled' && result.value,
@@ -173,16 +181,19 @@ export class ToneService {
     return scored;
   }
 
-  private async scoreOne(document: {
-    id: string;
-    subject: string;
-    kind: string;
-    title: string;
-    body: string | null;
-  }): Promise<boolean> {
+  private async scoreOne(
+    document: {
+      id: string;
+      subject: string;
+      kind: string;
+      title: string;
+      body: string | null;
+    },
+    instructions: string,
+  ): Promise<boolean> {
     const result = await this.pool.ask(
       'central_bank_tone',
-      toneRequest({ ...document, text: document.body ?? '' }),
+      toneRequest({ ...document, text: document.body ?? '' }, instructions),
       toneRule,
     );
     const lead = result.answers[0];

@@ -18,9 +18,13 @@ import {
   AiCallError,
   AiPool,
   AiProvidersService,
+  AiSettingsService,
+  aiSettingsPatchSchema,
   createProviderSchema,
   modelsRequestSchema,
   updateProviderSchema,
+  type AiSettings,
+  type AiSettingsPatch,
   type CallView,
   type CreateProvider,
   type ModelsRequest,
@@ -44,6 +48,7 @@ export class AiAdminController {
   constructor(
     private readonly providers: AiProvidersService,
     private readonly pool: AiPool,
+    private readonly settings: AiSettingsService,
   ) {}
 
   @Get('providers')
@@ -108,6 +113,18 @@ export class AiAdminController {
       }
       throw error;
     }
+  }
+
+  @Get('settings')
+  currentSettings(): Promise<AiSettings> {
+    return this.settings.current();
+  }
+
+  @Patch('settings')
+  updateSettings(
+    @Body({ schema: aiSettingsPatchSchema }) body: AiSettingsPatch,
+  ): Promise<AiSettings> {
+    return this.settings.update(body);
   }
 
   @Get('purposes')

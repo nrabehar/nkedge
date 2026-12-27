@@ -1,4 +1,4 @@
-const HAWKISH = [
+export const DEFAULT_HAWKISH: readonly string[] = [
   'inflation pressures',
   'inflationary pressures',
   'upside risks to inflation',
@@ -35,7 +35,7 @@ const HAWKISH = [
   'vigilant',
 ];
 
-const DOVISH = [
+export const DEFAULT_DOVISH: readonly string[] = [
   'rate cut',
   'rate cuts',
   'cut interest rates',
@@ -90,9 +90,6 @@ const patternOf = (phrases: readonly string[]): RegExp =>
     'gi',
   );
 
-const HAWKISH_PATTERN = patternOf(HAWKISH);
-const DOVISH_PATTERN = patternOf(DOVISH);
-
 const negated = (text: string, index: number): boolean =>
   text
     .slice(Math.max(0, index - 40), index)
@@ -112,14 +109,23 @@ const countHits = (text: string, pattern: RegExp): number => {
 const SATURATION = 20;
 const SMOOTHING = 2;
 
-export const lexiconTone = (text: string): ToneReading => {
-  const hawkish = countHits(text, HAWKISH_PATTERN);
-  const dovish = countHits(text, DOVISH_PATTERN);
-  const total = hawkish + dovish;
-  return {
-    score: total === 0 ? 0 : (hawkish - dovish) / (total + SMOOTHING),
-    confidence: Math.min(1, total / SATURATION),
-    hawkish,
-    dovish,
+export interface ToneWords {
+  hawkish: readonly string[];
+  dovish: readonly string[];
+}
+
+export const lexiconReader = (words: ToneWords) => {
+  const hawkishPattern = patternOf(words.hawkish);
+  const dovishPattern = patternOf(words.dovish);
+  return (text: string): ToneReading => {
+    const hawkish = countHits(text, hawkishPattern);
+    const dovish = countHits(text, dovishPattern);
+    const total = hawkish + dovish;
+    return {
+      score: total === 0 ? 0 : (hawkish - dovish) / (total + SMOOTHING),
+      confidence: Math.min(1, total / SATURATION),
+      hawkish,
+      dovish,
+    };
   };
 };

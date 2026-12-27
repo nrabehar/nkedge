@@ -17,4 +17,7 @@ export type {
   PurposeUsage,
   UpdateProvider,
 } from './ai-providers.service';
+export { aiSettingsPatchSchema } from './ai-settings';
+export type { AiSettings, AiSettingsPatch } from './ai-settings';
+export { AiSettingsService } from './ai-settings.service';
 export { AiCallError } from './ai-types';
