@@ -12,6 +12,7 @@ import { VaultService } from '@core/vault';
 import { aiLimitsSchema, readAiLimits, type AiLimits } from './ai-limits';
 import { AI_KINDS } from './ai-types';
 import { listModels } from './ai-models';
+import { probeModel } from './ai-probe';
 import { DEFAULT_STATS, headroom, slotsFor } from './ai-ranking';
 import { AI_PURPOSES, purposeSettings, withoutProvider } from './ai-settings';
 import { AiSettingsService } from './ai-settings.service';
@@ -58,6 +59,14 @@ export const updateProviderSchema = z
     message: 'at least one field is required',
   });
 export type UpdateProvider = z.infer<typeof updateProviderSchema>;
+
+export const probeRequestSchema = z.object({
+  kind: fields.kind,
+  baseUrl: fields.baseUrl.default(null),
+  model: fields.model,
+  apiKey: z.string().trim().min(1).max(1000),
+});
+export type ProbeRequest = z.infer<typeof probeRequestSchema>;
 
 interface ProviderUsage {
   calls: number;
@@ -200,11 +209,27 @@ export class AiProvidersService {
     });
   }
 
-  async models(input: ModelsRequest): Promise<string[]> {
-    const apiKey = SECRET_REFERENCE.test(input.apiKey)
-      ? await this.vault.resolve(input.apiKey)
-      : input.apiKey;
+  async probe(input: ProbeRequest): Promise<void> {
+    const { requestTimeoutSeconds } = await this.settings.current();
+    await probeModel({
+      kind: input.kind,
+      baseUrl: input.baseUrl,
+      model: input.model,
+      apiKey: await this.keyOf(input.apiKey),
+      timeoutMs: requestTimeoutSeconds * 1000,
+    });
+  }
+
+  private async keyOf(given: string): Promise<string> {
+    const apiKey = SECRET_REFERENCE.test(given)
+      ? await this.vault.resolve(given)
+      : given;
     if (typeof apiKey !== 'string') throw badRequest('unknown_secret');
+    return apiKey;
+  }
+
+  async models(input: ModelsRequest): Promise<string[]> {
+    const apiKey = await this.keyOf(input.apiKey);
     return listModels({ kind: input.kind, baseUrl: input.baseUrl, apiKey });
   }
 
@@ -261,6 +286,7 @@ export class AiProvidersService {
 
   async create(input: CreateProvider): Promise<string> {
     await this.requireSecret(input.apiKey);
+    await this.probe(input);
     try {
       const row = await this.prisma.aiProvider.create({
         data: input,
@@ -275,13 +301,14 @@ export class AiProvidersService {
 
   async update(id: string, input: UpdateProvider): Promise<void> {
     if (input.apiKey) await this.requireSecret(input.apiKey);
+    const changed = await this.connectionChange(id, input);
+    if (changed) await this.probe(changed);
     try {
       await this.prisma.aiProvider.update({
         where: { id },
         data: { ...input, cooldownUntil: null, lastError: null },
       });
-      if (input.model ?? input.kind ?? input.baseUrl)
-        await this.stats.forget(id);
+      if (changed) await this.stats.forget(id);
     } catch (error) {
       if (isMissingRecord(error)) throw notFound('ai_provider_not_found');
       if (isUniqueViolation(error)) throw conflict('provider_name_taken');
@@ -299,6 +326,28 @@ export class AiProvidersService {
       if (isMissingRecord(error)) throw notFound('ai_provider_not_found');
       throw error;
     }
+  }
+
+  private async connectionChange(
+    id: string,
+    input: UpdateProvider,
+  ): Promise<ProbeRequest | undefined> {
+    const row = await this.prisma.aiProvider.findUnique({ where: { id } });
+    if (!row) throw notFound('ai_provider_not_found');
+    const kind = fields.kind.safeParse(input.kind ?? row.kind).data;
+    if (!kind) throw badRequest('unknown_provider_kind');
+    const next = {
+      kind,
+      baseUrl: input.baseUrl === undefined ? row.baseUrl : input.baseUrl,
+      model: input.model ?? row.model,
+      apiKey: input.apiKey ?? row.apiKey,
+    };
+    return next.kind === row.kind &&
+      next.baseUrl === row.baseUrl &&
+      next.model === row.model &&
+      next.apiKey === row.apiKey
+      ? undefined
+      : next;
   }
 
   private async requireSecret(reference: string): Promise<void> {

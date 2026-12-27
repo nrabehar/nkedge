@@ -7,12 +7,14 @@ export {
   AiProvidersService,
   createProviderSchema,
   modelsRequestSchema,
+  probeRequestSchema,
   updateProviderSchema,
 } from './ai-providers.service';
 export type {
   CallView,
   CreateProvider,
   ModelsRequest,
+  ProbeRequest,
   ProviderView,
   PurposeUsage,
   UpdateProvider,

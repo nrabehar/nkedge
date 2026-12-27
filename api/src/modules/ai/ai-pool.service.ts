@@ -32,6 +32,7 @@ import {
   type AiKind,
   type AiRequest,
 } from './ai-types';
+import { PROBE_REQUEST } from './ai-probe';
 import { ProviderStatsService } from './provider-stats.service';
 import { UsageMeter } from './usage-meter.service';
 
@@ -254,12 +255,7 @@ export class AiPool {
     if (!row) throw new AiCallError('invalid', 'AI provider not found');
     if (!isKind(row.kind))
       throw new AiCallError('invalid', 'unknown provider kind');
-    const request: AiRequest = {
-      system: 'Reply with the JSON object {"ok": true}.',
-      prompt: 'ping',
-      maxTokens: 512,
-      json: true,
-    };
+    const request = PROBE_REQUEST;
     const settings = await this.settings.current();
     const limits = readAiLimits(row.limits);
     const usage = await this.meter.usage(row.account);

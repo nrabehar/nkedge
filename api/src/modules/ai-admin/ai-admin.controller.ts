@@ -22,12 +22,14 @@ import {
   aiSettingsPatchSchema,
   createProviderSchema,
   modelsRequestSchema,
+  probeRequestSchema,
   updateProviderSchema,
   type AiSettings,
   type AiSettingsPatch,
   type CallView,
   type CreateProvider,
   type ModelsRequest,
+  type ProbeRequest,
   type ProviderView,
   type PurposeUsage,
   type UpdateProvider,
@@ -40,6 +42,16 @@ const callsQuerySchema = z.object({
   purpose: z.string().trim().min(1).max(60).optional(),
 });
 type CallsQuery = z.infer<typeof callsQuerySchema>;
+
+const explained = async <T>(work: Promise<T>): Promise<T> => {
+  try {
+    return await work;
+  } catch (error) {
+    if (error instanceof AiCallError)
+      throw badRequest('ai_provider_failed', error.message);
+    throw error;
+  }
+};
 
 @ApiTags('ai')
 @Platform('manage_ai')
@@ -60,7 +72,7 @@ export class AiAdminController {
   async create(
     @Body({ schema: createProviderSchema }) body: CreateProvider,
   ): Promise<{ id: string }> {
-    return { id: await this.providers.create(body) };
+    return { id: await explained(this.providers.create(body)) };
   }
 
   @Patch('providers/:id')
@@ -69,7 +81,7 @@ export class AiAdminController {
     @Param('id', { schema: idParamSchema }) id: string,
     @Body({ schema: updateProviderSchema }) body: UpdateProvider,
   ): Promise<void> {
-    return this.providers.update(id, body);
+    return explained(this.providers.update(id, body));
   }
 
   @Delete('providers/:id')
@@ -82,15 +94,8 @@ export class AiAdminController {
   async test(
     @Param('id', { schema: idParamSchema }) id: string,
   ): Promise<{ ok: true; model: string }> {
-    try {
-      const completion = await this.pool.test(id);
-      return { ok: true, model: completion.model };
-    } catch (error) {
-      if (error instanceof AiCallError) {
-        throw badRequest('ai_provider_failed', error.message);
-      }
-      throw error;
-    }
+    const completion = await explained(this.pool.test(id));
+    return { ok: true, model: completion.model };
   }
 
   @Get('calls')
@@ -105,14 +110,16 @@ export class AiAdminController {
   async models(
     @Body({ schema: modelsRequestSchema }) body: ModelsRequest,
   ): Promise<{ models: string[] }> {
-    try {
-      return { models: await this.providers.models(body) };
-    } catch (error) {
-      if (error instanceof AiCallError) {
-        throw badRequest('ai_provider_failed', error.message);
-      }
-      throw error;
-    }
+    return { models: await explained(this.providers.models(body)) };
+  }
+
+  @Post('probe')
+  @HttpCode(200)
+  async probe(
+    @Body({ schema: probeRequestSchema }) body: ProbeRequest,
+  ): Promise<{ ok: true }> {
+    await explained(this.providers.probe(body));
+    return { ok: true };
   }
 
   @Get('settings')
