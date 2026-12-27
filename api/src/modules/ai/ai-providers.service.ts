@@ -11,6 +11,7 @@ import {
 import { VaultService } from '@core/vault';
 import { aiLimitsSchema, readAiLimits, type AiLimits } from './ai-limits';
 import { AI_KINDS } from './ai-types';
+import { listModels } from './ai-models';
 
 const DAY_MS = 86_400_000;
 const SECRET_REFERENCE = /^\{\{secret:[A-Za-z0-9_.-]+\}\}$/;
@@ -38,6 +39,13 @@ export const createProviderSchema = z.object({
   enabled: fields.enabled.default(true),
 });
 export type CreateProvider = z.infer<typeof createProviderSchema>;
+
+export const modelsRequestSchema = z.object({
+  kind: fields.kind,
+  baseUrl: fields.baseUrl.default(null),
+  apiKey: z.string().trim().min(1).max(1000),
+});
+export type ModelsRequest = z.infer<typeof modelsRequestSchema>;
 
 export const updateProviderSchema = z
   .object(fields)
@@ -148,6 +156,14 @@ export class AiProvidersService {
         usage: usageOf(calls.filter((call) => call.providerId === row.id)),
       };
     });
+  }
+
+  async models(input: ModelsRequest): Promise<string[]> {
+    const apiKey = SECRET_REFERENCE.test(input.apiKey)
+      ? await this.vault.resolve(input.apiKey)
+      : input.apiKey;
+    if (typeof apiKey !== 'string') throw badRequest('unknown_secret');
+    return listModels({ kind: input.kind, baseUrl: input.baseUrl, apiKey });
   }
 
   async purposes(): Promise<PurposeUsage[]> {
