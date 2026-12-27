@@ -1,4 +1,4 @@
-import type { PriceSpan } from '#/alerts';
+import type { LiveSpan } from './live-bars';
 
 export type PriceSide = 'bid' | 'ask' | 'mid';
 
@@ -8,7 +8,7 @@ interface Quote {
   ask: number;
 }
 
-type Spans = Record<PriceSide, PriceSpan>;
+type Spans = Record<PriceSide, LiveSpan>;
 
 const MINUTE_MS = 60_000;
 const KEPT_MINUTES = 120;
@@ -22,22 +22,30 @@ const priceOf = (quote: Quote, side: PriceSide): number =>
   side === 'mid' ? (quote.bid + quote.ask) / 2 : quote[side];
 
 const extend = (
-  span: PriceSpan | undefined,
+  span: LiveSpan | undefined,
   at: number,
   price: number,
-): PriceSpan =>
+): LiveSpan =>
   span
     ? {
         from: Math.min(span.from, at),
         to: Math.max(span.to, at),
         high: Math.max(span.high, price),
         low: Math.min(span.low, price),
+        open: span.open,
         close: price,
       }
-    : { from: at, to: at, high: price, low: price, close: price };
+    : {
+        from: at,
+        to: at,
+        open: price,
+        high: price,
+        low: price,
+        close: price,
+      };
 
 const spansAfter = (spans: Spans | undefined, quote: Quote): Spans => {
-  const next = (side: PriceSide): PriceSpan =>
+  const next = (side: PriceSide): LiveSpan =>
     extend(spans?.[side], quote.time, priceOf(quote, side));
   return { bid: next('bid'), ask: next('ask'), mid: next('mid') };
 };
@@ -67,7 +75,7 @@ export class QuoteBook {
     return quote && { at: quote.time, price: priceOf(quote, side) };
   }
 
-  recent(instrumentId: string, side: PriceSide, from: number): PriceSpan[] {
+  recent(instrumentId: string, side: PriceSide, from: number): LiveSpan[] {
     return [...(this.minutes.get(instrumentId)?.values() ?? [])]
       .map((spans) => spans[side])
       .filter((span) => span.from >= from);

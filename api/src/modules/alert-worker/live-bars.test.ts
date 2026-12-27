@@ -11,9 +11,16 @@ const bar = {
   close: 11,
   volume: 5,
 };
-const span = (from: number, high: number, low: number, close: number) => ({
+const span = (
+  from: number,
+  high: number,
+  low: number,
+  close: number,
+  open = low,
+) => ({
   from,
   to: from + 30_000,
+  open,
   high,
   low,
   close,
@@ -32,5 +39,10 @@ it('finishes the last stored bar with live prices then opens new ones', () => {
   );
   expect(bars).toHaveLength(2);
   expect(bars[0]).toMatchObject({ high: 14, low: 9, close: 13, volume: 5 });
-  expect(bars[1]).toMatchObject({ time: 5 * MINUTE, high: 16, close: 15 });
+  expect(bars[1]).toMatchObject({
+    time: 5 * MINUTE,
+    open: 12,
+    high: 16,
+    close: 15,
+  });
 });

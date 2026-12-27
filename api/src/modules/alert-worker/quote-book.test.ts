@@ -10,6 +10,7 @@ it('keeps the extremes seen between two reads', () => {
   expect(book.drain().get('a')?.mid).toEqual({
     from: 1,
     to: 3,
+    open: 11,
     high: 15,
     low: 11,
     close: 12,
@@ -26,4 +27,11 @@ it('gives the last price of a finished minute', () => {
   expect(book.closeBefore('a', 'mid', 60_000)).toBe(6);
   expect(book.closeBefore('a', 'mid', 180_000)).toBeUndefined();
   expect(book.recent('a', 'bid', 60_000)).toHaveLength(1);
+});
+
+it('keeps the first price of a minute as its open', () => {
+  const book = new QuoteBook();
+  book.add('a', { time: 1000, bid: 10, ask: 11 });
+  book.add('a', { time: 2000, bid: 12, ask: 13 });
+  expect(book.recent('a', 'bid', 0)).toMatchObject([{ open: 10, close: 12 }]);
 });

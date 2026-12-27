@@ -1,9 +1,13 @@
 import { barTimeOf, type PriceSpan } from '#/alerts';
 import type { StoredBar } from './stored-prices.service';
 
+export interface LiveSpan extends PriceSpan {
+  open: number;
+}
+
 export const withLiveSpans = (
   bars: readonly StoredBar[],
-  spans: readonly PriceSpan[],
+  spans: readonly LiveSpan[],
   collectedTo: number,
   step: number,
 ): StoredBar[] => {
@@ -24,7 +28,7 @@ export const withLiveSpans = (
     }
     next.push({
       time,
-      open: span.close,
+      open: span.open,
       high: span.high,
       low: span.low,
       close: span.close,
