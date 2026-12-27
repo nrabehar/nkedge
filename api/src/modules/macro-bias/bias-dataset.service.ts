@@ -1,12 +1,18 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '@core/database';
-import type { BiasDataset, BiasSeries, ToneObservation } from './bias-dataset';
+import type {
+  BiasDataset,
+  BiasSeries,
+  ToneObservation,
+  UpcomingEvent,
+} from './bias-dataset';
 import { pickTones } from './tone-pick';
 import type { BiasSettings } from './bias-settings';
 import { scoreEvents } from './event-surprise';
 
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 const WEEK_DAYS = 7;
 
 const historyDays = (settings: BiasSettings, extraDays: number): number =>
@@ -32,12 +38,13 @@ export class BiasDatasetService {
     const since = new Date(
       now.getTime() - historyDays(settings, extraDays) * DAY_MS,
     );
-    const [events, series, tones] = await Promise.all([
+    const [events, upcoming, series, tones] = await Promise.all([
       this.events(now, settings),
+      this.upcoming(since, now, settings),
       this.series(since),
       this.tones(since, settings),
     ]);
-    return { events, series, tones };
+    return { events, upcoming, series, tones };
   }
 
   private async events(now: Date, settings: BiasSettings) {
@@ -66,6 +73,46 @@ export class BiasDatasetService {
       },
     });
     return scoreEvents(rows, settings.surprise);
+  }
+
+  private async upcoming(
+    since: Date,
+    now: Date,
+    settings: BiasSettings,
+  ): Promise<UpcomingEvent[]> {
+    const rows = await this.prisma.macroEvent.findMany({
+      where: {
+        scheduledAt: {
+          gte: since,
+          lte: new Date(
+            now.getTime() + settings.anticipation.horizonHours * HOUR_MS,
+          ),
+        },
+        consensus: { not: null },
+        consensusAt: { not: null },
+        source: { enabled: true },
+      },
+      select: {
+        subject: true,
+        title: true,
+        scheduledAt: true,
+        consensus: true,
+        consensusAt: true,
+      },
+    });
+    return rows.flatMap((row) =>
+      row.consensus === null || row.consensusAt === null
+        ? []
+        : [
+            {
+              subject: row.subject,
+              title: row.title,
+              scheduledAt: row.scheduledAt.getTime(),
+              consensus: row.consensus,
+              consensusAt: row.consensusAt.getTime(),
+            },
+          ],
+    );
   }
 
   private async tones(
