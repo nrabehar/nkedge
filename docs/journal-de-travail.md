@@ -163,3 +163,20 @@ Note : ces commits ont été posés par erreur sur `feat/admin-pages` ; ils ont 
 - Boutons Vendre et Acheter de la légende : un clic ouvre le ticket de trading fictif, sélectionne le côté choisi et lui donne le focus ; Entrée confirme. L'ordre des boutons est le même partout (vendre à gauche, acheter à droite).
 - Taille d'ordre par défaut exprimée en part de la marge libre (10 %), arrondie à deux chiffres significatifs : la même valeur convient au bitcoin comme aux devises. Le prix du ticket suit la précision du symbole.
 - Vérifié dans Edge en thème sombre et clair : clic sur Acheter, ticket ouvert, Entrée, position créée.
+
+## 2026-12-28 Plateforme
+
+### Fait et vérifié
+- **Travail enregistré sur le serveur** : graphiques, dessins, listes et réglages suivent la personne sur ses appareils. Deux appareils qui modifient en même temps sont réunis. Les versions précédentes se retrouvent dans **Account**. Tests : fusion, hors ligne, changement de compte, refus du serveur.
+- **Navigation** : menu, barre en bas sur téléphone, recherche générale (`Ctrl K`) pour les pages, les graphiques et les actions.
+- **Application installable** : icône, ouverture sans réseau, avis de nouvelle version. Installation, mise à jour et coupure du réseau essayées dans Chrome sur la version construite.
+- **Premières étapes** sur l'accueil, selon les droits. Chaque étape se coche seule. La carte se ferme et se rappelle depuis la recherche.
+- **Serveur** : état des services, disque et sauvegardes dans **Monitor**. Sauvegarde et restauration essayées sur la base réelle (7,4 millions de bougies) ; un fichier abîmé est refusé.
+- **Chargement** : le premier téléchargement passe de 868 à 287 Ko. Chaque page charge le reste à l'ouverture.
+- **Accessibilité** : 26 pages contrôlées avec axe en sombre, en clair et en taille téléphone. Aucun défaut grave, sauf des noms de boutons raccourcis sur le graphique.
+
+### À améliorer ensuite
+- Essayer la synchronisation avec deux vrais appareils et un vrai compte.
+- Essayer l'installation sur un iPhone et un téléphone Android.
+- Fournir un proxy de production essayé de bout en bout.
+- Mettre à jour Prisma quand une version corrige les alertes de `npm audit` (`effect`, `mysql2`), qui touchent son outil en ligne de commande.
