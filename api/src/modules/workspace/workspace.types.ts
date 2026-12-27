@@ -1,6 +1,6 @@
 import type { WorkspaceSettings } from './workspace-settings';
 
-export interface DocumentSummary {
+interface DocumentSummary {
   key: string;
   revision: number;
   bytes: number;

@@ -47,7 +47,7 @@ export const servicesOf = (
   });
 };
 
-export const lastGoodBackup = (
+const lastGoodBackup = (
   backups: readonly BackupView[],
 ): BackupView | undefined => backups.find((backup) => backup.state === 'done');
 

@@ -8,7 +8,7 @@ export const SERVICES = [
   'backup',
 ] as const;
 
-export type ServiceState = 'running' | 'silent' | 'absent';
+type ServiceState = 'running' | 'silent' | 'absent';
 
 export interface ServiceView {
   name: string;
@@ -38,7 +38,7 @@ export interface StorageUse {
   memoryStoreBytes: number | null;
 }
 
-export type ProblemCode =
+type ProblemCode =
   | 'service_silent'
   | 'disk_low'
   | 'backup_failed'

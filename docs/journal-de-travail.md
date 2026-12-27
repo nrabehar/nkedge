@@ -169,7 +169,7 @@ Note : ces commits ont été posés par erreur sur `feat/admin-pages` ; ils ont 
 ### Fait et vérifié
 - **Travail enregistré sur le serveur** : graphiques, dessins, listes et réglages suivent la personne sur ses appareils. Deux appareils qui modifient en même temps sont réunis. Les versions précédentes se retrouvent dans **Account**. Tests : fusion, hors ligne, changement de compte, refus du serveur.
 - **Navigation** : menu, barre en bas sur téléphone, recherche générale (`Ctrl K`) pour les pages, les graphiques et les actions.
-- **Application installable** : icône, ouverture sans réseau, avis de nouvelle version. Installation, mise à jour et coupure du réseau essayées dans Chrome sur la version construite.
+- **Application installable** : icône, ouverture sans réseau, avis de nouvelle version. Mise à jour et coupure du réseau essayées dans Chrome sur la version construite.
 - **Premières étapes** sur l'accueil, selon les droits. Chaque étape se coche seule. La carte se ferme et se rappelle depuis la recherche.
 - **Serveur** : état des services, disque et sauvegardes dans **Monitor**. Sauvegarde et restauration essayées sur la base réelle (7,4 millions de bougies) ; un fichier abîmé est refusé.
 - **Chargement** : le premier téléchargement passe de 868 à 287 Ko. Chaque page charge le reste à l'ouverture.
