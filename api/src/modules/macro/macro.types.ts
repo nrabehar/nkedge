@@ -11,6 +11,20 @@ export interface SourceHealthView {
   lastError: string | null;
   nextRunAt: string | null;
   backfilledFrom: string | null;
+  startedAt: string | null;
+}
+
+export type SourceStatus =
+  | 'paused'
+  | 'running'
+  | 'queued'
+  | 'failing'
+  | 'healthy';
+
+export interface StoredRows {
+  events: number;
+  observations: number;
+  documents: number;
 }
 
 export interface SourceView {
@@ -22,6 +36,8 @@ export interface SourceView {
   enabled: boolean;
   seriesCount: number;
   health: SourceHealthView | null;
+  status: SourceStatus;
+  stored: StoredRows;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,6 +77,22 @@ export interface EventView {
   firstActual: number | null;
   actualAt: string | null;
   source: string;
+}
+
+interface DocumentToneView {
+  method: string;
+  score: number;
+  confidence: number;
+  model: string | null;
+  computedAt: string;
+}
+
+export interface DocumentDetailView extends DocumentView {
+  seenAt: string;
+  body: string | null;
+  bodyTruncated: boolean;
+  bodyError: string | null;
+  tones: DocumentToneView[];
 }
 
 export interface DocumentView {

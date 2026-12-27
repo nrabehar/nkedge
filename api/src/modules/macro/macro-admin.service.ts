@@ -7,6 +7,7 @@ import { connectorDescriptors } from '#/macro-sources';
 import {
   connectorView,
   latestObservation,
+  NO_STORED_ROWS,
   seriesView,
   sourceView,
 } from './macro-views';
@@ -16,7 +17,19 @@ import type {
   UpdateSeries,
   UpdateSource,
 } from './macro.schemas';
-import type { ConnectorView, SeriesView, SourceView } from './macro.types';
+import type {
+  ConnectorView,
+  SeriesView,
+  SourceView,
+  StoredRows,
+} from './macro.types';
+
+interface StoredRowsRecord {
+  id: string;
+  events: bigint;
+  observations: bigint;
+  documents: bigint;
+}
 
 const sourceInclude = {
   state: true,
@@ -36,11 +49,38 @@ export class MacroAdminService {
   }
 
   async sources(): Promise<SourceView[]> {
-    const rows = await this.prisma.macroSource.findMany({
-      include: sourceInclude,
-      orderBy: { name: 'asc' },
-    });
-    return rows.map(sourceView);
+    const [rows, stored] = await Promise.all([
+      this.prisma.macroSource.findMany({
+        include: sourceInclude,
+        orderBy: { name: 'asc' },
+      }),
+      this.storedRows(),
+    ]);
+    const now = new Date();
+    return rows.map((row) =>
+      sourceView(row, stored.get(row.id) ?? NO_STORED_ROWS, now),
+    );
+  }
+
+  private async storedRows(): Promise<Map<string, StoredRows>> {
+    const rows = await this.prisma.$queryRaw<StoredRowsRecord[]>`
+      SELECT s."id",
+        (SELECT count(*) FROM "macro"."events" e WHERE e."source_id" = s."id") AS "events",
+        (SELECT count(*) FROM "macro"."observations" o
+          JOIN "macro"."series" r ON r."id" = o."series_id"
+          WHERE r."source_id" = s."id") AS "observations",
+        (SELECT count(*) FROM "macro"."documents" d WHERE d."source_id" = s."id") AS "documents"
+      FROM "macro"."sources" s`;
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        {
+          events: Number(row.events),
+          observations: Number(row.observations),
+          documents: Number(row.documents),
+        },
+      ]),
+    );
   }
 
   async source(id: string): Promise<SourceView> {
@@ -49,7 +89,8 @@ export class MacroAdminService {
       include: sourceInclude,
     });
     if (!row) throw notFound('macro_source_not_found');
-    return sourceView(row);
+    const stored = await this.storedRows();
+    return sourceView(row, stored.get(row.id) ?? NO_STORED_ROWS);
   }
 
   async create(body: CreateSource): Promise<SourceView> {

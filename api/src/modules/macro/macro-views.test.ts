@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { connectorView, seriesView, sourceView } from './macro-views';
+import {
+  connectorView,
+  seriesView,
+  sourceStatus,
+  sourceView,
+} from './macro-views';
 
 const at = new Date('2026-12-20T10:00:00Z');
 
@@ -88,5 +93,45 @@ describe('connectorView', () => {
     });
     expect(view.presetCount).toBe(1);
     expect('presets' in view).toBe(false);
+  });
+});
+
+const stateAt = (patch: {
+  startedAt?: Date | null;
+  nextRunAt?: Date | null;
+  failures?: number;
+}) => ({
+  lastAttemptAt: null,
+  lastSuccessAt: null,
+  failures: patch.failures ?? 0,
+  lastError: null,
+  nextRunAt: patch.nextRunAt === undefined ? new Date() : patch.nextRunAt,
+  backfilledFrom: null,
+  startedAt: patch.startedAt ?? null,
+});
+
+describe('sourceStatus', () => {
+  const now = new Date('2026-12-27T12:00:00Z');
+
+  it('tells paused, running, queued, failing and healthy sources apart', () => {
+    expect(sourceStatus(false, stateAt({}), now)).toBe('paused');
+    expect(
+      sourceStatus(
+        true,
+        stateAt({ startedAt: new Date('2026-12-27T11:59:00Z') }),
+        now,
+      ),
+    ).toBe('running');
+    expect(sourceStatus(true, stateAt({ nextRunAt: null }), now)).toBe(
+      'queued',
+    );
+    expect(sourceStatus(true, null, now)).toBe('queued');
+    expect(sourceStatus(true, stateAt({ failures: 2 }), now)).toBe('failing');
+    expect(sourceStatus(true, stateAt({}), now)).toBe('healthy');
+  });
+
+  it('stops calling a run running once it is clearly stuck', () => {
+    const stuck = stateAt({ startedAt: new Date('2026-12-27T11:00:00Z') });
+    expect(sourceStatus(true, stuck, now)).toBe('healthy');
   });
 });

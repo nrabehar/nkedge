@@ -18,6 +18,12 @@ import {
   type MacroSettings,
   type MacroSettingsPatch,
 } from '#/macro-data';
+import {
+  MacroRetention,
+  MacroStorage,
+  type PruneResult,
+  type TableStorage,
+} from '#/macro-retention';
 import { MacroAdminService } from './macro-admin.service';
 import {
   createSeriesSchema,
@@ -39,6 +45,8 @@ export class MacroAdminController {
   constructor(
     private readonly admin: MacroAdminService,
     private readonly settings: MacroSettingsService,
+    private readonly storage: MacroStorage,
+    private readonly retention: MacroRetention,
   ) {}
 
   @Get('connectors')
@@ -120,5 +128,15 @@ export class MacroAdminController {
     @Body({ schema: macroSettingsPatchSchema }) body: MacroSettingsPatch,
   ): Promise<MacroSettings> {
     return this.settings.update(body);
+  }
+
+  @Get('storage')
+  tables(): Promise<TableStorage[]> {
+    return this.storage.tables();
+  }
+
+  @Post('storage/prune')
+  prune(): Promise<PruneResult> {
+    return this.retention.prune(new Date());
   }
 }
