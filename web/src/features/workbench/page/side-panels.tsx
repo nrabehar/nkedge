@@ -1,4 +1,5 @@
 import { useCan } from '#/auth'
+import { BiasPanel } from '#/fundamentals'
 import { SignalsPanel } from '#/signals'
 
 import { AlertsPanel } from '../components/alerts-panel'
@@ -45,6 +46,7 @@ type Props = {
 export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => {
 	const lockedIds = lockedIndicatorIds(state.indicators, state.drawingOptions.lockIndicators)
 	const signals = useCan('use_signals')
+	const fundamentals = useCan('use_fundamentals')
 	return (
 		<>
 			{state.panels.alerts && (
@@ -86,6 +88,17 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 						update((current) => ({
 							...current,
 							panels: { ...current.panels, signals: false },
+						}))
+					}
+				/>
+			)}
+			{state.panels.fundamentals && fundamentals && (
+				<BiasPanel
+					instrumentId={state.instrumentId}
+					onClose={() =>
+						update((current) => ({
+							...current,
+							panels: { ...current.panels, fundamentals: false },
 						}))
 					}
 				/>

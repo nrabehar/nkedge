@@ -2,6 +2,7 @@ import {
 	IconActivity,
 	IconBooks,
 	IconBroadcast,
+	IconBuildingBank,
 	IconDeviceMobile,
 	IconHistory,
 	IconKey,
@@ -17,6 +18,7 @@ import {
 
 import { accessCopy } from '#/access'
 import { useSession } from '#/auth'
+import { fundamentalsCopy } from '#/fundamentals'
 import { signalsCopy } from '#/signals'
 
 import { allowedPages, type AdminPageKey } from '../engine/admin-pages'
@@ -30,6 +32,7 @@ export const PAGE_ICONS: Record<AdminPageKey, typeof IconActivity> = {
 	secrets: IconKey,
 	library: IconBooks,
 	signals: IconBroadcast,
+	fundamentals: IconBuildingBank,
 	users: IconUsers,
 	groups: IconUsersGroup,
 	permissions: IconShieldCheck,
@@ -47,6 +50,7 @@ export const PAGE_LABELS: Record<AdminPageKey, string> = {
 	secrets: copy.nav.secrets,
 	library: copy.nav.library,
 	signals: signalsCopy.nav,
+	fundamentals: fundamentalsCopy.nav,
 	users: accessCopy.nav.users,
 	groups: accessCopy.nav.groups,
 	permissions: accessCopy.nav.permissions,
