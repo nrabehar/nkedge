@@ -1,5 +1,6 @@
 import {
 	IconAlertTriangleFilled,
+	IconCircleCheckFilled,
 	IconCircleXFilled,
 	IconLoader2,
 	IconPlayerPauseFilled,
@@ -8,10 +9,11 @@ import type { ReactNode } from 'react'
 
 import { cn } from '$/cn'
 
-export type StatusLevel = 'fine' | 'busy' | 'off' | 'warning' | 'critical'
+export type StatusLevel = 'fine' | 'success' | 'busy' | 'off' | 'warning' | 'critical'
 
 const TONE: Record<StatusLevel, string> = {
 	fine: 'text-muted-foreground',
+	success: 'text-up',
 	busy: 'text-info',
 	off: 'text-muted-foreground',
 	warning: 'text-warning',
@@ -22,6 +24,7 @@ export const StatusMark = ({ level, className }: { level: StatusLevel; className
 	const shared = cn('size-3.5 shrink-0', TONE[level], className)
 	if (level === 'warning')
 		return <IconAlertTriangleFilled aria-hidden="true" className={shared} />
+	if (level === 'success') return <IconCircleCheckFilled aria-hidden="true" className={shared} />
 	if (level === 'critical') return <IconCircleXFilled aria-hidden="true" className={shared} />
 	if (level === 'off') return <IconPlayerPauseFilled aria-hidden="true" className={shared} />
 	if (level === 'busy')

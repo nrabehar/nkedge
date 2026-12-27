@@ -93,6 +93,38 @@ export const validationGrid = (
 	}
 }
 
+export type InfluenceState = {
+	factor: string
+	provenAt: number | undefined
+	hitRate: number | undefined
+}
+
+export const influenceStates = (validations: readonly Validation[]): InfluenceState[] =>
+	validationGrid(validations)
+		.rows.filter((row) => row.factor !== 'combined')
+		.map(({ factor }) => {
+			const own = validations.filter((item) => item.factor === factor && item.samples > 0)
+			const best = own.toSorted((a, b) => b.tStat - a.tStat)[0]
+			const proven = own
+				.filter((item) => item.passed)
+				.toSorted((a, b) => b.tStat - a.tStat)[0]
+			return {
+				factor,
+				provenAt: proven?.horizonMinutes,
+				hitRate: (proven ?? best)?.hitRate,
+			}
+		})
+
+export const delayText = (minutes: number): string => {
+	const [count, unit] =
+		minutes % 1440 === 0
+			? [minutes / 1440, 'day']
+			: minutes % 60 === 0
+				? [minutes / 60, 'hour']
+				: [minutes, 'minute']
+	return `${count} ${unit}${count === 1 ? '' : 's'}`
+}
+
 export const horizonLabel = (minutes: number): string => {
 	if (minutes % 1440 === 0) return `${minutes / 1440}d`
 	if (minutes % 60 === 0) return `${minutes / 60}h`

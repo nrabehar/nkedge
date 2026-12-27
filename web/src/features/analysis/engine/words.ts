@@ -1,3 +1,8 @@
+export const priceDecimals = (price: number): number => {
+	const size = Math.abs(price)
+	return size < 20 ? 5 : size < 1000 ? 3 : 2
+}
+
 const UNITS: Readonly<Record<string, readonly [string, string]>> = {
 	M: ['minute', 'minutes'],
 	H: ['hour', 'hours'],

@@ -150,6 +150,9 @@ export const modelsLookup = (draft: ProviderDraft): ModelsLookup | undefined => 
 	return apiKey === '' ? undefined : { kind: draft.kind, baseUrl: addressOf(draft), apiKey }
 }
 
+export const connectionOf = (draft: ProviderDraft): string =>
+	JSON.stringify([modelsLookup(draft), draft.model.trim()])
+
 export const providerBody = (draft: ProviderDraft): NewProvider => {
 	const limits: AiLimits = {}
 	for (const limit of LIMITS) {

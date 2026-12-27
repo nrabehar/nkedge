@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
 	applyPreset,
+	connectionOf,
 	draftErrors,
 	draftOfProvider,
 	emptyDraft,
@@ -85,6 +86,13 @@ describe('provider draft', () => {
 		expect(draftErrors(draft, [])).toEqual({})
 		const proxied = { ...provider, kind: 'gemini', baseUrl: 'https://proxy.example.com' }
 		expect(providerBody(draftOfProvider(proxied)).baseUrl).toBe('https://proxy.example.com')
+	})
+
+	it('asks for a new test only when the connection changes', () => {
+		const before = connectionOf(groq)
+		expect(connectionOf({ ...groq, name: 'Other', tokensPerDay: '5' })).toBe(before)
+		expect(connectionOf({ ...groq, model: 'x' })).not.toBe(before)
+		expect(connectionOf({ ...groq, key: 'y' })).not.toBe(before)
 	})
 
 	it('drops the address for formats that have a fixed one', () => {

@@ -23,6 +23,7 @@ import {
   type EdgeResult,
 } from './edge-search';
 import { readFrame, WARMUP_BARS, type FrameReading } from './frame-reading';
+import { historyReady } from './history-ready';
 import type { Bar } from './indicators';
 
 const VERSION = 1;
@@ -77,6 +78,41 @@ export class EdgeSearchService {
           result,
         }
       : undefined;
+  }
+
+  async ready(
+    instrumentId: string,
+    settings: AnalysisSettings,
+    now: number,
+  ): Promise<boolean> {
+    const wanted = settings.frames.map((frame) => frame.resolution);
+    const where = { instrumentId, resolution: { in: wanted } };
+    const [targets, coverage] = await Promise.all([
+      this.prisma.collectionTarget.findMany({
+        where: { ...where, enabled: true },
+        select: { resolution: true, since: true, createdAt: true },
+      }),
+      this.prisma.coverage.findMany({
+        where,
+        select: { resolution: true, fromAt: true, toAt: true },
+      }),
+    ]);
+    return historyReady(
+      wanted,
+      targets.map((target) => ({
+        resolution: target.resolution,
+        since: target.since.getTime(),
+        addedAt: target.createdAt.getTime(),
+        ranges: coverage
+          .filter((range) => range.resolution === target.resolution)
+          .map((range) => ({
+            from: range.fromAt.getTime(),
+            to: range.toAt.getTime(),
+          })),
+      })),
+      now - settings.search.days * DAY_MS,
+      now,
+    );
   }
 
   async run(

@@ -1,17 +1,22 @@
 import { IconExternalLink, IconEye, IconEyeOff } from '@tabler/icons-react'
 import { useRef, useState } from 'react'
 
+import { apiErrorDetail } from '$api/api-error'
+import { Button } from '@ui/button'
 import { Field } from '@ui/field'
 import { FormDialog } from '@ui/form-dialog'
 import { Input } from '@ui/input'
 import { Segmented } from '@ui/segmented'
 import { Select } from '@ui/select'
+import { Status } from '@ui/status'
 
 import { AI_KINDS, aiApi, type AiProvider, type ModelsLookup } from '../api/ai-api'
 import { aiCopy } from '../copy'
+import { callFailure, mayPass } from '../engine/call-failure'
 import { PRESETS, presetOf } from '../engine/presets'
 import {
 	applyPreset,
+	connectionOf,
 	draftErrors,
 	draftOfProvider,
 	emptyDraft,
@@ -39,7 +44,7 @@ type ProviderFormProps = {
 	provider?: AiProvider
 	takenNames: readonly string[]
 	canStoreKeys: boolean
-	onDone: (result: { id: string; answered: boolean } | null) => void
+	onDone: (result: { id: string } | null) => void
 }
 
 export const ProviderForm = ({ provider, takenNames, canStoreKeys, onDone }: ProviderFormProps) => {
@@ -72,17 +77,52 @@ export const ProviderForm = ({ provider, takenNames, canStoreKeys, onDone }: Pro
 		else setLookup(next)
 	}
 
+	const connection = connectionOf(draft)
+	const [initial] = useState(() => (provider ? connection : undefined))
+	const [tested, setTested] = useState<{ connection: string; ok: boolean; text: string }>()
+	const probe = useAiMutation(
+		async (value: ProviderDraft) => {
+			const lookupValue = modelsLookup(value)
+			if (!lookupValue) throw new Error('no key')
+			const started = performance.now()
+			await aiApi.probe({ ...lookupValue, model: value.model.trim() })
+			return Math.round(performance.now() - started)
+		},
+		{ quiet: true },
+	)
+	const verdict = tested?.connection === connection ? tested : undefined
+	const usable = connection === initial || verdict?.ok === true
+	const canTest = lookupKey(draft) !== '' && draft.model.trim() !== ''
+	const runTest = () =>
+		probe.mutate(draft, {
+			onSuccess: (ms) =>
+				setTested({
+					connection,
+					ok: true,
+					text: copy.testPassed(draft.model.trim(), ms),
+				}),
+			onError: (error) => {
+				const detail = apiErrorDetail(error)
+				const failure = detail ? callFailure(detail) : undefined
+				const reason = failure ? aiCopy.failures[failure] : aiErrorMessage(error)
+				setTested({
+					connection,
+					ok: false,
+					text:
+						failure && mayPass(failure)
+							? copy.testLater(reason)
+							: copy.testFailed(reason),
+				})
+			},
+		})
+
 	const create = useAiMutation(
 		async (value: ProviderDraft) => {
 			if (value.keySource === 'paste')
 				await aiApi.saveSecret(secretNameFor(value.name), value.key.trim())
 			const id = provider?.id ?? (await aiApi.createProvider(providerBody(value))).id
 			if (provider) await aiApi.updateProvider(id, providerBody(value))
-			const answered = await aiApi.testProvider(id).then(
-				() => true,
-				() => false,
-			)
-			return { id, answered }
+			return { id }
 		},
 		{ quiet: true },
 	)
@@ -117,8 +157,23 @@ export const ProviderForm = ({ provider, takenNames, canStoreKeys, onDone }: Pro
 			pendingLabel={copy.saving}
 			pending={create.isPending}
 			dirty={!provider && draft.preset !== ''}
-			disabled={draft.preset === ''}
-			disabledReason={copy.pickPreset}
+			disabled={draft.preset === '' || !usable}
+			disabledReason={
+				draft.preset === '' ? copy.pickPreset : canTest ? copy.testFirst : copy.testFill
+			}
+			extraAction={
+				draft.preset !== '' && (
+					<Button
+						type="button"
+						size="sm"
+						variant="outline"
+						disabled={!canTest || probe.isPending || create.isPending}
+						onClick={runTest}
+					>
+						{probe.isPending ? copy.testing : copy.test}
+					</Button>
+				)
+			}
 			error={
 				create.isError
 					? aiErrorMessage(create.error)
@@ -384,6 +439,15 @@ export const ProviderForm = ({ provider, takenNames, canStoreKeys, onDone }: Pro
 								)
 							}
 						</Field>
+
+						<div aria-live="polite">
+							{probe.isPending && <Status level="busy">{copy.testing}</Status>}
+							{!probe.isPending && verdict && (
+								<Status level={verdict.ok ? 'success' : 'critical'}>
+									{verdict.text}
+								</Status>
+							)}
+						</div>
 
 						<details className="group rounded-md border px-3 py-2 open:pb-4">
 							<summary className="cursor-pointer text-sm text-muted-foreground select-none group-open:mb-3 hover:text-foreground">

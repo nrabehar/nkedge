@@ -26,6 +26,11 @@ const geminiListed = z.object({
   ),
 });
 
+const NOT_A_READER =
+  /embed|tts|whisper|audio|image|imagen|banana|dall-e|veo|video|sora|lyria|transcri|moderation|rerank|guard|robotics|computer-use|\blive\b/i;
+
+export const readsText = (model: string): boolean => !NOT_A_READER.test(model);
+
 interface Lookup {
   url: string;
   headers: Record<string, string>;
@@ -81,7 +86,9 @@ export const listModels = async (target: ModelsTarget): Promise<string[]> => {
   if (reply.status < 200 || reply.status >= 300)
     throw new AiCallError('invalid', `HTTP ${reply.status}`);
   try {
-    return [...new Set(lookup.read(parseJsonText(reply.text)))].toSorted();
+    return [
+      ...new Set(lookup.read(parseJsonText(reply.text)).filter(readsText)),
+    ].toSorted();
   } catch {
     throw new AiCallError('invalid', 'unexpected reply shape');
   }

@@ -18,6 +18,7 @@ type FormDialogProps = {
 	dirty?: boolean
 	error?: string | undefined
 	size?: 'sm' | 'md' | 'lg'
+	extraAction?: ReactNode
 	onSubmit: () => void
 	onClose: () => void
 	children: ReactNode
@@ -42,6 +43,7 @@ export const FormDialog = ({
 	dirty = false,
 	error,
 	size = 'md',
+	extraAction,
 	onSubmit,
 	onClose,
 	children,
@@ -154,6 +156,7 @@ export const FormDialog = ({
 								>
 									{copy.cancel}
 								</Button>
+								{extraAction}
 								<Button type="submit" size="sm" disabled={disabled || pending}>
 									{pending && (
 										<IconLoader2

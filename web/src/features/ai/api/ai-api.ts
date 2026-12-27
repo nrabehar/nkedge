@@ -117,6 +117,8 @@ export const aiApi = {
 		http.post(`/v1/ai/admin/providers/${id}/test`, {
 			schema: z.object({ ok: z.boolean(), model: z.string() }),
 		}),
+	probe: (body: ModelsLookup & { model: string }) =>
+		http.post('/v1/ai/admin/probe', { schema: z.object({ ok: z.boolean() }), body }),
 	models: (body: ModelsLookup) =>
 		http.post('/v1/ai/admin/models', {
 			schema: z.object({ models: z.array(z.string()) }),

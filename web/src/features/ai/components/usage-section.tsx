@@ -9,7 +9,7 @@ import { PageSection } from '@ui/page-layout'
 import { Select } from '@ui/select'
 import { Switch } from '@ui/switch'
 
-import { aiCopy, purposeName } from '../copy'
+import { aiCopy, purposeHint, purposeName } from '../copy'
 import { callFailure } from '../engine/call-failure'
 import { useCalls, usePurposes } from '../hooks/use-ai'
 
@@ -100,6 +100,9 @@ export const UsageSection = () => {
 										)}
 									>
 										{purposeName(row.purpose)}
+										<span className="block max-w-md text-xs text-pretty text-muted-foreground">
+											{purposeHint(row.purpose)}
+										</span>
 									</th>
 									<td
 										className={cn(

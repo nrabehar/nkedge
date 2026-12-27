@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { callFailure } from './call-failure'
+import { callFailure, mayPass } from './call-failure'
 
 describe('callFailure', () => {
 	it.each([
@@ -14,5 +14,12 @@ describe('callFailure', () => {
 		['empty answer', 'other'],
 	])('reads %s as %s', (error, expected) => {
 		expect(callFailure(error)).toBe(expected)
+	})
+
+	it('tells an empty balance and an unreadable answer apart', () => {
+		expect(callFailure('HTTP 402 more credits')).toBe('no_credit')
+		expect(callFailure('unreadable answer')).toBe('bad_format')
+		expect(mayPass(callFailure('HTTP 503'))).toBe(true)
+		expect(mayPass(callFailure('HTTP 404'))).toBe(false)
 	})
 })

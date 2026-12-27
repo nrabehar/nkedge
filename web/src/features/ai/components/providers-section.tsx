@@ -62,9 +62,7 @@ export const ProvidersSection = () => {
 						setForm(undefined)
 						if (!result) return
 						setHighlight(result.id)
-						const { created, createdUntested, saved, savedUntested } = aiCopy.form
-						if (result.answered) toast.success(form.provider ? saved : created)
-						else toast.error(form.provider ? savedUntested : createdUntested)
+						toast.success(form.provider ? aiCopy.form.saved : aiCopy.form.created)
 					}}
 				/>
 			)}
