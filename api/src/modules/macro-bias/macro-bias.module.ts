@@ -7,6 +7,7 @@ import { BiasPricesService } from './bias-prices.service';
 import { BiasReader } from './bias-reader.service';
 import { BiasSettingsService } from './bias-settings.service';
 import { BiasStore } from './bias-store.service';
+import { PairFactors } from './pair-factors.service';
 
 @Module({
   imports: [MacroToneModule],
@@ -17,7 +18,14 @@ import { BiasStore } from './bias-store.service';
     BiasReader,
     BiasSettingsService,
     BiasStore,
+    PairFactors,
   ],
-  exports: [BiasEngine, BiasReader, BiasSettingsService, BiasStore],
+  exports: [
+    BiasEngine,
+    BiasReader,
+    BiasSettingsService,
+    BiasStore,
+    PairFactors,
+  ],
 })
 export class MacroBiasModule {}
