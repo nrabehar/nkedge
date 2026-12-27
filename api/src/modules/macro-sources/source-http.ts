@@ -7,6 +7,7 @@ import {
   parseJsonText,
   retryAfterMs,
   sendHttp,
+  type HttpReply,
 } from '@core/http';
 import { ConnectorError, errorKindForStatus } from './connector-error';
 
@@ -36,6 +37,19 @@ export class SourceHttp {
   ) {}
 
   async text(request: SourceRequest): Promise<string> {
+    const reply = await this.send(request, false);
+    return reply.text;
+  }
+
+  async bytes(request: SourceRequest): Promise<Uint8Array> {
+    const reply = await this.send(request, true);
+    return reply.bytes ?? new Uint8Array();
+  }
+
+  private async send(
+    request: SourceRequest,
+    binary: boolean,
+  ): Promise<HttpReply> {
     const blocked = this.pacer.blockedFor(request.url);
     if (blocked > 0) {
       throw new ConnectorError(
@@ -52,13 +66,14 @@ export class SourceHttp {
       attempts: 2,
       timeoutMs: REQUEST_TIMEOUT_MS,
       retryRateLimited: false,
+      binary,
     }).catch((error: unknown) => {
       if (error instanceof HttpUnreachable) {
         throw new ConnectorError(this.connector, 'unavailable', error.message);
       }
       throw error;
     });
-    if (reply.status >= 200 && reply.status < 300) return reply.text;
+    if (reply.status >= 200 && reply.status < 300) return reply;
     const wait = retryAfterMs(reply.headers);
     if (reply.status === 429) this.pacer.block(request.url, wait ?? 60_000);
     throw new ConnectorError(

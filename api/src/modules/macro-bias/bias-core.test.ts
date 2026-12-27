@@ -16,6 +16,7 @@ import {
   expectationsAt,
   positioningAt,
   ratesAt,
+  geoAt,
   riskAt,
 } from './series-factors';
 import { pairOf } from './subject-pairs';
@@ -50,6 +51,23 @@ describe('bias settings', () => {
     expect(mergeBiasSettings(SETTINGS, patch)).toBe(
       'gate_horizon_not_validated',
     );
+  });
+
+  it('keeps saved choices when a newer version adds a factor', () => {
+    const { geo: _geo, ...older } = SETTINGS;
+    const { geo: _weight, ...olderWeights } = SETTINGS.weights;
+    const stored = {
+      ...older,
+      everySeconds: 120,
+      weights: { ...olderWeights, rates: 2 },
+      risk: { ...SETTINGS.risk, havens: { JPY: 1 } },
+    };
+    const read = readBiasSettings(stored);
+    expect(read.everySeconds).toBe(120);
+    expect(read.weights.rates).toBe(2);
+    expect(read.weights.geo).toBe(SETTINGS.weights.geo);
+    expect(read.risk.havens).toEqual({ JPY: 1 });
+    expect(read.geo).toEqual(SETTINGS.geo);
   });
 
   it('falls back to defaults when the stored values are broken', () => {
@@ -241,6 +259,31 @@ describe('series factors', () => {
     );
     expect(risk.get('JPY')).toBeGreaterThan(0.5);
     expect(risk.get('AUD')).toBeLessThan(-0.4);
+  });
+
+  it('sends a lasting rise in geopolitical risk to safe havens', () => {
+    const calm = Array.from({ length: 120 }, (_, i) => 100 + (i % 5));
+    const values = [...calm, ...Array.from({ length: 7 }, () => 180)];
+    const geo = geoAt(
+      [daily('gpr:GPRD', 'GLOBAL', 'uncertainty', values)],
+      T0 + 127 * DAY,
+      SETTINGS.geo,
+    );
+    expect(geo.get('XAU')).toBeGreaterThan(0.6);
+    expect(geo.get('SPX')).toBeLessThan(-0.5);
+    const spike = geoAt(
+      [daily('gpr:GPRD', 'GLOBAL', 'uncertainty', [...calm, 180])],
+      T0 + 121 * DAY,
+      SETTINGS.geo,
+    );
+    expect(spike.get('XAU')!).toBeLessThan(geo.get('XAU')!);
+    expect(
+      geoAt(
+        [daily('gpr:GPRD', 'GLOBAL', 'uncertainty', calm.slice(0, 30))],
+        T0 + 30 * DAY,
+        SETTINGS.geo,
+      ).size,
+    ).toBe(0);
   });
 
   it('fades crowded positioning only at the extremes', () => {

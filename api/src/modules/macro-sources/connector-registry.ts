@@ -29,6 +29,16 @@ import {
   cboeDescriptor,
 } from './connectors/cboe-series';
 import {
+  EpuSeries,
+  epuConfigSchema,
+  epuDescriptor,
+} from './connectors/epu-series';
+import {
+  GprSeries,
+  gprConfigSchema,
+  gprDescriptor,
+} from './connectors/gpr-series';
+import {
   CftcSeries,
   cftcConfigSchema,
   cftcDescriptor,
@@ -172,6 +182,16 @@ const REGISTRATIONS: readonly Registration[] = [
     descriptor: cboeDescriptor,
     schema: cboeConfigSchema,
     create: (_, http) => new CboeSeries(http),
+  }),
+  register({
+    descriptor: gprDescriptor,
+    schema: gprConfigSchema,
+    create: (_, http) => new GprSeries(http),
+  }),
+  register({
+    descriptor: epuDescriptor,
+    schema: epuConfigSchema,
+    create: (_, http) => new EpuSeries(http),
   }),
   register({
     descriptor: cftcDescriptor,

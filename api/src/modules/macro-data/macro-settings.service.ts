@@ -22,14 +22,6 @@ export class MacroSettingsService {
     return readMacroSettings(row?.values);
   }
 
-  async exists(): Promise<boolean> {
-    const row = await this.prisma.macroSettings.findUnique({
-      where: { id: SETTINGS_ID },
-      select: { id: true },
-    });
-    return row !== null;
-  }
-
   async update(patch: MacroSettingsPatch): Promise<MacroSettings> {
     const merged = mergeMacroSettings(await this.current(), patch);
     if (typeof merged === 'string') throw badRequest(merged);

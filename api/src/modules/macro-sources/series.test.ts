@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { utils, write } from 'xlsx';
 
 import { HostPacer } from '@core/http';
 import { createConnector } from './connector-registry';
@@ -191,6 +192,42 @@ describe('market series', () => {
     expect(await series('cboe').observations('VIX', SINCE)).toEqual([
       { period: day('2026-12-24'), value: 14.82 },
     ]);
+  });
+
+  it('reads a geopolitical risk column from the daily workbook', async () => {
+    const book = utils.book_new();
+    utils.book_append_sheet(
+      book,
+      utils.aoa_to_sheet([
+        ['DAY', 'N10D', 'GPRD', 'GPRD_ACT', 'GPRD_THREAT'],
+        ['20261020', 1, 90, 80, 100],
+        ['20261220', 1, 120.5, 95, 140],
+        ['20261221', 1, '', 96, 141],
+      ]),
+      'Sheet1',
+    );
+    const seen = serveReplies({
+      'matteoiacoviello.com': {
+        body: write(book, { type: 'array', bookType: 'xls' }),
+      },
+    });
+    expect(await series('gpr').observations('GPRD', SINCE)).toEqual([
+      { period: day('2026-12-20'), value: 120.5 },
+    ]);
+    expect(await series('gpr').observations('N10D', SINCE)).toEqual([]);
+    expect(seen).toHaveLength(1);
+  });
+
+  it('reads the daily policy uncertainty csv', async () => {
+    serveReplies({
+      'policyuncertainty.com': {
+        body: 'day,month,year,daily_policy_index\n1,10,2026,80.1\n26,12,2026,143.37\n27,12,2026,\n',
+      },
+    });
+    expect(await series('epu').observations('US_DAILY', SINCE)).toEqual([
+      { period: day('2026-12-26'), value: 143.37 },
+    ]);
+    expect(await series('epu').observations('UK', SINCE)).toEqual([]);
   });
 
   it('turns COT positions into a net share available after publication', async () => {

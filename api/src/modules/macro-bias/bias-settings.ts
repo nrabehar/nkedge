@@ -5,6 +5,7 @@ export const FACTORS = [
   'rates',
   'expectations',
   'risk',
+  'geo',
   'positioning',
   'tone',
 ] as const;
@@ -45,6 +46,13 @@ const expectationsSchema = z.object({
 const riskSchema = z.object({
   refs: z.array(seriesRef).max(20),
   lookbackDays: z.int().min(20).max(3650),
+  havens: z.record(subjectCode, z.number().min(-2).max(2)),
+});
+
+const geoSchema = z.object({
+  refs: z.array(seriesRef).max(20),
+  lookbackDays: z.int().min(60).max(3650),
+  smoothingDays: z.int().min(1).max(60),
   havens: z.record(subjectCode, z.number().min(-2).max(2)),
 });
 
@@ -92,6 +100,7 @@ const fields = {
   rates: ratesSchema,
   expectations: expectationsSchema,
   risk: riskSchema,
+  geo: geoSchema,
   positioning: positioningSchema,
   tone: toneSchema,
   validation: validationSchema,
@@ -117,6 +126,7 @@ const DEFAULT_BIAS_SETTINGS: BiasSettings = {
     rates: 1,
     expectations: 0.5,
     risk: 0.5,
+    geo: 0.5,
     positioning: 0.5,
     tone: 0.5,
   },
@@ -163,6 +173,24 @@ const DEFAULT_BIAS_SETTINGS: BiasSettings = {
       SPX: -1,
       NDX: -1,
       BTC: -0.7,
+    },
+  },
+  geo: {
+    refs: ['gpr:GPRD', 'epu:US_DAILY'],
+    lookbackDays: 365,
+    smoothingDays: 7,
+    havens: {
+      JPY: 1,
+      CHF: 0.8,
+      XAU: 1,
+      USD: 0.3,
+      WTI: 0.6,
+      EUR: -0.3,
+      AUD: -0.6,
+      NZD: -0.5,
+      SPX: -0.8,
+      NDX: -0.8,
+      BTC: -0.4,
     },
   },
   positioning: { lookbackWeeks: 156, extreme: 10 },
@@ -226,8 +254,28 @@ export const mergeBiasSettings = (
   return merged.data;
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const SECTIONS = Object.entries(fields)
+  .filter(([key, schema]) => key === 'weights' || schema instanceof z.ZodObject)
+  .map(([key]) => key);
+
+const withDefaults = (
+  stored: Record<string, unknown>,
+): Record<string, unknown> => {
+  const defaults: Record<string, unknown> = DEFAULT_BIAS_SETTINGS;
+  const result: Record<string, unknown> = { ...stored };
+  for (const key of SECTIONS) {
+    const base = defaults[key];
+    const saved = stored[key];
+    if (isRecord(base) && isRecord(saved)) result[key] = { ...base, ...saved };
+  }
+  return result;
+};
+
 export const readBiasSettings = (stored: unknown): BiasSettings => {
-  const values = typeof stored === 'object' && stored !== null ? stored : {};
+  const values = isRecord(stored) ? withDefaults(stored) : {};
   const merged = mergeBiasSettings(DEFAULT_BIAS_SETTINGS, values);
   return typeof merged === 'string' ? DEFAULT_BIAS_SETTINGS : merged;
 };

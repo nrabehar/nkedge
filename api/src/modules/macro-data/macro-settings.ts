@@ -18,7 +18,10 @@ const fields = {
   aiCallsRetentionDays: z.int().min(7).max(3650),
 };
 
-const storedSchema = z.object(fields);
+const storedSchema = z.object({
+  ...fields,
+  installedDefaults: z.array(z.string().max(200)).max(500).default([]),
+});
 
 export type MacroSettings = z.infer<typeof storedSchema>;
 
@@ -42,6 +45,7 @@ const DEFAULT_MACRO_SETTINGS: MacroSettings = {
   documentsRetentionDays: null,
   documentBodyDays: 180,
   aiCallsRetentionDays: 90,
+  installedDefaults: [],
 };
 
 export const mergeMacroSettings = (
