@@ -48,6 +48,18 @@ const backoffMs = (headers: Headers, attempt: number): number =>
     MAX_RETRY_AFTER_MS,
   );
 
+const codeOf = (value: unknown): string | undefined => {
+  if (typeof value !== 'object' || value === null || !('code' in value))
+    return undefined;
+  return typeof value.code === 'string' ? value.code : undefined;
+};
+
+export const failureReason = (error: unknown): string => {
+  if (!(error instanceof Error)) return 'network error';
+  const code = codeOf(error.cause) ?? codeOf(error);
+  return code ? `${error.name} ${code}` : error.name;
+};
+
 export const sendHttp = async (request: HttpRequest): Promise<HttpReply> => {
   const attempts = request.attempts ?? DEFAULT_ATTEMPTS;
   for (let attempt = 0; ; attempt++) {
@@ -70,8 +82,7 @@ export const sendHttp = async (request: HttpRequest): Promise<HttpReply> => {
       return { status: response.status, headers: response.headers, text };
     } catch (error) {
       if (isLast) {
-        const reason = error instanceof Error ? error.name : 'network error';
-        throw new HttpUnreachable(request.url, reason);
+        throw new HttpUnreachable(request.url, failureReason(error));
       }
       await sleep(backoffMs(new Headers(), attempt));
     }
