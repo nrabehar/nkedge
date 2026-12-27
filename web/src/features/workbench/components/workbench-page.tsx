@@ -19,8 +19,9 @@ import { useDialogs } from '../page/use-dialogs'
 import { useDrawingSession } from '../page/use-drawing-session'
 import { useIndicatorSettings } from '../page/use-indicator-settings'
 import { usePageShortcuts } from '../page/use-page-shortcuts'
-import { usePaperActions } from '../page/use-paper-actions'
+import { liveBook, usePaperActions } from '../page/use-paper-actions'
 import { usePaperFeed } from '../hooks/use-paper-feed'
+import { useReplayBook } from '../page/use-replay-book'
 import { useScriptActions } from '../page/use-script-actions'
 import { syncLibraries } from '../engine/library-registry'
 import { resolveLocale, setNumberLocale } from '../engine/format'
@@ -45,7 +46,12 @@ export const WorkbenchPage = () => {
 	const dialogs = useDialogs()
 	const scripts = useScriptActions(state)
 	const prices = usePaperFeed(state.paper, state.instrumentId, state.price)
-	const paper = usePaperActions(data, state.instrumentId, prices)
+	const replayBook = useReplayBook(data, state.instrumentId, state.paper.settings)
+	const paper = usePaperActions(
+		data,
+		state.instrumentId,
+		replayBook ?? liveBook(state.paper, prices),
+	)
 	const indicatorSettings = useIndicatorSettings(data.reports)
 	const shortcuts = usePageShortcuts(data, session, alerts, dialogs)
 	const settings = useChartSettings()
@@ -81,6 +87,7 @@ export const WorkbenchPage = () => {
 									data={data}
 									session={session}
 									alerts={alerts}
+									paper={paper}
 									indicatorSettings={indicatorSettings}
 									onChooseSymbol={() => dialogs.setSearching(true)}
 									onConfigure={() => dialogs.setConfiguring(true)}
@@ -98,7 +105,6 @@ export const WorkbenchPage = () => {
 							indicatorSettings={indicatorSettings}
 							paper={paper}
 							onAddStrategy={() => dialogs.addFrom('strategy')}
-							prices={prices}
 						/>
 					</div>
 					<SidePanels

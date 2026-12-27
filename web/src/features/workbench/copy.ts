@@ -260,7 +260,17 @@ export const workbenchCopy = {
 	},
 	replay: {
 		title: 'Bar replay',
-		select: 'Click a bar on the chart to start the replay from there.',
+		select: 'Click a candle to start from there, or',
+		anywhere: 'Surprise me',
+		date: 'Pick a date',
+		loading: 'Going back in time…',
+		buy: 'Buy',
+		sell: 'Sell',
+		closeTrade: 'Close the trade',
+		result: 'Your result in this replay',
+		summary: (result: string, trades: number) =>
+			`Replay over: ${result} with ${String(trades)} ${trades === 1 ? 'trade' : 'trades'}`,
+		note: 'Practice inside the replay: this money is separate and forgotten when you leave.',
 		play: 'Play',
 		pause: 'Pause',
 		forward: 'Next bar',
@@ -473,6 +483,10 @@ export const workbenchCopy = {
 			basic: 'Chart basic styles',
 			vertGrid: 'Vertical grid lines',
 			horzGrid: 'Horizontal grid lines',
+			sessions: 'Shade the hours when Tokyo, London and New York are open',
+			tokyo: 'Tokyo hours',
+			london: 'London hours',
+			newYork: 'New York hours',
 			cursorLines: 'Cursor lines',
 			cursorReadout: 'Values next to the cursor',
 			lensReach: 'Show the values within this distance of a candle',
@@ -1072,6 +1086,32 @@ export const workbenchCopy = {
 			hide: 'Hide',
 			remove: 'Delete',
 		},
+	},
+	tradeLines: {
+		position: {
+			buy: (quantity: string) => `Bought ${quantity}`,
+			sell: (quantity: string) => `Sold ${quantity}`,
+		},
+		order: {
+			buy: (quantity: string) => `Buy ${quantity} here`,
+			sell: (quantity: string) => `Sell ${quantity} here`,
+		},
+		stop: 'Stop',
+		target: 'Target',
+		price: 'Order',
+		add: { stop: '+ Stop', target: '+ Target' },
+		addLabel: {
+			stop: 'Add a stop: closes the trade if the price goes the wrong way',
+			target: 'Add a target: closes the trade when it has earned enough',
+		},
+		remove: {
+			entry: 'Close this trade now',
+			price: 'Cancel this order',
+			stop: 'Remove the stop',
+			target: 'Remove the target',
+		},
+		drag: 'Drag to move, or use the up and down arrows',
+		handle: (name: string, price: string) => `${name}, at ${price}`,
 	},
 	measure: {
 		span: (bars: number, duration: string) =>

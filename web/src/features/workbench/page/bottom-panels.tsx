@@ -4,6 +4,7 @@ import { PaperPanel } from '../components/paper-panel'
 import { StrategyTester } from '../components/strategy-tester'
 import { compileCached } from '../engine/compile-cache'
 import { findScript, NEW_SCRIPT_SOURCE, NEW_TOOL_SOURCE, retitle } from '../library/script-library'
+import { workbenchCopy } from '../copy'
 import { forgetTicket } from '../state/ticket-store'
 import { workbenchStore } from '../state/workbench-store'
 import { updateIndicator } from '../state/workbench-state'
@@ -30,7 +31,6 @@ type Props = {
 	indicatorSettings: IndicatorSettings
 	paper: PaperActions
 	onAddStrategy: () => void
-	prices: ReadonlyMap<string, number>
 }
 
 export const BottomPanels = ({
@@ -41,17 +41,17 @@ export const BottomPanels = ({
 	indicatorSettings,
 	paper,
 	onAddStrategy,
-	prices,
 }: Props) => {
 	const { editing } = scripts
 	return (
 		<>
 			{state.panels.paper && (
 				<PaperPanel
-					account={state.paper}
-					prices={prices}
+					account={paper.account}
+					prices={paper.prices}
+					note={paper.replaying ? workbenchCopy.replay.note : undefined}
 					symbol={data.symbol}
-					last={prices.get(state.instrumentId ?? '') ?? data.bars.at(-1)?.close}
+					last={paper.prices.get(state.instrumentId ?? '') ?? data.bars.at(-1)?.close}
 					rejection={paper.rejection}
 					onSubmit={paper.submit}
 					onClosePosition={paper.closePosition}

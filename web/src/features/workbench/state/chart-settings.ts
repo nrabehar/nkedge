@@ -102,6 +102,10 @@ const scalesSchema = z.object({
 const canvasSchema = z.object({
 	vertGrid: z.boolean().default(true),
 	horzGrid: z.boolean().default(true),
+	sessions: z.boolean().default(false),
+	tokyoColor: paint(0xa855f712),
+	londonColor: paint(0x06b6d412),
+	newYorkColor: paint(0xf9731612),
 	cursorLines: z.boolean().default(true),
 	cursorReadout: z.boolean().default(true),
 	lensReach: z.number().int().min(0).max(MAX_LENS_REACH).default(12),

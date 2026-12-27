@@ -100,6 +100,8 @@ export const analysisCopy = {
 	proofPeriods: (good: number, all: number) => `Good in ${good} of ${all} periods.`,
 	frames: 'Price, by time frame',
 	leans: { up: 'Up', down: 'Down', flat: 'Flat' } satisfies Record<Lean, string>,
+	trendStrip: 'Trend',
+	trendFrame: (frame: string, lean: string) => `${lean} over ${frame}. Show this timeframe.`,
 	mixed: 'no strong sign',
 	levels: 'Prices to watch',
 	resistance: 'Ceiling',

@@ -94,6 +94,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 		return this.styleOf()
 	}
 
+	private readonly painted = new Set<() => void>()
 	private attachedTo: Attached | undefined
 	private objects: readonly ChartObject[] = []
 	private axis: TimeAxis = { times: [], step: 60 }
@@ -131,7 +132,16 @@ export class DrawingsPrimitive implements ISeriesPrimitive {
 		this.attachedTo?.requestUpdate()
 	}
 
-	updateAllViews(): void {}
+	onPaint(listener: () => void): () => void {
+		this.painted.add(listener)
+		return () => {
+			this.painted.delete(listener)
+		}
+	}
+
+	updateAllViews(): void {
+		for (const listener of this.painted) listener()
+	}
 
 	paneViews() {
 		return [

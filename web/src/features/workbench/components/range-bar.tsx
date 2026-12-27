@@ -1,5 +1,6 @@
 import { NkCalendarSearch } from '@/shared/icons'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
@@ -35,6 +36,7 @@ type RangeBarProps = {
 	scaleButtons: Visibility
 	ranges: readonly RangeId[]
 	feed: FeedState | undefined
+	trend: ReactNode
 }
 
 export const RangeBar = ({
@@ -48,6 +50,7 @@ export const RangeBar = ({
 	scaleButtons,
 	ranges,
 	feed,
+	trend,
 }: RangeBarProps) => {
 	const copy = workbenchCopy.rangeBar
 	const clock = useClock(format)
@@ -79,6 +82,12 @@ export const RangeBar = ({
 				<NkCalendarSearch />
 			</Button>
 			<GotoDateDialog open={going} onOpenChange={setGoing} onGo={onGoto} />
+			{trend && (
+				<>
+					<span aria-hidden className="mx-1 h-4 w-px bg-border" />
+					{trend}
+				</>
+			)}
 			{feed && (
 				<output
 					aria-live="polite"

@@ -1,27 +1,57 @@
 import { useSyncExternalStore } from 'react'
 
+import { createDocument } from '@/shared/workspace'
+
 import { parseResolution } from '../engine/resolutions'
 
 import { chartSettingsStore } from './chart-settings-store'
 import { EMPTY_HISTORY, record, redo, undo } from './history'
 import type { History, Travel } from './history'
-import { DEFAULT_STATE, parseState } from './workbench-state'
+import {
+	joinParts,
+	parsePlace,
+	parseShared,
+	placeOf,
+	sameShared,
+	sharedOf,
+} from './workbench-parts'
+import type { Place, SharedWork } from './workbench-parts'
+import { DEFAULT_STATE } from './workbench-state'
 import type { WorkbenchState } from './workbench-state'
 
-const STORAGE_KEY = 'nkedge-workbench'
+const LEGACY_KEY = 'nkedge-workbench'
+const PLACE_KEY = 'nkedge-chart-place'
 
 const listeners = new Set<() => void>()
 
-const readStored = (): WorkbenchState => {
+const readPlace = (): Place => {
 	try {
-		const stored = localStorage.getItem(STORAGE_KEY)
-		return stored ? parseState(JSON.parse(stored)) : DEFAULT_STATE
+		const stored = localStorage.getItem(PLACE_KEY) ?? localStorage.getItem(LEGACY_KEY)
+		return parsePlace(stored ? JSON.parse(stored) : undefined)
 	} catch {
-		return DEFAULT_STATE
+		return parsePlace(undefined)
 	}
 }
 
-let current = readStored()
+const writePlace = (next: Place): void => {
+	try {
+		localStorage.setItem(PLACE_KEY, JSON.stringify(next))
+	} catch {
+		return
+	}
+}
+
+let place = readPlace()
+writePlace(place)
+
+const work = createDocument<SharedWork>({
+	key: 'chart.workspace',
+	fallback: sharedOf(DEFAULT_STATE),
+	parse: parseShared,
+	legacyKey: LEGACY_KEY,
+})
+
+let current = joinParts(work.get(), place)
 let history: History = EMPTY_HISTORY
 let flags = { canUndo: false, canRedo: false }
 
@@ -31,21 +61,19 @@ const syncFlags = () => {
 	if (canUndo !== flags.canUndo || canRedo !== flags.canRedo) flags = { canUndo, canRedo }
 }
 
-const persist = () => {
-	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(current))
-	} catch {
-		return
-	}
+const persist = (before: WorkbenchState) => {
+	if (!sameShared(before, current)) work.set(sharedOf(current))
+	place = placeOf(current)
+	writePlace(place)
 }
 
 const notify = () => {
 	for (const listener of listeners) listener()
 }
 
-window.addEventListener('storage', (event) => {
-	if (event.key !== STORAGE_KEY && event.key !== null) return
-	current = readStored()
+work.subscribe((source) => {
+	if (source === 'here') return
+	current = joinParts(work.get(), place)
 	history = EMPTY_HISTORY
 	syncFlags()
 	notify()
@@ -54,10 +82,11 @@ window.addEventListener('storage', (event) => {
 const travel = (move: (history: History, state: WorkbenchState) => Travel | undefined) => {
 	const result = move(history, current)
 	if (!result) return
+	const before = current
 	current = result.state
 	history = result.history
 	syncFlags()
-	persist()
+	persist(before)
 	notify()
 }
 
@@ -74,7 +103,7 @@ export const workbenchStore = {
 			chartSettingsStore.get().data.undoSteps,
 		)
 		syncFlags()
-		persist()
+		persist(before)
 		notify()
 	},
 	undo: () => travel(undo),

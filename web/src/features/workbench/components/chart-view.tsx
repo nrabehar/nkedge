@@ -41,6 +41,8 @@ import type { DrawingLayerProps } from './chart-view/drawing-layer-props'
 import { MeasureOverlay, useMeasure } from './chart-view/measure-overlay'
 import { NewsStrip } from './chart-view/news-strip'
 import { StoryCard } from './chart-view/story-card'
+import { TradeLines } from './chart-view/trade-lines'
+import type { TradeBook } from './chart-view/trade-lines'
 import { useChartKeyboard } from './chart-view/use-chart-keyboard'
 import { useCursorSync } from './chart-view/use-cursor-sync'
 import { pasteClip, useDrawingKeys } from './chart-view/use-drawing-keys'
@@ -97,6 +99,8 @@ type ChartViewProps = {
 	onAlertAt?: (price: number) => void
 	syncCursor: boolean
 	tools?: ChartTools
+	trades?: TradeBook | undefined
+	trend?: React.ReactNode
 }
 
 const createLayer = (chart: IChartApi) => new WorkbenchLayer(chart)
@@ -144,6 +148,8 @@ export const ChartView = ({
 	onAlertAt,
 	syncCursor,
 	tools,
+	trades,
+	trend,
 }: ChartViewProps) => {
 	const keyboardCopy = workbenchCopy.keyboard
 	const settings = useChartSettings()
@@ -289,6 +295,9 @@ export const ChartView = ({
 				{favorites}
 				<ZoomBoxOverlay box={zoomBox} />
 				<MeasureOverlay box={measured} bars={bars} step={step} digits={shownDigits} />
+				{trades && (
+					<TradeLines layer={layer} book={trades} digits={shownDigits} gutter={gutter} />
+				)}
 				{tools?.news && bars.length > 0 && (
 					<NewsStrip
 						layer={layer}
@@ -384,7 +393,8 @@ export const ChartView = ({
 				format={format}
 				scaleButtons={settings.scales.scaleButtons}
 				ranges={settings.interface.ranges}
-				feed={settings.interface.feedStatus ? feed : undefined}
+				trend={trend}
+				feed={settings.interface.feedStatus && !tools?.replaying ? feed : undefined}
 				onGoto={(seconds) => layer.current?.goToDate(seconds)}
 				onRange={(id) => {
 					const latest = bars.at(-1)

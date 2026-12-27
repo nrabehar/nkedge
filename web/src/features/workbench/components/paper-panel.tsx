@@ -23,6 +23,7 @@ type Tab = (typeof TABS)[number]
 
 type PaperPanelProps = {
 	account: PaperAccount
+	note: string | undefined
 	prices: ReadonlyMap<string, number>
 	symbol: string | undefined
 	last: number | undefined
@@ -44,6 +45,7 @@ const Figure = ({ label, value, tone }: { label: string; value: string; tone?: s
 
 export const PaperPanel = ({
 	account,
+	note,
 	prices,
 	symbol,
 	last,
@@ -71,7 +73,10 @@ export const PaperPanel = ({
 	return (
 		<section
 			aria-label={copy.title}
-			className="flex h-80 shrink-0 flex-col border-t bg-card text-card-foreground"
+			className={cn(
+				'flex shrink-0 flex-col border-t bg-card text-card-foreground',
+				tab === 'trade' ? 'max-h-80' : 'h-80',
+			)}
 		>
 			<header className="flex flex-wrap items-center gap-4 border-b px-3 py-1.5 max-md:gap-y-2">
 				<h2 className="text-sm font-medium max-md:-order-2">{copy.title}</h2>
@@ -120,6 +125,7 @@ export const PaperPanel = ({
 					<IconX />
 				</Button>
 			</header>
+			{note && <p className="border-b px-3 py-1.5 text-xs text-muted-foreground">{note}</p>}
 			<div role="tabpanel" className="min-h-0 flex-1 overflow-auto">
 				{tab === 'trade' && (
 					<PaperTicket

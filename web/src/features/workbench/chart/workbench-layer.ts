@@ -7,6 +7,8 @@ import { timeToLogical } from '../drawings/time-axis'
 import type { TimeAxis } from '../drawings/time-axis'
 import type { Bar } from '../engine/bar'
 import { marketClock } from '../engine/market-clock'
+import { sessionBands } from '../engine/sessions'
+import { rgbaToCss } from '../engine/colors'
 import { zoneOffsetSeconds } from '../engine/time-format'
 import { DEFAULT_SETTINGS } from '../state/chart-settings'
 import type { ChartSettings } from '../state/chart-settings'
@@ -49,6 +51,7 @@ import type { CursorTarget } from './layer/navigation'
 import { paintsOf, withoutPaints } from './layer/paint-bars'
 import { PaneLayout } from './layer/pane-layout'
 import { PriceOverlays } from './layer/price-overlays'
+import { fontFamilyOf } from './layer/styles'
 import { drawingStyleOf, effectStyleOf, styleChanged } from './layer/styles'
 import { TimeNavigator } from './layer/time-navigator'
 import { ViewportMemory } from './layer/viewport-memory'
@@ -56,10 +59,12 @@ import type { MagnetMode } from './magnet'
 import { MeasureGesture } from './measure-gesture'
 import type { MeasureBox } from './measure-gesture'
 import { samePaints } from './main-series'
+import { SessionPrimitive } from './session-primitive'
 import { chartOptionsFrom } from './settings-options'
 import { realTime, setTimeShift } from './time'
 import type { LogicalRange } from './view-range'
 
+const SESSION_NAMES = { tokyo: 'Tokyo', london: 'London', newYork: 'New York' } as const
 const RIGHT_MARGIN = 10
 const isSubMinute = (step: number): boolean => step < 60
 
@@ -77,6 +82,8 @@ export class WorkbenchLayer {
 	private magnetMode: MagnetMode = 'off'
 	private snapIndicators = false
 	private readonly drawings = new DrawingsPrimitive(() => this.drawingStyle())
+	private readonly sessions = new SessionPrimitive()
+	private sessionTimes: readonly number[] = []
 	private readonly controller: DrawingController
 	private readonly measuring: MeasureGesture
 	private readonly effects: CursorEffects
@@ -191,6 +198,27 @@ export class WorkbenchLayer {
 		this.countdown.sync()
 		this.drawings.refresh()
 		this.effects.setStyle(effectStyleOf(settings))
+		this.sessionTimes = []
+		this.syncSessions()
+	}
+
+	private syncSessions(): void {
+		const { canvas } = this.settings
+		const { times, step } = this.axis
+		const same = times.length === this.sessionTimes.length && times[0] === this.sessionTimes[0]
+		if (same && times.length > 0) return
+		this.sessionTimes = times
+		if (!canvas.sessions) return this.sessions.set([], undefined)
+		this.sessions.set(sessionBands(times, step), {
+			colors: {
+				tokyo: rgbaToCss(canvas.tokyoColor),
+				london: rgbaToCss(canvas.londonColor),
+				newYork: rgbaToCss(canvas.newYorkColor),
+			},
+			names: SESSION_NAMES,
+			font: `${String(canvas.textSize - 1)}px ${fontFamilyOf(this.settings)}`,
+			ink: this.colors?.text ?? '',
+		})
 	}
 
 	private drawingStyle() {
@@ -242,6 +270,7 @@ export class WorkbenchLayer {
 		this.drawings.setAxis(axis)
 		this.controller.setAxis(axis)
 		this.indicators.setAxis(axis)
+		this.syncSessions()
 	}
 
 	setIndicators(inputs: IndicatorInput[]): void {
@@ -273,6 +302,7 @@ export class WorkbenchLayer {
 		const main = this.painter.rebuild()
 		main.attachPrimitive(this.drawings)
 		main.attachPrimitive(this.countdown.primitive)
+		main.attachPrimitive(this.sessions)
 		this.controller.attach(main, this.drawings)
 		this.painter.applyPrecision()
 		this.painter.restyle()
@@ -335,6 +365,11 @@ export class WorkbenchLayer {
 		if (logical === undefined) return undefined
 		return this.chart.timeScale().logicalToCoordinate(logical as Logical) ?? undefined
 	}
+	onPaint = (listener: () => void): (() => void) => this.drawings.onPaint(listener)
+	yOf = (price: number): number | undefined =>
+		this.painter.series?.priceToCoordinate(price) ?? undefined
+	priceAt = (y: number): number | undefined =>
+		this.painter.series?.coordinateToPrice(y) ?? undefined
 	spotAt = (event: MouseEvent): ChartSpot | undefined => this.controller.spotAt(event)
 	cursorSpot = (): ChartSpot | undefined => this.controller.cursorSpot()
 	anchorsAt = (
