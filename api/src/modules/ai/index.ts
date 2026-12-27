@@ -9,6 +9,7 @@ export type {
   CallView,
   CreateProvider,
   ProviderView,
+  PurposeUsage,
   UpdateProvider,
 } from './ai-providers.service';
 export { AiCallError } from './ai-types';

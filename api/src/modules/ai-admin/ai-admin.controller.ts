@@ -23,17 +23,21 @@ import {
   type CallView,
   type CreateProvider,
   type ProviderView,
+  type PurposeUsage,
   type UpdateProvider,
 } from '#/ai';
-import { idParamSchema } from './macro.schemas';
+
+const idParamSchema = z.uuid();
 
 const callsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(100),
+  purpose: z.string().trim().min(1).max(60).optional(),
 });
+type CallsQuery = z.infer<typeof callsQuerySchema>;
 
-@ApiTags('macro')
-@Platform('manage_fundamentals')
-@Controller('macro/admin/ai')
+@ApiTags('ai')
+@Platform('manage_ai')
+@Controller('ai/admin')
 export class AiAdminController {
   constructor(
     private readonly providers: AiProvidersService,
@@ -84,8 +88,13 @@ export class AiAdminController {
 
   @Get('calls')
   calls(
-    @Query({ schema: callsQuerySchema }) query: { limit: number },
+    @Query({ schema: callsQuerySchema }) query: CallsQuery,
   ): Promise<CallView[]> {
-    return this.providers.calls(query.limit);
+    return this.providers.calls(query.limit, query.purpose);
+  }
+
+  @Get('purposes')
+  purposes(): Promise<PurposeUsage[]> {
+    return this.providers.purposes();
   }
 }

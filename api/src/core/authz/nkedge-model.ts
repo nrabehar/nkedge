@@ -42,6 +42,7 @@ definition platform {
   relation collection_manager: user | service_account | group#member
   relation signal_manager: user | service_account | group#member
   relation fundamentals_manager: user | service_account | group#member
+  relation ai_manager: user | group#member
   relation member: user | user:* | service_account | group#member
 
   permission administer_platform = owner
@@ -55,12 +56,14 @@ definition platform {
   permission manage_collection = owner + collection_manager
   permission manage_signals = owner + signal_manager
   permission manage_fundamentals = owner + fundamentals_manager
+  permission manage_ai = owner + ai_manager
   permission view_monitor = owner + source_manager + collection_manager + auditor
   permission use_market = owner + member + source_manager + collection_manager
   permission use_library = owner + member + library_editor
   permission use_signals = owner + member + signal_manager
   permission use_fundamentals = owner + member + fundamentals_manager + signal_manager
-  permission open_admin = view_monitor + manage_access + manage_integrations + manage_secrets + manage_library + manage_signals + manage_fundamentals + administer_platform
+  permission use_ai = owner + member + ai_manager
+  permission open_admin = view_monitor + manage_access + manage_integrations + manage_secrets + manage_library + manage_signals + manage_fundamentals + manage_ai + administer_platform
 
   permission grant_owner = owner
   permission grant_access_manager = owner
@@ -91,7 +94,7 @@ definition instrument {
 definition secret {
   relation platform: platform @derived
 
-  permission view = platform->manage_secrets + platform->manage_sources + platform->manage_fundamentals
+  permission view = platform->manage_secrets + platform->manage_sources + platform->manage_fundamentals + platform->manage_ai
   permission write = platform->manage_secrets
 }
 
