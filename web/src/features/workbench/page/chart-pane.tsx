@@ -13,6 +13,7 @@ import { lockedIndicatorIds, removeIndicator, updateIndicator } from '../state/w
 import type { WorkbenchState } from '../state/workbench-state'
 
 import { drawingOverlay } from './drawing-overlay'
+import { useChartTools } from './use-chart-tools'
 import type { AlertForm } from './use-alert-form'
 import type { ChartData } from './use-chart-data'
 import type { DrawingSession } from './use-drawing-session'
@@ -27,6 +28,7 @@ type Props = {
 	alerts: AlertForm
 	indicatorSettings: IndicatorSettings
 	onChooseSymbol: () => void
+	onConfigure: () => void
 }
 
 export const ChartPane = ({
@@ -36,9 +38,11 @@ export const ChartPane = ({
 	alerts,
 	indicatorSettings,
 	onChooseSymbol,
+	onConfigure,
 }: Props) => {
 	const { replay, instrument, bars } = data
 	const { indicators } = state
+	const tools = useChartTools(state, data, session, onConfigure)
 	const lockAll = state.drawingOptions.lockIndicators
 	const lockedIndicators = useMemo(
 		() => lockedIndicatorIds(indicators, lockAll),
@@ -137,6 +141,7 @@ export const ChartPane = ({
 			}
 			onSettings={indicatorSettings.setSettingsFor}
 			syncCursor={state.sync.cursor}
+			tools={tools}
 			onRemove={(id) => update((current) => removeIndicator(current, id))}
 			lockedIndicators={lockedIndicators}
 		/>

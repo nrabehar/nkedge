@@ -10,6 +10,7 @@ export const TITLE_MODES = ['hidden', 'description', 'ticker', 'both'] as const
 export const LABEL_MODES = ['hidden', 'value', 'line', 'valueLine'] as const
 export const LINE_MODES = ['hidden', 'line'] as const
 export const WATERMARKS = ['hidden', 'symbol', 'symbolInterval'] as const
+export const NEWS_LEVELS = ['off', 'major', 'all'] as const
 export const DATE_FORMATS = ['dMonYy', 'isoDate', 'dmy', 'mdy'] as const
 export const COLOR_VISIONS = ['standard', 'contrast'] as const
 export const BROWSER_ZONE = 'browser'
@@ -92,6 +93,7 @@ const scalesSchema = z.object({
 	prevDayClose: z.enum(LINE_MODES).default('hidden'),
 	highLow: z.enum(LINE_MODES).default('hidden'),
 	bidAsk: z.enum(LINE_MODES).default('hidden'),
+	news: z.enum(NEWS_LEVELS).default('major'),
 	dayOfWeek: z.boolean().default(true),
 	dateFormat: z.enum(DATE_FORMATS).default('dMonYy'),
 	hours12: z.boolean().default(false),

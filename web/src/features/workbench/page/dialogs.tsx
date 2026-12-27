@@ -90,6 +90,8 @@ const PageDialogsView = ({
 				options={state.alertOptions}
 			/>
 			<CommandBar
+				key={dialogs.commandText}
+				initial={dialogs.commandText}
 				open={dialogs.commanding}
 				onOpenChange={dialogs.setCommanding}
 				onInstrument={scripts.selectInstrument}

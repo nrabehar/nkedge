@@ -1,5 +1,5 @@
 import { NkSearch } from '@/shared/icons'
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 
 import { cn } from '$/cn'
 import { InstrumentIcon } from '@ui/instrument-icon'
@@ -20,6 +20,7 @@ export type CommandAction = { id: string; label: string; hint?: string; run: () 
 
 type CommandBarProps = {
 	open: boolean
+	initial: string
 	onOpenChange: (open: boolean) => void
 	onInstrument: (instrument: Instrument) => void
 	onInterval: (code: string) => void
@@ -44,6 +45,7 @@ const Kbd = ({ children }: { children: React.ReactNode }) => (
 
 export const CommandBar = ({
 	open,
+	initial,
 	onOpenChange,
 	onInstrument,
 	onInterval,
@@ -51,8 +53,9 @@ export const CommandBar = ({
 	actions,
 }: CommandBarProps) => {
 	const copy = workbenchCopy.command
-	const [query, setQuery] = useState('')
+	const [query, setQuery] = useState(initial)
 	const [active, setActive] = useState(0)
+	const field = useRef<HTMLInputElement>(null)
 	const listId = useId()
 	const parsed = useMemo(() => parseCommand(query), [query])
 	const catalog = useCatalog()
@@ -170,6 +173,11 @@ export const CommandBar = ({
 		<Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
 			<DialogContent
 				closeLabel={copy.close}
+				onOpenAutoFocus={(event) => {
+					event.preventDefault()
+					field.current?.focus()
+					field.current?.setSelectionRange(query.length, query.length)
+				}}
 				className="top-[12vh] w-[min(40rem,calc(100vw-2rem))] translate-y-0 gap-0 rounded-lg p-0 [&>button:last-child]:hidden"
 			>
 				<DialogTitle className="sr-only">{copy.title}</DialogTitle>
@@ -177,6 +185,7 @@ export const CommandBar = ({
 				<div className="flex items-center gap-3 border-b px-4">
 					<NkSearch aria-hidden className="size-4 shrink-0 text-muted-foreground" />
 					<input
+						ref={field}
 						role="combobox"
 						aria-expanded={items.length > 0}
 						aria-controls={listId}

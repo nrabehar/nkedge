@@ -5,7 +5,10 @@ import { usePageTitle } from '@/app/layouts/use-page-title'
 import { requireSession } from '#/auth'
 import { WorkbenchPage, loadCatalog, openMarket } from '#/workbench'
 
-const searchSchema = z.object({ market: z.uuid().optional().catch(undefined) })
+const searchSchema = z.object({
+	market: z.uuid().optional().catch(undefined),
+	interval: z.string().max(8).optional().catch(undefined),
+})
 
 const ChartRoute = () => {
 	usePageTitle()
@@ -18,7 +21,7 @@ export const Route = createFileRoute('/chart')({
 	beforeLoad: async ({ context, location, search, preload }) => {
 		await requireSession(context.queryClient, location.href)
 		if (preload || !search.market) return
-		openMarket(search.market)
+		openMarket(search.market, search.interval)
 		throw redirect({ to: '/chart', replace: true })
 	},
 	loader: loadCatalog,

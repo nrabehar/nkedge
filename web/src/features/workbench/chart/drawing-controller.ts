@@ -2,11 +2,13 @@ import { constrainAnchors } from '@nkedge/script'
 import type { AnchorLock } from '@nkedge/script'
 import type { IChartApi, ISeriesApi, Logical, SeriesType } from 'lightweight-charts'
 
+import { shiftAnchors } from '../drawings/move-anchors'
 import { logicalToTime, snapToBar, timeToLogical } from '../drawings/time-axis'
 import type { TimeAxis } from '../drawings/time-axis'
 import type { Bar } from '../engine/bar'
 
 import type { DrawingsPrimitive, ObjectHit } from './drawing-primitive'
+import type { ChartSpot } from './layer-types'
 import { nearestLevel } from './magnet'
 import type { MagnetMode } from './magnet'
 import { PricePan } from './price-pan'
@@ -100,6 +102,7 @@ export class DrawingController {
 	private placed: [number, number][] = []
 	private gesture: Gesture | undefined
 	private drag: Drag | undefined
+	private pointer: { x: number; y: number } | undefined
 	private hoverState: HoverState | undefined
 	private lastPress: { id: string; at: number } | undefined
 	private tracked = new Map<string, TrackedDrawing>()
@@ -204,6 +207,38 @@ export class DrawingController {
 		const size = this.chart.paneSize(0)
 		if (x < 0 || y < 0 || x > size.width || y > size.height) return undefined
 		return { x, y }
+	}
+
+	spotAt(event: PointerEvent | MouseEvent): ChartSpot | undefined {
+		const at = this.locate(event)
+		return at && this.spotOf(at)
+	}
+
+	cursorSpot(): ChartSpot | undefined {
+		const size = this.chart.paneSize(0)
+		return this.spotOf(this.pointer ?? { x: size.width / 2, y: size.height / 2 })
+	}
+
+	nudged(drawing: TrackedDrawing, bars: number, pixels: number): Anchors | undefined {
+		const price = Object.values(drawing.anchors)[0]?.[1]
+		const y = price === undefined ? null : this.series?.priceToCoordinate(price)
+		if (price === undefined || y == null) return undefined
+		const target = pixels === 0 ? price : this.series?.coordinateToPrice(y + pixels)
+		if (target == null) return undefined
+		return constrainAnchors(
+			shiftAnchors(drawing.anchors, this.axis, bars, target - price),
+			drawing.locks,
+		)
+	}
+
+	private spotOf(at: { x: number; y: number }): ChartSpot | undefined {
+		const logical = this.logicalAt(at.x)
+		const price = this.series?.coordinateToPrice(at.y)
+		if (logical === undefined || price === null || price === undefined) return undefined
+		const time = snapToBar(this.axis, logical)
+		if (time === undefined) return undefined
+		const drawing = this.primitive?.hit(at.x, at.y)?.id
+		return { ...at, price, time, index: Math.round(logical), drawing }
 	}
 
 	private logicalAt(x: number): number | undefined {
@@ -454,6 +489,7 @@ export class DrawingController {
 	}
 
 	private readonly onLeave = (): void => {
+		this.pointer = undefined
 		if (!this.drag) this.setHover(undefined)
 	}
 
@@ -463,6 +499,7 @@ export class DrawingController {
 			return
 		}
 		const at = this.locate(event)
+		this.pointer = at
 		if (this.drag) {
 			if (this.drag.started) this.setHover('grabbing', this.drag.hit)
 			this.moveDrag(event)
@@ -497,14 +534,7 @@ export class DrawingController {
 		if (logical === undefined || price === null || price === undefined) return undefined
 		const shift = Math.round(logical - drag.startLogical)
 		const delta = price - drag.startPrice
-		const moved: Anchors = {}
-		for (const [name, [time, value]] of Object.entries(drag.origin)) {
-			const origin = timeToLogical(this.axis, time / 1000)
-			const target =
-				origin === undefined ? undefined : logicalToTime(this.axis, origin + shift)
-			moved[name] = [target === undefined ? time : target * 1000, value + delta]
-		}
-		return constrainAnchors(moved, drag.locks)
+		return constrainAnchors(shiftAnchors(drag.origin, this.axis, shift, delta), drag.locks)
 	}
 
 	private readonly onUp = (event: PointerEvent): void => {

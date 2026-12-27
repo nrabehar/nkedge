@@ -1,6 +1,7 @@
 import { SHORTCUT_TOOLS } from '../engine/shortcuts'
 import type { ShortcutId } from '../engine/shortcuts'
 import { useShortcuts } from '../hooks/use-shortcuts'
+import { useTypeToSearch } from '../hooks/use-type-to-search'
 import {
 	invertScale,
 	resetScale,
@@ -62,6 +63,7 @@ export const usePageShortcuts = (
 		help: always(() => dialogs.setHelping(true)),
 		helpMod: always(() => dialogs.setHelping(true)),
 	}
+	useTypeToSearch(dialogs.commandWith)
 	useShortcuts((id) => shortcuts[id]())
 	return shortcuts
 }

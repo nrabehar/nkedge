@@ -3,6 +3,15 @@ import { useState } from 'react'
 export const useDialogs = () => {
 	const [searching, setSearching] = useState(false)
 	const [commanding, setCommanding] = useState(false)
+	const [commandText, setCommandText] = useState('')
+	const changeCommanding = (open: boolean) => {
+		setCommanding(open)
+		if (!open) setCommandText('')
+	}
+	const commandWith = (text: string) => {
+		setCommandText(text)
+		setCommanding(true)
+	}
 	const [helping, setHelping] = useState(false)
 	const [comparing, setComparing] = useState(false)
 	const [adding, setAdding] = useState(false)
@@ -20,7 +29,9 @@ export const useDialogs = () => {
 		searching,
 		setSearching,
 		commanding,
-		setCommanding,
+		setCommanding: changeCommanding,
+		commandText,
+		commandWith,
 		helping,
 		setHelping,
 		comparing,

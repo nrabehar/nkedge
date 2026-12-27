@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { IChartApi } from 'lightweight-charts'
 
 import { ApplicationRegion } from '@ui/application-region'
@@ -6,12 +6,13 @@ import { ApplicationRegion } from '@ui/application-region'
 import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
 import { timeFormatOf } from '../chart/settings-options'
-import type { ChartType, PriceMarker, ScaleMode } from '../chart/layer-types'
+import type { ChartSpot, ChartType, PriceMarker, ScaleMode } from '../chart/layer-types'
 import type { ScaleOptions } from '../state/workbench-state'
 import type { Bar } from '../engine/bar'
 import type { CompareLine } from '../engine/compare'
 import { rangeStart } from '../engine/ranges'
 import { infoOf } from '../engine/resolutions'
+import { formatCrosshairTime } from '../engine/time-format'
 import { viewKey } from '../state/viewport-store'
 import { useLightweightChart } from '@/shared/charts'
 import type { BarsStatus } from '../hooks/use-bars'
@@ -30,12 +31,19 @@ import { ChartState } from './chart-state'
 import { PriceHoverButton } from './price-hover-button'
 import { RangeBar } from './range-bar'
 import { PlacingHint, RefreshingBar, UnitBadge, ZoomBoxOverlay } from './chart-view/chart-overlays'
+import { ChartMenu } from './chart-view/chart-menu'
+import type { MenuPoint } from './chart-view/chart-menu'
 import { chartReadout } from './chart-view/chart-readout'
 import { chartStateOf } from './chart-view/chart-state-of'
+import type { ChartTools } from './chart-view/chart-tools'
 import { CompareChips } from './chart-view/compare-chips'
 import type { DrawingLayerProps } from './chart-view/drawing-layer-props'
+import { MeasureOverlay, useMeasure } from './chart-view/measure-overlay'
+import { NewsStrip } from './chart-view/news-strip'
+import { StoryCard } from './chart-view/story-card'
 import { useChartKeyboard } from './chart-view/use-chart-keyboard'
 import { useCursorSync } from './chart-view/use-cursor-sync'
+import { pasteClip, useDrawingKeys } from './chart-view/use-drawing-keys'
 import { useElementSize } from './chart-view/use-element-size'
 import { useLayerAppearance } from './chart-view/use-layer-appearance'
 import { useLayerData } from './chart-view/use-layer-data'
@@ -88,6 +96,7 @@ type ChartViewProps = {
 	onChooseSymbol?: (() => void) | undefined
 	onAlertAt?: (price: number) => void
 	syncCursor: boolean
+	tools?: ChartTools
 }
 
 const createLayer = (chart: IChartApi) => new WorkbenchLayer(chart)
@@ -134,6 +143,7 @@ export const ChartView = ({
 	onChooseSymbol,
 	onAlertAt,
 	syncCursor,
+	tools,
 }: ChartViewProps) => {
 	const keyboardCopy = workbenchCopy.keyboard
 	const settings = useChartSettings()
@@ -150,6 +160,7 @@ export const ChartView = ({
 	const keyboard = useChartKeyboard(layer, {
 		keyboardJump: settings.canvas.keyboardJump,
 		replaying: banner !== undefined,
+		nudging: drawing.selected !== undefined,
 	})
 	useCursorSync(layer, syncCursor)
 	const { snapshot, tops, gutter, latestVisible, point, priceHover } = useLayerListeners(layer, {
@@ -171,6 +182,10 @@ export const ChartView = ({
 		viewport,
 	})
 	const zoomBox = useLayerDrawing(layer, drawing)
+	const measured = useMeasure(layer, viewport ?? '')
+	useDrawingKeys(layer, drawing, tools, instrumentId)
+	const [menu, setMenu] = useState<MenuPoint>()
+	const [story, setStory] = useState<{ spot: ChartSpot; market: string | undefined }>()
 
 	useEffect(() => {
 		layer.current?.setIndicators(inputs)
@@ -180,6 +195,40 @@ export const ChartView = ({
 		layer.current?.screenshot().toBlob((blob) => {
 			if (blob) downloadBlob(`${symbol ?? 'chart'}-${resolution}.png`, blob)
 		})
+	}
+
+	const resetView = () => {
+		layer.current?.fitContent()
+		if (!scaleOptions.auto) onScaleOptions({ ...scaleOptions, auto: true })
+	}
+
+	const keyboardSpot = (): ChartSpot | undefined => {
+		const bar = keyboard.keyboarding ? snapshot?.bar : undefined
+		const x = bar && layer.current?.xOf(bar.time)
+		const index = bar ? bars.findIndex((item) => item.time === bar.time) : -1
+		return bar && x !== undefined
+			? {
+					x,
+					y: size.height / 2,
+					index,
+					time: bar.time,
+					price: bar.close,
+					drawing: undefined,
+				}
+			: undefined
+	}
+
+	const openMenu = (event: React.MouseEvent) => {
+		if (!tools || !(event.target instanceof Element)) return
+		const onChart =
+			event.target === frame.current || container.current?.contains(event.target) === true
+		if (!onChart) return
+		event.preventDefault()
+		const { nativeEvent } = event
+		if (nativeEvent instanceof PointerEvent && nativeEvent.pointerType === 'touch') return
+		const spot = keyboardSpot() ?? layer.current?.spotAt(nativeEvent)
+		if (!spot) return
+		setMenu({ spot, onBar: bars[spot.index]?.time === spot.time })
 	}
 
 	const readout = chartReadout({
@@ -206,6 +255,7 @@ export const ChartView = ({
 				onKeyDown={keyboard.onKeyDown}
 				onPointerMove={keyboard.onPointerMove}
 				onBlur={keyboard.onBlur}
+				onContextMenu={openMenu}
 				className="relative min-h-0 flex-1 outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-40 focus-visible:after:border-2 focus-visible:after:border-ring/70"
 			>
 				<p id={hintId} className="sr-only">
@@ -238,6 +288,46 @@ export const ChartView = ({
 				)}
 				{favorites}
 				<ZoomBoxOverlay box={zoomBox} />
+				<MeasureOverlay box={measured} bars={bars} step={step} digits={shownDigits} />
+				{tools?.news && bars.length > 0 && (
+					<NewsStrip
+						layer={layer}
+						news={tools.news}
+						bars={bars}
+						step={step}
+						gutter={gutter}
+						width={size.width}
+						format={format}
+					/>
+				)}
+				{story && story.market === viewport && (
+					<StoryCard
+						spot={story.spot}
+						bars={bars}
+						step={step}
+						news={tools?.news}
+						timeText={formatCrosshairTime(story.spot.time, format, step < 60)}
+						width={size.width}
+						gutter={gutter}
+						onClose={() => setStory(undefined)}
+					/>
+				)}
+				{tools && (
+					<ChartMenu
+						point={menu}
+						tools={tools}
+						digits={shownDigits}
+						timeText={
+							menu ? formatCrosshairTime(menu.spot.time, format, step < 60) : ''
+						}
+						onClose={() => setMenu(undefined)}
+						onAlert={onAlertAt}
+						onStory={(spot) => setStory({ spot, market: viewport })}
+						onPaste={(spot) => pasteClip(layer.current, tools, instrumentId, spot)}
+						onRemoveDrawing={drawing.events.remove}
+						onReset={resetView}
+					/>
+				)}
 				{banner}
 				<UnitBadge
 					unit={unit}
@@ -272,10 +362,7 @@ export const ChartView = ({
 					visibility={settings.canvas.navigation}
 					onZoom={(direction) => layer.current?.zoom(direction)}
 					onScroll={(direction) => layer.current?.scrollBars(direction)}
-					onReset={() => {
-						layer.current?.fitContent()
-						if (!scaleOptions.auto) onScaleOptions({ ...scaleOptions, auto: true })
-					}}
+					onReset={resetView}
 					onScreenshot={screenshot}
 				/>
 				<LatestButton

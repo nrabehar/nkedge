@@ -4,6 +4,7 @@ import { PaperPanel } from '../components/paper-panel'
 import { StrategyTester } from '../components/strategy-tester'
 import { compileCached } from '../engine/compile-cache'
 import { findScript, NEW_SCRIPT_SOURCE, NEW_TOOL_SOURCE, retitle } from '../library/script-library'
+import { forgetTicket } from '../state/ticket-store'
 import { workbenchStore } from '../state/workbench-store'
 import { updateIndicator } from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
@@ -57,12 +58,13 @@ export const BottomPanels = ({
 					onCancelOrder={paper.cancelOrder}
 					onConfigure={paper.configure}
 					onReset={paper.reset}
-					onClose={() =>
+					onClose={() => {
+						forgetTicket()
 						update((current) => ({
 							...current,
 							panels: { ...current.panels, paper: false },
 						}))
-					}
+					}}
 				/>
 			)}
 			{state.panels.tester && (

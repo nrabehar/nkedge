@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { parseResolution } from '../engine/resolutions'
+
 import { chartSettingsStore } from './chart-settings-store'
 import { EMPTY_HISTORY, record, redo, undo } from './history'
 import type { History, Travel } from './history'
@@ -91,5 +93,9 @@ export const useWorkbench = () => useSyncExternalStore(workbenchStore.subscribe,
 export const useHistoryFlags = () =>
 	useSyncExternalStore(workbenchStore.subscribe, workbenchStore.flags)
 
-export const openMarket = (instrumentId: string) =>
-	workbenchStore.update((state) => ({ ...state, instrumentId }))
+export const openMarket = (instrumentId: string, resolution?: string) =>
+	workbenchStore.update((state) => ({
+		...state,
+		instrumentId,
+		resolution: resolution && parseResolution(resolution) ? resolution : state.resolution,
+	}))

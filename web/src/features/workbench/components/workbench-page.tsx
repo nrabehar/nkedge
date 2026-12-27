@@ -83,6 +83,7 @@ export const WorkbenchPage = () => {
 									alerts={alerts}
 									indicatorSettings={indicatorSettings}
 									onChooseSymbol={() => dialogs.setSearching(true)}
+									onConfigure={() => dialogs.setConfiguring(true)}
 								/>
 							</div>
 							{state.panes.map((_, index) => (

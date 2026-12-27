@@ -50,6 +50,12 @@ export const PaperTicket = ({
 	const [price, setPrice] = useState('')
 	const [stop, setStop] = useState('')
 	const [target, setTarget] = useState('')
+	const [filled, setFilled] = useState<TicketIntent>()
+	if (intent !== filled) {
+		setFilled(intent)
+		if (intent) setKind(intent.level?.kind ?? 'market')
+		if (intent?.level) setPrice(intent.level.price.toFixed(digits))
+	}
 	const quantity = parse(qty)
 	const level = parse(price)
 	const ready =

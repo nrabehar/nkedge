@@ -1,7 +1,9 @@
-import type { IChartApi } from 'lightweight-charts'
+import type { IChartApi, Logical } from 'lightweight-charts'
 
 import type { ChartColors } from '@/shared/charts'
 
+import { moveAnchorsTo } from '../drawings/move-anchors'
+import { timeToLogical } from '../drawings/time-axis'
 import type { TimeAxis } from '../drawings/time-axis'
 import type { Bar } from '../engine/bar'
 import { marketClock } from '../engine/market-clock'
@@ -12,12 +14,19 @@ import type { SavedView } from '../state/viewport-store'
 
 import { CursorEffects } from './cursor-effects'
 import { DrawingController } from './drawing-controller'
-import type { ControllerEvents, ToolSpec, TrackedDrawing, ZoomBox } from './drawing-controller'
+import type {
+	Anchors,
+	ControllerEvents,
+	ToolSpec,
+	TrackedDrawing,
+	ZoomBox,
+} from './drawing-controller'
 import { DrawingsPrimitive } from './drawing-primitive'
 import type { ChartObject } from './drawing-primitive'
 import { futureBars, rightSpace } from './future-reach'
 import type { IndicatorInput } from './indicator-group'
 import type {
+	ChartSpot,
 	ChartType,
 	CompareInput,
 	CrosshairSnapshot,
@@ -44,6 +53,8 @@ import { drawingStyleOf, effectStyleOf, styleChanged } from './layer/styles'
 import { TimeNavigator } from './layer/time-navigator'
 import { ViewportMemory } from './layer/viewport-memory'
 import type { MagnetMode } from './magnet'
+import { MeasureGesture } from './measure-gesture'
+import type { MeasureBox } from './measure-gesture'
 import { samePaints } from './main-series'
 import { chartOptionsFrom } from './settings-options'
 import { realTime, setTimeShift } from './time'
@@ -58,6 +69,7 @@ export class WorkbenchLayer {
 	private colors: ChartColors | undefined
 	private inputs: IndicatorInput[] = []
 	private axis: TimeAxis = { times: [], step: 60 }
+	private readonly viewListeners = new Set<() => void>()
 	private clickListener: ((time: number | undefined) => void) | undefined
 	private settings: ChartSettings = DEFAULT_SETTINGS
 	private rightBars = RIGHT_MARGIN
@@ -66,6 +78,7 @@ export class WorkbenchLayer {
 	private snapIndicators = false
 	private readonly drawings = new DrawingsPrimitive(() => this.drawingStyle())
 	private readonly controller: DrawingController
+	private readonly measuring: MeasureGesture
 	private readonly effects: CursorEffects
 	private readonly cursor: CursorPainter
 	private readonly painter: MainPainter
@@ -86,6 +99,9 @@ export class WorkbenchLayer {
 
 	constructor(chart: IChartApi) {
 		this.chart = chart
+		this.measuring = new MeasureGesture(chart.chartElement(), (event) =>
+			this.controller.spotAt(event),
+		)
 		this.controller = new DrawingController(chart)
 		this.effects = new CursorEffects(chart.chartElement(), effectStyleOf(this.settings))
 		this.cursor = new CursorPainter(chart, this.controller, this.effects)
@@ -131,6 +147,7 @@ export class WorkbenchLayer {
 		this.overlays.scheduleExtremes()
 		this.navigator.checkLatest(range)
 		this.navigator.checkOlder(range)
+		for (const listener of this.viewListeners) listener()
 	}
 
 	private readonly recheck = (): void => {
@@ -307,6 +324,28 @@ export class WorkbenchLayer {
 	onClick = (listener: (time: number | undefined) => void) => {
 		this.clickListener = listener
 	}
+	onView = (listener: () => void): (() => void) => {
+		this.viewListeners.add(listener)
+		return () => {
+			this.viewListeners.delete(listener)
+		}
+	}
+	xOf = (time: number): number | undefined => {
+		const logical = timeToLogical(this.axis, time)
+		if (logical === undefined) return undefined
+		return this.chart.timeScale().logicalToCoordinate(logical as Logical) ?? undefined
+	}
+	spotAt = (event: MouseEvent): ChartSpot | undefined => this.controller.spotAt(event)
+	cursorSpot = (): ChartSpot | undefined => this.controller.cursorSpot()
+	anchorsAt = (
+		anchors: Anchors,
+		target: { time: number; price: number },
+		scaled: boolean,
+	): Anchors => moveAnchorsTo(anchors, this.axis, target, scaled)
+	nudged = (drawing: TrackedDrawing, bars: number, pixels: number): Anchors | undefined =>
+		this.controller.nudged(drawing, bars, pixels)
+	onMeasure = (listener: (box: MeasureBox | undefined) => void) => this.measuring.onBox(listener)
+	clearMeasure = () => this.measuring.clear()
 	setCursor = (mode: CursorMode): void => this.cursor.setMode(mode, this.settings)
 	setLevels = (
 		levels: readonly PriceLevel[],
@@ -360,6 +399,7 @@ export class WorkbenchLayer {
 		this.overlays.dispose()
 		this.panes.dispose()
 		window.removeEventListener('pointerup', this.recheck)
+		this.measuring.dispose()
 		this.controller.dispose()
 		this.indicators.clear()
 	}
