@@ -1,6 +1,7 @@
 import { Outlet, useLocation, useMatches, useRouter } from '@tanstack/react-router'
 
 import { appCopy } from '@/app/copy'
+import { FirstSteps } from '@/app/guide/guide'
 import { positionOf, useOrigin } from '@/app/navigation/origin-store'
 import { cn } from '$/cn'
 import { ReturnPointContext } from '$/return-point'
@@ -39,6 +40,7 @@ export const AppLayout = () => {
 				)}
 			>
 				<ReturnPointContext value={point}>
+					{location.pathname === '/' && <FirstSteps />}
 					<Outlet />
 				</ReturnPointContext>
 			</main>

@@ -1,5 +1,7 @@
 export const operationsCopy = {
 	title: 'Server',
+	andMore: '(and {count} more)',
+	see: 'See the server',
 	services: 'Parts of the platform',
 	names: {
 		api: 'Website and accounts',
@@ -70,6 +72,48 @@ export const operationsCopy = {
 		not_stored: 'The file could not be written.',
 		interrupted: 'The server stopped during the backup.',
 	} as Record<string, string>,
+	savedWork: {
+		open: 'Members’ work',
+		title: 'What members save',
+		description: 'How charts, drawings and lists are saved and shared between devices.',
+		numbers: {
+			saveDelaySeconds: {
+				label: 'Save after a change',
+				unit: 'seconds',
+				hint: 'Advised: 1.5',
+			},
+			refreshSeconds: {
+				label: 'Look for changes from other devices every',
+				unit: 'seconds',
+				hint: 'Advised: 30',
+			},
+			keptVersions: {
+				label: 'Earlier versions to keep',
+				unit: 'versions',
+				hint: 'Advised: 30',
+			},
+			versionEveryMinutes: {
+				label: 'Keep a version every',
+				unit: 'minutes',
+				hint: 'Advised: 10',
+			},
+			maxDocumentKilobytes: {
+				label: 'Largest saved item',
+				unit: 'KB',
+				hint: 'Advised: 1024',
+			},
+			maxAccountMegabytes: {
+				label: 'Space for each person',
+				unit: 'MB',
+				hint: 'Advised: 20',
+			},
+			maxDocuments: {
+				label: 'Saved items for each person',
+				unit: 'items',
+				hint: 'Advised: 100',
+			},
+		},
+	},
 	settings: {
 		open: 'Settings',
 		title: 'Server settings',

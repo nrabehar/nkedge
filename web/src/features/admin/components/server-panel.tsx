@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { cn } from '$/cn'
 import { useNow } from '$/use-now'
@@ -21,6 +21,7 @@ import { useAdminMutation, useOperations } from '../hooks/use-admin'
 import { operationsCopy as copy } from '../operations-copy'
 import { BackupHistory } from './backup-history'
 import { ServerSettingsDialog } from './server-settings-dialog'
+import { WorkspaceSettingsDialog } from './workspace-settings-dialog'
 
 const LEVEL: Record<ServiceView['state'], StatusLevel> = {
 	running: 'success',
@@ -103,21 +104,47 @@ const ServerFacts = ({ view, now }: { view: OperationsView; now: number }) => {
 	)
 }
 
+const problemsOf = (view: OperationsView, now: number) =>
+	view.problems.flatMap((problem) => {
+		const text = describeProblem(problem, view, now)
+		return text ? [{ ...text, key: `${problem.code}:${problem.subject}` }] : []
+	})
+
+export const ServerWarning = () => {
+	const view = useOperations().data
+	const now = useNow(15_000)
+	const [first, ...others] = view ? problemsOf(view, now) : []
+	if (!first) return null
+	return (
+		<div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+			<Status level="warning" className="font-medium">
+				{first.title}
+				{others.length > 0 && ` ${fill(copy.andMore, { count: others.length })}`}
+			</Status>
+			<Button asChild size="sm" variant="outline">
+				<a href="#server">{copy.see}</a>
+			</Button>
+		</div>
+	)
+}
+
 export const ServerPanel = () => {
+	const title = useRef<HTMLHeadingElement>(null)
 	const operations = useOperations()
 	const owner = useCan('administer_platform')
 	const now = useNow(15_000)
-	const [dialog, setDialog] = useState<'settings' | 'history'>()
+	const [dialog, setDialog] = useState<'settings' | 'history' | 'work'>()
 	const backUp = useAdminMutation(() => operationsApi.backUp(), {
 		success: () => copy.backupStarted,
 	})
 	const view = operations.data
+	const ready = view !== undefined
+	useEffect(() => {
+		if (ready && location.hash === '#server') title.current?.scrollIntoView()
+	}, [ready])
 	if (!view) return null
 
-	const problems = view.problems.flatMap((problem) => {
-		const text = describeProblem(problem, view, now)
-		return text ? [{ ...text, key: `${problem.code}:${problem.subject}` }] : []
-	})
+	const problems = problemsOf(view, now)
 	const canBackUp = view.services.some(
 		(service) => service.name === 'backup' && service.state === 'running',
 	)
@@ -125,7 +152,11 @@ export const ServerPanel = () => {
 	return (
 		<section aria-labelledby="server" className="flex flex-col gap-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h2 id="server" className="text-lg font-semibold tracking-tight">
+				<h2
+					ref={title}
+					id="server"
+					className="scroll-mt-20 text-lg font-semibold tracking-tight"
+				>
 					{copy.title}
 				</h2>
 				<div className="flex flex-wrap items-center gap-2">
@@ -136,6 +167,9 @@ export const ServerPanel = () => {
 						<>
 							<Button size="sm" variant="ghost" onClick={() => setDialog('settings')}>
 								{copy.settings.open}
+							</Button>
+							<Button size="sm" variant="ghost" onClick={() => setDialog('work')}>
+								{copy.savedWork.open}
 							</Button>
 							{canBackUp && (
 								<Button
@@ -176,6 +210,7 @@ export const ServerPanel = () => {
 			{dialog === 'settings' && (
 				<ServerSettingsDialog saved={view.settings} onClose={() => setDialog(undefined)} />
 			)}
+			{dialog === 'work' && <WorkspaceSettingsDialog onClose={() => setDialog(undefined)} />}
 			{dialog === 'history' && (
 				<BackupHistory backups={view.backups} onClose={() => setDialog(undefined)} />
 			)}

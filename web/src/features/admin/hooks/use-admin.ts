@@ -1,3 +1,4 @@
+import { workspaceApi } from '@/shared/workspace'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { apiErrorCode } from '$api/api-error'
@@ -52,6 +53,7 @@ export const useTargets = () =>
 export const useStorage = () => useAdminQuery('storage', adminApi.storage, useCan('view_monitor'))
 export const useOperations = () =>
 	useAdminQuery('operations', operationsApi.overview, useCan('view_monitor'), 15_000)
+export const useWorkspaceSettings = () => useAdminQuery('workspace-settings', workspaceApi.settings)
 export const useAdminInstruments = () => useAdminQuery('instruments', adminApi.instruments)
 
 export const useResolutionOrder = () => {

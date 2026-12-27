@@ -13,6 +13,45 @@ export const appCopy = {
 		themeOf: (name: string) => `Colours: ${name.toLowerCase()}`,
 		groups: { pages: 'Pages', actions: 'Actions', charts: 'Charts', admin: 'Admin' },
 	},
+	guide: {
+		titles: { owner: 'Set up the server', member: 'Make NkEdge yours' },
+		progress: (done: number, total: number) => `${done} of ${total} done`,
+		done: 'done',
+		hide: (title: string) => `Hide “${title}”`,
+		again: 'Show the first steps again',
+		steps: {
+			chart: {
+				title: 'Open a chart',
+				why: 'Your layout, drawings and settings then follow you on every device.',
+				action: 'Open the chart',
+			},
+			alert: {
+				title: 'Watch a price',
+				why: 'The server watches it for you, even with the browser closed.',
+				action: 'Create an alert',
+			},
+			channel: {
+				title: 'Choose where to be told',
+				why: 'Alerts stay inside NkEdge until you add a phone, Telegram or an email address.',
+				action: 'Add a place',
+			},
+			copies: {
+				title: 'Keep a copy of the database',
+				why: 'No usable copy exists yet. Without one, a broken disk loses everything.',
+				action: 'See the server',
+			},
+			senders: {
+				title: 'Let the server send messages',
+				why: 'Members can only receive Telegram messages or emails once you connect a sender.',
+				action: 'Connect a sender',
+			},
+			people: {
+				title: 'Invite someone',
+				why: 'You are the only person here. Skip this if you work alone.',
+				action: 'Create an invitation',
+			},
+		},
+	},
 	newVersion: {
 		text: 'A new version of NkEdge is ready.',
 		later: 'Later',

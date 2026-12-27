@@ -2,6 +2,7 @@ import {
 	IconBell,
 	IconChartCandle,
 	IconDeviceMobileDown,
+	IconListCheck,
 	IconMoon,
 	IconPalette,
 	IconSun,
@@ -11,6 +12,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 
 import { appCopy } from '@/app/copy'
+import { showGuides, useHiddenGuides } from '@/app/guide/guide-store'
 import { useMemberPages } from '@/app/navigation/use-member-pages'
 import { installCopy, themeCopy } from '@/shared/copy'
 import { THEMES } from '@/shared/theme/theme'
@@ -32,6 +34,7 @@ const useGlobalCommands = (): PaletteCommand[] => {
 	const markets = useQuery(marketsQuery)
 	const { theme, setTheme } = useTheme()
 	const install = useInstall()
+	const guideHidden = useHiddenGuides().length > 0
 
 	const go = pages.map(({ key, to, label, keywords, icon: Icon }): PaletteCommand => ({
 		id: `go:${key}`,
@@ -97,6 +100,19 @@ const useGlobalCommands = (): PaletteCommand[] => {
 			run: () => setTheme(option),
 		}
 	})
+	if (guideHidden) {
+		actions.push({
+			id: 'guide',
+			group: 'actions',
+			label: appCopy.guide.again,
+			keywords: 'start help guide begin',
+			icon: <IconListCheck />,
+			run: () => {
+				showGuides()
+				void navigate({ to: '/' })
+			},
+		})
+	}
 	if (install) {
 		actions.push({
 			id: 'install',
