@@ -1018,6 +1018,7 @@ export const workbenchCopy = {
 		retry: 'Try again',
 		today: 'Rang today',
 		reach: 'Choose how alerts reach you',
+		price: 'The price',
 		sources: {
 			alerts: (script: string) => script,
 			orders: (script: string) => `${script} (orders)`,

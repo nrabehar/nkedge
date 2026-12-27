@@ -3,8 +3,12 @@ import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
 import { PRICE_DIRECTIONS } from '../api/alerts-api'
+import type { ConditionOf } from '../api/alerts-api'
 import { notificationsCopy } from '../copy'
+import { conditionOf, pickIndicator } from '../engine/alert-draft'
 import type { AlertDraft, DraftField, IndicatorChoice } from '../engine/alert-draft'
+import { firstRule, RULE_DIRECTIONS } from '../engine/line-rule'
+import type { LineRule, LineSet } from '../engine/line-rule'
 import { priceText } from '../engine/price-text'
 import { conditionText } from '../engine/words'
 import { useAlertOptions } from '../hooks/use-alerts'
@@ -170,74 +174,189 @@ const ReleaseFields = ({ draft, errorOf, onChange, onTouch }: FieldsProps) => (
 )
 
 const ANY = 'any'
+const LINE = 'line'
+const VALUE = 'value'
 
-const IndicatorFields = ({
-	draft,
-	indicators,
+const RuleFields = ({
+	rule,
+	set,
+	error,
 	onChange,
-}: Pick<FieldsProps, 'draft' | 'indicators' | 'onChange'>) => {
-	const { indicator } = draft
-	if (!indicators) {
+	onTouch,
+}: {
+	rule: LineRule
+	set: LineSet
+	error: string | undefined
+	onChange: (rule: LineRule) => void
+	onTouch: () => void
+}) => {
+	const targets = set.targets.filter(({ code }) => code !== rule.line.code)
+	return (
+		<>
+			<div className={pair}>
+				<Field label={copy.line}>
+					{(control) => (
+						<Select
+							{...control}
+							value={rule.line.code}
+							onValueChange={(code) => {
+								const line = set.lines.find((item) => item.code === code)
+								if (!line) return
+								const target = rule.target?.code === code ? undefined : rule.target
+								onChange({ ...rule, line, target })
+							}}
+						>
+							{set.lines.map((line) => (
+								<option key={line.code} value={line.code}>
+									{line.name}
+								</option>
+							))}
+						</Select>
+					)}
+				</Field>
+				<ChoiceField
+					label={copy.lineDirection}
+					value={rule.direction}
+					names={copy.lineDirections}
+					order={RULE_DIRECTIONS}
+					onChange={(direction) => onChange({ ...rule, direction })}
+				/>
+			</div>
+			<div className={pair}>
+				<Field label={copy.lineTarget}>
+					{(control) => (
+						<Select
+							{...control}
+							value={rule.target?.code ?? VALUE}
+							onValueChange={(code) =>
+								onChange({
+									...rule,
+									target: targets.find((item) => item.code === code),
+								})
+							}
+						>
+							<option value={VALUE}>{copy.aValue}</option>
+							{targets.map((target) => (
+								<option key={target.code} value={target.code}>
+									{target.name}
+								</option>
+							))}
+						</Select>
+					)}
+				</Field>
+				{!rule.target && (
+					<Field label={copy.lineValue} error={error}>
+						{(control) => (
+							<Input
+								{...control}
+								inputMode="decimal"
+								autoComplete="off"
+								className="font-data"
+								value={rule.value}
+								onChange={(event) =>
+									onChange({
+										...rule,
+										value: event.target.value.replace(',', '.'),
+									})
+								}
+								onBlur={onTouch}
+							/>
+						)}
+					</Field>
+				)}
+			</div>
+		</>
+	)
+}
+
+const sameParams = (
+	left: ConditionOf<'indicator'>['params'],
+	right: ConditionOf<'indicator'>['params'],
+): boolean =>
+	Object.keys(left).length === Object.keys(right).length &&
+	Object.entries(left).every(([key, value]) => right[key] === value)
+
+const IndicatorFields = ({ draft, indicators, errorOf, onChange, onTouch }: FieldsProps) => {
+	const { indicator, rule } = draft
+	const chosen =
+		indicator &&
+		indicators?.find(
+			({ condition }) =>
+				condition.scriptId === indicator.scriptId &&
+				condition.source === indicator.source &&
+				sameParams(condition.params, indicator.params),
+		)
+	if (indicator && !chosen) {
+		const saved = conditionOf(draft)
 		return (
 			<div className="flex flex-col gap-1 text-sm">
-				<p className="font-medium">{indicator && conditionText(indicator)}</p>
+				<p className="font-medium">{saved && conditionText(saved)}</p>
 				<p className="text-xs text-muted-foreground">{copy.indicatorFixed}</p>
 			</div>
 		)
 	}
-	const chosen =
-		indicators.find(
-			({ condition }) =>
-				condition.scriptId === indicator?.scriptId &&
-				condition.source === indicator.source &&
-				condition.params === indicator.params,
-		) ?? indicators[0]
-	if (!chosen) return <p className="text-sm text-muted-foreground">{copy.noIndicators}</p>
+	if (!indicators || !chosen)
+		return <p className="text-sm text-muted-foreground">{copy.noIndicators}</p>
+	const { lines, titles, condition } = chosen
+	const pickEvent = (event: string) => {
+		if (event === LINE) {
+			onChange({ indicator: condition, rule: lines && firstRule(lines) })
+			return
+		}
+		onChange({
+			indicator: { ...condition, title: event === ANY ? undefined : event.slice(1) },
+			rule: undefined,
+		})
+	}
 	return (
-		<div className={pair}>
-			<Field label={copy.indicator}>
-				{(control) => (
-					<Select
-						{...control}
-						value={chosen.key}
-						onValueChange={(key) =>
-							onChange({
-								indicator: indicators.find((item) => item.key === key)?.condition,
-							})
-						}
-					>
-						{indicators.map((item) => (
-							<option key={item.key} value={item.key}>
-								{item.name}
-							</option>
-						))}
-					</Select>
-				)}
-			</Field>
-			<Field label={copy.indicatorEvent}>
-				{(control) => (
-					<Select
-						{...control}
-						value={indicator?.title ?? ANY}
-						onValueChange={(title) =>
-							onChange({
-								indicator: {
-									...chosen.condition,
-									title: title === ANY ? undefined : title,
-								},
-							})
-						}
-					>
-						<option value={ANY}>{copy.anyEvent}</option>
-						{chosen.titles.map((title) => (
-							<option key={title} value={title}>
-								{title}
-							</option>
-						))}
-					</Select>
-				)}
-			</Field>
-		</div>
+		<>
+			<div className={pair}>
+				<Field label={copy.indicator}>
+					{(control) => (
+						<Select
+							{...control}
+							value={chosen.key}
+							onValueChange={(key) => {
+								const next = indicators.find((item) => item.key === key)
+								if (next) onChange(pickIndicator(next))
+							}}
+						>
+							{indicators.map((item) => (
+								<option key={item.key} value={item.key}>
+									{item.name}
+								</option>
+							))}
+						</Select>
+					)}
+				</Field>
+				<Field label={copy.indicatorEvent}>
+					{(control) => (
+						<Select
+							{...control}
+							value={rule ? LINE : indicator?.title ? `:${indicator.title}` : ANY}
+							onValueChange={pickEvent}
+						>
+							{titles.length > 0 && <option value={ANY}>{copy.anyEvent}</option>}
+							{titles.map((title) => (
+								<option key={title} value={`:${title}`}>
+									{title}
+								</option>
+							))}
+							{lines && <option value={LINE}>{copy.lineEvent}</option>}
+						</Select>
+					)}
+				</Field>
+			</div>
+			{rule && lines && (
+				<RuleFields
+					rule={rule}
+					set={lines}
+					error={errorOf('ruleValue')}
+					onChange={(next) => onChange({ rule: next })}
+					onTouch={() => onTouch('ruleValue')}
+				/>
+			)}
+		</>
 	)
 }
 

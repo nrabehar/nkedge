@@ -43,7 +43,14 @@ export const useAlertForm = (state: WorkbenchState) => {
 	)
 
 	const choices = useMemo(
-		() => indicatorChoices(indicators, scripts, price, workbenchCopy.alerts.sources),
+		() =>
+			indicatorChoices(
+				indicators,
+				scripts,
+				price,
+				workbenchCopy.alerts.sources,
+				workbenchCopy.alerts.price,
+			),
 		[indicators, scripts, price],
 	)
 

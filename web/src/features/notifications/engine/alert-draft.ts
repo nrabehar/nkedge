@@ -9,12 +9,15 @@ import type {
 	ServerAlert,
 } from '../api/alerts-api'
 
+import { firstRule, splitRule, withRule } from './line-rule'
+import type { LineRule, LineSet } from './line-rule'
 import { REPEATS_BY_KIND, usesBars } from './words'
 
 export type IndicatorChoice = {
 	key: string
 	name: string
 	titles: readonly string[]
+	lines?: LineSet | undefined
 	condition: ConditionOf<'indicator'>
 }
 
@@ -32,6 +35,7 @@ export type AlertDraft = {
 	moveMinutes: string
 	moveDirection: ConditionOf<'move'>['direction']
 	indicator: ConditionOf<'indicator'> | undefined
+	rule: LineRule | undefined
 	events: ConditionOf<'signal'>['events']
 	signalSide: ConditionOf<'signal'>['side']
 	leadMinutes: string
@@ -52,6 +56,7 @@ export type DraftField =
 	| 'instrumentId'
 	| 'resolution'
 	| 'level'
+	| 'ruleValue'
 	| 'percent'
 	| 'moveMinutes'
 	| 'leadMinutes'
@@ -94,6 +99,7 @@ export const emptyDraft = (kind: AlertKind = 'price'): AlertDraft => ({
 	moveMinutes: '60',
 	moveDirection: 'either',
 	indicator: undefined,
+	rule: undefined,
 	events: 'both',
 	signalSide: 'any',
 	leadMinutes: '15',
@@ -118,6 +124,11 @@ export const withKind = (draft: AlertDraft, kind: AlertKind): AlertDraft => ({
 		: (REPEATS_BY_KIND[kind][0] ?? 'once'),
 })
 
+export const pickIndicator = (choice: IndicatorChoice): Partial<AlertDraft> => ({
+	indicator: choice.condition,
+	rule: choice.titles.length === 0 && choice.lines ? firstRule(choice.lines) : undefined,
+})
+
 const localInput = (at: string): string => {
 	const date = new Date(at)
 	const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
@@ -140,7 +151,7 @@ const fieldsOf = (condition: AlertCondition): Partial<AlertDraft> => {
 				side: condition.price,
 			}
 		case 'indicator':
-			return { indicator: condition, side: condition.price }
+			return { ...splitRule(condition), side: condition.price }
 		case 'signal':
 			return { events: condition.events, signalSide: condition.side }
 		case 'release':
@@ -201,6 +212,11 @@ export const draftErrors = (
 		if (draft.level.trim() === '') errors.level = 'required'
 		else if (!Number.isFinite(level) || level <= 0) errors.level = 'number'
 	}
+	if (draft.kind === 'indicator' && draft.rule && !draft.rule.target) {
+		const { value } = draft.rule
+		if (value.trim() === '') errors.ruleValue = 'required'
+		else if (!Number.isFinite(Number(value))) errors.ruleValue = 'number'
+	}
 	if (draft.kind === 'move') {
 		check('percent')
 		check('moveMinutes')
@@ -235,7 +251,12 @@ export const conditionOf = (draft: AlertDraft): AlertCondition | undefined => {
 				price: draft.side,
 			}
 		case 'indicator':
-			return draft.indicator && { ...draft.indicator, price: draft.side }
+			return (
+				draft.indicator && {
+					...(draft.rule ? withRule(draft.indicator, draft.rule) : draft.indicator),
+					price: draft.side,
+				}
+			)
 		case 'signal':
 			return { kind: 'signal', events: draft.events, side: draft.signalSide }
 		case 'release':

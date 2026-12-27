@@ -305,7 +305,7 @@ export const TopToolbar = ({
 					</TooltipTrigger>
 					<TooltipContent>{toolbar.fullscreen}</TooltipContent>
 				</Tooltip>
-				<SaveState quiet />
+				<SaveState quiet className="relative max-2xl:[&>span]:sr-only" />
 				<NotificationBell />
 				<ThemeMenu />
 			</div>

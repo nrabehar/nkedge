@@ -23,6 +23,7 @@ import {
 	draftOf,
 	emptyDraft,
 	NEEDS_MARKET,
+	pickIndicator,
 	RANGES,
 	withKind,
 	type AlertDraft,
@@ -53,6 +54,7 @@ const chip =
 
 const errorText = (field: DraftField, code: 'required' | 'number' | 'past'): string => {
 	if (code !== 'number') return copy.fieldErrors[code]
+	if (field === 'ruleValue') return copy.fieldErrors.anyNumber
 	if (field in RANGES) {
 		const { min, max } = RANGES[field as keyof typeof RANGES]
 		return copy.fieldErrors.range(min, max)
@@ -169,7 +171,9 @@ export const AlertForm = ({ alert, initial, indicators, onDone }: AlertFormProps
 						onChange={(kind) => {
 							setDraft((current) => ({
 								...withKind(current, kind),
-								indicator: current.indicator ?? indicators?.[0]?.condition,
+								...(!current.indicator && indicators?.[0]
+									? pickIndicator(indicators[0])
+									: {}),
 							}))
 							setSubmitted(false)
 						}}
