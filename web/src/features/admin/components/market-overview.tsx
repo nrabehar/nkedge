@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { cn } from '$/cn'
 import { useNow } from '$/use-now'
 import { AnalysisRulesButton, MarketLean, RecommendationCard } from '#/analysis'
-import { useCan } from '#/auth'
 import { Button } from '@ui/button'
 import { InstrumentIcon } from '@ui/instrument-icon'
 import { Status } from '@ui/status'
@@ -134,7 +133,7 @@ const Mini = ({ target }: { target: Market['target'] }) => {
 export const MarketOverview = () => {
 	const markets = useMarkets()
 	const [picked, setPicked] = useState<string>()
-	const canOpenMonitor = useCan('open_admin')
+	const [all, setAll] = useState(false)
 	const lead = markets.find((market) => market.id === picked) ?? markets[0]
 	if (!lead) return null
 
@@ -153,8 +152,8 @@ export const MarketOverview = () => {
 						className="flex flex-col rounded-xl border bg-card"
 					>
 						<h2 className="px-5 pt-5 pb-3 font-semibold">{copy.others}</h2>
-						<ul className="flex flex-col gap-0.5 px-2 pb-2">
-							{markets.slice(0, SHOWN).map((market) => {
+						<ul className="flex max-h-[34rem] flex-col gap-0.5 overflow-y-auto px-2 pb-2">
+							{(all ? markets : markets.slice(0, SHOWN)).map((market) => {
 								const current = market === lead
 								return (
 									<li key={market.id}>
@@ -190,13 +189,14 @@ export const MarketOverview = () => {
 								)
 							})}
 						</ul>
-						{canOpenMonitor && markets.length > SHOWN && markets[0]?.series && (
-							<Link
-								to="/admin"
-								className="mt-auto border-t px-5 py-3 text-sm text-muted-foreground hover:text-foreground"
+						{markets.length > SHOWN && !all && (
+							<button
+								type="button"
+								onClick={() => setAll(true)}
+								className="mt-auto cursor-pointer border-t px-5 py-3 text-left text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 							>
 								{fill(copy.all, { count: markets.length })}
-							</Link>
+							</button>
 						)}
 					</section>
 				)}

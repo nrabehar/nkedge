@@ -185,7 +185,7 @@ export const adminCopy = {
 		current: 'Up to date',
 		off: 'Paused',
 		behind: '{count} charts behind, up to {lag}',
-		loading: 'Older history still loading for {count} charts',
+		loading: 'Older history still loading (charts: {count})',
 		noChart: 'The chart appears with the first prices.',
 		failed: 'The prices could not be loaded.',
 		days: 'past {days} days',

@@ -15,7 +15,7 @@ import {
 	type Lean,
 	type ProofOutcome,
 } from '../engine/reading'
-import { frameName, horizonName } from '../engine/words'
+import { frameName, horizonName, priceDecimals } from '../engine/words'
 
 const ICONS = { up: IconArrowUpRight, down: IconArrowDownRight, flat: IconMinus } as const
 const TONES: Record<Lean, string> = {
@@ -39,7 +39,10 @@ const moment = new Intl.DateTimeFormat(undefined, {
 	hour: '2-digit',
 	minute: '2-digit',
 })
-const price = (value: number): string => formatDecimal(String(value), { maximumFractionDigits: 2 })
+const price = (value: number): string =>
+	formatDecimal(value.toFixed(priceDecimals(value)), {
+		maximumFractionDigits: priceDecimals(value),
+	})
 
 export const ProofNote = ({ analysis }: { analysis: Analysis }) => {
 	const { proof, missing } = analysis

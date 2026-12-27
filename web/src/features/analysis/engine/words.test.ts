@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { frameName, horizonName } from './words'
+import { frameName, horizonName, priceDecimals } from './words'
+
+describe('price precision', () => {
+	it('keeps enough digits to tell two currency levels apart', () => {
+		expect([0.65161, 157.2, 3636.8].map(priceDecimals)).toEqual([5, 3, 2])
+	})
+})
 
 describe('time words', () => {
 	it('names candle lengths and delays', () => {
