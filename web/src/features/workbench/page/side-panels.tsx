@@ -29,7 +29,7 @@ import {
 } from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
 
-import { NEW_DRAWING } from './helpers'
+import { NEW_DRAWING, toWatchItem } from './helpers'
 import type { AlertForm } from './use-alert-form'
 import type { ChartData } from './use-chart-data'
 import type { DialogState } from './use-dialogs'
@@ -55,6 +55,9 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 	const guiding = useGuideOpen()
 	const signals = useCan('use_signals')
 	const fundamentals = useCan('use_fundamentals')
+	const instrument = data.instrument.data
+	const close = (panel: keyof WorkbenchState['panels']) => () =>
+		update((current) => ({ ...current, panels: { ...current.panels, [panel]: false } }))
 	return (
 		<>
 			{state.panels.alerts && (
@@ -74,12 +77,7 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 					onRemove={(rule) => update((current) => removeAlert(current, rule.id))}
 					onClearLog={() => update(clearAlertLog)}
 					onOptions={(change) => update((current) => setAlertOptions(current, change))}
-					onClose={() =>
-						update((current) => ({
-							...current,
-							panels: { ...current.panels, alerts: false },
-						}))
-					}
+					onClose={close('alerts')}
 				/>
 			)}
 			{state.panels.signals && signals && (
@@ -92,24 +90,11 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 							resolution: signal.resolution,
 						}))
 					}
-					onClose={() =>
-						update((current) => ({
-							...current,
-							panels: { ...current.panels, signals: false },
-						}))
-					}
+					onClose={close('signals')}
 				/>
 			)}
 			{state.panels.fundamentals && fundamentals && (
-				<BiasPanel
-					instrumentId={state.instrumentId}
-					onClose={() =>
-						update((current) => ({
-							...current,
-							panels: { ...current.panels, fundamentals: false },
-						}))
-					}
-				/>
+				<BiasPanel instrumentId={state.instrumentId} onClose={close('fundamentals')} />
 			)}
 			{state.panels.watchlist && (
 				<WatchlistPanel
@@ -120,6 +105,10 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 						update((current) => ({ ...current, instrumentId: item.id }))
 					}
 					onRemove={(item) => update((current) => toggleWatch(current, item))}
+					current={instrument && toWatchItem(instrument)}
+					onFollow={(item) => update((current) => toggleWatch(current, item))}
+					onFind={() => dialogs.setSearching(true)}
+					onClose={close('watchlist')}
 				/>
 			)}
 			{state.panels.objects && (
@@ -169,6 +158,8 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 						if (target) session.patchDrawing(id, { locked: !target.locked })
 					}}
 					onDrawingRemove={(id) => session.events.remove(id)}
+					onAdd={() => dialogs.setAdding(true)}
+					onClose={close('objects')}
 				/>
 			)}
 			{state.panels.data && (
@@ -177,12 +168,14 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 					digits={priceDigits(data.bars.at(-1)?.close)}
 					reports={data.reports}
 					previousClose={data.previousCloseOf}
+					onClose={close('data')}
 				/>
 			)}
 			{state.panels.info && (
 				<SymbolInfoPanel
 					instrument={data.instrument.data}
 					stats={dayStats(data.bars)}
+					onClose={close('info')}
 					digits={priceDigits(data.bars.at(-1)?.close)}
 				/>
 			)}

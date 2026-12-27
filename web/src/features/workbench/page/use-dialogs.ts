@@ -6,6 +6,15 @@ export const useDialogs = () => {
 	const [helping, setHelping] = useState(false)
 	const [comparing, setComparing] = useState(false)
 	const [adding, setAdding] = useState(false)
+	const [addingFrom, setAddingFrom] = useState<string>()
+	const addFrom = (category: string) => {
+		setAddingFrom(category)
+		setAdding(true)
+	}
+	const changeAdding = (open: boolean) => {
+		setAdding(open)
+		if (!open) setAddingFrom(undefined)
+	}
 	const [configuring, setConfiguring] = useState(false)
 	return {
 		searching,
@@ -17,7 +26,9 @@ export const useDialogs = () => {
 		comparing,
 		setComparing,
 		adding,
-		setAdding,
+		setAdding: changeAdding,
+		addingFrom,
+		addFrom,
 		configuring,
 		setConfiguring,
 	}

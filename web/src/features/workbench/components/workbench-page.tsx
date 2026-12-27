@@ -96,6 +96,7 @@ export const WorkbenchPage = () => {
 							scripts={scripts}
 							indicatorSettings={indicatorSettings}
 							paper={paper}
+							onAddStrategy={() => dialogs.addFrom('strategy')}
 							prices={prices}
 						/>
 					</div>

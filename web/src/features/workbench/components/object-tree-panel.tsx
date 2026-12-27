@@ -1,9 +1,17 @@
-import { IconEye, IconEyeOff, IconLock, IconLockOpen, IconTrash } from '@tabler/icons-react'
+import {
+	IconEye,
+	IconEyeOff,
+	IconLock,
+	IconLockOpen,
+	IconPlus,
+	IconTrash,
+} from '@tabler/icons-react'
 
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 
 import { workbenchCopy } from '../copy'
+import { PanelEmpty, SidePanel } from './side-panel'
 
 export type TreeItem = {
 	id: string
@@ -23,6 +31,8 @@ type ObjectTreePanelProps = {
 	onDrawingVisible: (id: string) => void
 	onDrawingLock: (id: string) => void
 	onDrawingRemove: (id: string) => void
+	onAdd: () => void
+	onClose: () => void
 }
 
 const Entry = ({
@@ -97,14 +107,24 @@ export const ObjectTreePanel = ({
 	onDrawingVisible,
 	onDrawingLock,
 	onDrawingRemove,
+	onAdd,
+	onClose,
 }: ObjectTreePanelProps) => {
 	const copy = workbenchCopy.objectTree
 	const empty = indicators.length === 0 && drawings.length === 0
 	return (
-		<aside aria-label={copy.title} className="flex h-full w-72 shrink-0 flex-col border-l">
-			<h2 className="border-b px-3 py-2 text-sm font-semibold">{copy.title}</h2>
+		<SidePanel title={copy.title} onClose={onClose}>
 			{empty ? (
-				<p className="p-4 text-sm text-muted-foreground">{copy.empty}</p>
+				<PanelEmpty
+					action={
+						<Button size="sm" onClick={onAdd}>
+							<IconPlus aria-hidden="true" />
+							{copy.add}
+						</Button>
+					}
+				>
+					{copy.empty}
+				</PanelEmpty>
 			) : (
 				<div className="min-h-0 flex-1 overflow-y-auto">
 					{indicators.length > 0 && (
@@ -149,6 +169,6 @@ export const ObjectTreePanel = ({
 					)}
 				</div>
 			)}
-		</aside>
+		</SidePanel>
 	)
 }

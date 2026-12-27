@@ -1,4 +1,4 @@
-import { IconX } from '@tabler/icons-react'
+import { IconPlus, IconX } from '@tabler/icons-react'
 
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
@@ -9,21 +9,30 @@ import { formatPrice, priceDigits } from '../engine/format'
 import { useQuotes } from '../hooks/use-quotes'
 import { workbenchCopy } from '../copy'
 import type { WatchItem } from '../state/workbench-state'
+import { PanelEmpty, SidePanel } from './side-panel'
 
 type WatchlistPanelProps = {
 	items: readonly WatchItem[]
 	activeId: string | undefined
+	current: WatchItem | undefined
 	price: PriceSide
 	onSelect: (item: WatchItem) => void
 	onRemove: (item: WatchItem) => void
+	onFollow: (item: WatchItem) => void
+	onFind: () => void
+	onClose: () => void
 }
 
 export const WatchlistPanel = ({
 	items,
 	activeId,
+	current,
 	price,
 	onSelect,
 	onRemove,
+	onFollow,
+	onFind,
+	onClose,
 }: WatchlistPanelProps) => {
 	const copy = workbenchCopy.watchlist
 	const quotes = useQuotes(
@@ -32,10 +41,33 @@ export const WatchlistPanel = ({
 	)
 
 	return (
-		<aside aria-label={copy.title} className="flex h-full w-72 shrink-0 flex-col border-l">
-			<h2 className="border-b px-3 py-2 text-sm font-semibold">{copy.title}</h2>
+		<SidePanel
+			title={copy.title}
+			onClose={onClose}
+			actions={
+				<Button variant="ghost" size="icon-xs" aria-label={copy.find} onClick={onFind}>
+					<IconPlus />
+				</Button>
+			}
+		>
 			{items.length === 0 ? (
-				<p className="p-4 text-sm text-muted-foreground">{copy.empty}</p>
+				<PanelEmpty
+					action={
+						<div className="flex flex-wrap gap-2">
+							{current && (
+								<Button size="sm" onClick={() => onFollow(current)}>
+									<IconPlus aria-hidden="true" />
+									{copy.follow(current.symbol)}
+								</Button>
+							)}
+							<Button size="sm" variant="outline" onClick={onFind}>
+								{copy.find}
+							</Button>
+						</div>
+					}
+				>
+					{copy.empty}
+				</PanelEmpty>
 			) : (
 				<ul className="min-h-0 flex-1 overflow-y-auto">
 					{items.map((item) => {
@@ -100,6 +132,6 @@ export const WatchlistPanel = ({
 					})}
 				</ul>
 			)}
-		</aside>
+		</SidePanel>
 	)
 }

@@ -100,10 +100,10 @@ export const signalsCopy = {
 		rewardHint: 'Distance to target for each unit of distance to stop',
 		ladder: (stop: string, entry: string, target: string) =>
 			`Stop ${stop}, entry ${entry}, target ${target}`,
-		watching: (live: number, markets: number) =>
-			`${live} live ${live === 1 ? 'track' : 'tracks'} on ${markets} ${markets === 1 ? 'market' : 'markets'}`,
-		idle: 'No track is live yet',
-		quiet: 'Nothing open. The engine checks every closed bar.',
+		watching: (markets: number) =>
+			`Signals are on for ${markets} ${markets === 1 ? 'market' : 'markets'}`,
+		idle: 'No market has passed its test yet',
+		quiet: 'No signal right now. New ones appear here on their own.',
 	},
 	page: {
 		title: 'Signals',
