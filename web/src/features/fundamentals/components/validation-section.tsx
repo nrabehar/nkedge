@@ -1,6 +1,7 @@
 import { cn } from '$/cn'
 import { PageLoading, PageSection } from '@ui/page-layout'
 import { Status } from '@ui/status'
+import { TableFrame } from '@ui/table-frame'
 
 import { factorHint, factorName, fundamentalsCopy } from '../copy'
 import {
@@ -110,7 +111,7 @@ export const ValidationSection = () => {
 								{copy.detailsHint(settings.data.validation)}
 							</p>
 						)}
-						<div className="overflow-x-auto rounded-lg border">
+						<TableFrame label={copy.details}>
 							<table className="w-full border-separate border-spacing-px bg-border text-left text-sm">
 								<thead>
 									<tr>
@@ -147,7 +148,7 @@ export const ValidationSection = () => {
 									))}
 								</tbody>
 							</table>
-						</div>
+						</TableFrame>
 					</details>
 				</>
 			)}

@@ -33,7 +33,7 @@ export const AppHeader = ({ bleed = false }: { bleed?: boolean }) => {
 				<Link
 					to="/"
 					state={{ menu: true }}
-					aria-label={header.home}
+					aria-label={`${env.appName} ${header.home}`}
 					className="flex items-center gap-2 rounded-md font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					<Logo className="h-6 w-auto text-foreground" />

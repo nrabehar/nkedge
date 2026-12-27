@@ -1,0 +1,14 @@
+{
+	"compilerOptions": {
+		"target": "es2023",
+		"lib": ["ES2023", "DOM"],
+		"types": ["node"],
+		"module": "nodenext",
+		"skipLibCheck": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true,
+		"strict": true,
+		"noUncheckedIndexedAccess": true
+	},
+	"include": ["playwright.config.ts", "tests"]
+}

@@ -191,7 +191,6 @@ export const adminCopy = {
 		high: 'High',
 		low: 'Low',
 		others: 'Markets',
-		show: 'Show {symbol}',
 		open: 'Open this chart',
 		series: 'Series of {symbol}',
 	},

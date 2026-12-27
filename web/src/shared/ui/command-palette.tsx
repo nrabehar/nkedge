@@ -207,7 +207,7 @@ export const CommandPalette = ({ compact = false, children }: PaletteProps) => {
 			<button
 				type="button"
 				onClick={() => setOpen(true)}
-				aria-label={copy.title}
+				aria-label={compact ? copy.title : undefined}
 				title={compact ? `${copy.title} (${keys})` : undefined}
 				aria-keyshortcuts="Control+K Meta+K"
 				className={cn(

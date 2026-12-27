@@ -16,3 +16,5 @@ web/src/routeTree.gen.ts
 api
 infra
 assets
+e2e
+tmps
