@@ -17,6 +17,13 @@ model Instrument {
   budget       CollectionBudget?
   signalTracks SignalTrack[]
   edgeSearch   EdgeSearch?
+  alerts       Alert[]
+
+  snapshot  MarketSnapshot?
+  profile   MarketProfile?
+  reactions ReleaseReaction?
+
+  journalTrades JournalTrade[]
 
   @@unique([sourceId, symbol])
   @@map("instruments")

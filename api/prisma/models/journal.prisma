@@ -1,0 +1,109 @@
+model JournalAccount {
+  id     String  @id @default(uuid(7)) @db.Uuid
+  owner  String
+  userId String? @map("user_id") @db.Uuid
+
+  name            String
+  kind            String
+  currency        String
+  startingBalance Decimal @map("starting_balance") @db.Decimal(24, 8)
+  origin          String  @default("manual")
+  archived        Boolean @default(false)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trades JournalTrade[]
+
+  @@unique([owner, name])
+  @@map("accounts")
+  @@schema("journal")
+}
+
+model JournalTrade {
+  id           String  @id @default(uuid(7)) @db.Uuid
+  accountId    String  @map("account_id") @db.Uuid
+  instrumentId String? @map("instrument_id") @db.Uuid
+  signalId     String? @map("signal_id") @db.Uuid
+
+  symbol        String
+  side          String
+  size          Decimal @db.Decimal(24, 10)
+  contractSize  Decimal @default(1) @map("contract_size") @db.Decimal(24, 10)
+  quoteCurrency String  @map("quote_currency")
+  fixedRate     Decimal? @map("fixed_rate") @db.Decimal(24, 12)
+
+  entryAt     DateTime @map("entry_at") @db.Timestamptz(3)
+  entryPrice  Decimal  @map("entry_price") @db.Decimal(24, 10)
+  initialStop Decimal? @map("initial_stop") @db.Decimal(24, 10)
+  stop        Decimal? @db.Decimal(24, 10)
+  target      Decimal? @db.Decimal(24, 10)
+  levelsAt    DateTime @map("levels_at") @db.Timestamptz(3)
+  checkedTo   DateTime? @map("checked_to") @db.Timestamptz(3)
+  follow      Boolean  @default(true)
+  touched     Json?
+
+  fees       Decimal   @default(0) @db.Decimal(24, 8)
+  riskMoney  Decimal?  @map("risk_money") @db.Decimal(24, 8)
+  status     String    @default("open")
+  exitAt     DateTime? @map("exit_at") @db.Timestamptz(3)
+  exitPrice  Decimal?  @map("exit_price") @db.Decimal(24, 10)
+  exitReason String?   @map("exit_reason")
+  result     Decimal?  @db.Decimal(24, 8)
+  estimated  Boolean   @default(false)
+
+  notes      String   @default("")
+  tags       String[] @default([])
+  source     String   @default("manual")
+  externalId String?  @map("external_id")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  account    JournalAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  instrument Instrument?    @relation(fields: [instrumentId], references: [id], onDelete: SetNull)
+  signal     Signal?        @relation(fields: [signalId], references: [id], onDelete: SetNull)
+  exits      JournalExit[]
+
+  @@unique([accountId, externalId])
+  @@index([accountId, status, exitAt])
+  @@index([status, follow])
+  @@index([signalId])
+  @@map("trades")
+  @@schema("journal")
+}
+
+model JournalExit {
+  id      String @id @default(uuid(7)) @db.Uuid
+  tradeId String @map("trade_id") @db.Uuid
+
+  at        DateTime @db.Timestamptz(3)
+  size      Decimal  @db.Decimal(24, 10)
+  price     Decimal  @db.Decimal(24, 10)
+  reason    String
+  estimated Boolean  @default(false)
+  rate      Decimal? @db.Decimal(24, 12)
+  result    Decimal? @db.Decimal(24, 8)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  trade JournalTrade @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@index([tradeId, at])
+  @@map("exits")
+  @@schema("journal")
+}
+
+model JournalSettings {
+  owner  String  @id
+  userId String? @map("user_id") @db.Uuid
+  values Json    @default("{}")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("settings")
+  @@schema("journal")
+}
