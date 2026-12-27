@@ -112,7 +112,7 @@ export const DrawingToolbar = ({
 	return (
 		<nav
 			aria-label={copy.toolbar}
-			className="no-scrollbar flex w-11 shrink-0 flex-col items-center gap-1 overflow-x-clip overflow-y-auto border-r bg-chrome py-2 [@media(max-height:800px)]:gap-0.5 [@media(max-height:800px)]:py-1"
+			className="no-scrollbar flex max-md:hidden w-11 shrink-0 flex-col items-center gap-1 overflow-x-clip overflow-y-auto border-r bg-chrome py-2 [@media(max-height:800px)]:gap-0.5 [@media(max-height:800px)]:py-1"
 		>
 			<Flyout
 				label={copy.cursors[cursor]}

@@ -75,8 +75,8 @@ export const StrategyTester = ({
 			aria-label={copy.title}
 			className="flex h-80 shrink-0 flex-col border-t bg-card text-card-foreground"
 		>
-			<header className="flex items-center gap-3 border-b px-3 py-1.5">
-				<h2 className="text-sm font-medium">{copy.title}</h2>
+			<header className="flex items-center gap-3 border-b px-3 py-1.5 max-md:flex-wrap max-md:gap-y-1">
+				<h2 className="text-sm font-medium max-md:-order-2">{copy.title}</h2>
 				{strategies.length > 1 && (
 					<Select
 						aria-label={copy.title}
@@ -94,7 +94,10 @@ export const StrategyTester = ({
 				{strategies.length === 1 && (
 					<span className="text-sm text-muted-foreground">{report?.name}</span>
 				)}
-				<div role="tablist" className="ml-2 flex gap-1">
+				<div
+					role="tablist"
+					className="no-scrollbar ml-2 flex gap-1 max-md:ml-0 max-md:w-full max-md:overflow-x-auto max-md:*:shrink-0"
+				>
 					{(['overview', 'performance', 'trades', 'optimize'] as const).map((id) => (
 						<button
 							key={id}
@@ -113,7 +116,7 @@ export const StrategyTester = ({
 						</button>
 					))}
 				</div>
-				<div className="ml-auto flex items-center gap-1">
+				<div className="ml-auto flex items-center gap-1 max-md:-order-1">
 					{report && (
 						<Button
 							variant="ghost"

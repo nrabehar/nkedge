@@ -48,7 +48,7 @@ export const GuideCard = ({
 	return (
 		<section
 			aria-label={copy.title}
-			className="enter absolute right-20 bottom-3 z-30 flex max-h-[calc(100%-1.5rem)] w-[min(23rem,calc(100%-6rem))] flex-col overflow-hidden rounded-xl border bg-popover shadow-xl"
+			className="enter absolute right-20 bottom-3 z-30 flex max-h-[calc(100%-1.5rem)] w-[min(23rem,calc(100%-6rem))] max-md:inset-x-3 max-md:bottom-17 max-md:w-auto flex-col overflow-hidden rounded-xl border bg-popover shadow-xl"
 		>
 			<header className="flex items-start justify-between gap-3 px-5 pt-4 pb-2">
 				<h2 className="text-lg font-semibold tracking-tight">{copy.title}</h2>

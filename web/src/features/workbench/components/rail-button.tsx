@@ -43,7 +43,7 @@ export const RailButton = ({
 				onClick={onClick}
 				className={cn(
 					'relative',
-					text && 'h-11 w-full flex-col gap-0.5 rounded-md',
+					text && 'h-11 w-full flex-col gap-0.5 rounded-md max-md:w-16 max-md:shrink-0',
 					active && 'text-foreground before:absolute before:rounded-full before:bg-ring',
 					active && MARKER[side],
 				)}

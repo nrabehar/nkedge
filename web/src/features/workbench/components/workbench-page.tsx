@@ -71,7 +71,7 @@ export const WorkbenchPage = () => {
 		<TooltipProvider>
 			<div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
 				<TopBar state={state} data={data} dialogs={dialogs} alerts={alerts} />
-				<div className="relative flex min-h-0 flex-1">
+				<div className="relative flex min-h-0 flex-1 max-md:flex-col max-md:[&>aside]:absolute max-md:[&>aside]:inset-x-0 max-md:[&>aside]:top-0 max-md:[&>aside]:bottom-14 max-md:[&>aside]:z-20 max-md:[&>aside]:h-auto max-md:[&>aside]:w-full max-md:[&>aside]:border-l-0 max-md:[&>aside]:bg-background">
 					<LeftBar state={state} session={session} />
 					<div className="flex min-w-0 flex-1 flex-col">
 						<div className={cn('grid min-h-0 flex-1', GRID[state.layout])}>

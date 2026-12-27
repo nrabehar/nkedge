@@ -38,7 +38,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, helping, onHelp }: Sid
 	return (
 		<nav
 			aria-label={toolbar.panels}
-			className="no-scrollbar flex w-[4.5rem] shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-l bg-chrome px-1 py-1.5"
+			className="no-scrollbar flex w-[4.5rem] shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-l bg-chrome px-1 py-1.5 max-md:h-14 max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:overflow-y-hidden max-md:border-t max-md:border-l-0"
 		>
 			<RailButton
 				label={toolbar.watchlist}
@@ -108,7 +108,7 @@ export const SideRail = ({ panels, activeAlerts, onPanel, helping, onHelp }: Sid
 			>
 				<IconInfoCircle />
 			</RailButton>
-			<span className="mt-auto" />
+			<span className="mt-auto max-md:hidden" />
 			<RailButton
 				label={toolbar.editor}
 				text={rail.scripts}
