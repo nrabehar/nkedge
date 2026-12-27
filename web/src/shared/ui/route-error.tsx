@@ -1,7 +1,9 @@
+import { IconLock } from '@tabler/icons-react'
 import { useQueryErrorResetBoundary } from '@tanstack/react-query'
-import { useRouter, type ErrorComponentProps } from '@tanstack/react-router'
+import { Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
+import { AccessDeniedError } from '$/access-denied'
 import { commonCopy } from '@/shared/copy'
 import { Button } from '@ui/button'
 
@@ -13,6 +15,27 @@ export const RouteError = ({ error }: ErrorComponentProps) => {
 	useEffect(() => {
 		reset()
 	}, [reset])
+
+	if (error instanceof AccessDeniedError) {
+		const { denied } = commonCopy
+		return (
+			<div
+				role="alert"
+				className="mx-auto flex max-w-xl flex-col items-start gap-4 px-4 py-16"
+			>
+				<IconLock aria-hidden="true" className="size-8 text-muted-foreground" />
+				<h1 className="text-3xl font-semibold tracking-tight [font-stretch:112%]">
+					{denied.title}
+				</h1>
+				<p className="text-pretty text-muted-foreground">
+					{denied.needs(error.needs.join(denied.or))}
+				</p>
+				<Button asChild>
+					<Link to="/">{denied.back}</Link>
+				</Button>
+			</div>
+		)
+	}
 
 	return (
 		<main

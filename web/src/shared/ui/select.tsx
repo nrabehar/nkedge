@@ -2,8 +2,13 @@ import * as React from 'react'
 import { cn } from '$/cn'
 import { Select as SelectPrimitive } from 'radix-ui'
 import { IconCheck, IconChevronDown } from '@tabler/icons-react'
+import { SEARCHABLE_OPTIONS } from '$/listing'
+
+import { SearchSelect, type FlatOption } from './search-select'
 
 const EMPTY = '__empty__'
+const TRIGGER =
+	'flex h-8 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-2.5 text-left text-sm whitespace-nowrap outline-none transition-colors select-none hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-placeholder:text-muted-foreground data-[state=open]:border-ring data-[state=open]:bg-muted/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 [&>span]:truncate'
 
 type OptionProps = React.ComponentProps<'option'>
 type GroupProps = React.ComponentProps<'optgroup'>
@@ -16,6 +21,8 @@ type SelectProps = {
 	disabled?: boolean
 	placeholder?: string
 	'aria-label'?: string
+	'aria-invalid'?: boolean
+	'aria-describedby'?: string | undefined
 	children?: React.ReactNode
 }
 
@@ -77,23 +84,38 @@ function renderNodes(children: React.ReactNode): React.ReactElement[] {
 	})
 }
 
-function hasOption(children: React.ReactNode, value: string): boolean {
-	return React.Children.toArray(children).some((node) => {
-		if (isOption(node)) return String(node.props.value ?? '') === value
-		if (isGroup(node)) return hasOption(node.props.children, value)
+function textOf(node: React.ReactNode): string {
+	return React.Children.toArray(node)
+		.filter((part) => typeof part === 'string' || typeof part === 'number')
+		.join('')
+}
+
+function flatOptions(children: React.ReactNode, group?: string): FlatOption[] {
+	return React.Children.toArray(children).flatMap((node): FlatOption[] => {
+		if (isGroup(node)) return flatOptions(node.props.children, node.props.label)
+		if (isOption(node)) {
+			return [
+				{
+					value: String(node.props.value ?? ''),
+					label: textOf(node.props.children),
+					group,
+					disabled: node.props.disabled,
+				},
+			]
+		}
 		if (
 			React.isValidElement<{ children?: React.ReactNode }>(node) &&
 			node.type === React.Fragment
 		) {
-			return hasOption(node.props.children, value)
+			return flatOptions(node.props.children, group)
 		}
-		return false
+		return []
 	})
 }
 
-function rootValue(value: string | undefined, children: React.ReactNode) {
+function rootValue(value: string | undefined, options: readonly FlatOption[]) {
 	if (value === undefined) return undefined
-	if (value === '' && !hasOption(children, '')) return ''
+	if (value === '' && !options.some((option) => option.value === '')) return ''
 	return toRadix(value)
 }
 
@@ -106,25 +128,44 @@ function Select({
 	placeholder,
 	children,
 	'aria-label': ariaLabel,
+	'aria-invalid': ariaInvalid,
+	'aria-describedby': ariaDescribedBy,
 }: SelectProps) {
+	const options = flatOptions(children)
+	const triggerClass = cn(TRIGGER, className)
+	if (options.length > SEARCHABLE_OPTIONS) {
+		return (
+			<SearchSelect
+				options={options}
+				value={value}
+				onValueChange={onValueChange}
+				triggerClass={triggerClass}
+				id={id}
+				disabled={disabled}
+				placeholder={placeholder}
+				aria-label={ariaLabel}
+				aria-invalid={ariaInvalid}
+				aria-describedby={ariaDescribedBy}
+			/>
+		)
+	}
 	return (
 		<SelectPrimitive.Root
-			value={rootValue(value, children)}
+			value={rootValue(value, options)}
 			onValueChange={(next) => onValueChange?.(fromRadix(next))}
 			disabled={disabled}
 		>
 			<SelectPrimitive.Trigger
 				id={id}
 				aria-label={ariaLabel}
+				aria-invalid={ariaInvalid}
+				aria-describedby={ariaDescribedBy}
 				data-slot="select-trigger"
-				className={cn(
-					'flex h-8 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-2.5 text-left text-sm whitespace-nowrap outline-none transition-colors select-none hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-placeholder:text-muted-foreground data-[state=open]:border-ring data-[state=open]:bg-muted/50 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50 [&>span]:truncate',
-					className,
-				)}
+				className={cn('group/select', triggerClass)}
 			>
 				<SelectPrimitive.Value placeholder={placeholder} />
 				<SelectPrimitive.Icon asChild>
-					<IconChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 in-data-[state=open]:rotate-180" />
+					<IconChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-aria-expanded/select:rotate-180" />
 				</SelectPrimitive.Icon>
 			</SelectPrimitive.Trigger>
 			<SelectPrimitive.Portal>
