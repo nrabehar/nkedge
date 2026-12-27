@@ -1,4 +1,10 @@
-import type { Analysis, FrameReading, Proof } from '../api/analysis-api'
+import {
+	FACTORS,
+	type Analysis,
+	type EconomyFactor,
+	type FrameReading,
+	type Proof,
+} from '../api/analysis-api'
 
 export type Lean = 'up' | 'down' | 'flat'
 
@@ -6,6 +12,25 @@ const FLAT = 0.15
 
 export const leanOf = (score: number): Lean =>
 	score >= FLAT ? 'up' : score <= -FLAT ? 'down' : 'flat'
+
+const FAINT = 0.08
+
+export type FactorReading = { factor: EconomyFactor; lean: Lean }
+
+export const factorReadings = (
+	factors: readonly { factor: string; value: number }[],
+): FactorReading[] =>
+	FACTORS.flatMap((factor) => {
+		const value = factors.find((item) => item.factor === factor)?.value
+		if (value === undefined) return []
+		return [{ factor, lean: value >= FAINT ? 'up' : value <= -FAINT ? 'down' : 'flat' }]
+	})
+
+export const balanceOf = (leans: readonly Lean[]): Lean => {
+	const up = leans.filter((lean) => lean === 'up').length
+	const down = leans.filter((lean) => lean === 'down').length
+	return up > down ? 'up' : down > up ? 'down' : 'flat'
+}
 
 export type Headline =
 	| 'strongBuy'

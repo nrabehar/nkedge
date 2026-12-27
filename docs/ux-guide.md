@@ -64,3 +64,5 @@ Les seuils de 10 lignes et de 12 choix sont les nôtres : aucune source ne donne
 - « Buy » et « Sell » n'apparaissent que si la même règle a gagné de l'argent sur le passé, frais compris. Sinon on écrit « Leaning up » ou « Leaning down », avec le résultat du test.
 - La jauge est pâle tant que la règle n'est pas prouvée.
 - Une annonce importante proche affiche « Wait ». Une économie prouvée qui dit le contraire affiche « Stay out ».
+- Le prix et l'économie sont toujours montrés côte à côte, avec le même poids visuel. L'économie dit son effet sur le prix (« Pushes up »), jamais son propre mouvement.
+- La recherche automatique choisit une seule règle, puis la juge une seule fois sur des mois jamais vus. Un échec est affiché, pas caché.

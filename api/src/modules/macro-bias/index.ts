@@ -6,4 +6,8 @@ export type { BiasSettings, BiasSettingsPatch } from './bias-settings';
 export { BiasSettingsService } from './bias-settings.service';
 export { BiasStore } from './bias-store.service';
 export type { StoredSnapshot, StoredValidation } from './bias-store.service';
+export { FACTORS } from './bias-settings';
+export type { Factor } from './bias-settings';
+export { PairFactors } from './pair-factors.service';
+export type { PairFactorValues } from './pair-factors.service';
 export { MacroBiasModule } from './macro-bias.module';
