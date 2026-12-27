@@ -11,6 +11,13 @@ import type {
 
 import { REPEATS_BY_KIND, usesBars } from './words'
 
+export type IndicatorChoice = {
+	key: string
+	name: string
+	titles: readonly string[]
+	condition: ConditionOf<'indicator'>
+}
+
 export type EndChoice = 'never' | 'date'
 
 export type AlertDraft = {

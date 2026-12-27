@@ -30,7 +30,7 @@ const stateSchema = z.object({
 });
 export type PriceState = z.infer<typeof stateSchema>;
 
-export interface PriceFire {
+interface PriceFire {
   at: number;
   price: number;
   direction: 'up' | 'down';

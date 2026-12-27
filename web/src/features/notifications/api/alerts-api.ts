@@ -107,7 +107,6 @@ const optionsSchema = z.object({
 	active: z.number(),
 	subjects: z.array(z.string()),
 })
-export type AlertOptions = z.infer<typeof optionsSchema>
 
 const importSchema = z.object({
 	created: z.array(alertSchema),

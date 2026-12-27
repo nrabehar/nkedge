@@ -27,6 +27,7 @@ import {
 	withKind,
 	type AlertDraft,
 	type DraftField,
+	type IndicatorChoice,
 } from '../engine/alert-draft'
 import { placeholdersOf, REPEATS_BY_KIND, suggestedName, usesBars } from '../engine/words'
 import { useCreateAlert, useUpdateAlert } from '../hooks/use-alerts'
@@ -40,7 +41,6 @@ import { MarketField } from './market-field'
 const copy = notificationsCopy.form
 const kinds = notificationsCopy.kinds
 const RESOLUTIONS = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1']
-const FORM_KINDS = ALERT_KINDS.filter((kind) => kind !== 'indicator')
 const TRIGGER_NAMES = {
 	once: copy.triggers.once.label,
 	perBar: copy.triggers.perBar.label,
@@ -62,15 +62,17 @@ const errorText = (field: DraftField, code: 'required' | 'number' | 'past'): str
 
 const KindChoice = ({
 	value,
+	order,
 	onChange,
 }: {
 	value: AlertKind
+	order: readonly AlertKind[]
 	onChange: (kind: AlertKind) => void
 }) => (
 	<fieldset className="flex flex-col gap-2">
 		<legend className="mb-2 text-sm font-medium">{copy.kind}</legend>
 		<div className="flex flex-wrap gap-1.5">
-			{FORM_KINDS.map((kind) => (
+			{order.map((kind) => (
 				<label key={kind} className={chip}>
 					<input
 						type="radio"
@@ -91,10 +93,11 @@ const KindChoice = ({
 type AlertFormProps = {
 	alert?: ServerAlert | undefined
 	initial?: NewAlert | undefined
+	indicators?: readonly IndicatorChoice[] | undefined
 	onDone: (saved: ServerAlert | null) => void
 }
 
-export const AlertForm = ({ alert, initial, onDone }: AlertFormProps) => {
+export const AlertForm = ({ alert, initial, indicators, onDone }: AlertFormProps) => {
 	const start = alert ?? initial
 	const fields = useRef<HTMLDivElement>(null)
 	const [draft, setDraft] = useState<AlertDraft>(() => (start ? draftOf(start) : emptyDraft()))
@@ -153,15 +156,21 @@ export const AlertForm = ({ alert, initial, onDone }: AlertFormProps) => {
 						? copy.fixFields(Object.keys(errors).length)
 						: undefined
 			}
+			disabled={draft.kind === 'indicator' && !draft.indicator}
+			disabledReason={copy.noIndicators}
 			onClose={() => onDone(null)}
 			onSubmit={submit}
 		>
 			<div ref={fields} className="contents">
-				{draft.kind !== 'indicator' && !alert && (
+				{(draft.kind !== 'indicator' || indicators) && !alert && (
 					<KindChoice
 						value={draft.kind}
+						order={ALERT_KINDS.filter((kind) => kind !== 'indicator' || indicators)}
 						onChange={(kind) => {
-							setDraft((current) => withKind(current, kind))
+							setDraft((current) => ({
+								...withKind(current, kind),
+								indicator: current.indicator ?? indicators?.[0]?.condition,
+							}))
 							setSubmitted(false)
 						}}
 					/>
@@ -176,6 +185,7 @@ export const AlertForm = ({ alert, initial, onDone }: AlertFormProps) => {
 				)}
 				<ConditionFields
 					draft={draft}
+					indicators={indicators}
 					errorOf={errorOf}
 					onChange={change}
 					onTouch={touch}

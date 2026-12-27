@@ -9,7 +9,6 @@ const marketSchema = z.object({
 	type: z.string(),
 	logo: z.string().optional(),
 })
-export type Market = z.infer<typeof marketSchema>
 
 const candlesSchema = z.object({ candles: z.array(z.object({ close: z.number() })) })
 

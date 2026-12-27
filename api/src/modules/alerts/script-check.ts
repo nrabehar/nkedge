@@ -2,7 +2,7 @@ import { analyze, hasErrors, type Analysis } from '@nkedge/script';
 
 import type { AlertCondition, ConditionOf } from './alert-conditions';
 
-export const compileScript = (
+const compileScript = (
   condition: Pick<ConditionOf<'indicator'>, 'script' | 'libraries'>,
 ): Analysis | undefined => {
   const analysis = analyze(

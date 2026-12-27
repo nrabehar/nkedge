@@ -6,7 +6,7 @@ import {
   resolutionSeconds,
 } from '#/market-data';
 
-export const ALERT_KINDS = [
+const ALERT_KINDS = [
   'price',
   'move',
   'indicator',
@@ -17,13 +17,7 @@ export const ALERT_KINDS = [
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
-export const PRICE_DIRECTIONS = [
-  'crossing',
-  'up',
-  'down',
-  'above',
-  'below',
-] as const;
+const PRICE_DIRECTIONS = ['crossing', 'up', 'down', 'above', 'below'] as const;
 
 const priceSide = z.enum(['bid', 'ask', 'mid']).default('bid');
 const paramValue = z.union([z.number(), z.boolean(), z.string(), z.null()]);
@@ -130,7 +124,7 @@ export const shapeProblem = (shape: AlertShape): string | undefined => {
   return undefined;
 };
 
-export const alertFieldsSchema = z.object({
+const alertFieldsSchema = z.object({
   name: z.string().trim().min(1).max(120),
   instrumentId: z.uuid().nullable(),
   resolution: resolutionSchema.nullable(),

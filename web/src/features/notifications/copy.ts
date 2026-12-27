@@ -18,7 +18,10 @@ const types: Record<NotificationType, { label: string; hint: string }> = {
 const kinds: Record<AlertKind, { label: string; hint: string }> = {
 	price: { label: 'Price level', hint: 'A price reaches the level you choose.' },
 	move: { label: 'Fast move', hint: 'A price moves a lot in a short time.' },
-	indicator: { label: 'Indicator', hint: 'Made on the chart, from a script you use there.' },
+	indicator: {
+		label: 'Indicator',
+		hint: 'An indicator or a strategy on your chart announces something.',
+	},
 	signal: { label: 'Signals', hint: 'A tested model opens or closes a signal.' },
 	release: { label: 'Economic release', hint: 'An important figure is about to come out.' },
 	bias: { label: 'Fundamentals', hint: 'The economic reading of a market changes side.' },
@@ -265,6 +268,10 @@ export const notificationsCopy = {
 		strengthHint: 'From 0.01 to 1. The Economy page calls it a lean from 0.15.',
 		silent: 'No price for',
 		silentHint: 'A closed market does not count as missing.',
+		indicator: 'Indicator on the chart',
+		indicatorEvent: 'What it tells you',
+		anyEvent: 'Anything it announces',
+		noIndicators: 'Add an indicator that gives alerts, or a strategy, to the chart first.',
 		indicatorFixed: 'To change what the script watches, open it on the chart.',
 		resolution: 'Interval',
 		pickResolution: 'Choose an interval',

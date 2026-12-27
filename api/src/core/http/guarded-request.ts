@@ -93,7 +93,7 @@ const parseUrl = (text: string, internalHosts: readonly string[]): URL => {
   return url;
 };
 
-export const checkAddress = async (
+const checkAddress = async (
   text: string,
   internalHosts: readonly string[] = [],
 ): Promise<void> => {

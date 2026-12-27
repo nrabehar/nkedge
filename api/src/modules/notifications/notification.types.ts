@@ -1,4 +1,3 @@
-import type { FailureReason } from './delivery-error';
 import type {
   ChannelKind,
   DeliveryStatus,

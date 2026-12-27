@@ -11,7 +11,7 @@ import {
   nextLocalTime,
 } from './zone-clock';
 
-export const APP_POPUP = 'app';
+const APP_POPUP = 'app';
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const channelRef = z.union([z.literal(APP_POPUP), z.uuid()]);
 

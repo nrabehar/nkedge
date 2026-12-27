@@ -6,5 +6,5 @@ export { NotificationSettingsService } from './notification-settings.service';
 export type { NotificationType } from './notification-types';
 export { NotificationsCoreModule } from './notifications-core.module';
 export { NotificationsModule } from './notifications.module';
-export { Notifier, type NewNotification } from './notifier.service';
+export { Notifier } from './notifier.service';
 export { PreferencesService } from './preferences.service';

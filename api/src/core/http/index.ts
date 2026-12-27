@@ -8,7 +8,6 @@ export {
 export type { HttpReply } from './http-client';
 export {
   AddressRefused,
-  checkAddress,
   GuardedRequestFailed,
   resolvePublic,
   sendGuarded,

@@ -14,7 +14,7 @@ const httpsUrl = z.url({ protocol: /^https?$/ }).max(2000);
 const DISCORD =
   /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+/;
 
-export const pushSubscriptionSchema = z.object({
+const pushSubscriptionSchema = z.object({
   endpoint: z.url({ protocol: /^https$/ }).max(2000),
   p256dh: sized(P256_POINT_BYTES),
   auth: sized(AUTH_BYTES),
@@ -35,7 +35,7 @@ export const channelInputSchema = z.discriminatedUnion('kind', [
 ]);
 export type ChannelInput = z.infer<typeof channelInputSchema>;
 
-export const channelNameSchema = z.string().trim().min(1).max(100);
+const channelNameSchema = z.string().trim().min(1).max(100);
 
 export const createChannelSchema = z.object({
   name: channelNameSchema,

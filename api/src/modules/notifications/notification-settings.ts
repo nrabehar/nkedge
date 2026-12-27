@@ -33,7 +33,7 @@ export type NotificationSettingsPatch = z.infer<
   typeof notificationSettingsPatchSchema
 >;
 
-export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
+const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   maxAlertsPerPerson: 200,
   maxChannelsPerPerson: 20,
   keepNotificationsDays: 90,

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { AddressRefused, resolvePublic } from '@core/http';
 import { DeliveryError } from './delivery-error';
 
-export const MAIL_SECURITY = ['tls', 'starttls', 'none'] as const;
+const MAIL_SECURITY = ['tls', 'starttls', 'none'] as const;
 
 export const mailServerSchema = z.object({
   host: z
@@ -41,7 +41,7 @@ const textOf = (error: unknown, key: 'code' | 'responseCode'): unknown =>
     ? Reflect.get(error, key)
     : undefined;
 
-export const mailFailure = (error: unknown): DeliveryError => {
+const mailFailure = (error: unknown): DeliveryError => {
   if (error instanceof AddressRefused) return new DeliveryError(error.reason);
   const code = textOf(error, 'code');
   const status = Number(textOf(error, 'responseCode') ?? 0);

@@ -7,7 +7,7 @@ import type { IndicatorAnswer, IndicatorJob } from './indicator-job';
 const MAX_MEMORY_MB = 128;
 const IDLE_MS = 120_000;
 
-export class IndicatorTooSlow extends Error {}
+class IndicatorTooSlow extends Error {}
 
 @Injectable()
 export class IndicatorRunner implements OnModuleDestroy {

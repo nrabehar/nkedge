@@ -1,9 +1,10 @@
 import { Field } from '@ui/field'
 import { Input } from '@ui/input'
+import { Select } from '@ui/select'
 
 import { PRICE_DIRECTIONS } from '../api/alerts-api'
 import { notificationsCopy } from '../copy'
-import type { AlertDraft, DraftField } from '../engine/alert-draft'
+import type { AlertDraft, DraftField, IndicatorChoice } from '../engine/alert-draft'
 import { priceText } from '../engine/price-text'
 import { conditionText } from '../engine/words'
 import { useAlertOptions } from '../hooks/use-alerts'
@@ -24,6 +25,7 @@ const IMPORTANCE_NAMES = {
 
 type FieldsProps = {
 	draft: AlertDraft
+	indicators?: readonly IndicatorChoice[] | undefined
 	errorOf: (field: DraftField) => string | undefined
 	onChange: (patch: Partial<AlertDraft>) => void
 	onTouch: (field: DraftField) => void
@@ -167,6 +169,78 @@ const ReleaseFields = ({ draft, errorOf, onChange, onTouch }: FieldsProps) => (
 	</>
 )
 
+const ANY = 'any'
+
+const IndicatorFields = ({
+	draft,
+	indicators,
+	onChange,
+}: Pick<FieldsProps, 'draft' | 'indicators' | 'onChange'>) => {
+	const { indicator } = draft
+	if (!indicators) {
+		return (
+			<div className="flex flex-col gap-1 text-sm">
+				<p className="font-medium">{indicator && conditionText(indicator)}</p>
+				<p className="text-xs text-muted-foreground">{copy.indicatorFixed}</p>
+			</div>
+		)
+	}
+	const chosen =
+		indicators.find(
+			({ condition }) =>
+				condition.scriptId === indicator?.scriptId &&
+				condition.source === indicator.source &&
+				condition.params === indicator.params,
+		) ?? indicators[0]
+	if (!chosen) return <p className="text-sm text-muted-foreground">{copy.noIndicators}</p>
+	return (
+		<div className={pair}>
+			<Field label={copy.indicator}>
+				{(control) => (
+					<Select
+						{...control}
+						value={chosen.key}
+						onValueChange={(key) =>
+							onChange({
+								indicator: indicators.find((item) => item.key === key)?.condition,
+							})
+						}
+					>
+						{indicators.map((item) => (
+							<option key={item.key} value={item.key}>
+								{item.name}
+							</option>
+						))}
+					</Select>
+				)}
+			</Field>
+			<Field label={copy.indicatorEvent}>
+				{(control) => (
+					<Select
+						{...control}
+						value={indicator?.title ?? ANY}
+						onValueChange={(title) =>
+							onChange({
+								indicator: {
+									...chosen.condition,
+									title: title === ANY ? undefined : title,
+								},
+							})
+						}
+					>
+						<option value={ANY}>{copy.anyEvent}</option>
+						{chosen.titles.map((title) => (
+							<option key={title} value={title}>
+								{title}
+							</option>
+						))}
+					</Select>
+				)}
+			</Field>
+		</div>
+	)
+}
+
 export const ConditionFields = (props: FieldsProps) => {
 	const { draft, errorOf, onChange, onTouch } = props
 	switch (draft.kind) {
@@ -175,14 +249,7 @@ export const ConditionFields = (props: FieldsProps) => {
 		case 'move':
 			return <MoveFields {...props} />
 		case 'indicator':
-			return (
-				<div className="flex flex-col gap-1 text-sm">
-					<p className="font-medium">
-						{draft.indicator && conditionText(draft.indicator)}
-					</p>
-					<p className="text-xs text-muted-foreground">{copy.indicatorFixed}</p>
-				</div>
-			)
+			return <IndicatorFields {...props} />
 		case 'signal':
 			return (
 				<div className={pair}>
