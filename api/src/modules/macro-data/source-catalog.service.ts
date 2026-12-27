@@ -17,6 +17,8 @@ import {
 import {
   DEFAULT_SOURCES,
   missingDefaults,
+  missingPresets,
+  presetKeys,
   type SourceDefinition,
 } from './default-sources';
 import { MacroSettingsService } from './macro-settings.service';
@@ -155,6 +157,36 @@ export class SourceCatalog {
       installed.some((name) => !settings.installedDefaults.includes(name))
     ) {
       await this.settings.save({ ...settings, installedDefaults: installed });
+    }
+    return missing.length + (await this.installPresets());
+  }
+
+  private async installPresets(): Promise<number> {
+    const settings = await this.settings.current();
+    const rows = await this.prisma.macroSource.findMany({
+      select: { id: true, connector: true, series: { select: { ref: true } } },
+    });
+    const sources = rows.map((row) => ({
+      id: row.id,
+      connector: row.connector,
+      refs: row.series.map((item) => item.ref),
+    }));
+    const presetsOf = (connector: string) =>
+      connectorDescriptor(connector)?.presets ?? [];
+    const missing = missingPresets(
+      sources,
+      presetsOf,
+      settings.installedPresets,
+    );
+    if (missing.length > 0) {
+      await this.prisma.macroSeries.createMany({
+        data: missing.map(({ sourceId, preset }) => ({ sourceId, ...preset })),
+        skipDuplicates: true,
+      });
+    }
+    const installed = presetKeys(sources, presetsOf);
+    if (installed.some((key) => !settings.installedPresets.includes(key))) {
+      await this.settings.save({ ...settings, installedPresets: installed });
     }
     return missing.length;
   }

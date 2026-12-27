@@ -1,3 +1,5 @@
+import type { SeriesPreset } from '#/macro-sources';
+
 export interface SourceDefinition {
   name: string;
   connector: string;
@@ -41,6 +43,7 @@ export const DEFAULT_SOURCES: readonly SourceDefinition[] = [
   { name: 'Stablecoin supply', connector: 'stablecoins', config: {} },
   { name: 'Inflation nowcast', connector: 'cleveland-nowcast', config: {} },
   { name: 'CFTC positioning', connector: 'cftc', config: {} },
+  { name: 'CFTC managed money', connector: 'cftc-managed-money', config: {} },
   { name: 'Kalshi Fed expectations', connector: 'kalshi', config: {} },
   feed(
     'Federal Reserve press',
@@ -108,4 +111,46 @@ export const missingDefaults = (
         (source) =>
           source.name === definition.name || sameSetup(definition, source),
       ),
+  );
+
+export interface SourceSeries {
+  id: string;
+  connector: string;
+  refs: readonly string[];
+}
+
+export interface PresetToAdd {
+  sourceId: string;
+  preset: SeriesPreset;
+}
+
+const presetKey = (connector: string, ref: string): string =>
+  `${connector}:${ref}`;
+
+export const presetKeys = (
+  sources: readonly SourceSeries[],
+  presetsOf: (connector: string) => readonly SeriesPreset[],
+): string[] => [
+  ...new Set(
+    sources.flatMap((source) =>
+      presetsOf(source.connector).map((preset) =>
+        presetKey(source.connector, preset.ref),
+      ),
+    ),
+  ),
+];
+
+export const missingPresets = (
+  sources: readonly SourceSeries[],
+  presetsOf: (connector: string) => readonly SeriesPreset[],
+  installed: readonly string[],
+): PresetToAdd[] =>
+  sources.flatMap((source) =>
+    presetsOf(source.connector)
+      .filter(
+        (preset) =>
+          !installed.includes(presetKey(source.connector, preset.ref)) &&
+          !source.refs.includes(preset.ref),
+      )
+      .map((preset) => ({ sourceId: source.id, preset })),
   );

@@ -217,6 +217,36 @@ describe('market series', () => {
     ]);
   });
 
+  it('reads single-value Cboe files such as SKEW', async () => {
+    serveReplies({
+      'cdn.cboe.com': { body: 'DATE,SKEW\n12/24/2026,152.37\n' },
+    });
+    expect(await series('cboe').observations('SKEW', SINCE)).toEqual([
+      { period: day('2026-12-24'), value: 152.37 },
+    ]);
+  });
+
+  it('reads managed money from the disaggregated report', async () => {
+    const seen = serveReplies({
+      'publicreporting.cftc.gov': {
+        body: JSON.stringify([
+          {
+            report_date_as_yyyy_mm_dd: '2026-12-22T00:00:00.000',
+            open_interest_all: '400',
+            m_money_positions_long_all: '150',
+            m_money_positions_short_all: '50',
+          },
+        ]),
+      },
+    });
+    const rows = await series('cftc-managed-money').observations(
+      '088691',
+      SINCE,
+    );
+    expect(rows.map((row) => row.value)).toEqual([0.25]);
+    expect(seen[0]).toContain('/resource/72hh-3qpy.json');
+  });
+
   it('reads a geopolitical risk column from the daily workbook', async () => {
     const book = utils.book_new();
     utils.book_append_sheet(

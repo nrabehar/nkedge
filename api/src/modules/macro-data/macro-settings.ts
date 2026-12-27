@@ -21,6 +21,7 @@ const fields = {
 const storedSchema = z.object({
   ...fields,
   installedDefaults: z.array(z.string().max(200)).max(500).default([]),
+  installedPresets: z.array(z.string().max(300)).max(5000).default([]),
 });
 
 export type MacroSettings = z.infer<typeof storedSchema>;
@@ -46,6 +47,7 @@ const DEFAULT_MACRO_SETTINGS: MacroSettings = {
   documentBodyDays: 180,
   aiCallsRetentionDays: 90,
   installedDefaults: [],
+  installedPresets: [],
 };
 
 export const mergeMacroSettings = (

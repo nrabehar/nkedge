@@ -62,6 +62,8 @@ import {
   CftcSeries,
   cftcConfigSchema,
   cftcDescriptor,
+  cftcManagedMoneyDescriptor,
+  MANAGED_MONEY_REPORT,
 } from './connectors/cftc-series';
 import {
   EcbSeries,
@@ -237,6 +239,12 @@ const REGISTRATIONS: readonly Registration[] = [
     descriptor: cftcDescriptor,
     schema: cftcConfigSchema,
     create: (config, http) => new CftcSeries(config, http),
+  }),
+  register({
+    descriptor: cftcManagedMoneyDescriptor,
+    schema: cftcConfigSchema,
+    create: (config, http) =>
+      new CftcSeries(config, http, MANAGED_MONEY_REPORT),
   }),
   register({
     descriptor: kalshiDescriptor,
