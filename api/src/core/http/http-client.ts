@@ -14,12 +14,14 @@ export interface HttpRequest {
   attempts?: number;
   retryRateLimited?: boolean;
   signal?: AbortSignal;
+  binary?: boolean;
 }
 
 export interface HttpReply {
   status: number;
   headers: Headers;
   text: string;
+  bytes?: Uint8Array;
 }
 
 export class HttpUnreachable extends Error {
@@ -77,7 +79,10 @@ export const sendHttp = async (request: HttpRequest): Promise<HttpReply> => {
         body: request.body,
         signal: signalFor(request),
       });
-      const text = await response.text();
+      const bytes = request.binary
+        ? new Uint8Array(await response.arrayBuffer())
+        : undefined;
+      const text = bytes ? '' : await response.text();
       if (
         isRetryable(response.status, request.retryRateLimited ?? true) &&
         !isLast
@@ -85,7 +90,12 @@ export const sendHttp = async (request: HttpRequest): Promise<HttpReply> => {
         await sleep(backoffMs(response.headers, attempt));
         continue;
       }
-      return { status: response.status, headers: response.headers, text };
+      return {
+        status: response.status,
+        headers: response.headers,
+        text,
+        ...(bytes ? { bytes } : {}),
+      };
     } catch (error) {
       if (isLast || request.signal?.aborted) {
         throw new HttpUnreachable(request.url, failureReason(error));

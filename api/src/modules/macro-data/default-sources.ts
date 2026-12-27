@@ -34,6 +34,8 @@ export const DEFAULT_SOURCES: readonly SourceDefinition[] = [
   { name: 'New York Fed rates', connector: 'nyfed', config: {} },
   { name: 'US Treasury yields', connector: 'us-treasury', config: {} },
   { name: 'Cboe volatility', connector: 'cboe', config: {} },
+  { name: 'Geopolitical risk', connector: 'gpr', config: {} },
+  { name: 'Policy uncertainty', connector: 'epu', config: {} },
   { name: 'CFTC positioning', connector: 'cftc', config: {} },
   { name: 'Kalshi Fed expectations', connector: 'kalshi', config: {} },
   feed(
@@ -65,3 +67,41 @@ export const DEFAULT_SOURCES: readonly SourceDefinition[] = [
   feed('SNB press', 'https://www.snb.ch/public/en/rss/pressrel', 'CHF'),
   feed('RBNZ news', 'https://www.rbnz.govt.nz/feeds/news', 'NZD'),
 ];
+
+interface ExistingSource {
+  name: string;
+  connector: string;
+  config: unknown;
+}
+
+const sameSetup = (
+  definition: SourceDefinition,
+  source: ExistingSource,
+): boolean => {
+  if (source.connector !== definition.connector) return false;
+  const config =
+    typeof source.config === 'object' && source.config !== null
+      ? Object.entries(source.config)
+      : [];
+  const wanted = Object.entries(definition.config);
+  return (
+    config.length === wanted.length &&
+    wanted.every(([key, value]) =>
+      config.some(([other, saved]) => other === key && saved === value),
+    )
+  );
+};
+
+export const missingDefaults = (
+  defaults: readonly SourceDefinition[],
+  installed: readonly string[],
+  existing: readonly ExistingSource[],
+): SourceDefinition[] =>
+  defaults.filter(
+    (definition) =>
+      !installed.includes(definition.name) &&
+      !existing.some(
+        (source) =>
+          source.name === definition.name || sameSetup(definition, source),
+      ),
+  );

@@ -66,34 +66,74 @@ export const expectationsAt = (
   );
 };
 
-export const riskAt = (
-  series: readonly BiasSeries[],
-  time: number,
-  settings: BiasSettings['risk'],
+const zScoreOf = (
+  window: readonly number[],
+  recentCount: number,
+): number | undefined => {
+  const sigma = standardDeviation(window);
+  if (sigma === 0) return undefined;
+  return (mean(window.slice(-recentCount)) - mean(window)) / sigma;
+};
+
+const spreadToHavens = (
+  levels: readonly number[],
+  havens: Record<string, number>,
 ): Map<string, number> => {
-  const wanted = new Set(settings.refs);
-  const levels = series
-    .filter((item) => wanted.has(item.key))
-    .flatMap((item) => {
-      const window = knownWindow(
-        item,
-        time - settings.lookbackDays * DAY_MS,
-        time,
-      );
-      if (window.length < 20) return [];
-      const sigma = standardDeviation(window);
-      if (sigma === 0) return [];
-      return [(window.at(-1)! - mean(window)) / sigma];
-    });
   if (levels.length === 0) return new Map();
   const riskOff = Math.tanh(mean(levels) / 2);
   return new Map(
-    Object.entries(settings.havens).map(([subject, haven]) => [
+    Object.entries(havens).map(([subject, haven]) => [
       subject,
       clamp(haven * riskOff, 1),
     ]),
   );
 };
+
+const stressLevels = (
+  series: readonly BiasSeries[],
+  time: number,
+  refs: readonly string[],
+  lookbackDays: number,
+  minPoints: number,
+  recentCount: number,
+): number[] => {
+  const wanted = new Set(refs);
+  return series
+    .filter((item) => wanted.has(item.key))
+    .flatMap((item) => {
+      const window = knownWindow(item, time - lookbackDays * DAY_MS, time);
+      if (window.length < minPoints) return [];
+      const level = zScoreOf(window, recentCount);
+      return level === undefined ? [] : [level];
+    });
+};
+
+export const riskAt = (
+  series: readonly BiasSeries[],
+  time: number,
+  settings: BiasSettings['risk'],
+): Map<string, number> =>
+  spreadToHavens(
+    stressLevels(series, time, settings.refs, settings.lookbackDays, 20, 1),
+    settings.havens,
+  );
+
+export const geoAt = (
+  series: readonly BiasSeries[],
+  time: number,
+  settings: BiasSettings['geo'],
+): Map<string, number> =>
+  spreadToHavens(
+    stressLevels(
+      series,
+      time,
+      settings.refs,
+      settings.lookbackDays,
+      60,
+      settings.smoothingDays,
+    ),
+    settings.havens,
+  );
 
 export const contrarianScore = (index: number, extreme: number): number => {
   if (index >= 100 - extreme) return -(index - (100 - extreme)) / extreme;

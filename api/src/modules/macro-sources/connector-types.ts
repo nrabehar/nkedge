@@ -9,6 +9,7 @@ export const SERIES_KINDS = [
   'credit_spread',
   'positioning',
   'policy_expectation',
+  'uncertainty',
   'other',
 ] as const;
 type SeriesKind = (typeof SERIES_KINDS)[number];

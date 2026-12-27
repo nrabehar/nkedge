@@ -14,7 +14,11 @@ import {
   type ConnectorDescriptor,
   type SeriesPreset,
 } from '#/macro-sources';
-import { DEFAULT_SOURCES, type SourceDefinition } from './default-sources';
+import {
+  DEFAULT_SOURCES,
+  missingDefaults,
+  type SourceDefinition,
+} from './default-sources';
 import { MacroSettingsService } from './macro-settings.service';
 
 export interface SourcePatch {
@@ -134,11 +138,24 @@ export class SourceCatalog {
   }
 
   async installDefaults(): Promise<number> {
-    if (await this.settings.exists()) return 0;
-    if ((await this.prisma.macroSource.count()) > 0) return 0;
-    for (const definition of DEFAULT_SOURCES) await this.create(definition);
-    await this.settings.save(await this.settings.current());
-    return DEFAULT_SOURCES.length;
+    const settings = await this.settings.current();
+    const existing = await this.prisma.macroSource.findMany({
+      select: { name: true, connector: true, config: true },
+    });
+    const missing = missingDefaults(
+      DEFAULT_SOURCES,
+      settings.installedDefaults,
+      existing,
+    );
+    for (const definition of missing) await this.create(definition);
+    const installed = DEFAULT_SOURCES.map((definition) => definition.name);
+    if (
+      missing.length > 0 ||
+      installed.some((name) => !settings.installedDefaults.includes(name))
+    ) {
+      await this.settings.save({ ...settings, installedDefaults: installed });
+    }
+    return missing.length;
   }
 
   private descriptorOf(connector: string): ConnectorDescriptor {

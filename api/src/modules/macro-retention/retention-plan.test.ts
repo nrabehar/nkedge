@@ -19,6 +19,7 @@ const settings: MacroSettings = {
   documentsRetentionDays: null,
   documentBodyDays: 180,
   aiCallsRetentionDays: 90,
+  installedDefaults: [],
 };
 
 describe('retentionCutoffs', () => {

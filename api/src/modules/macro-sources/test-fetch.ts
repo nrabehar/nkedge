@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 export interface FakeReply {
   status?: number;
-  body: string;
+  body: string | ArrayBuffer;
   headers?: Record<string, string>;
 }
 
