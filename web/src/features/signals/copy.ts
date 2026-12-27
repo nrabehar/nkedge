@@ -20,6 +20,8 @@ const reasons: Record<string, string> = {
 	script_error: 'The script failed while running',
 	compile_error: 'The script does not compile',
 	not_a_strategy: 'The script is not a strategy',
+	may_be_luck: 'Good so far, but could be luck',
+	trial_lost: 'Lost money on trial',
 }
 
 const exits: Record<string, string> = {
@@ -53,11 +55,14 @@ export const signalsCopy = {
 		waiting: 'Waiting for history',
 		rejected: 'Did not pass',
 		live: 'Publishing',
+		trial: 'On trial',
 		suspended: 'Suspended',
 		failed: 'Failed',
 		retired: 'Retired',
 	},
 	reasons,
+	mayBeLuck: (certainty: string, required: string) =>
+		`Good so far, but could be luck: certainty ${certainty} of ${required} needed`,
 	exits,
 	late: 'Late',
 	lateHint: 'Published after its bar had already closed',
@@ -114,6 +119,7 @@ export const signalsCopy = {
 	readout: {
 		live: 'Publishing',
 		markets: (count: number) => `across ${count} ${count === 1 ? 'market' : 'markets'}`,
+		trial: 'On trial',
 		testing: 'Under test',
 		closed: 'Closed signals',
 		winRate: 'Won',
@@ -189,6 +195,7 @@ export const signalsCopy = {
 		filters: {
 			all: 'All',
 			publishing: 'Publishing',
+			trial: 'On trial',
 			testing: 'Testing',
 			stopped: 'Did not pass',
 			attention: 'To check',
@@ -257,6 +264,10 @@ export const signalsCopy = {
 			maxDrawdownPercent: {
 				label: 'Maximum drawdown (%)',
 				help: 'The deepest fall from a peak allowed during the window.',
+			},
+			acceptedLuckyPasses: {
+				label: 'Lucky passes accepted',
+				help: 'Test enough markets and some look good by chance. This is how many lucky ones you accept over all tests. Lower is stricter: 0.1 means one in ten full rounds.',
 			},
 			requalifyAfterBars: {
 				label: 'Requalify after (bars)',

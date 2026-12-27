@@ -67,6 +67,7 @@ export const TRACK_STATUSES = [
 	'qualifying',
 	'waiting',
 	'rejected',
+	'trial',
 	'live',
 	'suspended',
 	'failed',
@@ -84,6 +85,12 @@ const qualificationSchema = z.object({
 	maxDrawdownPercent: z.number(),
 	foldPercents: z.array(z.number()),
 	profitableFoldShare: z.number(),
+	tests: z.number().default(1),
+	certainty: z.number().default(0),
+	requiredCertainty: z.number().default(0),
+	wins: z.number().optional(),
+	typicalHoldMinutes: z.number().nullable().default(null),
+	longHoldMinutes: z.number().nullable().default(null),
 	reasons: z.array(z.string()),
 })
 
@@ -107,6 +114,7 @@ const trackSchema = z.object({
 		profitFactor: z.number().nullable(),
 	}),
 })
+export type Qualification = z.infer<typeof qualificationSchema>
 export type Track = z.infer<typeof trackSchema>
 
 const paramValueSchema = z.union([z.number(), z.boolean(), z.string(), z.null()])
@@ -154,6 +162,7 @@ const settingsSchema = z.object({
 	minProfitFactor: z.number(),
 	minProfitableFoldShare: z.number(),
 	maxDrawdownPercent: z.number(),
+	acceptedLuckyPasses: z.number(),
 	requalifyAfterBars: z.number(),
 	liveWindow: z.number(),
 	liveMinTrades: z.number(),

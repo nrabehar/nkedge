@@ -62,6 +62,18 @@ describe('catalog', () => {
 		])
 	})
 
+	it('keeps the bundled items of every kind the server does not have', () => {
+		const result = catalogFrom(
+			payload([entry({ family: 'strategy', slug: 'strat', category: 'strategy' })]),
+		)
+		const strategies = result.scripts.filter((item) => item.category === 'strategy')
+		expect(result.tools).toBe(BUNDLED_TOOLS)
+		expect(strategies.map((item) => item.id)).toEqual(['builtin:strat'])
+		expect(result.scripts).toHaveLength(
+			BUNDLED_SCRIPTS.filter((item) => item.category !== 'strategy').length + 1,
+		)
+	})
+
 	it('keeps the current catalog when the server returns nothing', () => {
 		const before = catalog()
 		setCatalog(payload([]))
@@ -73,6 +85,6 @@ describe('catalog', () => {
 		expect(categoryLabel({}, 'custom', ['indicator'])).toBe('Custom')
 		expect(categoryLabel({ other: 'From copy' }, 'other', ['indicator'])).toBe('From copy')
 		expect(categoryLabel({}, 'unknown-slug', ['indicator'])).toBe('Unknown slug')
-		expect(groupBuiltins('').map((group) => group.category)).toEqual(['custom'])
+		expect(groupBuiltins('').map((group) => group.category)).toEqual(['custom', 'strategy'])
 	})
 })

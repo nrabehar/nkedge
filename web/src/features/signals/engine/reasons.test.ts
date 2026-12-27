@@ -2,23 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import type { Track } from '../api/signals-api'
 import { describeReason, describeTrackReason, reasonCodes } from './reasons'
-import { makeTrack } from './test-fixtures'
-
-const qualification = (reasons: string[]): Track['qualification'] => ({
-	from: 0,
-	to: 1,
-	bars: 1000,
-	trades: 3,
-	profitFactor: 0.8,
-	netPercent: -1,
-	maxDrawdownPercent: 4,
-	foldPercents: [],
-	profitableFoldShare: 0,
-	reasons,
-})
+import { makeQualification, makeTrack } from './test-fixtures'
 
 const track = (reason: string | null, reasons: string[] = []): Track =>
-	makeTrack({ reason, qualification: reasons.length === 0 ? null : qualification(reasons) })
+	makeTrack({
+		reason,
+		qualification: reasons.length === 0 ? null : makeQualification({ reasons }),
+	})
 
 describe('reasons', () => {
 	it('splits combined codes', () => {
@@ -40,5 +30,16 @@ describe('reasons', () => {
 		)
 		expect(describeTrackReason(track(null, ['deep_drawdown']))).toBe('Drawdown too deep')
 		expect(describeTrackReason(track(null))).toBe('')
+	})
+
+	it('says how far a trial is from being proven', () => {
+		const trial = makeTrack({
+			status: 'trial',
+			reason: 'may_be_luck',
+			qualification: makeQualification(),
+		})
+		expect(describeTrackReason(trial)).toBe(
+			'Good so far, but could be luck: certainty 1.5 of 3.5 needed',
+		)
 	})
 })

@@ -30,6 +30,7 @@ export const EngineReadoutBand = () => {
 				value={String(readout.live)}
 				note={copy.markets(readout.markets)}
 			/>
+			<Figure label={copy.trial} value={String(readout.trial)} />
 			<Figure label={copy.testing} value={String(readout.testing)} />
 			<Figure label={copy.closed} value={String(readout.closed)} />
 			<Figure label={copy.winRate} value={rate} />

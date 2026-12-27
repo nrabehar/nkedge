@@ -8,12 +8,13 @@ const track = (id: string, status: Track['status'], symbol: string): Track =>
 	makeTrack({ id, status, symbol })
 
 describe('sortTracks', () => {
-	it('lists live tracks first, then by market', () => {
+	it('lists live tracks, then those on trial, then by market', () => {
 		const sorted = sortTracks([
 			track('a', 'rejected', 'AUDUSD'),
 			track('b', 'live', 'GBPUSD'),
 			track('c', 'live', 'EURUSD'),
+			track('d', 'trial', 'AUDUSD'),
 		])
-		expect(sorted.map((item) => item.id)).toEqual(['c', 'b', 'a'])
+		expect(sorted.map((item) => item.id)).toEqual(['c', 'b', 'd', 'a'])
 	})
 })
