@@ -43,3 +43,13 @@ model Candle {
   @@map("candles")
   @@schema("market")
 }
+
+model AnalysisSettings {
+  id     Int  @id @default(1)
+  values Json @default("{}")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("analysis_settings")
+  @@schema("market")
+}
