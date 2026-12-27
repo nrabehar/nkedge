@@ -30,6 +30,13 @@ const fields = {
   minTStat: z.number().min(0).max(10),
   periods: z.int().min(2).max(12),
   minGoodPeriods: z.int().min(1).max(12),
+  search: z.strictObject({
+    enabled: z.boolean(),
+    days: z.int().min(180).max(1095),
+    unseenPercent: z.int().min(15).max(50),
+    everyHours: z.int().min(6).max(720),
+    minUnseenCases: z.int().min(20).max(10_000),
+  }),
 };
 
 const storedSchema = z
@@ -65,6 +72,13 @@ export const DEFAULT_ANALYSIS_SETTINGS: AnalysisSettings = {
   minTStat: 2,
   periods: 5,
   minGoodPeriods: 4,
+  search: {
+    enabled: true,
+    days: 730,
+    unseenPercent: 30,
+    everyHours: 24,
+    minUnseenCases: 40,
+  },
 };
 
 export const mergeAnalysisSettings = (

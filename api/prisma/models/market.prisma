@@ -16,6 +16,7 @@ model Instrument {
   coverage     Coverage[]
   budget       CollectionBudget?
   signalTracks SignalTrack[]
+  edgeSearch   EdgeSearch?
 
   @@unique([sourceId, symbol])
   @@map("instruments")
@@ -51,5 +52,17 @@ model AnalysisSettings {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("analysis_settings")
+  @@schema("market")
+}
+
+model EdgeSearch {
+  instrumentId String   @id @map("instrument_id") @db.Uuid
+  computedAt   DateTime @map("computed_at") @db.Timestamptz(3)
+  settingsKey  String   @map("settings_key")
+  result       Json
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@map("edge_searches")
   @@schema("market")
 }
