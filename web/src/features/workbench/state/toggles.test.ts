@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+	closeOtherPanels,
 	invertScale,
 	resetScale,
 	toggleDrawingOption,
@@ -16,6 +17,11 @@ describe('toggles', () => {
 		expect(next.panels.tester).toBe(true)
 		expect(next.panels.watchlist).toBe(DEFAULT_STATE.panels.watchlist)
 		expect(togglePanel(next, 'tester').panels.tester).toBe(false)
+	})
+	it('leaves only one panel open on a small screen', () => {
+		const busy = togglePanel(togglePanel(DEFAULT_STATE, 'tester'), 'data')
+		const { panels } = closeOtherPanels(busy, 'data')
+		expect(Object.entries(panels).filter(([, open]) => open)).toEqual([['data', true]])
 	})
 	it('flips one drawing option', () => {
 		const next = toggleDrawingOption(DEFAULT_STATE, 'magnet')

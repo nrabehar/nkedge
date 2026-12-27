@@ -52,7 +52,7 @@ export const workbenchCopy = {
 	},
 	guide: {
 		title: 'What do you want to do?',
-		hint: 'You can reopen this any time with Help, at the bottom right.',
+		hint: 'You can reopen this any time with the Help button.',
 		close: 'Close help',
 		shortcuts: 'Keyboard shortcuts',
 		tasks: {

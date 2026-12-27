@@ -1,3 +1,4 @@
+import { isSmallScreen } from '$/small-screen'
 import { useCan } from '#/auth'
 import { BiasPanel } from '#/fundamentals'
 import { SignalsPanel } from '#/signals'
@@ -19,7 +20,7 @@ import {
 	updateAlert,
 } from '../state/alert-state'
 import { setGuideOpen, useGuideOpen } from '../state/guide-store'
-import { toggleSidePanel } from '../state/toggles'
+import { closeOtherPanels, toggleSidePanel } from '../state/toggles'
 import { workbenchStore } from '../state/workbench-store'
 import {
 	lockedIndicatorIds,
@@ -182,7 +183,14 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 			<SideRail
 				panels={state.panels}
 				activeAlerts={state.alerts.filter((rule) => rule.enabled).length}
-				onPanel={(panel) => update((current) => toggleSidePanel(current, panel))}
+				onPanel={(panel) =>
+					update((current) =>
+						toggleSidePanel(
+							isSmallScreen() ? closeOtherPanels(current, panel) : current,
+							panel,
+						),
+					)
+				}
 				helping={guiding}
 				onHelp={() => setGuideOpen(!guiding)}
 			/>
@@ -197,7 +205,14 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 						else {
 							const panel = TASK_PANELS[task]
 							if (!state.panels[panel])
-								update((current) => toggleSidePanel(current, panel))
+								update((current) =>
+									toggleSidePanel(
+										isSmallScreen()
+											? closeOtherPanels(current, panel)
+											: current,
+										panel,
+									),
+								)
 						}
 					}}
 				/>

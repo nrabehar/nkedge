@@ -73,8 +73,8 @@ export const PaperPanel = ({
 			aria-label={copy.title}
 			className="flex h-80 shrink-0 flex-col border-t bg-card text-card-foreground"
 		>
-			<header className="flex flex-wrap items-center gap-4 border-b px-3 py-1.5">
-				<h2 className="text-sm font-medium">{copy.title}</h2>
+			<header className="flex flex-wrap items-center gap-4 border-b px-3 py-1.5 max-md:gap-y-2">
+				<h2 className="text-sm font-medium max-md:-order-2">{copy.title}</h2>
 				<Figure label={copy.account.equity} value={formatMoney(equity(account, prices))} />
 				<Figure label={copy.account.balance} value={formatMoney(account.balance)} />
 				<Figure
@@ -88,7 +88,10 @@ export const PaperPanel = ({
 					value={formatMoney(freeMargin(account, prices))}
 				/>
 				<span className="text-xs text-muted-foreground">{account.settings.currency}</span>
-				<div role="tablist" className="ml-2 flex gap-1">
+				<div
+					role="tablist"
+					className="no-scrollbar ml-2 flex gap-1 max-md:ml-0 max-md:w-full max-md:overflow-x-auto max-md:*:shrink-0"
+				>
 					{TABS.map((id) => (
 						<button
 							key={id}
@@ -111,7 +114,7 @@ export const PaperPanel = ({
 					variant="ghost"
 					size="icon"
 					aria-label={copy.close}
-					className="ml-auto"
+					className="ml-auto max-md:-order-1 max-md:mr-1"
 					onClick={onClose}
 				>
 					<IconX />
