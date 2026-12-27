@@ -49,7 +49,7 @@ describe('allowedPages', () => {
 			'administer_platform',
 			'view_audit',
 		]
-		expect(allowedPages(owner, none)).toHaveLength(16)
+		expect(allowedPages(owner, none)).toHaveLength(17)
 	})
 })
 

@@ -15,10 +15,12 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as InviteCodeRouteImport } from './routes/invite/$code'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin/ai'
 import { Route as AppAdminFundamentalsRouteImport } from './routes/_app/admin/fundamentals'
+import { Route as AppAdminNotificationsRouteImport } from './routes/_app/admin/notifications'
 import { Route as AppAdminSecretsRouteImport } from './routes/_app/admin/secrets'
 import { Route as AppAdminSignalsRouteImport } from './routes/_app/admin/signals'
 import { Route as AppAdminAccessAppsRouteImport } from './routes/_app/admin/access/apps'
@@ -70,6 +72,11 @@ const AppAdminRoute = AppAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AppRoute,
+} as any)
 const InviteCodeRoute = InviteCodeRouteImport.update({
   id: '/invite/$code',
   path: '/invite/$code',
@@ -88,6 +95,11 @@ const AppAdminAiRoute = AppAdminAiRouteImport.update({
 const AppAdminFundamentalsRoute = AppAdminFundamentalsRouteImport.update({
   id: '/fundamentals',
   path: '/fundamentals',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminNotificationsRoute = AppAdminNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminSecretsRoute = AppAdminSecretsRouteImport.update({
@@ -213,9 +225,11 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/account': typeof AppAccountRoute
   '/admin': typeof AppAdminRouteWithChildren
+  '/notifications': typeof AppNotificationsRoute
   '/invite/$code': typeof InviteCodeRoute
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/fundamentals': typeof AppAdminFundamentalsRoute
+  '/admin/notifications': typeof AppAdminNotificationsRoute
   '/admin/secrets': typeof AppAdminSecretsRoute
   '/admin/signals': typeof AppAdminSignalsRoute
   '/admin/': typeof AppAdminIndexRoute
@@ -243,10 +257,12 @@ export interface FileRoutesByTo {
   '/chart': typeof ChartRoute
   '/login': typeof LoginRoute
   '/account': typeof AppAccountRoute
+  '/notifications': typeof AppNotificationsRoute
   '/invite/$code': typeof InviteCodeRoute
   '/': typeof AppIndexRoute
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/fundamentals': typeof AppAdminFundamentalsRoute
+  '/admin/notifications': typeof AppAdminNotificationsRoute
   '/admin/secrets': typeof AppAdminSecretsRoute
   '/admin/signals': typeof AppAdminSignalsRoute
   '/admin': typeof AppAdminIndexRoute
@@ -277,10 +293,12 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/account': typeof AppAccountRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
+  '/_app/notifications': typeof AppNotificationsRoute
   '/invite/$code': typeof InviteCodeRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/ai': typeof AppAdminAiRoute
   '/_app/admin/fundamentals': typeof AppAdminFundamentalsRoute
+  '/_app/admin/notifications': typeof AppAdminNotificationsRoute
   '/_app/admin/secrets': typeof AppAdminSecretsRoute
   '/_app/admin/signals': typeof AppAdminSignalsRoute
   '/_app/admin/': typeof AppAdminIndexRoute
@@ -312,9 +330,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/account'
     | '/admin'
+    | '/notifications'
     | '/invite/$code'
     | '/admin/ai'
     | '/admin/fundamentals'
+    | '/admin/notifications'
     | '/admin/secrets'
     | '/admin/signals'
     | '/admin/'
@@ -342,10 +362,12 @@ export interface FileRouteTypes {
     | '/chart'
     | '/login'
     | '/account'
+    | '/notifications'
     | '/invite/$code'
     | '/'
     | '/admin/ai'
     | '/admin/fundamentals'
+    | '/admin/notifications'
     | '/admin/secrets'
     | '/admin/signals'
     | '/admin'
@@ -375,10 +397,12 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/account'
     | '/_app/admin'
+    | '/_app/notifications'
     | '/invite/$code'
     | '/_app/'
     | '/_app/admin/ai'
     | '/_app/admin/fundamentals'
+    | '/_app/admin/notifications'
     | '/_app/admin/secrets'
     | '/_app/admin/signals'
     | '/_app/admin/'
@@ -454,6 +478,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/notifications': {
+      id: '/_app/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/invite/$code': {
       id: '/invite/$code'
       path: '/invite/$code'
@@ -480,6 +511,13 @@ declare module '@tanstack/react-router' {
       path: '/fundamentals'
       fullPath: '/admin/fundamentals'
       preLoaderRoute: typeof AppAdminFundamentalsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/notifications': {
+      id: '/_app/admin/notifications'
+      path: '/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AppAdminNotificationsRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/secrets': {
@@ -635,6 +673,7 @@ declare module '@tanstack/react-router' {
 interface AppAdminRouteChildren {
   AppAdminAiRoute: typeof AppAdminAiRoute
   AppAdminFundamentalsRoute: typeof AppAdminFundamentalsRoute
+  AppAdminNotificationsRoute: typeof AppAdminNotificationsRoute
   AppAdminSecretsRoute: typeof AppAdminSecretsRoute
   AppAdminSignalsRoute: typeof AppAdminSignalsRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
@@ -662,6 +701,7 @@ interface AppAdminRouteChildren {
 const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminAiRoute: AppAdminAiRoute,
   AppAdminFundamentalsRoute: AppAdminFundamentalsRoute,
+  AppAdminNotificationsRoute: AppAdminNotificationsRoute,
   AppAdminSecretsRoute: AppAdminSecretsRoute,
   AppAdminSignalsRoute: AppAdminSignalsRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
@@ -696,12 +736,14 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
   AppAdminRoute: typeof AppAdminRouteWithChildren
+  AppNotificationsRoute: typeof AppNotificationsRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
   AppAdminRoute: AppAdminRouteWithChildren,
+  AppNotificationsRoute: AppNotificationsRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
