@@ -3,12 +3,13 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
+import { showsFilters } from '$/listing'
 import { useDebounced } from '$/use-debounced'
 import { formatMoment, formatRelative, useCan } from '#/auth'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
-import { Select } from '@ui/select'
+import { Segmented } from '@ui/segmented'
 
 import { accessApi } from '../api/access-api'
 import { accessCopy as copy, fillIn } from '../copy'
@@ -18,7 +19,7 @@ const STATUSES = ['all', 'active', 'suspended'] as const
 
 export const UsersPage = () => {
 	const [text, setText] = useState('')
-	const [status, setStatus] = useState<string>('all')
+	const [status, setStatus] = useState<(typeof STATUSES)[number]>('all')
 	const [now] = useState(() => Date.now())
 	const q = useDebounced(text.trim(), 250)
 	const canInvite = useCan('manage_access')
@@ -43,30 +44,49 @@ export const UsersPage = () => {
 					)
 				}
 			/>
-			<div className="flex flex-wrap gap-2">
-				<Input
-					type="search"
-					aria-label={copy.users.search}
-					placeholder={copy.users.search}
-					value={text}
-					className="max-w-xs"
-					onChange={(event) => setText(event.target.value)}
-				/>
-				<Select
-					value={status}
-					onValueChange={setStatus}
-					aria-label={copy.users.status.all}
-					className="w-40"
-				>
-					{STATUSES.map((item) => (
-						<option key={item} value={item}>
-							{copy.users.status[item]}
-						</option>
-					))}
-				</Select>
-			</div>
+			{showsFilters(list.length, text !== '' || status !== 'all') && (
+				<div className="flex flex-wrap items-center gap-3">
+					<Input
+						type="search"
+						aria-label={copy.users.search}
+						placeholder={copy.users.search}
+						value={text}
+						className="max-w-xs"
+						onChange={(event) => setText(event.target.value)}
+					/>
+					<Segmented
+						label={copy.users.statusLabel}
+						value={status}
+						options={STATUSES.map((value) => ({
+							value,
+							label: copy.users.status[value],
+						}))}
+						onChange={setStatus}
+					/>
+				</div>
+			)}
 			{users.isPending && <PageLoading />}
-			{users.data && list.length === 0 && <PageNotice>{copy.users.empty}</PageNotice>}
+			{users.data &&
+				list.length === 0 &&
+				(q !== '' || status !== 'all' ? (
+					<p className="py-4 text-sm text-muted-foreground">{copy.users.noMatch}</p>
+				) : (
+					<PageNotice
+						title={copy.users.emptyTitle}
+						action={
+							canInvite && (
+								<Button asChild>
+									<Link to="/admin/access/invitations">
+										<IconUserPlus aria-hidden="true" />
+										{copy.users.invite}
+									</Link>
+								</Button>
+							)
+						}
+					>
+						{copy.users.empty}
+					</PageNotice>
+				))}
 			{list.length > 0 && (
 				<div className="relative overflow-x-auto">
 					<table className="w-full min-w-[44rem] border-b text-sm">

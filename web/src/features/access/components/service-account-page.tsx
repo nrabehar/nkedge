@@ -9,7 +9,7 @@ import {
 	TokenForm,
 	TokenReveal,
 	TokenRows,
-	words,
+	roleName,
 	useAccessModel,
 	type TokenInput,
 } from '#/auth'
@@ -99,6 +99,8 @@ export const ServiceAccountPage = ({ accountId }: { accountId: string }) => {
 						</Button>
 						<ConfirmButton
 							label={copy.common.delete}
+							title={`${copy.common.delete} ${account.name}?`}
+							phrase={account.name}
 							question={copy.serviceAccounts.deleteQuestion}
 							onConfirm={() =>
 								remove.mutate(undefined, {
@@ -112,6 +114,7 @@ export const ServiceAccountPage = ({ accountId }: { accountId: string }) => {
 			/>
 			{editing && (
 				<NameForm
+					title={`${copy.common.edit} ${account.name}`}
 					initial={{ name: account.name, description: account.description }}
 					submitLabel={copy.common.save}
 					pending={update.isPending}
@@ -160,7 +163,7 @@ export const ServiceAccountPage = ({ accountId }: { accountId: string }) => {
 			{relations.map((relation) => (
 				<PageSection
 					key={relation.name}
-					title={words(relation.name)}
+					title={roleName('service_account', relation.name)}
 					actions={
 						adding !== relation.name && (
 							<Button
@@ -169,7 +172,9 @@ export const ServiceAccountPage = ({ accountId }: { accountId: string }) => {
 								onClick={() => setAdding(relation.name)}
 							>
 								<IconPlus aria-hidden="true" />
-								{fillIn(copy.groups.add, { relation: words(relation.name) })}
+								{fillIn(copy.groups.add, {
+									relation: roleName('service_account', relation.name),
+								})}
 							</Button>
 						)
 					}

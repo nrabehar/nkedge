@@ -10,12 +10,14 @@ import {
 	AuditList,
 	TokenRows,
 	words,
+	actionName,
 	formatMoment,
 	formatRelative,
 	describeAgent,
 	describeMethods,
 } from '#/auth'
 import { Button } from '@ui/button'
+import { FormDialog } from '@ui/form-dialog'
 import { Input } from '@ui/input'
 
 import { accessApi } from '../api/access-api'
@@ -31,6 +33,7 @@ export const UserPage = ({ userId }: { userId: string }) => {
 	const canAudit = useCan('view_audit')
 	const [now] = useState(() => Date.now())
 	const [granting, setGranting] = useState(false)
+	const [suspending, setSuspending] = useState(false)
 	const [reason, setReason] = useState('')
 	const user = useAccessQuery(['user', userId], () => accessApi.user(userId))
 	const grants = useAccessQuery(['relationships', 'user', userId], () =>
@@ -74,9 +77,13 @@ export const UserPage = ({ userId }: { userId: string }) => {
 		<>
 			<PageHeader
 				trail={[
-					<Link key="users" to="/admin/access/users">
-						{copy.users.title}
-					</Link>,
+					canManage ? (
+						<Link key="users" to="/admin/access/users">
+							{copy.users.title}
+						</Link>
+					) : (
+						copy.users.title
+					),
 					data.displayName,
 				]}
 				title={data.displayName}
@@ -106,30 +113,13 @@ export const UserPage = ({ userId }: { userId: string }) => {
 					administer && (
 						<>
 							{data.status === 'active' ? (
-								<form
-									className="flex items-center gap-2"
-									onSubmit={(event) => {
-										event.preventDefault()
-										suspend.mutate(undefined)
-									}}
+								<Button
+									size="sm"
+									variant="outline"
+									onClick={() => setSuspending(true)}
 								>
-									<Input
-										aria-label={copy.user.suspendReason}
-										placeholder={copy.user.suspendReason}
-										value={reason}
-										maxLength={300}
-										className="h-7 w-48"
-										onChange={(event) => setReason(event.target.value)}
-									/>
-									<Button
-										type="submit"
-										size="sm"
-										variant="outline"
-										disabled={suspend.isPending}
-									>
-										{copy.user.suspend}
-									</Button>
-								</form>
+									{copy.user.suspend}
+								</Button>
 							) : (
 								<Button
 									size="sm"
@@ -163,6 +153,32 @@ export const UserPage = ({ userId }: { userId: string }) => {
 				}
 			/>
 
+			{suspending && (
+				<FormDialog
+					size="sm"
+					title={copy.user.suspendTitle(data.displayName)}
+					description={copy.user.suspendHint}
+					submitLabel={copy.user.suspend}
+					pending={suspend.isPending}
+					onClose={() => setSuspending(false)}
+					onSubmit={() =>
+						suspend.mutate(undefined, { onSuccess: () => setSuspending(false) })
+					}
+				>
+					<label className="flex flex-col gap-1.5 text-sm font-medium">
+						{copy.user.suspendReason}
+						<Input
+							value={reason}
+							maxLength={300}
+							onChange={(event) => setReason(event.target.value)}
+						/>
+						<span className="font-normal text-muted-foreground">
+							{copy.user.suspendReasonHint}
+						</span>
+					</label>
+				</FormDialog>
+			)}
+
 			<PageSection
 				title={copy.grants.title}
 				actions={
@@ -190,7 +206,7 @@ export const UserPage = ({ userId }: { userId: string }) => {
 							key={permission}
 							className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium"
 						>
-							{words(permission)}
+							{actionName('platform', permission)}
 						</li>
 					))}
 				</ul>

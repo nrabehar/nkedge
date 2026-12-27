@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { Button } from '@ui/button'
+import { FormDialog } from '@ui/form-dialog'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
@@ -108,12 +109,15 @@ export const ProviderForm = ({
 		set('claims', { ...value.claims, [key]: next || undefined })
 
 	return (
-		<form
-			className="flex flex-col gap-4 rounded-lg border p-4"
-			onSubmit={(event) => {
-				event.preventDefault()
-				onSubmit({ ...value, scopes: scopes.split(/\s+/).filter(Boolean) })
-			}}
+		<FormDialog
+			title={provider ? `${copy.common.edit} ${provider.name}` : copy.signIn.add}
+			description={copy.signIn.description}
+			submitLabel={provider ? copy.common.save : copy.common.create}
+			pending={pending}
+			disabled={!value.name || !value.slug || !value.clientId}
+			disabledReason={copy.signIn.incomplete}
+			onClose={onCancel}
+			onSubmit={() => onSubmit({ ...value, scopes: scopes.split(/\s+/).filter(Boolean) })}
 		>
 			{!provider && presets.length > 0 && (
 				<div className="flex flex-col gap-1.5 text-sm sm:max-w-xs">
@@ -261,18 +265,6 @@ export const ProviderForm = ({
 					))}
 				</div>
 			)}
-			<div className="flex gap-2">
-				<Button
-					type="submit"
-					size="sm"
-					disabled={pending || !value.name || !value.slug || !value.clientId}
-				>
-					{provider ? copy.common.save : copy.common.create}
-				</Button>
-				<Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-					{copy.common.cancel}
-				</Button>
-			</div>
-		</form>
+		</FormDialog>
 	)
 }

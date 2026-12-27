@@ -5,6 +5,7 @@ import {
 	grantableTypes,
 	membershipRelation,
 	parseSubject,
+	receiversFor,
 	relationsFor,
 	subjectTypes,
 	typesFor,
@@ -46,6 +47,9 @@ const model: AccessModel = {
 	],
 }
 
+const receiverKeys = (type?: string, relation?: string) =>
+	receiversFor(model, type, relation).map((option) => option.key)
+
 describe('model helpers', () => {
 	it('reads subject references', () => {
 		expect(parseSubject('user:*')).toMatchObject({ type: 'user', wildcard: true })
@@ -75,5 +79,18 @@ describe('model helpers', () => {
 
 	it('lists every concrete subject type', () => {
 		expect(subjectTypes(model)).toEqual(['user', 'service_account', 'group'])
+	})
+
+	it('lists who can receive access, everyone included only where it is allowed', () => {
+		expect(receiverKeys()).toEqual(['user', 'service_account', 'group#member', 'user:*'])
+		expect(receiverKeys('platform', 'owner')).toEqual(['user'])
+	})
+
+	it('offers everyone only the roles open to everyone', () => {
+		const everyone = { type: 'user', relation: '', wildcard: true }
+		expect(relationsFor(model, 'platform', everyone).map((item) => item.name)).toEqual([
+			'member',
+		])
+		expect(typesFor(model, everyone)).toEqual(['platform'])
 	})
 })

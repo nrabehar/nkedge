@@ -1,76 +1,91 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
-import { useDebounced } from '$/use-debounced'
+import { PAGE_ROWS, showsFilters } from '$/listing'
 import { AuditList } from '#/auth'
 import { Button } from '@ui/button'
-import { Input } from '@ui/input'
-import { Select } from '@ui/select'
+import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
+import { Segmented } from '@ui/segmented'
+import { Switch } from '@ui/switch'
 
 import { accessApi } from '../api/access-api'
-import { accessCopy as copy } from '../copy'
+import { accessCopy } from '../copy'
 
-const PAGE = 100
-const OUTCOMES = ['any', 'success', 'failure', 'denied'] as const
+const copy = accessCopy.audit
+const TOPICS = ['all', 'auth', 'access', 'account', 'admin'] as const
+type Topic = (typeof TOPICS)[number]
 
 export const AuditPage = () => {
-	const [action, setAction] = useState('')
-	const [outcome, setOutcome] = useState<string>('any')
-	const prefix = useDebounced(action.trim(), 300)
+	const [topic, setTopic] = useState<Topic>('all')
+	const [refused, setRefused] = useState(false)
 	const filter = {
-		action: prefix || undefined,
-		outcome: outcome === 'any' ? undefined : outcome,
-		limit: PAGE,
+		action: topic === 'all' ? undefined : `${topic}.`,
+		outcome: refused ? 'denied' : undefined,
+		limit: PAGE_ROWS,
 	}
 	const events = useInfiniteQuery({
 		queryKey: ['access', 'audit', filter],
 		queryFn: ({ pageParam }) => accessApi.audit({ ...filter, before: pageParam }),
 		initialPageParam: undefined as string | undefined,
 		getNextPageParam: (last) =>
-			last.length === PAGE ? last.at(-1)?.at.toISOString() : undefined,
+			last.length === PAGE_ROWS ? last.at(-1)?.at.toISOString() : undefined,
 		retry: false,
 	})
 	const list = events.data?.pages.flat() ?? []
+	const filtering = topic !== 'all' || refused
 
 	return (
 		<>
-			<PageHeader title={copy.audit.title} description={copy.audit.description} />
-			<div className="flex flex-wrap gap-2">
-				<Input
-					aria-label={copy.audit.action}
-					placeholder={copy.audit.action}
-					value={action}
-					className="max-w-xs font-mono"
-					onChange={(event) => setAction(event.target.value)}
-				/>
-				<Select
-					aria-label={copy.audit.outcome}
-					value={outcome}
-					className="w-40"
-					onValueChange={setOutcome}
-				>
-					{OUTCOMES.map((item) => (
-						<option key={item} value={item}>
-							{copy.audit.outcomes[item]}
-						</option>
-					))}
-				</Select>
-			</div>
+			<PageHeader title={copy.title} description={copy.description} />
+			{showsFilters(list.length, filtering) && (
+				<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+					<Segmented
+						label={copy.topic}
+						value={topic}
+						options={TOPICS.map((value) => ({ value, label: copy.topics[value] }))}
+						onChange={setTopic}
+						className="max-w-full"
+					/>
+					<div className="flex items-center gap-2.5 text-sm">
+						<span aria-hidden="true">{copy.refused}</span>
+						<Switch checked={refused} label={copy.refused} onChange={setRefused} />
+					</div>
+				</div>
+			)}
 			{events.isPending && <PageLoading />}
-			{events.data && list.length === 0 && <PageNotice>{copy.audit.empty}</PageNotice>}
+			{events.isError && <PageNotice>{accessCopy.errors.generic}</PageNotice>}
+			{events.data &&
+				list.length === 0 &&
+				(filtering ? (
+					<PageNotice
+						action={
+							<Button
+								size="sm"
+								variant="outline"
+								onClick={() => {
+									setTopic('all')
+									setRefused(false)
+								}}
+							>
+								{copy.showAll}
+							</Button>
+						}
+					>
+						{copy.noMatch}
+					</PageNotice>
+				) : (
+					<PageNotice title={copy.emptyTitle}>{copy.empty}</PageNotice>
+				))}
 			{list.length > 0 && <AuditList events={list} showActor />}
 			{events.hasNextPage && (
-				<div>
-					<Button
-						size="sm"
-						variant="outline"
-						disabled={events.isFetchingNextPage}
-						onClick={() => void events.fetchNextPage()}
-					>
-						{copy.common.loadMore}
-					</Button>
-				</div>
+				<Button
+					variant="outline"
+					className="self-center"
+					disabled={events.isFetchingNextPage}
+					onClick={() => void events.fetchNextPage()}
+				>
+					{copy.loadMore}
+				</Button>
 			)}
 		</>
 	)

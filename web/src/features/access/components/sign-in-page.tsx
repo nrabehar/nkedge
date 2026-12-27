@@ -7,6 +7,7 @@ import { ConfirmButton } from '@ui/confirm-button'
 import { ProviderIcon } from '#/auth'
 import { Button } from '@ui/button'
 import { Input } from '@ui/input'
+import { Status } from '@ui/status'
 import { toast } from '@ui/toast-manager'
 
 import { accessApi, type ProviderInput } from '../api/access-api'
@@ -45,12 +46,10 @@ export const SignInPage = () => {
 				title={copy.signIn.title}
 				description={copy.signIn.description}
 				actions={
-					!adding && (
-						<Button size="sm" onClick={() => setAdding(true)}>
-							<IconPlus aria-hidden="true" />
-							{copy.signIn.add}
-						</Button>
-					)
+					<Button size="sm" onClick={() => setAdding(true)}>
+						<IconPlus aria-hidden="true" />
+						{copy.signIn.add}
+					</Button>
 				}
 			/>
 			{adding && presets.data && (
@@ -64,14 +63,14 @@ export const SignInPage = () => {
 				/>
 			)}
 			{providers.isPending && <PageLoading />}
-			{providers.data && list.length === 0 && !adding && (
-				<PageNotice>{copy.signIn.empty}</PageNotice>
+			{providers.data && list.length === 0 && (
+				<PageNotice title={copy.signIn.emptyTitle}>{copy.signIn.empty}</PageNotice>
 			)}
 			{list.length > 0 && (
 				<ul className="flex flex-col gap-3">
-					{list.map((provider) =>
-						editing === provider.id && presets.data ? (
-							<li key={provider.id}>
+					{list.map((provider) => (
+						<li key={provider.id} className="flex flex-col gap-3 rounded-lg border p-4">
+							{editing === provider.id && presets.data && (
 								<ProviderForm
 									presets={presets.data}
 									provider={provider}
@@ -84,74 +83,68 @@ export const SignInPage = () => {
 										)
 									}
 								/>
-							</li>
-						) : (
-							<li
-								key={provider.id}
-								className="flex flex-col gap-3 rounded-lg border p-4"
-							>
-								<div className="flex flex-wrap items-center justify-between gap-3">
-									<span className="flex items-center gap-2 text-sm font-medium">
-										<ProviderIcon icon={provider.icon} className="size-4" />
-										{provider.name}
-										<span className="font-mono text-xs font-normal text-muted-foreground">
-											{provider.slug}
-										</span>
-										{!provider.enabled && (
-											<span className="rounded-md bg-muted px-1.5 py-0.5 text-[0.7rem] font-normal text-muted-foreground">
-												{copy.common.disabled}
-											</span>
-										)}
+							)}
+							<div className="flex flex-wrap items-center justify-between gap-3">
+								<span className="flex items-center gap-2 text-sm font-medium">
+									<ProviderIcon icon={provider.icon} className="size-4" />
+									{provider.name}
+									<span className="font-mono text-xs font-normal text-muted-foreground">
+										{provider.slug}
 									</span>
-									<span className="flex items-center gap-1">
-										<Button
-											size="sm"
-											variant="ghost"
-											disabled={test.isPending}
-											onClick={() => test.mutate(provider.id)}
-										>
-											{copy.signIn.test}
-										</Button>
-										<Button
-											size="sm"
-											variant="ghost"
-											onClick={() =>
-												update.mutate({
-													id: provider.id,
-													body: { enabled: !provider.enabled },
-												})
-											}
-										>
-											{provider.enabled
-												? copy.common.disable
-												: copy.common.enable}
-										</Button>
-										<Button
-											size="sm"
-											variant="ghost"
-											onClick={() => setEditing(provider.id)}
-										>
-											{copy.common.edit}
-										</Button>
-										<ConfirmButton
-											compact
-											label={`${copy.common.delete} ${provider.name}`}
-											onConfirm={() => remove.mutate(provider.id)}
-										/>
-									</span>
-								</div>
-								<label className="flex flex-col gap-1 text-xs text-muted-foreground">
-									{copy.signIn.callback} · {copy.signIn.callbackHint}
-									<Input
-										readOnly
-										value={provider.callbackUrl}
-										className="font-mono text-xs"
-										onFocus={(event) => event.target.select()}
+									{!provider.enabled && (
+										<Status level="off" className="text-xs font-normal">
+											{copy.common.disabled}
+										</Status>
+									)}
+								</span>
+								<span className="flex items-center gap-1">
+									<Button
+										size="sm"
+										variant="ghost"
+										disabled={test.isPending}
+										onClick={() => test.mutate(provider.id)}
+									>
+										{copy.signIn.test}
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										onClick={() =>
+											update.mutate({
+												id: provider.id,
+												body: { enabled: !provider.enabled },
+											})
+										}
+									>
+										{provider.enabled
+											? copy.common.disable
+											: copy.common.enable}
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										onClick={() => setEditing(provider.id)}
+									>
+										{copy.common.edit}
+									</Button>
+									<ConfirmButton
+										compact
+										label={`${copy.common.delete} ${provider.name}`}
+										onConfirm={() => remove.mutate(provider.id)}
 									/>
-								</label>
-							</li>
-						),
-					)}
+								</span>
+							</div>
+							<label className="flex flex-col gap-1 text-xs text-muted-foreground">
+								{copy.signIn.callback} · {copy.signIn.callbackHint}
+								<Input
+									readOnly
+									value={provider.callbackUrl}
+									className="font-mono text-xs"
+									onFocus={(event) => event.target.select()}
+								/>
+							</label>
+						</li>
+					))}
 				</ul>
 			)}
 		</>

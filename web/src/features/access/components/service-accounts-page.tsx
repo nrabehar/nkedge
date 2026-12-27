@@ -24,8 +24,7 @@ export const ServiceAccountsPage = () => {
 				title={copy.serviceAccounts.title}
 				description={copy.serviceAccounts.description}
 				actions={
-					canCreate &&
-					!open && (
+					canCreate && (
 						<Button size="sm" onClick={() => setOpen(true)}>
 							<IconPlus aria-hidden="true" />
 							{copy.serviceAccounts.new}
@@ -35,6 +34,8 @@ export const ServiceAccountsPage = () => {
 			/>
 			{open && (
 				<NameForm
+					title={copy.serviceAccounts.new}
+					intro={copy.serviceAccounts.description}
 					submitLabel={copy.common.create}
 					pending={create.isPending}
 					onCancel={() => setOpen(false)}
@@ -42,8 +43,20 @@ export const ServiceAccountsPage = () => {
 				/>
 			)}
 			{accounts.isPending && <PageLoading />}
-			{accounts.data && list.length === 0 && !open && (
-				<PageNotice>{copy.serviceAccounts.empty}</PageNotice>
+			{accounts.data && list.length === 0 && (
+				<PageNotice
+					title={copy.serviceAccounts.empty}
+					action={
+						canCreate && (
+							<Button size="sm" onClick={() => setOpen(true)}>
+								<IconPlus aria-hidden="true" />
+								{copy.serviceAccounts.new}
+							</Button>
+						)
+					}
+				>
+					{copy.serviceAccounts.emptyHint}
+				</PageNotice>
 			)}
 			{list.length > 0 && (
 				<ul className="flex flex-col divide-y rounded-lg border">
