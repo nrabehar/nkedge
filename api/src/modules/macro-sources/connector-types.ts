@@ -12,6 +12,7 @@ export const SERIES_KINDS = [
   'uncertainty',
   'liquidity',
   'funding',
+  'nowcast',
   'other',
 ] as const;
 type SeriesKind = (typeof SERIES_KINDS)[number];

@@ -44,8 +44,17 @@ export interface ToneObservation {
   confidence: number;
 }
 
+export interface UpcomingEvent {
+  subject: string;
+  title: string;
+  scheduledAt: number;
+  consensus: number;
+  consensusAt: number;
+}
+
 export interface BiasDataset {
   events: readonly ScoredEvent[];
+  upcoming: readonly UpcomingEvent[];
   series: readonly BiasSeries[];
   tones: readonly ToneObservation[];
 }

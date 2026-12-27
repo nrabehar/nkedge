@@ -39,6 +39,7 @@ export const DEFAULT_SOURCES: readonly SourceDefinition[] = [
   { name: 'Crypto funding rates', connector: 'crypto-funding', config: {} },
   { name: 'Crypto implied volatility', connector: 'deribit', config: {} },
   { name: 'Stablecoin supply', connector: 'stablecoins', config: {} },
+  { name: 'Inflation nowcast', connector: 'cleveland-nowcast', config: {} },
   { name: 'CFTC positioning', connector: 'cftc', config: {} },
   { name: 'Kalshi Fed expectations', connector: 'kalshi', config: {} },
   feed(

@@ -52,7 +52,7 @@ describe('replay', () => {
       ],
     };
     const samples = replaySamples(
-      { events: [], series: [series], tones: [] },
+      { events: [], upcoming: [], series: [series], tones: [] },
       [{ pair: { base: 'EUR', quote: 'USD' }, prices }],
       [T0 + HOUR],
       SETTINGS,

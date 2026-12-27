@@ -1,3 +1,4 @@
+import { anticipationAt } from './anticipation-factor';
 import type { BiasDataset, Driver } from './bias-dataset';
 import { FACTORS, type BiasSettings, type Factor } from './bias-settings';
 import { surpriseAt } from './event-surprise';
@@ -44,6 +45,16 @@ export const subjectFactorsAt = (
     const item = entry(subject);
     item.factors.tone = tone.value;
     item.drivers.push(...tone.drivers);
+  }
+  for (const [subject, anticipation] of anticipationAt(
+    dataset.upcoming,
+    dataset.series,
+    time,
+    settings.anticipation,
+  )) {
+    const item = entry(subject);
+    item.factors.anticipation = anticipation.value;
+    item.drivers.push(...anticipation.drivers);
   }
   const seriesFactors: [Factor, Map<string, number>][] = [
     ['rates', ratesAt(dataset.series, time, settings.rates)],

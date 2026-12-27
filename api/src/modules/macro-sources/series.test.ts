@@ -18,6 +18,29 @@ const SINCE = day('2026-11-01');
 
 afterEach(() => vi.restoreAllMocks());
 
+const nowcastChart = (target: string, labels: string[], values: string[]) => ({
+  chart: { subcaption: target },
+  categories: [
+    {
+      category: [
+        ...labels.slice(0, 1).map((label) => ({ label })),
+        { label: 'CPI Nov', vline: 'true' },
+        ...labels.slice(1).map((label) => ({ label })),
+      ],
+    },
+  ],
+  dataset: [
+    {
+      seriesname: 'CPI Inflation',
+      data: values.map((value) => ({ value })),
+    },
+    {
+      seriesname: 'Actual CPI Inflation',
+      data: values.map(() => ({ value: '9' })),
+    },
+  ],
+});
+
 describe('official rate series', () => {
   it('reads ECB SDMX observations by time index', async () => {
     const seen = serveReplies({
@@ -328,6 +351,33 @@ describe('market series', () => {
     expect(await series('stablecoins').observations('ALL', SINCE)).toEqual([
       { period: day('2026-12-26'), value: 280 },
     ]);
+  });
+
+  it('keeps the latest nowcast of each month with the day it was seen', async () => {
+    serveReplies({
+      'clevelandfed.org': {
+        body: JSON.stringify([
+          nowcastChart('2026-9', ['09/30', '10/01'], ['0.1', '0.2']),
+          nowcastChart(
+            '2026-12',
+            ['12/30', '01/04', '01/05'],
+            ['0.38', '0.41', ''],
+          ),
+        ]),
+      },
+    });
+    expect(
+      await series('cleveland-nowcast').observations('CPI', SINCE),
+    ).toEqual([
+      {
+        period: day('2026-12-01'),
+        value: 0.41,
+        availableAt: new Date('2027-01-05T00:00:00.000Z'),
+      },
+    ]);
+    expect(
+      await series('cleveland-nowcast').observations('GDP', SINCE),
+    ).toEqual([]);
   });
 
   it('turns COT positions into a net share available after publication', async () => {

@@ -59,3 +59,13 @@ export const knownWindow = (
   }
   return values.toReversed();
 };
+
+export const valueForPeriod = (
+  series: BiasSeries,
+  period: number,
+  time: number,
+): number | undefined => {
+  const observation = latestKnown(series, period, time);
+  if (!observation || observation.period !== period) return undefined;
+  return valueKnownAt(observation, time);
+};

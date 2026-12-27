@@ -8,6 +8,7 @@ export const FACTORS = [
   'geo',
   'positioning',
   'funding',
+  'anticipation',
   'tone',
 ] as const;
 export type Factor = (typeof FACTORS)[number];
@@ -68,6 +69,28 @@ const fundingSchema = z.object({
   extreme: z.number().min(1).max(40),
 });
 
+const isPattern = (value: string): boolean => {
+  try {
+    return Boolean(new RegExp(value, 'i'));
+  } catch {
+    return false;
+  }
+};
+
+const anticipationSchema = z.object({
+  horizonHours: z.int().min(1).max(720),
+  maps: z
+    .array(
+      z.object({
+        pattern: z.string().trim().min(2).max(120).refine(isPattern),
+        ref: seriesRef,
+        scale: z.number().min(0.01).max(10),
+        sign: z.union([z.literal(1), z.literal(-1)]),
+      }),
+    )
+    .max(50),
+});
+
 const validationSchema = z.object({
   enforce: z.boolean(),
   horizonsMinutes: z.array(z.int().min(5).max(43_200)).min(1).max(6),
@@ -110,6 +133,7 @@ const fields = {
   geo: geoSchema,
   positioning: positioningSchema,
   funding: fundingSchema,
+  anticipation: anticipationSchema,
   tone: toneSchema,
   validation: validationSchema,
   blackout: blackoutSchema,
@@ -137,6 +161,7 @@ const DEFAULT_BIAS_SETTINGS: BiasSettings = {
     geo: 0.5,
     positioning: 0.5,
     funding: 0.5,
+    anticipation: 0.5,
     tone: 0.5,
   },
   surprise: {
@@ -204,6 +229,35 @@ const DEFAULT_BIAS_SETTINGS: BiasSettings = {
   },
   positioning: { lookbackWeeks: 156, extreme: 10 },
   funding: { lookbackDays: 365, smoothingHours: 24, extreme: 10 },
+  anticipation: {
+    horizonHours: 168,
+    maps: [
+      {
+        pattern: '^cpi (m/m|mom)$',
+        ref: 'cleveland-nowcast:CPI',
+        scale: 0.1,
+        sign: 1,
+      },
+      {
+        pattern: '^core cpi (m/m|mom)$',
+        ref: 'cleveland-nowcast:CORE_CPI',
+        scale: 0.1,
+        sign: 1,
+      },
+      {
+        pattern: '^pce price index (m/m|mom)$',
+        ref: 'cleveland-nowcast:PCE',
+        scale: 0.1,
+        sign: 1,
+      },
+      {
+        pattern: '^core pce price index (m/m|mom)$',
+        ref: 'cleveland-nowcast:CORE_PCE',
+        scale: 0.1,
+        sign: 1,
+      },
+    ],
+  },
   tone: {
     lookbackDays: 60,
     halfLifeDays: 14,

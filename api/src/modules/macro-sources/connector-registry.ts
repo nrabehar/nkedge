@@ -39,6 +39,11 @@ import {
   fundingDescriptor,
 } from './connectors/funding-series';
 import {
+  NowcastSeries,
+  nowcastConfigSchema,
+  nowcastDescriptor,
+} from './connectors/nowcast-series';
+import {
   StablecoinSeries,
   stablecoinConfigSchema,
   stablecoinDescriptor,
@@ -222,6 +227,11 @@ const REGISTRATIONS: readonly Registration[] = [
     descriptor: stablecoinDescriptor,
     schema: stablecoinConfigSchema,
     create: (_, http) => new StablecoinSeries(http),
+  }),
+  register({
+    descriptor: nowcastDescriptor,
+    schema: nowcastConfigSchema,
+    create: (_, http) => new NowcastSeries(http),
   }),
   register({
     descriptor: cftcDescriptor,
