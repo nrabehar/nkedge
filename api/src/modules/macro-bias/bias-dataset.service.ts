@@ -15,6 +15,7 @@ const historyDays = (settings: BiasSettings, extraDays: number): number =>
     settings.rates.horizonDays + 7,
     settings.risk.lookbackDays,
     settings.geo.lookbackDays,
+    settings.funding.lookbackDays,
     settings.positioning.lookbackWeeks * WEEK_DAYS + 14,
     Math.ceil(settings.surprise.lookbackHours / 24) + 1,
   );

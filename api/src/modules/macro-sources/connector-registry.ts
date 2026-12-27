@@ -29,6 +29,21 @@ import {
   cboeDescriptor,
 } from './connectors/cboe-series';
 import {
+  DeribitSeries,
+  deribitConfigSchema,
+  deribitDescriptor,
+} from './connectors/deribit-series';
+import {
+  FundingSeries,
+  fundingConfigSchema,
+  fundingDescriptor,
+} from './connectors/funding-series';
+import {
+  StablecoinSeries,
+  stablecoinConfigSchema,
+  stablecoinDescriptor,
+} from './connectors/stablecoin-series';
+import {
   EpuSeries,
   epuConfigSchema,
   epuDescriptor,
@@ -192,6 +207,21 @@ const REGISTRATIONS: readonly Registration[] = [
     descriptor: epuDescriptor,
     schema: epuConfigSchema,
     create: (_, http) => new EpuSeries(http),
+  }),
+  register({
+    descriptor: fundingDescriptor,
+    schema: fundingConfigSchema,
+    create: (_, http) => new FundingSeries(http),
+  }),
+  register({
+    descriptor: deribitDescriptor,
+    schema: deribitConfigSchema,
+    create: (_, http) => new DeribitSeries(http),
+  }),
+  register({
+    descriptor: stablecoinDescriptor,
+    schema: stablecoinConfigSchema,
+    create: (_, http) => new StablecoinSeries(http),
   }),
   register({
     descriptor: cftcDescriptor,
