@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  byUrgency,
   backfillPlan,
   burstWindow,
   chunkWindows,
@@ -102,5 +103,22 @@ describe('series resume point', () => {
       at('2026-12-10T00:00:00Z'),
     );
     expect(seriesSince(undefined, 10)).toBeUndefined();
+  });
+});
+
+const dueOn = (iso: string) => ({ state: { nextRunAt: new Date(iso) } });
+
+describe('byUrgency', () => {
+  it('runs requested and never-run sources before scheduled ones', () => {
+    const requested = { state: { nextRunAt: null } };
+    const fresh = { state: null };
+    const later = dueOn('2026-12-27T10:00:00Z');
+    const sooner = dueOn('2026-12-27T09:00:00Z');
+    expect(byUrgency([later, requested, sooner, fresh])).toEqual([
+      requested,
+      fresh,
+      sooner,
+      later,
+    ]);
   });
 });

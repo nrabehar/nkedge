@@ -12,6 +12,7 @@ import { Leadership } from '@core/leadership';
 import { ConfigService } from '$config/config.service';
 import { MacroSettingsService, SourceCatalog } from '#/macro-data';
 import { ConnectorPool } from './connector-pool.service';
+import { byUrgency } from './collection-plan';
 import { SourceRunner, type ScheduledSource } from './source-runner.service';
 
 const SOURCE_FIELDS = {
@@ -97,7 +98,7 @@ export class MacroCollectorService
     });
     this.pool.forget(new Set(sources.map((source) => source.id)));
     const now = new Date();
-    for (const source of sources) {
+    for (const source of byUrgency(sources)) {
       if (this.running.size >= this.config.macro.concurrency) return;
       if (this.running.has(source.id)) continue;
       const { due, burst } = await this.runner.isDue(source, settings, now);

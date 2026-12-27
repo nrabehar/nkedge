@@ -57,6 +57,8 @@ const subjectsSchema = z
       .filter((part) => part.length > 0),
   );
 
+const searchSchema = z.string().trim().min(1).max(100);
+
 const DAY_MS = 86_400_000;
 
 export const eventsQuerySchema = z
@@ -65,6 +67,8 @@ export const eventsQuerySchema = z
     to: z.coerce.date().optional(),
     subjects: subjectsSchema.optional(),
     minImportance: z.coerce.number().int().min(0).max(3).default(0),
+    sourceId: z.uuid().optional(),
+    search: searchSchema.optional(),
     limit: z.coerce.number().int().min(1).max(2000).default(500),
   })
   .transform((query) => {
@@ -80,6 +84,7 @@ export type EventsQuery = z.infer<typeof eventsQuerySchema>;
 export const seriesQuerySchema = z.object({
   subjects: subjectsSchema.optional(),
   kind: z.enum(SERIES_KINDS).optional(),
+  sourceId: z.uuid().optional(),
 });
 export type SeriesQuery = z.infer<typeof seriesQuerySchema>;
 
@@ -94,6 +99,8 @@ export const documentsQuerySchema = z.object({
   subjects: subjectsSchema.optional(),
   kind: z.string().max(40).optional(),
   before: z.coerce.date().optional(),
+  sourceId: z.uuid().optional(),
+  search: searchSchema.optional(),
   limit: z.coerce.number().int().min(1).max(500).default(100),
 });
 export type DocumentsQuery = z.infer<typeof documentsQuerySchema>;

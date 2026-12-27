@@ -1,12 +1,15 @@
 import { connectorDescriptor, type ConnectorDescriptor } from '#/macro-sources';
 import type {
   ConnectorView,
+  DocumentDetailView,
   DocumentView,
   EventView,
   ObservationView,
   SeriesView,
   SourceHealthView,
+  SourceStatus,
   SourceView,
+  StoredRows,
 } from './macro.types';
 
 const iso = (value: Date | null): string | null =>
@@ -35,6 +38,7 @@ interface StateRow {
   lastError: string | null;
   nextRunAt: Date | null;
   backfilledFrom: Date | null;
+  startedAt: Date | null;
 }
 
 const healthView = (state: StateRow | null): SourceHealthView | null =>
@@ -46,6 +50,7 @@ const healthView = (state: StateRow | null): SourceHealthView | null =>
         lastError: state.lastError,
         nextRunAt: iso(state.nextRunAt),
         backfilledFrom: iso(state.backfilledFrom),
+        startedAt: iso(state.startedAt),
       }
     : null;
 
@@ -61,7 +66,34 @@ export interface SourceRow {
   _count: { series: number };
 }
 
-export const sourceView = (row: SourceRow): SourceView => ({
+const STALE_RUN_MS = 15 * 60_000;
+
+export const sourceStatus = (
+  enabled: boolean,
+  state: StateRow | null,
+  now: Date,
+): SourceStatus => {
+  if (!enabled) return 'paused';
+  if (
+    state?.startedAt &&
+    now.getTime() - state.startedAt.getTime() < STALE_RUN_MS
+  )
+    return 'running';
+  if (!state?.nextRunAt) return 'queued';
+  return state.failures > 0 ? 'failing' : 'healthy';
+};
+
+export const NO_STORED_ROWS: StoredRows = {
+  events: 0,
+  observations: 0,
+  documents: 0,
+};
+
+export const sourceView = (
+  row: SourceRow,
+  stored: StoredRows = NO_STORED_ROWS,
+  now: Date = new Date(),
+): SourceView => ({
   id: row.id,
   name: row.name,
   connector: row.connector,
@@ -70,6 +102,8 @@ export const sourceView = (row: SourceRow): SourceView => ({
   enabled: row.enabled,
   seriesCount: row._count.series,
   health: healthView(row.state),
+  status: sourceStatus(row.enabled, row.state, now),
+  stored,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
@@ -129,8 +163,13 @@ export const documentView = ({
   source,
   ...row
 }: DocumentRow): DocumentView => ({
-  ...row,
+  id: row.id,
+  subject: row.subject,
+  title: row.title,
+  url: row.url,
+  kind: row.kind,
   publishedAt: row.publishedAt.toISOString(),
+  summary: row.summary,
   source: source.name,
 });
 
@@ -161,3 +200,35 @@ export const seriesView = (row: SeriesRow): SeriesView => ({
 export const latestObservation = {
   observations: { orderBy: { period: 'desc' }, take: 1 },
 } as const;
+
+const BODY_PREVIEW_CHARS = 20_000;
+
+export interface DocumentDetailRow extends DocumentRow {
+  seenAt: Date;
+  body: string | null;
+  bodyError: string | null;
+  tones: {
+    method: string;
+    score: number;
+    confidence: number;
+    model: string | null;
+    computedAt: Date;
+  }[];
+}
+
+export const documentDetailView = (
+  row: DocumentDetailRow,
+): DocumentDetailView => ({
+  ...documentView(row),
+  seenAt: row.seenAt.toISOString(),
+  body: row.body?.slice(0, BODY_PREVIEW_CHARS) ?? null,
+  bodyTruncated: (row.body?.length ?? 0) > BODY_PREVIEW_CHARS,
+  bodyError: row.bodyError,
+  tones: row.tones.map((tone) => ({
+    method: tone.method,
+    score: tone.score,
+    confidence: tone.confidence,
+    model: tone.model,
+    computedAt: tone.computedAt.toISOString(),
+  })),
+});

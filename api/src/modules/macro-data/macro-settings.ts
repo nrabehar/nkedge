@@ -11,6 +11,11 @@ const fields = {
   burstEverySeconds: z.int().min(1).max(300),
   seriesOverlapDays: z.int().min(1).max(365),
   maxBackoffMinutes: z.int().min(1).max(1440),
+  eventsRetentionDays: z.int().min(400).max(36_500).nullable(),
+  observationsRetentionDays: z.int().min(400).max(36_500).nullable(),
+  documentsRetentionDays: z.int().min(90).max(36_500).nullable(),
+  documentBodyDays: z.int().min(7).max(3650),
+  aiCallsRetentionDays: z.int().min(7).max(3650),
 };
 
 const storedSchema = z.object(fields);
@@ -32,6 +37,11 @@ const DEFAULT_MACRO_SETTINGS: MacroSettings = {
   burstEverySeconds: 5,
   seriesOverlapDays: 10,
   maxBackoffMinutes: 60,
+  eventsRetentionDays: null,
+  observationsRetentionDays: null,
+  documentsRetentionDays: null,
+  documentBodyDays: 180,
+  aiCallsRetentionDays: 90,
 };
 
 export const mergeMacroSettings = (

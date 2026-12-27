@@ -15,6 +15,7 @@ import {
   type SeriesQuery,
 } from './macro.schemas';
 import type {
+  DocumentDetailView,
   DocumentView,
   EventView,
   ObservationView,
@@ -54,5 +55,12 @@ export class MacroController {
     @Query({ schema: documentsQuerySchema }) query: DocumentsQuery,
   ): Promise<DocumentView[]> {
     return this.reads.documents(query);
+  }
+
+  @Get('documents/:id')
+  document(
+    @Param('id', { schema: idParamSchema }) id: string,
+  ): Promise<DocumentDetailView> {
+    return this.reads.document(id);
   }
 }

@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { notFound } from '@common/errors/api.errors';
 import { PrismaService } from '@core/database';
 import {
+  documentDetailView,
   documentView,
   eventView,
   latestObservation,
@@ -16,6 +17,7 @@ import type {
   SeriesQuery,
 } from './macro.schemas';
 import type {
+  DocumentDetailView,
   DocumentView,
   EventView,
   ObservationView,
@@ -24,8 +26,25 @@ import type {
 
 const sourceName = { select: { name: true } } as const;
 
+const documentListFields = {
+  id: true,
+  subject: true,
+  title: true,
+  url: true,
+  kind: true,
+  publishedAt: true,
+  summary: true,
+  source: sourceName,
+} as const;
+
 const subjectFilter = (subjects: string[] | undefined) =>
   subjects && subjects.length > 0 ? { subject: { in: subjects } } : {};
+
+const sourceFilter = (sourceId: string | undefined) =>
+  sourceId ? { sourceId } : {};
+
+const titleFilter = (search: string | undefined) =>
+  search ? { title: { contains: search, mode: 'insensitive' as const } } : {};
 
 @Injectable()
 export class MacroReadsService {
@@ -37,6 +56,8 @@ export class MacroReadsService {
         ...subjectFilter(query.subjects),
         scheduledAt: { gte: query.from, lt: query.to },
         importance: { gte: query.minImportance },
+        ...sourceFilter(query.sourceId),
+        ...titleFilter(query.search),
         source: { enabled: true },
       },
       include: { source: sourceName },
@@ -51,6 +72,7 @@ export class MacroReadsService {
       where: {
         ...subjectFilter(query.subjects),
         ...(query.kind ? { kind: query.kind } : {}),
+        ...sourceFilter(query.sourceId),
         enabled: true,
         source: { enabled: true },
       },
@@ -88,12 +110,23 @@ export class MacroReadsService {
         ...subjectFilter(query.subjects),
         ...(query.kind ? { kind: query.kind } : {}),
         ...(query.before ? { publishedAt: { lt: query.before } } : {}),
+        ...sourceFilter(query.sourceId),
+        ...titleFilter(query.search),
         source: { enabled: true },
       },
-      include: { source: sourceName },
+      select: documentListFields,
       orderBy: { publishedAt: 'desc' },
       take: query.limit,
     });
     return rows.map(documentView);
+  }
+
+  async document(id: string): Promise<DocumentDetailView> {
+    const row = await this.prisma.macroDocument.findUnique({
+      where: { id },
+      include: { source: sourceName, tones: { orderBy: { method: 'asc' } } },
+    });
+    if (!row) throw notFound('macro_document_not_found');
+    return documentDetailView(row);
   }
 }
