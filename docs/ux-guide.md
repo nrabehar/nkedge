@@ -58,3 +58,9 @@ Les seuils de 10 lignes et de 12 choix sont les nôtres : aucune source ne donne
 - [NN/g, modales](https://www.nngroup.com/articles/modal-nonmodal-dialog/)
 - [NN/g, révélation progressive](https://www.nngroup.com/articles/progressive-disclosure/)
 - [NN/g, langage simple](https://www.nngroup.com/articles/plain-language-experts/)
+
+## Recommandation
+
+- « Buy » et « Sell » n'apparaissent que si la même règle a gagné de l'argent sur le passé, frais compris. Sinon on écrit « Leaning up » ou « Leaning down », avec le résultat du test.
+- La jauge est pâle tant que la règle n'est pas prouvée.
+- Une annonce importante proche affiche « Wait ». Une économie prouvée qui dit le contraire affiche « Stay out ».

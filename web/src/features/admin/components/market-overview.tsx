@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { cn } from '$/cn'
 import { useNow } from '$/use-now'
+import { AnalysisRulesButton, RecommendationCard } from '#/analysis'
 import { useCan } from '#/auth'
 import { Button } from '@ui/button'
 import { InstrumentIcon } from '@ui/instrument-icon'
@@ -138,57 +139,70 @@ export const MarketOverview = () => {
 	if (!lead) return null
 
 	return (
-		<div
-			className={cn('grid gap-4', markets.length > 1 && 'lg:grid-cols-[minmax(0,1fr)_21rem]')}
-		>
-			<Lead key={lead.id} market={lead} />
-			{markets.length > 1 && (
-				<section
-					aria-label={copy.others}
-					className="flex flex-col rounded-xl border bg-card"
-				>
-					<h2 className="px-5 pt-5 pb-3 font-semibold">{copy.others}</h2>
-					<ul className="flex flex-col gap-0.5 px-2 pb-2">
-						{markets.slice(0, SHOWN).map((market) => {
-							const current = market === lead
-							return (
-								<li key={market.id}>
-									<button
-										type="button"
-										aria-pressed={current}
-										aria-label={fill(copy.show, { symbol: market.symbol })}
-										onClick={() => setPicked(market.id)}
-										className={cn(
-											'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-											current && 'bg-accent',
-										)}
-									>
-										<InstrumentIcon instrument={market} className="size-8" />
-										<span className="min-w-0 flex-1 truncate font-medium">
-											{market.symbol}
-										</span>
-										{market.target ? (
-											<Mini target={market.target} />
-										) : (
-											<span className="w-24 text-right text-xs text-muted-foreground">
-												{copy.waiting}
+		<div className="flex flex-col gap-4">
+			<div
+				className={cn(
+					'grid gap-4',
+					markets.length > 1 && 'lg:grid-cols-[minmax(0,1fr)_21rem]',
+				)}
+			>
+				<Lead key={lead.id} market={lead} />
+				{markets.length > 1 && (
+					<section
+						aria-label={copy.others}
+						className="flex flex-col rounded-xl border bg-card"
+					>
+						<h2 className="px-5 pt-5 pb-3 font-semibold">{copy.others}</h2>
+						<ul className="flex flex-col gap-0.5 px-2 pb-2">
+							{markets.slice(0, SHOWN).map((market) => {
+								const current = market === lead
+								return (
+									<li key={market.id}>
+										<button
+											type="button"
+											aria-pressed={current}
+											aria-label={fill(copy.show, { symbol: market.symbol })}
+											onClick={() => setPicked(market.id)}
+											className={cn(
+												'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+												current && 'bg-accent',
+											)}
+										>
+											<InstrumentIcon
+												instrument={market}
+												className="size-8"
+											/>
+											<span className="min-w-0 flex-1 truncate font-medium">
+												{market.symbol}
 											</span>
-										)}
-									</button>
-								</li>
-							)
-						})}
-					</ul>
-					{canOpenMonitor && markets.length > SHOWN && markets[0]?.series && (
-						<Link
-							to="/admin"
-							className="mt-auto border-t px-5 py-3 text-sm text-muted-foreground hover:text-foreground"
-						>
-							{fill(copy.all, { count: markets.length })}
-						</Link>
-					)}
-				</section>
-			)}
+											{market.target ? (
+												<Mini target={market.target} />
+											) : (
+												<span className="w-24 text-right text-xs text-muted-foreground">
+													{copy.waiting}
+												</span>
+											)}
+										</button>
+									</li>
+								)
+							})}
+						</ul>
+						{canOpenMonitor && markets.length > SHOWN && markets[0]?.series && (
+							<Link
+								to="/admin"
+								className="mt-auto border-t px-5 py-3 text-sm text-muted-foreground hover:text-foreground"
+							>
+								{fill(copy.all, { count: markets.length })}
+							</Link>
+						)}
+					</section>
+				)}
+			</div>
+			<RecommendationCard
+				instrumentId={lead.id}
+				symbol={lead.symbol}
+				action={<AnalysisRulesButton />}
+			/>
 		</div>
 	)
 }

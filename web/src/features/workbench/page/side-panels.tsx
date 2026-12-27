@@ -1,4 +1,5 @@
 import { isSmallScreen } from '$/small-screen'
+import { analysisCopy, RecommendationDetails } from '#/analysis'
 import { useCan } from '#/auth'
 import { BiasPanel } from '#/fundamentals'
 import { SignalsPanel } from '#/signals'
@@ -7,6 +8,7 @@ import { AlertsPanel } from '../components/alerts-panel'
 import { DataWindowPanel } from '../components/data-window-panel'
 import { ObjectTreePanel } from '../components/object-tree-panel'
 import { GuideCard } from '../components/guide-card'
+import { SidePanel } from '../components/side-panel'
 import { SideRail } from '../components/side-rail'
 import { SymbolInfoPanel } from '../components/symbol-info-panel'
 import { WatchlistPanel } from '../components/watchlist-panel'
@@ -80,6 +82,11 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 					onOptions={(change) => update((current) => setAlertOptions(current, change))}
 					onClose={close('alerts')}
 				/>
+			)}
+			{state.panels.analysis && (
+				<SidePanel title={analysisCopy.panelTitle} onClose={close('analysis')}>
+					<RecommendationDetails instrumentId={state.instrumentId} />
+				</SidePanel>
 			)}
 			{state.panels.signals && signals && (
 				<SignalsPanel

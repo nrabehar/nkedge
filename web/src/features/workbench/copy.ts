@@ -41,6 +41,7 @@ export const workbenchCopy = {
 		watchlist: 'Markets',
 		alerts: 'Alerts',
 		signals: 'Signals',
+		analysis: 'Analysis',
 		economy: 'Economy',
 		objects: 'Layers',
 		data: 'Values',
