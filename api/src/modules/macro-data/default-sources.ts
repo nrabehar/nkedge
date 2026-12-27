@@ -36,6 +36,9 @@ export const DEFAULT_SOURCES: readonly SourceDefinition[] = [
   { name: 'Cboe volatility', connector: 'cboe', config: {} },
   { name: 'Geopolitical risk', connector: 'gpr', config: {} },
   { name: 'Policy uncertainty', connector: 'epu', config: {} },
+  { name: 'Crypto funding rates', connector: 'crypto-funding', config: {} },
+  { name: 'Crypto implied volatility', connector: 'deribit', config: {} },
+  { name: 'Stablecoin supply', connector: 'stablecoins', config: {} },
   { name: 'CFTC positioning', connector: 'cftc', config: {} },
   { name: 'Kalshi Fed expectations', connector: 'kalshi', config: {} },
   feed(

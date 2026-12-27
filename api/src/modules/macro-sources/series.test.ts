@@ -230,6 +230,106 @@ describe('market series', () => {
     expect(await series('epu').observations('UK', SINCE)).toEqual([]);
   });
 
+  it('reads funding prints from each venue in percent', async () => {
+    const seen = serveReplies({
+      'fapi.binance.com': {
+        body: JSON.stringify([
+          {
+            fundingTime: Date.parse('2026-12-26T00:00:00Z'),
+            fundingRate: '0.0001',
+          },
+          {
+            fundingTime: Date.parse('2026-12-26T08:00:00Z'),
+            fundingRate: '-0.00005',
+          },
+        ]),
+      },
+      'api.bybit.com': {
+        body: JSON.stringify({
+          result: {
+            list: [
+              {
+                fundingRateTimestamp: String(
+                  Date.parse('2026-12-26T08:00:00Z'),
+                ),
+                fundingRate: '0.0002',
+              },
+              {
+                fundingRateTimestamp: String(
+                  Date.parse('2026-12-26T00:00:00Z'),
+                ),
+                fundingRate: '0.0001',
+              },
+            ],
+          },
+        }),
+      },
+      'www.okx.com': {
+        body: JSON.stringify({
+          data: [
+            {
+              fundingTime: String(Date.parse('2026-12-26T16:00:00Z')),
+              fundingRate: '0.0003',
+            },
+          ],
+        }),
+      },
+    });
+    const funding = series('crypto-funding');
+    expect(await funding.observations('binance:BTCUSDT', SINCE)).toEqual([
+      { period: new Date('2026-12-26T00:00:00Z'), value: 0.01 },
+      { period: new Date('2026-12-26T08:00:00Z'), value: -0.005 },
+    ]);
+    expect(
+      (await funding.observations('bybit:BTCUSDT', SINCE)).map(
+        (row) => row.value,
+      ),
+    ).toEqual([0.01, 0.02]);
+    expect(
+      (await funding.observations('okx:BTC-USDT-SWAP', SINCE)).map(
+        (row) => row.value,
+      ),
+    ).toEqual([0.03]);
+    expect(await funding.observations('kraken:BTCUSD', SINCE)).toEqual([]);
+    expect(seen[0]).toContain(`startTime=${SINCE.getTime()}`);
+  });
+
+  it('keeps the daily DVOL close', async () => {
+    serveReplies({
+      'www.deribit.com': {
+        body: JSON.stringify({
+          result: {
+            data: [[Date.parse('2026-12-25T00:00:00Z'), 50, 52, 49, 51.5]],
+            continuation: null,
+          },
+        }),
+      },
+    });
+    expect(await series('deribit').observations('BTC', SINCE)).toEqual([
+      { period: day('2026-12-25'), value: 51.5 },
+    ]);
+  });
+
+  it('sums stablecoins in circulation in billions', async () => {
+    serveReplies({
+      'stablecoins.llama.fi': {
+        body: JSON.stringify([
+          {
+            date: String(Date.parse('2026-10-01T00:00:00Z') / 1000),
+            totalCirculatingUSD: { peggedUSD: 1e9 },
+          },
+          {
+            date: String(Date.parse('2026-12-26T00:00:00Z') / 1000),
+            totalCirculatingUSD: { peggedUSD: 279e9, peggedEUR: 1e9 },
+          },
+        ]),
+      },
+    });
+    expect(await series('stablecoins').observations('ALL', SINCE)).toEqual([
+      { period: day('2026-12-26'), value: 280 },
+    ]);
+  });
+
   it('turns COT positions into a net share available after publication', async () => {
     serveReplies({
       'publicreporting.cftc.gov': {

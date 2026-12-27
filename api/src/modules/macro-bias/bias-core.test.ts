@@ -16,6 +16,7 @@ import {
   expectationsAt,
   positioningAt,
   ratesAt,
+  fundingAt,
   geoAt,
   riskAt,
 } from './series-factors';
@@ -307,6 +308,37 @@ describe('series factors', () => {
         SETTINGS.positioning,
       ).get('XAG'),
     ).toBe(1);
+  });
+
+  it('fades funding only when it is extreme for its own history', () => {
+    const prints = (last: number[]): BiasSeries => ({
+      ...daily('crypto-funding:binance:BTCUSDT', 'BTC', 'funding', []),
+      observations: [
+        ...Array.from({ length: 300 }, (_, i) => 0.01 + (i % 7) * 0.002),
+        ...last,
+      ].map((value, i) => ({
+        period: T0 + i * 8 * HOUR,
+        value,
+        firstValue: value,
+        availableAt: T0 + i * 8 * HOUR,
+        revisedAt: null,
+      })),
+    });
+    const at = T0 + 302 * 8 * HOUR;
+    const crowded = fundingAt(
+      [prints([0.08, 0.09, 0.1])],
+      at,
+      SETTINGS.funding,
+    );
+    expect(crowded.get('BTC')).toBeLessThan(-0.8);
+    const normal = fundingAt(
+      [prints([0.016, 0.016, 0.016])],
+      at,
+      SETTINGS.funding,
+    );
+    expect(normal.get('BTC')).toBe(0);
+    const stale = fundingAt([prints([0.08])], at + 3 * DAY, SETTINGS.funding);
+    expect(stale.size).toBe(0);
   });
 });
 

@@ -3,6 +3,7 @@ import { FACTORS, type BiasSettings, type Factor } from './bias-settings';
 import { surpriseAt } from './event-surprise';
 import {
   expectationsAt,
+  fundingAt,
   geoAt,
   positioningAt,
   ratesAt,
@@ -53,6 +54,7 @@ export const subjectFactorsAt = (
     ['risk', riskAt(dataset.series, time, settings.risk)],
     ['geo', geoAt(dataset.series, time, settings.geo)],
     ['positioning', positioningAt(dataset.series, time, settings.positioning)],
+    ['funding', fundingAt(dataset.series, time, settings.funding)],
   ];
   for (const [factor, values] of seriesFactors) {
     for (const [subject, value] of values)

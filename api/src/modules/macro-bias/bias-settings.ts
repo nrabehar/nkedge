@@ -7,6 +7,7 @@ export const FACTORS = [
   'risk',
   'geo',
   'positioning',
+  'funding',
   'tone',
 ] as const;
 export type Factor = (typeof FACTORS)[number];
@@ -61,6 +62,12 @@ const positioningSchema = z.object({
   extreme: z.number().min(1).max(40),
 });
 
+const fundingSchema = z.object({
+  lookbackDays: z.int().min(30).max(1825),
+  smoothingHours: z.int().min(1).max(168),
+  extreme: z.number().min(1).max(40),
+});
+
 const validationSchema = z.object({
   enforce: z.boolean(),
   horizonsMinutes: z.array(z.int().min(5).max(43_200)).min(1).max(6),
@@ -102,6 +109,7 @@ const fields = {
   risk: riskSchema,
   geo: geoSchema,
   positioning: positioningSchema,
+  funding: fundingSchema,
   tone: toneSchema,
   validation: validationSchema,
   blackout: blackoutSchema,
@@ -128,6 +136,7 @@ const DEFAULT_BIAS_SETTINGS: BiasSettings = {
     risk: 0.5,
     geo: 0.5,
     positioning: 0.5,
+    funding: 0.5,
     tone: 0.5,
   },
   surprise: {
@@ -194,6 +203,7 @@ const DEFAULT_BIAS_SETTINGS: BiasSettings = {
     },
   },
   positioning: { lookbackWeeks: 156, extreme: 10 },
+  funding: { lookbackDays: 365, smoothingHours: 24, extreme: 10 },
   tone: {
     lookbackDays: 60,
     halfLifeDays: 14,

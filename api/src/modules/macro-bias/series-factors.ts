@@ -168,3 +168,35 @@ export const positioningAt = (
     });
   return averageBySubject(entries);
 };
+
+export const fundingAt = (
+  series: readonly BiasSeries[],
+  time: number,
+  settings: BiasSettings['funding'],
+): Map<string, number> => {
+  const entries = series
+    .filter((item) => item.kind === 'funding')
+    .flatMap((item) => {
+      const window = knownWindow(
+        item,
+        time - settings.lookbackDays * DAY_MS,
+        time,
+      );
+      const recent = knownWindow(
+        item,
+        time - settings.smoothingHours * HOUR_MS,
+        time,
+      );
+      if (window.length < 90 || recent.length === 0) return [];
+      const level = mean(recent);
+      const rank =
+        (window.filter((value) => value <= level).length / window.length) * 100;
+      return [
+        {
+          subject: item.subject,
+          value: contrarianScore(rank, settings.extreme),
+        },
+      ];
+    });
+  return averageBySubject(entries);
+};
