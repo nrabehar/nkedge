@@ -19,6 +19,7 @@ interface AuditRow {
   actorId: string | null;
   targetType: string | null;
   targetId: string | null;
+  details: unknown;
 }
 
 interface Catalog {
@@ -41,6 +42,15 @@ const userLabel = (row: {
   id: row.id,
   label: row.email ? `${row.displayName} <${row.email}>` : row.displayName,
 });
+
+const subjectRef = (details: unknown): Ref | null => {
+  if (typeof details !== 'object' || details === null) return null;
+  const subject = 'subject' in details ? details.subject : undefined;
+  if (typeof subject !== 'string') return null;
+  const [key = ''] = subject.split('#');
+  const [type, id] = key.split(':');
+  return type && id ? { type, id } : null;
+};
 
 @Injectable()
 export class LabelsService implements OnModuleInit {
@@ -259,6 +269,7 @@ export class LabelsService implements OnModuleInit {
       ...(row.targetType && row.targetId
         ? [{ type: row.targetType, id: row.targetId }]
         : []),
+      ...[subjectRef(row.details)].filter((ref) => ref !== null),
     ]);
     const labels = await this.labels(refs);
     if (!withEmail) {
@@ -269,8 +280,13 @@ export class LabelsService implements OnModuleInit {
       );
       for (const [id, name] of names) labels.set(`user:${id}`, name);
     }
+    const subjectLabel = (row: T): string | null => {
+      const ref = subjectRef(row.details);
+      return ref ? (labels.get(`${ref.type}:${ref.id}`) ?? null) : null;
+    };
     return rows.map((row) => ({
       ...row,
+      subjectLabel: subjectLabel(row),
       actorLabel: row.actorId
         ? (labels.get(`${row.actorType}:${row.actorId}`) ?? null)
         : null,
