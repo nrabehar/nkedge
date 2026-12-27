@@ -6,7 +6,12 @@ import { factorDataBody, factorDataOf, invalidRows } from './factor-data'
 const sections = {
 	surprise: { inversePatterns: ['jobless'], importanceWeights: [0, 0.25, 0.6, 1], clip: 3 },
 	rates: { refs: ['boe:IUDSNPY'], horizonDays: 20 },
-	risk: { refs: ['cboe:VIX'], havens: { JPY: 1, AUD: -0.8 }, lookbackDays: 250 },
+	risk: {
+		refs: ['cboe:VIX'],
+		curves: [{ front: 'cboe:VIX9D', back: 'cboe:VIX' }],
+		havens: { JPY: 1, AUD: -0.8 },
+		lookbackDays: 250,
+	},
 	geo: { refs: [], havens: { XAU: 1 } },
 	anticipation: { maps: [{ pattern: '^cpi$', ref: 'x:CPI', scale: 0.1, sign: 1 }] },
 	tone: { useAi: true, kindWeights: { minutes: 0.8 } },
@@ -38,6 +43,12 @@ describe('factor data', () => {
 		expect(
 			invalidRows('maps', [{ pattern: '(cpi', ref: 'x:CPI', scale: '1', sign: '1' }]).size,
 		).toBe(1)
+		expect([
+			...invalidRows('riskCurves', [
+				{ front: 'cboe:VIX', back: 'cboe:VIX3M' },
+				{ front: 'cboe:VIX', back: 'cboe:VIX' },
+			]),
+		]).toEqual([1])
 		const draft = factorDataOf(settings)
 		const rows = { ...draft.rows, aliases: [{ symbol: '', base: 'XAU', quote: 'USD' }] }
 		expect(factorDataBody(settings, { ...draft, rows })).toBeUndefined()

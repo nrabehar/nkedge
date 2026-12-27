@@ -53,6 +53,7 @@ const expectationsSchema = z.object({
 
 const riskSchema = z.object({
   refs: z.array(seriesRef).max(20),
+  curves: z.array(z.object({ front: seriesRef, back: seriesRef })).max(10),
   lookbackDays: z.int().min(20).max(3650),
   havens: z.record(subjectCode, z.number().min(-2).max(2)),
 });
@@ -206,6 +207,10 @@ const DEFAULT_BIAS_SETTINGS: BiasSettings = {
   expectations: { scaleBp: 25, maxAgeHours: 48 },
   risk: {
     refs: ['cboe:VIX'],
+    curves: [
+      { front: 'cboe:VIX', back: 'cboe:VIX3M' },
+      { front: 'cboe:VIX9D', back: 'cboe:VIX' },
+    ],
     lookbackDays: 250,
     havens: {
       JPY: 1,

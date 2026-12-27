@@ -97,8 +97,11 @@ const FactorDataForm = ({
 	const save = useFundamentalsMutation(fundamentalsApi.saveBiasSettings, copy.saved)
 	const refOptions = [
 		...options,
-		...draft.rows.maps
-			.map((row) => row.ref ?? '')
+		...[
+			...draft.rows.maps.map((row) => row.ref ?? ''),
+			...draft.rows.riskCurves.flatMap((row) => [row.front ?? '', row.back ?? '']),
+		]
+			.filter((ref, index, all) => all.indexOf(ref) === index)
 			.filter((ref) => ref !== '' && !options.some((option) => option.value === ref))
 			.map((ref) => ({ value: ref, label: copy.missing(ref) })),
 	]
@@ -203,6 +206,14 @@ const FactorDataForm = ({
 			<Section title={factors.risk}>
 				{refs('risk')}
 				{list('riskHavens', havens, copy.havens)}
+				{list(
+					'riskCurves',
+					[
+						{ key: 'front', label: copy.front, options: refOptions },
+						{ key: 'back', label: copy.back, options: refOptions },
+					],
+					copy.curves,
+				)}
 			</Section>
 			<Section title={factors.geo}>
 				{refs('geo')}

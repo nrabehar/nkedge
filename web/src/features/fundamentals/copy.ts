@@ -407,6 +407,13 @@ export const fundamentalsCopy = {
 				hint: 'From -2 (falls a lot) to 2 (rises a lot).',
 				add: 'Add an asset',
 			},
+			curves: {
+				label: 'Short-term fear against longer-term fear',
+				hint: 'When the short gauge rises above the longer one, markets fear the next days more than the next months.',
+				add: 'Add a pair of gauges',
+			},
+			front: 'Short-term gauge',
+			back: 'Longer-term gauge',
 			symbols: {
 				label: 'Symbols of your broker',
 				hint: 'Tells which economy a market depends on when its name does not say it.',
@@ -449,6 +456,7 @@ export const fundamentalsCopy = {
 			},
 			errors: {
 				riskHavens: 'Use each asset once, with a weight from -2 to 2.',
+				riskCurves: 'Pick two different gauges on each line.',
 				geoHavens: 'Use each asset once, with a weight from -2 to 2.',
 				importance: 'Use a weight from 0 to 1.',
 				kinds: 'Use each text type once, with a weight from 0 to 2.',
