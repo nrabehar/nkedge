@@ -4,6 +4,8 @@ export const appCopy = {
 		home: 'Home',
 		chart: 'Chart',
 		admin: 'Admin',
+		more: 'More',
+		skip: 'Skip to the page',
 	},
 	titles: {
 		login: 'Sign in',
