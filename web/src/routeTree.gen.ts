@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppJournalRouteImport } from './routes/_app/journal'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as InviteCodeRouteImport } from './routes/invite/$code'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
@@ -70,6 +71,11 @@ const AppAccountRoute = AppAccountRouteImport.update({
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppJournalRoute = AppJournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
   getParentRoute: () => AppRoute,
 } as any)
 const AppNotificationsRoute = AppNotificationsRouteImport.update({
@@ -225,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/account': typeof AppAccountRoute
   '/admin': typeof AppAdminRouteWithChildren
+  '/journal': typeof AppJournalRoute
   '/notifications': typeof AppNotificationsRoute
   '/invite/$code': typeof InviteCodeRoute
   '/admin/ai': typeof AppAdminAiRoute
@@ -257,6 +264,7 @@ export interface FileRoutesByTo {
   '/chart': typeof ChartRoute
   '/login': typeof LoginRoute
   '/account': typeof AppAccountRoute
+  '/journal': typeof AppJournalRoute
   '/notifications': typeof AppNotificationsRoute
   '/invite/$code': typeof InviteCodeRoute
   '/': typeof AppIndexRoute
@@ -293,6 +301,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/account': typeof AppAccountRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
+  '/_app/journal': typeof AppJournalRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/invite/$code': typeof InviteCodeRoute
   '/_app/': typeof AppIndexRoute
@@ -330,6 +339,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/account'
     | '/admin'
+    | '/journal'
     | '/notifications'
     | '/invite/$code'
     | '/admin/ai'
@@ -362,6 +372,7 @@ export interface FileRouteTypes {
     | '/chart'
     | '/login'
     | '/account'
+    | '/journal'
     | '/notifications'
     | '/invite/$code'
     | '/'
@@ -397,6 +408,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/account'
     | '/_app/admin'
+    | '/_app/journal'
     | '/_app/notifications'
     | '/invite/$code'
     | '/_app/'
@@ -476,6 +488,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/journal': {
+      id: '/_app/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof AppJournalRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/notifications': {
@@ -736,6 +755,7 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
   AppAdminRoute: typeof AppAdminRouteWithChildren
+  AppJournalRoute: typeof AppJournalRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -743,6 +763,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
   AppAdminRoute: AppAdminRouteWithChildren,
+  AppJournalRoute: AppJournalRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppIndexRoute: AppIndexRoute,
 }

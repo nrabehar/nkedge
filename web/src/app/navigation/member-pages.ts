@@ -1,4 +1,4 @@
-import { IconChartCandle, IconHome } from '@tabler/icons-react'
+import { IconChartCandle, IconHome, IconNotebook } from '@tabler/icons-react'
 import type { LinkProps } from '@tanstack/react-router'
 
 import { appCopy } from '@/app/copy'
@@ -28,6 +28,14 @@ export const MEMBER_PAGES: readonly MemberPage[] = [
 		label: appCopy.header.chart,
 		keywords: 'terminal candles price',
 		icon: IconChartCandle,
+	},
+	{
+		key: 'journal',
+		to: '/journal',
+		label: appCopy.header.journal,
+		keywords: 'trades positions results risk size account import',
+		icon: IconNotebook,
+		permission: 'use_journal',
 	},
 ]
 

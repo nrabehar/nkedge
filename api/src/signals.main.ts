@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 
 import { HeartbeatModule } from '@core/heartbeat';
+import { JournalWorkerModule } from '#/journal';
 import { MarketAnalysisWorkerModule } from '#/market-analysis';
 import { SignalEngineModule } from '#/signal-engine';
 
@@ -11,6 +12,7 @@ import { SignalEngineModule } from '#/signal-engine';
     HeartbeatModule.of('signals'),
     SignalEngineModule,
     MarketAnalysisWorkerModule,
+    JournalWorkerModule,
   ],
 })
 class SignalsWorkerModule {}
