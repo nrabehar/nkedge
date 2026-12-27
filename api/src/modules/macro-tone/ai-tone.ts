@@ -21,7 +21,7 @@ export interface ToneDocument {
 export const toneRequest = (document: ToneDocument) => ({
   system: SYSTEM,
   prompt: `Currency: ${document.subject}\nType: ${document.kind}\nTitle: ${document.title}\n\n${document.text.slice(0, MAX_TEXT)}`,
-  maxTokens: 200,
+  maxTokens: 1024,
   json: true,
 });
 
