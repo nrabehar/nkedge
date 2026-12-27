@@ -1,24 +1,23 @@
-import { Link, Outlet } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { IconChevronDown } from '@tabler/icons-react'
+import { Link, Outlet, useLocation } from '@tanstack/react-router'
+import { useState, type ReactNode } from 'react'
 
-import { accessCopy } from '#/access'
 import { cn } from '$/cn'
 
-import type { AdminPageKey } from '../engine/admin-pages'
+import { pageSections, type AdminPageKey, type AdminSection } from '../engine/admin-pages'
 import { healthOf } from '../engine/collection'
-import { formatBytes } from '../engine/storage'
-import { useSecrets, useSources, useStorage, useTargets } from '../hooks/use-admin'
+import { useSecrets, useSources, useTargets } from '../hooks/use-admin'
 import { useLibraryEntries } from '../hooks/use-library-admin'
-import { adminCopy as copy, fill } from '../copy'
+import { adminCopy as copy } from '../copy'
 import { PAGE_ICONS, PAGE_LABELS, useAdminPages } from './admin-pages-ui'
 import { CommandPalette } from './command-palette'
 
 const item =
-	'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0'
+	'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground aria-[current=page]:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0'
 
 const activeProps = {
 	'aria-current': 'page' as const,
-	className: 'bg-accent font-medium text-foreground',
+	className: 'bg-accent font-medium',
 }
 
 const Count = ({ children, alert = false }: { children: ReactNode; alert?: boolean }) => (
@@ -32,26 +31,7 @@ const Count = ({ children, alert = false }: { children: ReactNode; alert?: boole
 	</span>
 )
 
-const Status = () => {
-	const targets = useTargets()
-	const storage = useStorage()
-	const all = targets.data ?? []
-	if (all.length === 0) return null
-	const { attention } = healthOf(all)
-
-	return (
-		<p className="mt-auto hidden flex-col gap-1 border-t pt-4 text-xs text-muted-foreground lg:flex">
-			<span className={cn(attention > 0 && 'text-warning')}>
-				{attention > 0
-					? fill(copy.system.attention, { count: attention, total: all.length })
-					: fill(copy.system.healthy, { total: all.length })}
-			</span>
-			{storage.data && (
-				<span>{fill(copy.system.stored, { bytes: formatBytes(storage.data.bytes) })}</span>
-			)}
-		</p>
-	)
-}
+const ALWAYS_OPEN: ReadonlySet<AdminSection> = new Set(['markets', 'analysis', 'platform'])
 
 export const AdminLayout = () => {
 	const targets = useTargets()
@@ -65,74 +45,91 @@ export const AdminLayout = () => {
 		secrets: secrets.data?.length,
 		library: entries.data?.length,
 	}
-	const sections = [
-		{
-			key: 'data',
-			label: copy.nav.label,
-			pages: pages.filter((page) => page.section === 'data'),
-		},
-		{
-			key: 'access',
-			label: accessCopy.nav.access,
-			pages: pages.filter((page) => page.section === 'access'),
-		},
-	].filter((section) => section.pages.length > 0)
+	const path = useLocation({ select: (location) => location.pathname })
+	const [toggled, setToggled] = useState<Partial<Record<AdminSection, boolean>>>({})
+	const sections = pageSections(pages).map((section) => ({
+		...section,
+		open:
+			toggled[section.key] ??
+			(ALWAYS_OPEN.has(section.key) ||
+				section.pages.some((page) => page.to !== '/admin' && path.startsWith(page.to))),
+	}))
 
 	return (
 		<div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)]">
 			<aside className="border-b lg:border-r lg:border-b-0">
-				<div className="flex flex-col gap-3 p-3 lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:gap-4 lg:overflow-y-auto lg:p-4">
+				<div className="flex flex-col gap-3 p-3 lg:sticky lg:top-[57px] lg:h-[calc(100dvh-57px)] lg:gap-3 lg:overflow-y-auto lg:px-4 lg:py-3">
 					<CommandPalette />
-					{sections.map((section) => (
-						<nav
-							key={section.key}
-							aria-label={section.label}
-							className="flex flex-col gap-1"
-						>
-							{section.key === 'access' && (
-								<h2 className="hidden px-2.5 pt-2 text-xs font-medium text-muted-foreground lg:block">
-									{section.label}
+					<nav
+						aria-label={copy.nav.label}
+						className="flex gap-4 overflow-x-auto no-scrollbar lg:flex-col lg:gap-1.5 lg:overflow-visible"
+					>
+						{sections.map((section) => (
+							<div key={section.key} className="flex shrink-0 flex-col gap-0.5">
+								<h2>
+									<button
+										type="button"
+										aria-expanded={section.open}
+										onClick={() =>
+											setToggled((current) => ({
+												...current,
+												[section.key]: !section.open,
+											}))
+										}
+										className="group flex w-full items-center justify-between rounded-md px-2.5 py-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-lg:pointer-events-none"
+									>
+										{copy.nav.sections[section.key]}
+										<IconChevronDown
+											aria-hidden="true"
+											className="size-3.5 -rotate-90 transition-transform group-aria-expanded:rotate-0 max-lg:hidden"
+										/>
+									</button>
 								</h2>
-							)}
-							<ul className="relative flex gap-0.5 overflow-x-auto lg:flex-col lg:overflow-visible">
-								{section.pages.map((page) => {
-									const Icon = PAGE_ICONS[page.key]
-									return (
-										<li key={page.key}>
-											<Link
-												to={page.to}
-												activeOptions={{
-													exact: page.key === 'monitor',
-													includeSearch: false,
-												}}
-												className={item}
-												activeProps={activeProps}
-											>
-												<Icon aria-hidden="true" />
-												{PAGE_LABELS[page.key]}
-												{page.key === 'monitor' && attention > 0 && (
-													<Count alert>
-														{attention}
-														<span className="sr-only">
-															{' '}
-															{copy.monitor.readouts.attention}
-														</span>
-													</Count>
-												)}
-												{counts[page.key] !== undefined && (
-													<Count>{counts[page.key]}</Count>
-												)}
-											</Link>
-										</li>
-									)
-								})}
-							</ul>
-						</nav>
-					))}
-					<Status />
+								<ul
+									className={cn(
+										'flex gap-0.5 lg:flex-col',
+										!section.open && 'lg:hidden',
+									)}
+								>
+									{section.pages.map((page) => {
+										const Icon = PAGE_ICONS[page.key]
+										return (
+											<li key={page.key}>
+												<Link
+													to={page.to}
+													state={{ menu: true }}
+													activeOptions={{
+														exact: page.key === 'monitor',
+														includeSearch: false,
+													}}
+													className={item}
+													activeProps={activeProps}
+												>
+													<Icon aria-hidden="true" />
+													{PAGE_LABELS[page.key]}
+													{page.key === 'monitor' && attention > 0 && (
+														<Count alert>
+															{attention}
+															<span className="sr-only">
+																{' '}
+																{copy.monitor.readouts.attention}
+															</span>
+														</Count>
+													)}
+													{counts[page.key] !== undefined && (
+														<Count>{counts[page.key]}</Count>
+													)}
+												</Link>
+											</li>
+										)
+									})}
+								</ul>
+							</div>
+						))}
+					</nav>
 				</div>
 			</aside>
-			<div className="mx-auto flex w-full max-w-[90rem] min-w-0 flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
+			<div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
 				<Outlet />
 			</div>
 		</div>

@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRouter } from '@tanstack/react-router'
 
 import type { AppTitleKey } from '@/app/copy'
+import { trackOrigins } from '@/app/navigation/origin-store'
 import { routeTree } from '@/routeTree.gen'
 import { NotFound } from '@ui/not-found'
 import { RouteError } from '@ui/route-error'
@@ -11,8 +12,8 @@ export type RouterContext = {
 	queryClient: QueryClient
 }
 
-export const createAppRouter = (queryClient: QueryClient) =>
-	createRouter({
+export const createAppRouter = (queryClient: QueryClient) => {
+	const router = createRouter({
 		routeTree,
 		context: { queryClient },
 		defaultPreload: 'intent',
@@ -24,10 +25,18 @@ export const createAppRouter = (queryClient: QueryClient) =>
 		defaultPendingMs: 150,
 		defaultPendingMinMs: 400,
 	})
+	trackOrigins(router)
+	return router
+}
 
 declare module '@tanstack/react-router' {
 	interface Register {
 		router: ReturnType<typeof createAppRouter>
+	}
+
+	interface HistoryState {
+		menu?: boolean
+		overlay?: boolean
 	}
 
 	interface StaticDataRouteOption {

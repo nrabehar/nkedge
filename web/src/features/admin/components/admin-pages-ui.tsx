@@ -12,11 +12,13 @@ import {
 	IconPlugConnected,
 	IconRobot,
 	IconShieldCheck,
+	IconSparkles,
 	IconUsers,
 	IconUsersGroup,
 } from '@tabler/icons-react'
 
 import { accessCopy } from '#/access'
+import { aiCopy } from '#/ai'
 import { useSession } from '#/auth'
 import { fundamentalsCopy } from '#/fundamentals'
 import { signalsCopy } from '#/signals'
@@ -33,6 +35,7 @@ export const PAGE_ICONS: Record<AdminPageKey, typeof IconActivity> = {
 	library: IconBooks,
 	signals: IconBroadcast,
 	fundamentals: IconBuildingBank,
+	ai: IconSparkles,
 	users: IconUsers,
 	groups: IconUsersGroup,
 	permissions: IconShieldCheck,
@@ -51,6 +54,7 @@ export const PAGE_LABELS: Record<AdminPageKey, string> = {
 	library: copy.nav.library,
 	signals: signalsCopy.nav,
 	fundamentals: fundamentalsCopy.nav,
+	ai: aiCopy.nav,
 	users: accessCopy.nav.users,
 	groups: accessCopy.nav.groups,
 	permissions: accessCopy.nav.permissions,

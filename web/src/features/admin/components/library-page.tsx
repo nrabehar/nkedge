@@ -22,12 +22,7 @@ export const LibraryPage = () => {
 				title={copy.library.title}
 				description={copy.library.description}
 				actions={
-					<Button
-						size="sm"
-						variant={adding ? 'secondary' : 'default'}
-						aria-expanded={adding}
-						onClick={() => setAdding(!adding)}
-					>
+					<Button size="sm" onClick={() => setAdding(true)}>
 						<IconPlus aria-hidden="true" />
 						{copy.library.addFamily}
 					</Button>
@@ -35,8 +30,18 @@ export const LibraryPage = () => {
 			/>
 			{adding && <TaxonomyForm kind="family" onDone={() => setAdding(false)} />}
 			{families.isPending && <PageLoading />}
-			{families.data?.length === 0 && !adding && (
-				<PageNotice>{copy.library.noFamilies}</PageNotice>
+			{families.data?.length === 0 && (
+				<PageNotice
+					title={copy.library.noFamiliesTitle}
+					action={
+						<Button size="sm" onClick={() => setAdding(true)}>
+							<IconPlus aria-hidden="true" />
+							{copy.library.addFamily}
+						</Button>
+					}
+				>
+					{copy.library.noFamilies}
+				</PageNotice>
 			)}
 			{sorted.length > 0 && (
 				<div className="relative overflow-x-auto">

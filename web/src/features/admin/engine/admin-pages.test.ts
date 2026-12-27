@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { allowedPages } from './admin-pages'
+import { allowedPages, pageSections } from './admin-pages'
 
 const none = { sources: false, library: false }
 
@@ -29,6 +29,11 @@ describe('allowedPages', () => {
 		expect(keys).toEqual(['fundamentals'])
 	})
 
+	it('shows the AI pool to whoever manages it', () => {
+		const keys = allowedPages(['manage_ai'], none).map((page) => page.key)
+		expect(keys).toEqual(['ai'])
+	})
+
 	it('shows the owner everything', () => {
 		const owner = [
 			'view_monitor',
@@ -37,12 +42,25 @@ describe('allowedPages', () => {
 			'manage_library',
 			'manage_signals',
 			'manage_fundamentals',
+			'manage_ai',
 			'manage_users',
 			'manage_access',
 			'manage_integrations',
 			'administer_platform',
 			'view_audit',
 		]
-		expect(allowedPages(owner, none)).toHaveLength(15)
+		expect(allowedPages(owner, none)).toHaveLength(16)
+	})
+})
+
+describe('pageSections', () => {
+	it('groups pages by job and leaves out the groups someone cannot open', () => {
+		const pages = allowedPages(['view_monitor', 'manage_signals'], none)
+		expect(
+			pageSections(pages).map((item) => [item.key, item.pages.map((page) => page.key)]),
+		).toEqual([
+			['markets', ['monitor', 'sources']],
+			['analysis', ['signals']],
+		])
 	})
 })

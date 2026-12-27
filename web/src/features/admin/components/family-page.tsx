@@ -20,7 +20,7 @@ import {
 	useLibraryEntries,
 	useLibraryFamilies,
 } from '../hooks/use-library-admin'
-import { adminCopy as copy, count, kindLabel } from '../copy'
+import { adminCopy as copy, count, fill, kindLabel } from '../copy'
 import { PageHeader, PageLoading, PageNotice, PageSection } from '@ui/page-layout'
 import { ConfirmButton } from '@ui/confirm-button'
 import { Glyph } from './icon-picker'
@@ -161,17 +161,29 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 								{copy.library.addScript}
 							</Link>
 						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							aria-expanded={editing}
-							onClick={() => setEditing(!editing)}
-						>
+						<Button variant="outline" size="sm" onClick={() => setEditing(true)}>
 							<IconPencil aria-hidden="true" />
 							{copy.library.edit}
 						</Button>
 						<ConfirmButton
 							label={copy.common.delete}
+							title={`${copy.common.delete} ${family.name}?`}
+							question={copy.library.deleteFamily}
+							blocked={
+								family.entryCount + family.categoryCount > 0 &&
+								fill(copy.library.deleteFamilyBlocked, {
+									scripts: count(
+										family.entryCount,
+										copy.library.script.one,
+										copy.library.script.many,
+									),
+									categories: count(
+										family.categoryCount,
+										copy.library.category.one,
+										copy.library.category.many,
+									),
+								})
+							}
 							onConfirm={() =>
 								removeFamily.mutate(family.id, {
 									onSuccess: () => void navigate({ to: '/admin/library' }),
@@ -194,8 +206,7 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 							size="icon-sm"
 							aria-label={copy.library.addCategory}
 							title={copy.library.addCategory}
-							aria-expanded={addingCategory}
-							onClick={() => setAddingCategory(!addingCategory)}
+							onClick={() => setAddingCategory(true)}
 						>
 							<IconPlus />
 						</Button>
@@ -258,20 +269,23 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 											className="text-muted-foreground"
 											aria-label={`${copy.library.edit} ${item.name}`}
 											title={copy.library.edit}
-											aria-expanded={editedCategory === item.id}
-											onClick={() =>
-												setEditedCategory(
-													editedCategory === item.id
-														? undefined
-														: item.id,
-												)
-											}
+											onClick={() => setEditedCategory(item.id)}
 										>
 											<IconPencil />
 										</Button>
 										<ConfirmButton
 											compact
 											label={`${copy.common.delete} ${item.name}`}
+											blocked={
+												item.entryCount > 0 &&
+												fill(copy.library.deleteCategoryBlocked, {
+													scripts: count(
+														item.entryCount,
+														copy.library.script.one,
+														copy.library.script.many,
+													),
+												})
+											}
 											onConfirm={() => removeCategory.mutate(item.id)}
 										/>
 									</span>
@@ -396,6 +410,7 @@ export const FamilyPage = ({ family: slug, category, query }: FamilyPageProps) =
 											<ConfirmButton
 												compact
 												label={`${copy.common.delete} ${entry.name}`}
+												question={copy.library.deleteScript}
 												onConfirm={() => removeEntry.mutate(entry.id)}
 											/>
 										</span>

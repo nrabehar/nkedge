@@ -4,13 +4,15 @@ import { cn } from '$/cn'
 
 import { traceOf } from '../engine/signal'
 
-export type TraceTone = 'plain' | 'warning' | 'info' | 'idle'
+export type TraceTone = 'plain' | 'warning' | 'info' | 'idle' | 'up' | 'down'
 
 const TONE: Record<TraceTone, string> = {
 	plain: 'text-foreground/75',
 	warning: 'text-warning',
 	info: 'text-info',
 	idle: 'text-muted-foreground/60',
+	up: 'text-up',
+	down: 'text-down',
 }
 
 const WIDTH = 120
@@ -51,7 +53,7 @@ export const Trace = ({ values, tone, fade = 0, className }: TraceProps) => {
 			>
 				<defs>
 					<linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
-						<stop offset="0" stopColor="currentColor" stopOpacity="0.08" />
+						<stop offset="0" stopColor="currentColor" stopOpacity="0.16" />
 						<stop offset="1" stopColor="currentColor" stopOpacity="0" />
 					</linearGradient>
 					<linearGradient id={`${id}-fade`} x1="0" y1="0" x2="1" y2="0">

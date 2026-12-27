@@ -1,8 +1,7 @@
 import { useState } from 'react'
 
-import { Button } from '@ui/button'
+import { FormDialog } from '@ui/form-dialog'
 import { Select } from '@ui/select'
-import { toast } from '@ui/toast-manager'
 
 import { libraryAdminApi } from '../api/library-admin-api'
 import type {
@@ -52,16 +51,15 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 		{ success: () => copy.common.updated },
 	)
 
+	const finalSlug = existing ? existing.slug : slugify(name)
+	const problem =
+		name.trim() === ''
+			? copy.library.invalidName
+			: isSlug(finalSlug)
+				? undefined
+				: copy.library.invalidSlug
+
 	const submit = () => {
-		const finalSlug = existing ? existing.slug : slugify(name)
-		if (name.trim() === '') {
-			toast.error(copy.library.invalidName)
-			return
-		}
-		if (!isSlug(finalSlug)) {
-			toast.error(copy.library.invalidSlug)
-			return
-		}
 		const body = {
 			slug: finalSlug,
 			name: name.trim(),
@@ -76,12 +74,23 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 	}
 
 	return (
-		<form
-			className="flex flex-wrap items-end gap-2 rounded-lg border bg-muted/30 p-3"
-			onSubmit={(event) => {
-				event.preventDefault()
-				submit()
-			}}
+		<FormDialog
+			size="sm"
+			title={
+				existing
+					? `${copy.library.edit} ${existing.name}`
+					: kind === 'family'
+						? copy.library.addFamily
+						: copy.library.addCategory
+			}
+			description={kind === 'family' ? copy.library.familyHint : copy.library.categoryHint}
+			submitLabel={copy.library.save}
+			pending={create.isPending || update.isPending}
+			dirty={icon !== (existing?.icon ?? '')}
+			disabled={problem !== undefined}
+			disabledReason={problem}
+			onClose={onDone}
+			onSubmit={submit}
 		>
 			<TextField label={copy.library.fields.name} value={name} onChange={setName} />
 			<IconPicker label={copy.library.fields.icon} value={icon} onChange={setIcon} />
@@ -104,12 +113,6 @@ export const TaxonomyForm = ({ kind, family, existing, onDone }: TaxonomyFormPro
 					</Select>
 				</label>
 			)}
-			<Button type="submit" size="sm" disabled={create.isPending || update.isPending}>
-				{copy.library.save}
-			</Button>
-			<Button type="button" variant="ghost" size="sm" onClick={onDone}>
-				{copy.library.close}
-			</Button>
-		</form>
+		</FormDialog>
 	)
 }

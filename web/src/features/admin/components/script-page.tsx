@@ -13,8 +13,8 @@ import {
 import { adminCopy as copy } from '../copy'
 import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 import { ConfirmButton } from '@ui/confirm-button'
+import { Status } from '@ui/status'
 import { ScriptEditor } from './script-editor'
-import { EnabledBadge } from './state-badge'
 
 type ScriptPageProps = {
 	family: string
@@ -89,11 +89,7 @@ export const ScriptPage = ({ family: familySlug, script, category }: ScriptPageP
 					entry && (
 						<>
 							<span className="font-mono">{entry.slug}</span>
-							<EnabledBadge
-								enabled={entry.enabled}
-								on={copy.library.visible}
-								off={copy.library.hidden}
-							/>
+							{!entry.enabled && <Status level="off">{copy.library.hidden}</Status>}
 							<span>
 								{copy.library.updatedAt} {entry.updatedAt.toLocaleString()}
 							</span>
@@ -120,6 +116,8 @@ export const ScriptPage = ({ family: familySlug, script, category }: ScriptPageP
 							</Button>
 							<ConfirmButton
 								label={copy.common.delete}
+								title={`${copy.common.delete} ${entry.name}?`}
+								question={copy.library.deleteScript}
 								onConfirm={() => remove.mutate(entry.id, { onSuccess: back })}
 							/>
 						</>

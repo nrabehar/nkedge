@@ -25,7 +25,7 @@ const remoteSchema = z.object({
 	symbol: z.string(),
 	name: z.string(),
 	type: z.string(),
-	tradeable: z.boolean(),
+	status: z.enum(['open', 'closed', 'unknown']),
 	registered: z.boolean(),
 })
 
@@ -90,6 +90,10 @@ const closesSchema = z.object({
 	candles: z.array(z.object({ time: z.number(), close: z.number() })),
 })
 
+const marketsSchema = z.array(
+	z.object({ id: z.string(), symbol: z.string(), name: z.string(), type: z.string() }),
+)
+
 const resolutionSchema = z.array(z.object({ code: z.string(), seconds: z.number().nullable() }))
 
 const storageSchema = z.object({
@@ -120,8 +124,10 @@ export const adminApi = {
 	sources: () => http.get('/v1/admin/sources', options(z.array(sourceSchema))),
 	createSource: (body: NewSource) =>
 		http.post('/v1/admin/sources', { ...options(sourceSchema), body }),
-	updateSource: (id: string, body: { enabled?: boolean }) =>
-		http.patch(`/v1/admin/sources/${id}`, { ...options(sourceSchema), body }),
+	updateSource: (
+		id: string,
+		body: { name?: string; config?: Record<string, string>; enabled?: boolean },
+	) => http.patch(`/v1/admin/sources/${id}`, { ...options(sourceSchema), body }),
 	deleteSource: (id: string) => http.delete(`/v1/admin/sources/${id}`, options(empty)),
 	testSource: (id: string) =>
 		http.post(`/v1/admin/sources/${id}/test`, { ...options(connectionSchema), body: {} }),
@@ -181,5 +187,13 @@ export const adminApi = {
 				query: { instrument, resolution, price: 'mid', limit },
 			})
 		).candles.map((candle) => candle.close),
+	history: async (instrument: string, resolution: string, limit: number) =>
+		(
+			await http.get('/v1/candles', {
+				...options(closesSchema),
+				query: { instrument, resolution, price: 'mid', limit },
+			})
+		).candles,
+	markets: () => http.get('/v1/instruments', options(marketsSchema)),
 	resolutions: () => http.get('/v1/resolutions', options(resolutionSchema)),
 }

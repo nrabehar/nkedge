@@ -5,7 +5,7 @@ export type TargetState = AdminTarget['state']
 
 export { TARGET_STATES }
 
-const ATTENTION: ReadonlySet<TargetState> = new Set(['lagging', 'pending'])
+const ATTENTION: ReadonlySet<TargetState> = new Set(['lagging'])
 
 export const needsAttention = (state: TargetState): boolean => ATTENTION.has(state)
 

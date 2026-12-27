@@ -1,18 +1,27 @@
-import { IconChevronRight, IconPlus } from '@tabler/icons-react'
+import { IconPlus } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 
-import { cn } from '$/cn'
+import { useCan } from '#/auth'
 import { Button } from '@ui/button'
 import { ProviderLogo } from '@ui/provider-logo'
+import { Status } from '@ui/status'
 
-import { healthOf } from '../engine/collection'
+import type { AdminSource } from '../api/admin-api'
 import { formatBytes, sizeOf } from '../engine/storage'
-import { useProviders, useSources, useTargets } from '../hooks/use-admin'
-import { adminCopy as copy, fill } from '../copy'
+import {
+	useAdminInstruments,
+	useProviders,
+	useResolutionOrder,
+	useSources,
+	useTargets,
+} from '../hooks/use-admin'
+import { adminCopy as copy, count, fill } from '../copy'
 import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
+import { SeriesInspector } from './series-inspector'
+import { InstrumentLine } from './instrument-line'
 
 const AddSource = () => (
-	<Button asChild size="sm">
+	<Button asChild>
 		<Link to="/admin/sources/new">
 			<IconPlus aria-hidden="true" />
 			{copy.sources.add}
@@ -20,12 +29,70 @@ const AddSource = () => (
 	</Button>
 )
 
-const cell = 'py-3 pr-6 text-sm tabular-nums'
+const SHOWN = 6
 
-export const SourcesPage = () => {
-	const sources = useSources()
+const SourcePanel = ({ source }: { source: AdminSource }) => {
 	const providers = useProviders()
 	const targets = useTargets()
+	const instruments = useAdminInstruments()
+	const order = useResolutionOrder()
+	const provider = providers.data?.find((item) => item.type === source.provider)
+	const label = provider?.label ?? source.provider
+	const own = (targets.data ?? []).filter((item) => item.source === source.name)
+	const followed = (instruments.data ?? [])
+		.filter((item) => item.source === source.name)
+		.toSorted((a, b) => a.symbol.localeCompare(b.symbol))
+	const link = { to: '/admin/sources/$sourceId', params: { sourceId: source.id } } as const
+	const facts = [
+		label === source.name ? undefined : label,
+		count(followed.length, copy.sources.instrument.one, copy.sources.instrument.many),
+		fill(copy.system.stored, { bytes: formatBytes(sizeOf(own).bytes) }),
+	].filter((fact) => fact !== undefined)
+
+	return (
+		<li className="overflow-hidden rounded-xl border bg-card">
+			<header className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-5">
+				<ProviderLogo label={label} logo={provider?.logo} className="size-11 text-base" />
+				<div className="mr-auto flex min-w-0 flex-col gap-0.5">
+					<h2 className="text-lg font-semibold">{source.name}</h2>
+					<p className="text-sm text-muted-foreground">{facts.join(' · ')}</p>
+				</div>
+				{!source.enabled && <Status level="off">{copy.sources.paused}</Status>}
+				<Button asChild variant="outline">
+					<Link {...link}>{copy.sources.manage}</Link>
+				</Button>
+			</header>
+			{instruments.isSuccess && followed.length === 0 && (
+				<p className="border-t px-5 py-5 text-muted-foreground">{copy.sources.none}</p>
+			)}
+			{followed.length > 0 && (
+				<ul className="divide-y border-t">
+					{followed.slice(0, SHOWN).map((instrument) => (
+						<InstrumentLine
+							key={instrument.id}
+							instrument={instrument}
+							series={own
+								.filter((item) => item.instrumentId === instrument.id)
+								.toSorted((a, b) => order(a) - order(b))}
+						/>
+					))}
+				</ul>
+			)}
+			{followed.length > SHOWN && (
+				<Link
+					{...link}
+					className="block border-t px-5 py-3.5 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+				>
+					{fill(copy.sources.all, { count: followed.length })}
+				</Link>
+			)}
+		</li>
+	)
+}
+
+export const SourcesPage = ({ selected }: { selected: string | undefined }) => {
+	const canAdd = useCan('manage_sources')
+	const sources = useSources()
 	const list = (sources.data ?? []).toSorted((a, b) => a.name.localeCompare(b.name))
 
 	return (
@@ -33,110 +100,22 @@ export const SourcesPage = () => {
 			<PageHeader
 				title={copy.sources.title}
 				description={copy.sources.description}
-				actions={<AddSource />}
+				actions={canAdd && list.length > 0 && <AddSource />}
 			/>
 			{sources.isPending && <PageLoading />}
 			{sources.data?.length === 0 && (
-				<PageNotice action={<AddSource />}>{copy.sources.empty}</PageNotice>
+				<PageNotice title={copy.sources.emptyTitle} action={canAdd && <AddSource />}>
+					{copy.sources.empty}
+				</PageNotice>
 			)}
 			{list.length > 0 && (
-				<div className="relative overflow-x-auto">
-					<table className="w-full min-w-[40rem] border-b">
-						<caption className="sr-only">{copy.sources.title}</caption>
-						<thead>
-							<tr className="text-left text-xs text-muted-foreground">
-								<th scope="col" className="pr-6 pb-2 font-normal">
-									{copy.sources.columns.source}
-								</th>
-								<th scope="col" className="pr-6 pb-2 font-normal">
-									{copy.sources.columns.status}
-								</th>
-								<th scope="col" className="pr-6 pb-2 text-right font-normal">
-									{copy.sources.columns.instruments}
-								</th>
-								<th scope="col" className="pr-6 pb-2 text-right font-normal">
-									{copy.sources.columns.series}
-								</th>
-								<th scope="col" className="pr-6 pb-2 text-right font-normal">
-									{copy.sources.columns.stored}
-								</th>
-								<th scope="col" className="w-8 pb-2">
-									<span className="sr-only">{copy.common.open}</span>
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							{list.map((source) => {
-								const provider = providers.data?.find(
-									(item) => item.type === source.provider,
-								)
-								const own = (targets.data ?? []).filter(
-									(item) => item.source === source.name,
-								)
-								const { attention } = healthOf(own)
-								return (
-									<tr
-										key={source.id}
-										className="group relative border-t hover:bg-accent/50"
-									>
-										<th scope="row" className="py-3 pr-6 text-left font-normal">
-											<Link
-												to="/admin/sources/$sourceId"
-												params={{ sourceId: source.id }}
-												className="flex items-center gap-3 rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring"
-											>
-												<ProviderLogo
-													label={provider?.label ?? source.provider}
-													logo={provider?.logo}
-													className="size-7"
-												/>
-												<span className="flex flex-col">
-													<span className="text-sm font-medium">
-														{source.name}
-													</span>
-													<span className="text-xs text-muted-foreground">
-														{provider?.label ?? source.provider}
-													</span>
-												</span>
-											</Link>
-										</th>
-										<td className={cell}>
-											{!source.enabled ? (
-												<span className="text-muted-foreground">
-													{copy.common.disabled}
-												</span>
-											) : (
-												<span
-													className={cn(attention > 0 && 'text-warning')}
-												>
-													{attention > 0
-														? fill(copy.sources.attention, {
-																count: attention,
-															})
-														: copy.sources.healthy}
-												</span>
-											)}
-										</td>
-										<td className={cn(cell, 'text-right')}>
-											{source.instruments}
-										</td>
-										<td className={cn(cell, 'text-right')}>{own.length}</td>
-										<td className={cn(cell, 'text-right')}>
-											{formatBytes(sizeOf(own).bytes)}
-										</td>
-										<td className="py-3 text-right">
-											<IconChevronRight
-												aria-hidden="true"
-												className="ml-auto size-4 text-muted-foreground"
-											/>
-										</td>
-									</tr>
-								)
-							})}
-						</tbody>
-					</table>
-				</div>
+				<ul className="flex flex-col gap-5">
+					{list.map((source) => (
+						<SourcePanel key={source.id} source={source} />
+					))}
+				</ul>
 			)}
+			<SeriesInspector selected={selected} />
 		</>
 	)
 }

@@ -2,6 +2,7 @@ import { IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { useCan } from '#/auth'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ui/dialog'
@@ -11,6 +12,7 @@ import { formatLag } from '../engine/collection'
 import { cellId, fadeOf, formatChange, formatPrice, movementOf } from '../engine/signal'
 import { useCloses } from '../hooks/use-admin'
 import { adminCopy as copy, fill } from '../copy'
+import { Status } from '@ui/status'
 import { ConfirmButton } from '@ui/confirm-button'
 import { Fact } from './fact'
 import { Retention } from './retention'
@@ -27,6 +29,7 @@ type InspectorProps = {
 	storage: AdminStorage | undefined
 	sourceId: string | undefined
 	step: number | undefined
+	silence: number | undefined
 	busy: boolean
 	onClose: () => void
 	onToggle: (target: AdminTarget) => void
@@ -40,10 +43,13 @@ const Body = ({
 	storage,
 	sourceId,
 	step,
+	silence,
 	busy,
 	onToggle,
 	onDelete,
 }: Omit<InspectorProps, 'target' | 'onClose'> & { target: AdminTarget }) => {
+	const canManage = useCan('manage_collection')
+	const silent = target.enabled && silence !== undefined
 	const closes = useCloses(target.instrumentId, target.resolution, BARS)
 	const movement = closes.data ? movementOf(closes.data) : undefined
 
@@ -68,7 +74,13 @@ const Body = ({
 					<span className="font-mono text-muted-foreground"> {target.resolution}</span>
 				</DialogTitle>
 				<div className="flex items-center gap-3">
-					<StateBadge state={target.state} />
+					{silent ? (
+						<Status level="warning">
+							{fill(copy.system.stopped, { time: formatLag(silence) })}
+						</Status>
+					) : (
+						<StateBadge state={target.state} />
+					)}
 					<DialogDescription className="text-xs">
 						{fill(copy.monitor.inspector.window, { count: BARS })}
 					</DialogDescription>
@@ -124,9 +136,9 @@ const Body = ({
 						: formatLag(target.lagSeconds)}
 				</Fact>
 				<Fact term={copy.monitor.inspector.status}>
-					{target.enabled
-						? copy.monitor.inspector.collecting
-						: copy.monitor.inspector.paused}
+					{silent
+						? copy.monitor.inspector.silent
+						: copy.monitor.inspector[target.enabled ? 'collecting' : 'paused']}
 				</Fact>
 			</dl>
 
@@ -141,7 +153,9 @@ const Body = ({
 						{siblings.map((sibling) => (
 							<li key={sibling.id}>
 								<Link
-									to="/admin"
+									to="."
+									state={(previous) => previous}
+									resetScroll={false}
 									search={(previous) => ({ ...previous, series: sibling.id })}
 									replace
 									className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
@@ -158,22 +172,26 @@ const Body = ({
 				</nav>
 			)}
 
-			<div className="mt-auto flex flex-wrap gap-2 border-t pt-4">
-				<Button
-					variant="outline"
-					size="sm"
-					disabled={busy}
-					onClick={() => onToggle(target)}
-				>
-					{target.enabled ? (
-						<IconPlayerPause aria-hidden="true" />
-					) : (
-						<IconPlayerPlay aria-hidden="true" />
-					)}
-					{target.enabled ? copy.monitor.inspector.pause : copy.monitor.inspector.resume}
-				</Button>
-				<ConfirmButton label={copy.common.delete} onConfirm={() => onDelete(target)} />
-			</div>
+			{canManage && (
+				<div className="mt-auto flex flex-wrap gap-2 border-t pt-4">
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={busy}
+						onClick={() => onToggle(target)}
+					>
+						{target.enabled ? (
+							<IconPlayerPause aria-hidden="true" />
+						) : (
+							<IconPlayerPlay aria-hidden="true" />
+						)}
+						{target.enabled
+							? copy.monitor.inspector.pause
+							: copy.monitor.inspector.resume}
+					</Button>
+					<ConfirmButton label={copy.common.delete} onConfirm={() => onDelete(target)} />
+				</div>
+			)}
 		</div>
 	)
 }
