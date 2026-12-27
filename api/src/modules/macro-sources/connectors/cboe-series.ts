@@ -40,6 +40,34 @@ export const cboeDescriptor: ConnectorDescriptor = {
       kind: 'volatility',
       unit: 'pts',
     },
+    {
+      ref: 'VIX9D',
+      name: 'Cboe 9-day volatility close',
+      subject: 'USD',
+      kind: 'volatility',
+      unit: 'pts',
+    },
+    {
+      ref: 'VIX3M',
+      name: 'Cboe 3-month volatility close',
+      subject: 'USD',
+      kind: 'volatility',
+      unit: 'pts',
+    },
+    {
+      ref: 'VVIX',
+      name: 'Cboe volatility of volatility',
+      subject: 'USD',
+      kind: 'volatility',
+      unit: 'pts',
+    },
+    {
+      ref: 'SKEW',
+      name: 'Cboe S&P 500 tail risk (SKEW)',
+      subject: 'SPX',
+      kind: 'volatility',
+      unit: 'pts',
+    },
   ],
 };
 
