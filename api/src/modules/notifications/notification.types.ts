@@ -62,7 +62,7 @@ export interface DeliveryView {
   held: boolean;
   attempts: number;
   nextAt: string;
-  reason: FailureReason | string | null;
+  reason: string | null;
   sentAt: string | null;
   createdAt: string;
 }

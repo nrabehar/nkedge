@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { withLiveSpans } from './live-bars';
+import { closedEnd } from './stored-prices.service';
 
 const MINUTE = 60_000;
 const bar = {
@@ -45,4 +46,17 @@ it('finishes the last stored bar with live prices then opens new ones', () => {
     high: 16,
     close: 15,
   });
+});
+
+it('keeps the minute that was running while prices were collected', () => {
+  const collectedAt = 2 * MINUTE + 17_000;
+  const end = closedEnd(collectedAt - MINUTE, MINUTE);
+  const bars = withLiveSpans(
+    [{ ...bar, time: MINUTE }],
+    [span(2 * MINUTE, 14, 10, 13)],
+    end,
+    MINUTE,
+  );
+  expect(end).toBe(2 * MINUTE);
+  expect(bars.map((item) => item.time)).toEqual([MINUTE, 2 * MINUTE]);
 });

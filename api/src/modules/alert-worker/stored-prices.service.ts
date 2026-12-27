@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import type { BarClose, PriceSpan } from '#/alerts';
+import { barTimeOf, type BarClose, type PriceSpan } from '#/alerts';
 import { LIVE_RESOLUTIONS, resolutionSeconds } from '#/market-data';
 import { PrismaService } from '@core/database';
 import { Prisma } from '$prisma/client';
@@ -15,6 +15,7 @@ export interface StoredSeries {
   resolution: string;
   step: number;
   collectedTo: number;
+  closedTo: number;
 }
 
 export interface StoredBar {
@@ -38,6 +39,9 @@ const fieldOf = (side: PriceSide, name: string): Prisma.Sql => {
   if (side === 'bid') return bid;
   return side === 'ask' ? ask : Prisma.sql`(${bid} + ${ask}) / 2`;
 };
+
+export const closedEnd = (lastCovered: number, step: number): number =>
+  barTimeOf(lastCovered, step) + step;
 
 const divides = (step: number, series: StoredSeries): boolean =>
   step % series.step === 0;
@@ -68,7 +72,13 @@ export class StoredPrices {
       if (seconds === undefined || !toAt) continue;
       const step = seconds * 1000;
       const series = next.get(instrumentId) ?? [];
-      series.push({ resolution, step, collectedTo: toAt.getTime() + step });
+      const at = toAt.getTime();
+      series.push({
+        resolution,
+        step,
+        collectedTo: at + step,
+        closedTo: closedEnd(at, step),
+      });
       next.set(instrumentId, series);
     }
     for (const series of next.values()) series.sort((a, b) => a.step - b.step);
@@ -87,7 +97,7 @@ export class StoredPrices {
   finestEnd(instrumentId: string, step: number): number | undefined {
     return this.byInstrument
       .get(instrumentId)
-      ?.find((item) => divides(step, item))?.collectedTo;
+      ?.find((item) => divides(step, item))?.closedTo;
   }
 
   async spans(
@@ -122,7 +132,7 @@ export class StoredPrices {
     if (!series) return [];
     const bars = await this.read(instrumentId, side, series, step, from);
     return bars
-      .filter((bar) => bar.time + step <= series.collectedTo)
+      .filter((bar) => bar.time + step <= series.closedTo)
       .map((bar) => ({
         barTime: bar.time,
         end: bar.time + step,
