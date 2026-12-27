@@ -2,10 +2,17 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 
+import { AlertWorkerModule } from '#/alert-worker';
 import { MacroBiasWorkerModule } from '#/macro-bias-worker';
 import { MacroCollectorModule } from '#/macro-collector';
 
-@Module({ imports: [MacroCollectorModule, MacroBiasWorkerModule] })
+@Module({
+  imports: [
+    MacroCollectorModule,
+    MacroBiasWorkerModule,
+    AlertWorkerModule.standby(),
+  ],
+})
 class FundamentalsWorkerModule {}
 
 const bootstrap = async (): Promise<void> => {

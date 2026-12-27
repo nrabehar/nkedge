@@ -1,14 +1,12 @@
 import { Module } from '@nestjs/common';
 
-import { VaultModule } from '@core/vault';
-import { MarketDataModule } from '#/market-data';
 import { BarStreamService } from './bar-stream.service';
-import { QuoteStreamService } from './quote-stream.service';
+import { QuoteStreamModule } from './quote-stream.module';
 import { StreamController } from './stream.controller';
 
 @Module({
-  imports: [VaultModule, MarketDataModule],
+  imports: [QuoteStreamModule],
   controllers: [StreamController],
-  providers: [QuoteStreamService, BarStreamService],
+  providers: [BarStreamService],
 })
 export class StreamModule {}

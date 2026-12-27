@@ -65,6 +65,10 @@ export class VaultService {
     return names.filter((name) => !known.has(name));
   }
 
+  async forget(name: string): Promise<void> {
+    await this.prisma.secret.deleteMany({ where: { name } });
+  }
+
   async resolve(value: unknown): Promise<unknown> {
     if (typeof value === 'string') return this.resolveText(value);
     if (Array.isArray(value)) {

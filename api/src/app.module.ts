@@ -16,6 +16,7 @@ import { RedisThrottlerStorage } from '@core/throttler';
 import { AccessModule } from '#/access';
 import { AccountModule } from '#/account';
 import { AdminModule } from '#/admin';
+import { AlertsModule } from '#/alerts';
 import { SignalsModule } from '#/signals';
 import { AuthModule } from '#/auth';
 import { ChartModule } from '#/chart';
@@ -28,6 +29,7 @@ import { MarketAnalysisModule } from '#/market-analysis';
 import { MarketScannerModule } from '#/market-scanner';
 import { MacroModule } from '#/macro';
 import { StreamModule } from '#/stream';
+import { NotificationsModule } from '#/notifications';
 import { WorkspaceModule } from '#/workspace';
 import { MarketDataModule } from '#/market-data';
 
@@ -69,6 +71,8 @@ import { MarketDataModule } from '#/market-data';
     AccessModule,
     StreamModule,
     WorkspaceModule,
+    NotificationsModule,
+    AlertsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
