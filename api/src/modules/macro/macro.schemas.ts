@@ -70,6 +70,7 @@ export const eventsQuerySchema = z
     sourceId: z.uuid().optional(),
     search: searchSchema.optional(),
     limit: z.coerce.number().int().min(1).max(2000).default(500),
+    order: z.enum(['asc', 'desc']).default('asc'),
   })
   .transform((query) => {
     const from = query.from ?? new Date(Date.now() - DAY_MS);

@@ -61,7 +61,7 @@ export class MacroReadsService {
         source: { enabled: true },
       },
       include: { source: sourceName },
-      orderBy: [{ scheduledAt: 'asc' }, { importance: 'desc' }],
+      orderBy: [{ scheduledAt: query.order }, { importance: 'desc' }],
       take: query.limit,
     });
     return rows.map(eventView);

@@ -19,9 +19,11 @@ import {
   AiPool,
   AiProvidersService,
   createProviderSchema,
+  modelsRequestSchema,
   updateProviderSchema,
   type CallView,
   type CreateProvider,
+  type ModelsRequest,
   type ProviderView,
   type PurposeUsage,
   type UpdateProvider,
@@ -91,6 +93,21 @@ export class AiAdminController {
     @Query({ schema: callsQuerySchema }) query: CallsQuery,
   ): Promise<CallView[]> {
     return this.providers.calls(query.limit, query.purpose);
+  }
+
+  @Post('models')
+  @HttpCode(200)
+  async models(
+    @Body({ schema: modelsRequestSchema }) body: ModelsRequest,
+  ): Promise<{ models: string[] }> {
+    try {
+      return { models: await this.providers.models(body) };
+    } catch (error) {
+      if (error instanceof AiCallError) {
+        throw badRequest('ai_provider_failed', error.message);
+      }
+      throw error;
+    }
   }
 
   @Get('purposes')
