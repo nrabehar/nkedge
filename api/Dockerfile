@@ -34,7 +34,7 @@ CMD ["npm", "run", "start:dev"]
 FROM deps AS build
 COPY api ./
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npx prisma generate \
- && npm run build
+ && npm run build -- --type-check
 
 FROM script-package AS prod-deps
 WORKDIR /app
