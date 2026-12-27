@@ -5,6 +5,7 @@ import { SignalsPanel } from '#/signals'
 import { AlertsPanel } from '../components/alerts-panel'
 import { DataWindowPanel } from '../components/data-window-panel'
 import { ObjectTreePanel } from '../components/object-tree-panel'
+import { GuideCard } from '../components/guide-card'
 import { SideRail } from '../components/side-rail'
 import { SymbolInfoPanel } from '../components/symbol-info-panel'
 import { WatchlistPanel } from '../components/watchlist-panel'
@@ -17,6 +18,7 @@ import {
 	setAlertOptions,
 	updateAlert,
 } from '../state/alert-state'
+import { setGuideOpen, useGuideOpen } from '../state/guide-store'
 import { toggleSidePanel } from '../state/toggles'
 import { workbenchStore } from '../state/workbench-store'
 import {
@@ -34,6 +36,11 @@ import type { DialogState } from './use-dialogs'
 import type { DrawingSession } from './use-drawing-session'
 
 const update = workbenchStore.update
+const TASK_PANELS = {
+	signals: 'signals',
+	economy: 'fundamentals',
+	practice: 'paper',
+} as const
 
 type Props = {
 	state: WorkbenchState
@@ -45,6 +52,7 @@ type Props = {
 
 export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => {
 	const lockedIds = lockedIndicatorIds(state.indicators, state.drawingOptions.lockIndicators)
+	const guiding = useGuideOpen()
 	const signals = useCan('use_signals')
 	const fundamentals = useCan('use_fundamentals')
 	return (
@@ -182,8 +190,25 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 				panels={state.panels}
 				activeAlerts={state.alerts.filter((rule) => rule.enabled).length}
 				onPanel={(panel) => update((current) => toggleSidePanel(current, panel))}
-				onHelp={() => dialogs.setHelping(true)}
+				helping={guiding}
+				onHelp={() => setGuideOpen(!guiding)}
 			/>
+			{guiding && (
+				<GuideCard
+					onClose={() => setGuideOpen(false)}
+					onShortcuts={() => dialogs.setHelping(true)}
+					onTask={(task) => {
+						setGuideOpen(false)
+						if (task === 'market') dialogs.setSearching(true)
+						else if (task === 'alert') alerts.setAlertForm({ editing: undefined })
+						else {
+							const panel = TASK_PANELS[task]
+							if (!state.panels[panel])
+								update((current) => toggleSidePanel(current, panel))
+						}
+					}}
+				/>
+			)}
 		</>
 	)
 }

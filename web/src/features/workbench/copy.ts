@@ -36,6 +36,47 @@ export const workbenchCopy = {
 		redo: 'Redo',
 		removeCompare: (symbol: string) => `Remove ${symbol} from the chart`,
 	},
+	rail: {
+		watchlist: 'Markets',
+		alerts: 'Alerts',
+		signals: 'Signals',
+		economy: 'Economy',
+		objects: 'Layers',
+		data: 'Values',
+		info: 'About',
+		scripts: 'Scripts',
+		practice: 'Practice',
+		tester: 'Test',
+		help: 'Help',
+	},
+	guide: {
+		title: 'What do you want to do?',
+		hint: 'You can reopen this any time with Help, at the bottom right.',
+		close: 'Close help',
+		shortcuts: 'Keyboard shortcuts',
+		tasks: {
+			market: {
+				title: 'Look at another market',
+				hint: 'Search by name, like gold or bitcoin.',
+			},
+			signals: {
+				title: 'See when to buy or sell',
+				hint: 'Signals give a price to enter, a stop and a target.',
+			},
+			economy: {
+				title: 'Know which news can move the price',
+				hint: 'Past and upcoming economic news for this market.',
+			},
+			alert: {
+				title: 'Be told when a price is reached',
+				hint: 'Choose the price. The alert works while this page is open.',
+			},
+			practice: {
+				title: 'Practise without real money',
+				hint: 'Buy and sell with a pretend account.',
+			},
+		},
+	},
 	shortcuts: {
 		title: 'Keyboard shortcuts',
 		close: 'Close',
@@ -594,6 +635,7 @@ export const workbenchCopy = {
 		readonlyHint: 'Clone this script to edit it.',
 	},
 	drawings: {
+		more: 'Lock, hide or delete drawings',
 		toolbar: 'Drawing tools',
 		cursor: 'Cursor',
 		magnet: 'Magnet: snap to open, high, low and close',

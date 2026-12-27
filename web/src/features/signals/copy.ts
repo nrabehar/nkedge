@@ -49,10 +49,10 @@ export const signalsCopy = {
 	sides: { long: 'Long', short: 'Short' },
 	states,
 	statuses: {
-		qualifying: 'Qualifying',
-		waiting: 'Waiting',
-		rejected: 'Rejected',
-		live: 'Live',
+		qualifying: 'Testing',
+		waiting: 'Waiting for history',
+		rejected: 'Did not pass',
+		live: 'Publishing',
 		suspended: 'Suspended',
 		failed: 'Failed',
 		retired: 'Retired',
@@ -108,10 +108,11 @@ export const signalsCopy = {
 	page: {
 		title: 'Signals',
 		description:
-			'Strategies run on every collected market. Each pair of strategy and market is a track that must qualify on history before its signals are published.',
+			'A model runs a strategy on every market you collect. Each market is tested on its own history first, and only those that pass publish signals.',
+		tabs: { models: 'Models', tracks: 'Markets under test', rules: 'Rules' },
 	},
 	readout: {
-		live: 'Live tracks',
+		live: 'Publishing',
 		markets: (count: number) => `across ${count} ${count === 1 ? 'market' : 'markets'}`,
 		testing: 'Under test',
 		closed: 'Closed signals',
@@ -120,10 +121,25 @@ export const signalsCopy = {
 	models: {
 		title: 'Models',
 		add: 'New model',
-		empty: 'No model yet. Create one from a strategy in the script library.',
+		none: {
+			title: 'Pick a strategy to run',
+			text: 'A model is a strategy with its parameters and timeframes. Once created, it is tested on every collected market without you.',
+		},
+		noStrategy: {
+			title: 'Signals start with a strategy',
+			text: 'The script library has no strategy yet. Publish one there, then come back to run it on your markets.',
+			action: 'Open the script library',
+		},
+		notRunnable: {
+			title: 'No strategy can run yet',
+			text: 'The library has strategies, but each has a problem to fix first.',
+			action: 'Open the script library',
+		},
+		failed: 'The models could not be loaded.',
+		deleteHint: 'Its tests are deleted too. The strategy itself stays in the library.',
 		caption: 'Signal models',
 		allResolutions: 'Every collected resolution',
-		noTracks: 'No track yet',
+		noTracks: 'Not tested yet',
 		editOne: (name: string) => `Edit ${name}`,
 		deleteOne: (name: string) => `Delete ${name}`,
 		enableOne: (name: string) => `Enable ${name}`,
@@ -136,10 +152,11 @@ export const signalsCopy = {
 	},
 	form: {
 		createTitle: 'New model',
+		intro: 'It starts testing right after you create it. Nothing is published until a market passes.',
+		incomplete: 'Pick a strategy and give the model a name.',
 		editTitle: (name: string) => `Edit ${name}`,
 		strategy: 'Strategy',
 		pickStrategy: 'Pick a strategy',
-		noStrategy: 'No runnable strategy in the library yet.',
 		name: 'Name',
 		resolutions: 'Resolutions',
 		resolutionsHint: 'Leave all unchecked to trade every collected minute and hour resolution.',
@@ -158,8 +175,25 @@ export const signalsCopy = {
 		cancel: 'Cancel',
 	},
 	tracks: {
-		title: 'Tracks',
-		empty: 'No track yet. Tracks appear once an enabled model meets collected data.',
+		title: 'Markets under test',
+		noModel: {
+			title: 'Nothing to test yet',
+			text: 'Create a model first. Each market it runs on then appears here with its result.',
+			action: 'Go to models',
+		},
+		waiting: {
+			title: 'Tests are being prepared',
+			text: 'Markets appear here once an enabled model meets collected prices.',
+		},
+		filter: 'Show markets',
+		filters: {
+			all: 'All',
+			publishing: 'Publishing',
+			testing: 'Testing',
+			stopped: 'Did not pass',
+			attention: 'To check',
+		},
+		noMatch: 'No market in this state.',
 		caption: 'Signal tracks',
 		columns: {
 			model: 'Model',
@@ -178,11 +212,14 @@ export const signalsCopy = {
 		periods: (values: string) => `Result per period: ${values}`,
 	},
 	settings: {
-		title: 'Settings',
-		description: 'Gates every track must pass. Changes apply at the next evaluation.',
-		save: 'Save settings',
-		saved: 'Settings saved',
-		reset: 'Reset',
+		title: 'Rules',
+		description:
+			'What a market must prove before its signals are published, and what makes it stop. Changes apply at the next test.',
+		unsaved: (count: number) => `${count} ${count === 1 ? 'change' : 'changes'} not saved`,
+		invalid: 'A value is missing or not a number.',
+		save: 'Save rules',
+		saved: 'Rules saved',
+		reset: 'Undo changes',
 		groups: {
 			history: 'Data windows',
 			qualification: 'Gates before publishing',
@@ -191,11 +228,11 @@ export const signalsCopy = {
 		fields: {
 			minHistoryBars: {
 				label: 'Minimum history (bars)',
-				help: 'A track waits until at least this many bars are collected before it is tested.',
+				help: 'A market waits until at least this many bars are collected before it is tested.',
 			},
 			maxQualificationBars: {
 				label: 'Qualification window (bars)',
-				help: 'The most recent bars used to test a track. Older bars are ignored.',
+				help: 'The most recent bars used to test a market. Older bars are ignored.',
 			},
 			maxReplayBars: {
 				label: 'Replay window (bars)',
@@ -207,7 +244,7 @@ export const signalsCopy = {
 			},
 			minTrades: {
 				label: 'Minimum trades',
-				help: 'A track with fewer trades in the window is rejected as not significant.',
+				help: 'A market with fewer trades in the window is rejected as not significant.',
 			},
 			minProfitFactor: {
 				label: 'Minimum profit factor',
@@ -223,23 +260,23 @@ export const signalsCopy = {
 			},
 			requalifyAfterBars: {
 				label: 'Requalify after (bars)',
-				help: 'A qualified track is tested again after this many new bars.',
+				help: 'A qualified market is tested again after this many new bars.',
 			},
 			liveWindow: {
 				label: 'Live window (signals)',
-				help: 'Number of most recent closed signals used to judge a live track.',
+				help: 'Number of most recent closed signals used to judge a live market.',
 			},
 			liveMinTrades: {
 				label: 'Live minimum signals',
-				help: 'Closed signals needed in the live window before a track can be suspended or resumed.',
+				help: 'Closed signals needed in the live window before a market can be suspended or resumed.',
 			},
 			suspendBelowProfitFactor: {
 				label: 'Suspend below profit factor',
-				help: 'A live track whose recent profit factor falls under this stops publishing.',
+				help: 'A live market whose recent profit factor falls under this stops publishing.',
 			},
 			resumeAboveProfitFactor: {
 				label: 'Resume above profit factor',
-				help: 'A suspended track publishes again once its recent profit factor reaches this.',
+				help: 'A suspended market publishes again once its recent profit factor reaches this.',
 			},
 		},
 	},

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { Button } from '@ui/button'
+import { FormDialog } from '@ui/form-dialog'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
@@ -61,7 +61,11 @@ export const ModelForm = ({ strategies, model, onDone }: ModelFormProps) => {
 	const runnable = strategies.filter((item) => item.runnable)
 	const strategy = strategies.find((item) => item.id === draft.entryId)
 	const fields = paramFields(strategy?.params ?? [])
-	const change = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }))
+	const [touched, setTouched] = useState(false)
+	const change = (patch: Partial<Draft>) => {
+		setTouched(true)
+		setDraft((current) => ({ ...current, ...patch }))
+	}
 
 	const save = useSignalsMutation(
 		({ entryId, ...body }: Draft) =>
@@ -81,17 +85,19 @@ export const ModelForm = ({ strategies, model, onDone }: ModelFormProps) => {
 	}
 
 	return (
-		<form
-			aria-labelledby="model-form"
-			className="flex flex-col gap-4 rounded-lg border p-4"
-			onSubmit={(event) => {
-				event.preventDefault()
+		<FormDialog
+			title={model ? copy.editTitle(model.name) : copy.createTitle}
+			description={model ? undefined : copy.intro}
+			submitLabel={model ? copy.save : copy.create}
+			pending={save.isPending}
+			dirty={touched}
+			disabled={draft.entryId === '' || draft.name.trim() === ''}
+			disabledReason={copy.incomplete}
+			onClose={onDone}
+			onSubmit={() =>
 				save.mutate({ ...draft, name: draft.name.trim() }, { onSuccess: onDone })
-			}}
+			}
 		>
-			<h3 id="model-form" className="text-sm font-medium">
-				{model ? copy.editTitle(model.name) : copy.createTitle}
-			</h3>
 			<div className="grid gap-3 sm:grid-cols-2">
 				<label className="flex flex-col gap-1.5 text-sm">
 					{copy.strategy}
@@ -101,7 +107,7 @@ export const ModelForm = ({ strategies, model, onDone }: ModelFormProps) => {
 						<Select
 							className="w-full"
 							value={draft.entryId}
-							placeholder={runnable.length > 0 ? copy.pickStrategy : copy.noStrategy}
+							placeholder={copy.pickStrategy}
 							disabled={runnable.length === 0}
 							onValueChange={pick}
 						>
@@ -156,18 +162,6 @@ export const ModelForm = ({ strategies, model, onDone }: ModelFormProps) => {
 				/>
 				{copy.enabled}
 			</label>
-			<div className="flex gap-2">
-				<Button
-					type="submit"
-					size="sm"
-					disabled={draft.entryId === '' || draft.name.trim() === '' || save.isPending}
-				>
-					{model ? copy.save : copy.create}
-				</Button>
-				<Button type="button" size="sm" variant="ghost" onClick={onDone}>
-					{copy.cancel}
-				</Button>
-			</div>
-		</form>
+		</FormDialog>
 	)
 }

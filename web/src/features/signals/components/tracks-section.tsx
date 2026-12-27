@@ -1,12 +1,18 @@
+import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
+
 import { cn } from '$/cn'
-import { PageLoading, PageNotice, PageSection } from '@ui/page-layout'
+import { Button } from '@ui/button'
+import { PageLoading, PageNotice } from '@ui/page-layout'
+import { Segmented } from '@ui/segmented'
 
 import type { Track } from '../api/signals-api'
 import { signalsCopy } from '../copy'
 import { describeTrackReason } from '../engine/reasons'
 import { formatPercent, formatProfitFactor, toneOf } from '../engine/signal-format'
+import { groupCounts, groupOf, TRACK_GROUPS, type TrackGroup } from '../engine/track-group'
 import { sortTracks } from '../engine/track-order'
-import { useTracks } from '../hooks/use-signals'
+import { useModels, useTracks } from '../hooks/use-signals'
 import { FoldBars } from './fold-bars'
 import { TrackStatusBadge } from './track-status'
 
@@ -64,16 +70,59 @@ const TrackRow = ({ track }: { track: Track }) => {
 	)
 }
 
+type Filter = TrackGroup | 'all'
+
 export const TracksSection = () => {
 	const copy = signalsCopy.tracks
 	const tracks = useTracks()
+	const models = useModels()
+	const [filter, setFilter] = useState<Filter>('all')
 	const list = sortTracks(tracks.data ?? [])
+	const counts = groupCounts(list)
+	const shown = list.filter((track) => filter === 'all' || groupOf(track.status) === filter)
 
 	return (
-		<PageSection title={copy.title}>
+		<section aria-label={copy.title} className="flex flex-col gap-4">
 			{tracks.isPending && <PageLoading />}
-			{tracks.isSuccess && list.length === 0 && <PageNotice>{copy.empty}</PageNotice>}
+			{tracks.isSuccess &&
+				list.length === 0 &&
+				models.isSuccess &&
+				(models.data.length === 0 ? (
+					<PageNotice
+						title={copy.noModel.title}
+						action={
+							<Button asChild size="sm">
+								<Link to="/admin/signals" search={{ tab: 'models' }}>
+									{copy.noModel.action}
+								</Link>
+							</Button>
+						}
+					>
+						{copy.noModel.text}
+					</PageNotice>
+				) : (
+					<PageNotice title={copy.waiting.title}>{copy.waiting.text}</PageNotice>
+				))}
 			{list.length > 0 && (
+				<Segmented<Filter>
+					label={copy.filter}
+					value={filter}
+					className="w-fit max-w-full overflow-x-auto"
+					options={[
+						{ value: 'all', label: copy.filters.all, badge: list.length },
+						...TRACK_GROUPS.map((value) => ({
+							value,
+							label: copy.filters[value],
+							badge: counts[value],
+						})),
+					]}
+					onChange={setFilter}
+				/>
+			)}
+			{list.length > 0 && shown.length === 0 && (
+				<p className="py-6 text-sm text-muted-foreground">{copy.noMatch}</p>
+			)}
+			{shown.length > 0 && (
 				<div className="relative overflow-x-auto">
 					<table className="w-full min-w-[60rem] border-b text-sm">
 						<caption className="sr-only">{copy.caption}</caption>
@@ -91,13 +140,13 @@ export const TracksSection = () => {
 							</tr>
 						</thead>
 						<tbody>
-							{list.map((track) => (
+							{shown.map((track) => (
 								<TrackRow key={track.id} track={track} />
 							))}
 						</tbody>
 					</table>
 				</div>
 			)}
-		</PageSection>
+		</section>
 	)
 }

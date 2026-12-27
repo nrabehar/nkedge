@@ -11,6 +11,7 @@ const MARKER: Readonly<Record<RailSide, string>> = {
 
 type RailButtonProps = {
 	label: string
+	text?: string
 	side: RailSide
 	keys?: readonly string[] | undefined
 	active?: boolean
@@ -22,6 +23,7 @@ type RailButtonProps = {
 
 export const RailButton = ({
 	label,
+	text,
 	side,
 	keys,
 	active = false,
@@ -41,11 +43,17 @@ export const RailButton = ({
 				onClick={onClick}
 				className={cn(
 					'relative',
+					text && 'h-11 w-full flex-col gap-0.5 rounded-md',
 					active && 'text-foreground before:absolute before:rounded-full before:bg-ring',
 					active && MARKER[side],
 				)}
 			>
 				{children}
+				{text && (
+					<span className="max-w-full truncate text-[0.6875rem] leading-none font-normal">
+						{text}
+					</span>
+				)}
 				{badge !== undefined && badge > 0 && (
 					<span className="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground">
 						{badge}

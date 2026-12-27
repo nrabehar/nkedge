@@ -114,6 +114,7 @@ const Group = ({ children }: { children: React.ReactNode }) => (
 )
 
 const ACTION = 'gap-2 text-muted-foreground hover:text-foreground'
+const LABEL = 'max-[1720px]:sr-only'
 
 export const TopToolbar = ({
 	readout,
@@ -143,7 +144,7 @@ export const TopToolbar = ({
 	const { canUndo, canRedo } = useHistoryFlags()
 
 	return (
-		<header className="flex h-14 shrink-0 items-center gap-2 border-b bg-chrome px-3">
+		<header className="flex h-14 shrink-0 items-center gap-1 border-b bg-chrome px-3 min-[1720px]:gap-2">
 			<Link
 				to="/"
 				aria-label="NkEdge"
@@ -203,23 +204,29 @@ export const TopToolbar = ({
 				</DropdownMenu>
 			</Group>
 			<Group>
-				<Button variant="ghost" onClick={onIndicators} className={ACTION}>
-					<NkIndicators /> {toolbar.indicators}
+				<Button
+					variant="ghost"
+					title={toolbar.indicators}
+					onClick={onIndicators}
+					className={ACTION}
+				>
+					<NkIndicators /> <span className={LABEL}>{toolbar.indicators}</span>
 				</Button>
 				{templates}
 				{layout}
 			</Group>
 			<Group>
-				<Button variant="ghost" onClick={onAlert} className={ACTION}>
-					<NkAlert /> {toolbar.alert}
+				<Button variant="ghost" title={toolbar.alert} onClick={onAlert} className={ACTION}>
+					<NkAlert /> <span className={LABEL}>{toolbar.alert}</span>
 				</Button>
 				<Button
 					variant="ghost"
 					aria-pressed={replayActive}
+					title={toolbar.replay}
 					onClick={onReplay}
 					className={cn(ACTION, replayActive && 'bg-muted text-foreground')}
 				>
-					<NkSkipBack /> {toolbar.replay}
+					<NkSkipBack /> <span className={LABEL}>{toolbar.replay}</span>
 				</Button>
 			</Group>
 			<Group>

@@ -42,7 +42,7 @@ export const ModelRow = ({ model, blocked, onEdit, onToggle, onDelete }: ModelRo
 			<span className="col-span-3 row-start-2 md:col-span-1 md:row-start-auto md:pt-1.5">
 				<StatusStrip counts={model.tracks} />
 			</span>
-			<span className="col-start-3 row-start-1 flex md:col-start-auto md:row-start-auto md:opacity-60 md:transition-opacity md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+			<span className="col-start-3 row-start-1 flex md:col-start-auto md:row-start-auto">
 				<Button
 					variant="ghost"
 					size="icon-sm"
@@ -52,7 +52,12 @@ export const ModelRow = ({ model, blocked, onEdit, onToggle, onDelete }: ModelRo
 				>
 					<IconPencil />
 				</Button>
-				<ConfirmButton compact label={copy.deleteOne(model.name)} onConfirm={onDelete} />
+				<ConfirmButton
+					compact
+					label={copy.deleteOne(model.name)}
+					question={copy.deleteHint}
+					onConfirm={onDelete}
+				/>
 			</span>
 			{blocked && (
 				<p className="col-span-full flex flex-wrap items-center gap-2 border-l-2 border-warning pl-3 text-sm text-warning">
