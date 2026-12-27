@@ -17,6 +17,14 @@ export interface SourceState {
 export class SourceStateStore {
   constructor(private readonly prisma: PrismaService) {}
 
+  async started(sourceId: string, now: Date): Promise<void> {
+    await this.prisma.macroSourceState.upsert({
+      where: { sourceId },
+      create: { sourceId, startedAt: now },
+      update: { startedAt: now },
+    });
+  }
+
   async succeeded(
     sourceId: string,
     now: Date,
@@ -29,6 +37,7 @@ export class SourceStateStore {
       failures: 0,
       lastError: null,
       nextRunAt,
+      startedAt: null,
       ...(backfilledFrom ? { backfilledFrom } : {}),
     };
     await this.prisma.macroSourceState.upsert({
@@ -53,12 +62,14 @@ export class SourceStateStore {
         failures: 1,
         lastError,
         nextRunAt,
+        startedAt: null,
       },
       update: {
         lastAttemptAt: now,
         failures: { increment: 1 },
         lastError,
         nextRunAt,
+        startedAt: null,
       },
     });
   }

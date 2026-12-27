@@ -117,3 +117,18 @@ export const seriesSince = (
   overlapDays: number,
 ): Date | undefined =>
   lastPeriod ? daysBefore(lastPeriod, overlapDays) : undefined;
+
+export const byUrgency = <
+  T extends { state: { nextRunAt: Date | null } | null },
+>(
+  sources: readonly T[],
+): T[] => {
+  const dueAt = (source: T): number =>
+    source.state?.nextRunAt?.getTime() ?? Number.NEGATIVE_INFINITY;
+  return sources.toSorted((a, b) => {
+    const first = dueAt(a);
+    const second = dueAt(b);
+    if (first === second) return 0;
+    return first < second ? -1 : 1;
+  });
+};

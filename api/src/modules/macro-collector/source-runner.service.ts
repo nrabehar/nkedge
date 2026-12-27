@@ -70,6 +70,7 @@ export class SourceRunner {
   ): Promise<void> {
     const now = new Date();
     const descriptor = connectorDescriptor(source.connector);
+    await this.states.started(source.id, now);
     try {
       if (!descriptor) throw new Error(`unknown connector ${source.connector}`);
       const progress = await this.collect(

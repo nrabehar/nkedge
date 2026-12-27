@@ -8,6 +8,7 @@ import { LeaderLock, Leadership } from '@core/leadership';
 import { LoggerModule } from '@core/logger';
 import { REDIS_CLIENT, RedisModule } from '@core/redis';
 import { MacroBiasModule } from '#/macro-bias';
+import { MacroRetentionModule } from '#/macro-retention';
 import { MacroToneModule } from '#/macro-tone';
 import { BiasWorker } from './bias-worker.service';
 
@@ -21,6 +22,7 @@ const LEADER_KEY = 'nkedge:bias:leader';
     RedisModule,
     MacroBiasModule,
     MacroToneModule,
+    MacroRetentionModule,
   ],
   providers: [
     {

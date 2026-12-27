@@ -10,6 +10,7 @@ import {
 import { Leadership } from '@core/leadership';
 import { ConfigService } from '$config/config.service';
 import { BiasEngine, BiasSettingsService, BiasStore } from '#/macro-bias';
+import { MacroRetention } from '#/macro-retention';
 import { ToneService } from '#/macro-tone';
 
 const HOUR_MS = 3_600_000;
@@ -23,6 +24,7 @@ export class BiasWorker
   private loop?: Promise<void>;
   private lastSnapshotAt = 0;
   private lastToneAt = 0;
+  private lastPruneAt = 0;
   private lastValidationAt?: number;
 
   constructor(
@@ -32,6 +34,7 @@ export class BiasWorker
     private readonly store: BiasStore,
     private readonly engine: BiasEngine,
     private readonly tone: ToneService,
+    private readonly retention: MacroRetention,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -68,6 +71,12 @@ export class BiasWorker
           `tone: ${run.bodies} bodies, ${run.lexicon} lexicon, ${run.ai} ai`,
         );
       }
+    }
+    if (now.getTime() - this.lastPruneAt >= HOUR_MS) {
+      this.lastPruneAt = now.getTime();
+      const pruned = await this.retention.prune(now);
+      const removed = Object.values(pruned).reduce((sum, n) => sum + n, 0);
+      if (removed > 0) this.logger.log(`retention: ${JSON.stringify(pruned)}`);
     }
     if (now.getTime() - this.lastSnapshotAt >= settings.everySeconds * 1000) {
       this.lastSnapshotAt = now.getTime();

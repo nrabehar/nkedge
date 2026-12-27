@@ -27,6 +27,7 @@ model MacroSourceState {
   lastError      String?   @map("last_error")
   nextRunAt      DateTime? @map("next_run_at") @db.Timestamptz(3)
   backfilledFrom DateTime? @map("backfilled_from") @db.Timestamptz(3)
+  startedAt      DateTime? @map("started_at") @db.Timestamptz(3)
 
   source MacroSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
 
