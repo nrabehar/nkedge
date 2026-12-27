@@ -4,11 +4,19 @@ import { Button } from '@ui/button'
 import { Input } from '@ui/input'
 import { Select } from '@ui/select'
 
-import { signalsApi, type Model, type ModelParams, type Strategy } from '../api/signals-api'
+import {
+	DEFAULT_POLICY,
+	signalsApi,
+	type FundamentalPolicy,
+	type Model,
+	type ModelParams,
+	type Strategy,
+} from '../api/signals-api'
 import { signalsCopy } from '../copy'
 import { defaultParams, modelParams, paramFields } from '../engine/model-form'
 import { useSignalsMutation } from '../hooks/use-signals'
 import { ParamInputs } from './param-inputs'
+import { PolicyFields } from './policy-fields'
 import { ResolutionPicker } from './resolution-picker'
 
 type ModelFormProps = {
@@ -23,10 +31,19 @@ type Draft = {
 	resolutions: string[]
 	params: ModelParams
 	enabled: boolean
+	fundamentals: FundamentalPolicy
 }
 
 const draftOf = (strategies: readonly Strategy[], model: Model | undefined): Draft => {
-	if (!model) return { entryId: '', name: '', resolutions: [], params: {}, enabled: true }
+	if (!model)
+		return {
+			entryId: '',
+			name: '',
+			resolutions: [],
+			params: {},
+			enabled: true,
+			fundamentals: DEFAULT_POLICY,
+		}
 	const strategy = strategies.find((item) => item.id === model.entryId)
 	return {
 		entryId: model.entryId,
@@ -34,6 +51,7 @@ const draftOf = (strategies: readonly Strategy[], model: Model | undefined): Dra
 		resolutions: model.resolutions,
 		params: strategy ? modelParams(strategy.params, model) : model.params,
 		enabled: model.enabled,
+		fundamentals: model.fundamentals,
 	}
 }
 
@@ -125,6 +143,10 @@ export const ModelForm = ({ strategies, model, onDone }: ModelFormProps) => {
 					)}
 				</fieldset>
 			)}
+			<PolicyFields
+				policy={draft.fundamentals}
+				onChange={(fundamentals) => change({ fundamentals })}
+			/>
 			<label className="flex items-center gap-2 text-sm">
 				<input
 					type="checkbox"

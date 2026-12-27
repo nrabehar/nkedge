@@ -1,4 +1,4 @@
-import type { Model, Signal, Track } from '../api/signals-api'
+import { DEFAULT_POLICY, type Model, type Signal, type Track } from '../api/signals-api'
 
 export const makeSignal = (patch: Partial<Signal> = {}): Signal => ({
 	id: 'signal',
@@ -8,6 +8,7 @@ export const makeSignal = (patch: Partial<Signal> = {}): Signal => ({
 	symbol: 'EURUSD',
 	resolution: 'M5',
 	side: 'long',
+	fundamentals: null,
 	label: 'Buy',
 	state: 'pending',
 	late: false,
@@ -48,6 +49,7 @@ export const makeModel = (patch: Partial<Model> = {}): Model => ({
 	strategy: 'Strategy',
 	name: 'Model',
 	params: {},
+	fundamentals: DEFAULT_POLICY,
 	resolutions: [],
 	enabled: true,
 	tracks: {},
