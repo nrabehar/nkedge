@@ -2,10 +2,17 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 
+import { HeartbeatModule } from '@core/heartbeat';
 import { MarketAnalysisWorkerModule } from '#/market-analysis';
 import { SignalEngineModule } from '#/signal-engine';
 
-@Module({ imports: [SignalEngineModule, MarketAnalysisWorkerModule] })
+@Module({
+  imports: [
+    HeartbeatModule.of('signals'),
+    SignalEngineModule,
+    MarketAnalysisWorkerModule,
+  ],
+})
 class SignalsWorkerModule {}
 
 const bootstrap = async (): Promise<void> => {

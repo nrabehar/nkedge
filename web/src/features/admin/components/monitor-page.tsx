@@ -33,6 +33,7 @@ import {
 import { adminCopy as copy, fill } from '../copy'
 import { PageHeader, PageLoading, PageNotice } from '@ui/page-layout'
 import { InstrumentRow } from './channel'
+import { ServerPanel } from './server-panel'
 import { SeriesInspector } from './series-inspector'
 
 type MonitorPageProps = {
@@ -259,6 +260,8 @@ export const MonitorPage = ({ state, query, selected }: MonitorPageProps) => {
 					)}
 				</div>
 			)}
+
+			<ServerPanel />
 
 			<SeriesInspector selected={selected} />
 		</>

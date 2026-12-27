@@ -52,6 +52,7 @@ export const adminCopy = {
 	errors: {
 		vault_not_configured:
 			'The server has no vault key: set VAULT_MASTER_KEYS to store secrets.',
+		backup_already_running: 'A backup is already in progress.',
 		generic: 'Something went wrong.',
 		source_has_instruments: 'This source still has instruments: delete them first.',
 		source_name_taken: 'Another source already has this name.',

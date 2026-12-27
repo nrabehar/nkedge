@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 
+import { HeartbeatModule } from '@core/heartbeat';
 import { AlertWorkerModule } from '#/alert-worker';
 import { MacroBiasWorkerModule } from '#/macro-bias-worker';
 import { MacroCollectorModule } from '#/macro-collector';
@@ -11,6 +12,7 @@ import { MacroCollectorModule } from '#/macro-collector';
     MacroCollectorModule,
     MacroBiasWorkerModule,
     AlertWorkerModule.standby(),
+    HeartbeatModule.of('fundamentals'),
   ],
 })
 class FundamentalsWorkerModule {}

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 
+import { HeartbeatModule } from '@core/heartbeat';
 import { AlertWorkerModule } from '#/alert-worker';
 import { CollectorModule } from '#/collector';
 
@@ -9,6 +10,7 @@ import { CollectorModule } from '#/collector';
   imports: [
     CollectorModule,
     AlertWorkerModule.primary(),
+    HeartbeatModule.of('collector'),
   ],
 })
 class CollectorWorkerModule {}

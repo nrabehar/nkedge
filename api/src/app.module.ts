@@ -29,6 +29,7 @@ import { MarketAnalysisModule } from '#/market-analysis';
 import { MarketScannerModule } from '#/market-scanner';
 import { MacroModule } from '#/macro';
 import { StreamModule } from '#/stream';
+import { OperationsModule } from '#/operations';
 import { NotificationsModule } from '#/notifications';
 import { WorkspaceModule } from '#/workspace';
 import { MarketDataModule } from '#/market-data';
@@ -71,6 +72,7 @@ import { MarketDataModule } from '#/market-data';
     AccessModule,
     StreamModule,
     WorkspaceModule,
+    OperationsModule,
     NotificationsModule,
     AlertsModule,
   ],

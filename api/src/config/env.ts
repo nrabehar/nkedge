@@ -55,7 +55,7 @@ const envSchema = z.object({
   DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
   REDIS_URL: z.url(),
   THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
-  THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+  THROTTLE_LIMIT: z.coerce.number().int().positive().default(600),
   VAULT_MASTER_KEYS: z.string().default('').transform(parseMasterKeys),
   COLLECTOR_INTERVAL_SECONDS: z.coerce.number().positive().default(60),
   COLLECTOR_CONCURRENCY: z.coerce.number().int().positive().default(4),
