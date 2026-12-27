@@ -23,6 +23,7 @@ import { FeedModule } from '#/feed';
 import { FundamentalsModule } from '#/fundamentals';
 import { LibraryModule } from '#/library';
 import { AiAdminModule } from '#/ai-admin';
+import { MarketAnalysisModule } from '#/market-analysis';
 import { MacroModule } from '#/macro';
 import { StreamModule } from '#/stream';
 import { MarketDataModule } from '#/market-data';
@@ -53,6 +54,7 @@ import { MarketDataModule } from '#/market-data';
     FeedModule,
     FundamentalsModule,
     LibraryModule,
+    MarketAnalysisModule,
     MacroModule,
     AiAdminModule,
     AdminModule,

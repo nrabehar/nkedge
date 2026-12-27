@@ -3,6 +3,7 @@ import {
 	IconBuildingBank,
 	IconBroadcast,
 	IconCode,
+	IconGauge,
 	IconHelpCircle,
 	IconInfoCircle,
 	IconLayersSubtract,
@@ -12,6 +13,7 @@ import {
 	IconTableOptions,
 } from '@tabler/icons-react'
 
+import { analysisCopy } from '#/analysis'
 import { useCan } from '#/auth'
 import { fundamentalsCopy } from '#/fundamentals'
 import { signalsCopy } from '#/signals'
@@ -58,6 +60,15 @@ export const SideRail = ({ panels, activeAlerts, onPanel, helping, onHelp }: Sid
 				onClick={() => onPanel('alerts')}
 			>
 				<IconAlarm />
+			</RailButton>
+			<RailButton
+				label={analysisCopy.panelTitle}
+				text={rail.analysis}
+				side="left"
+				active={panels.analysis}
+				onClick={() => onPanel('analysis')}
+			>
+				<IconGauge />
 			</RailButton>
 			{signals && (
 				<RailButton

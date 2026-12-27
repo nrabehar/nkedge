@@ -12,6 +12,7 @@ export { isEligibleResolution } from './eligibility';
 export { SIGNAL_STATES } from './signal-states';
 export {
   fundamentalPolicySchema,
+  judgeSignal,
   readFundamentalPolicy,
   readFundamentalVerdict,
 } from './fundamental-gate';

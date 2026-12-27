@@ -101,7 +101,7 @@ export const NextReleases = ({ now }: { now: number }) => {
 							</span>
 						))}
 					</div>
-					<div className="mt-4 grid gap-x-8 gap-y-3 md:grid-cols-[11rem_minmax(0,1fr)]">
+					<div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-3 md:grid-cols-[11rem_minmax(0,1fr)]">
 						<p>
 							<span className="block font-data text-2xl font-medium">
 								{clock.format(new Date(current.at))}
@@ -110,10 +110,13 @@ export const NextReleases = ({ now }: { now: number }) => {
 								{copy.until(untilLabel(current.at, now))}
 							</span>
 						</p>
-						<ul className="grid gap-x-10 lg:grid-cols-2">
+						<ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
 							{(all ? current.events : current.events.slice(0, SHOWN)).map(
 								(event) => (
-									<li key={event.id} className="flex items-baseline gap-3 py-1.5">
+									<li
+										key={event.id}
+										className="flex items-baseline gap-3 py-1.5 max-sm:flex-wrap max-sm:gap-y-0"
+									>
 										<span className="w-28 shrink-0 truncate font-medium">
 											{placeOf(event.subject)}
 										</span>
