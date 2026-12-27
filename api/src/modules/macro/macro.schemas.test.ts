@@ -9,6 +9,14 @@ describe('eventsQuerySchema', () => {
     expect(query.from.getTime()).toBeLessThanOrEqual(before - 86_400_000 + 50);
     expect(query.to.getTime() - query.from.getTime()).toBe(8 * 86_400_000);
     expect(query.minImportance).toBe(0);
+    expect(query.order).toBe('asc');
+  });
+
+  it('accepts newest first and refuses other orders', () => {
+    expect(eventsQuerySchema.parse({ order: 'desc' }).order).toBe('desc');
+    expect(eventsQuerySchema.safeParse({ order: 'random' }).success).toBe(
+      false,
+    );
   });
 
   it('splits and upper-cases subjects', () => {

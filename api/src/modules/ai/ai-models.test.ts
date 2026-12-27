@@ -11,7 +11,7 @@ describe('listModels', () => {
   });
 
   it('reads OpenAI compatible model lists from the base URL', async () => {
-    const fetchMock = vi.fn(async () =>
+    const fetchMock = vi.fn<typeof fetch>(async () =>
       reply(200, { data: [{ id: 'b' }, { id: 'a' }, { id: 'a' }] }),
     );
     vi.stubGlobal('fetch', fetchMock);
