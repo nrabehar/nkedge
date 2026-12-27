@@ -6,7 +6,7 @@ import { ApplicationRegion } from '@ui/application-region'
 import type { IndicatorInput } from '../chart/indicator-group'
 import { WorkbenchLayer } from '../chart/workbench-layer'
 import { timeFormatOf } from '../chart/settings-options'
-import type { ChartSpot, ChartType, PriceMarker, ScaleMode } from '../chart/layer-types'
+import type { ChartSpot, ChartType, ScaleMode } from '../chart/layer-types'
 import type { ScaleOptions } from '../state/workbench-state'
 import type { Bar } from '../engine/bar'
 import type { CompareLine } from '../engine/compare'
@@ -38,6 +38,8 @@ import { chartStateOf } from './chart-view/chart-state-of'
 import type { ChartTools } from './chart-view/chart-tools'
 import { CompareChips } from './chart-view/compare-chips'
 import type { DrawingLayerProps } from './chart-view/drawing-layer-props'
+import { AlertLines } from './chart-view/alert-lines'
+import type { AlertBook } from './chart-view/alert-lines'
 import { MeasureOverlay } from './chart-view/measure-overlay'
 import { useMeasure } from './chart-view/use-measure'
 import { NewsStrip } from './chart-view/news-strip'
@@ -74,7 +76,6 @@ type ChartViewProps = {
 	digits: number
 	chartType: ChartType
 	volume: boolean
-	markers: readonly PriceMarker[]
 	compare: readonly CompareLine[]
 	onRemoveCompare: (id: string) => void
 	scale: ScaleMode
@@ -101,6 +102,7 @@ type ChartViewProps = {
 	syncCursor: boolean
 	tools?: ChartTools
 	trades?: TradeBook | undefined
+	alerts?: AlertBook | undefined
 	trend?: React.ReactNode
 }
 
@@ -123,7 +125,6 @@ export const ChartView = ({
 	digits,
 	chartType,
 	volume,
-	markers,
 	compare,
 	onRemoveCompare,
 	scale,
@@ -150,6 +151,7 @@ export const ChartView = ({
 	syncCursor,
 	tools,
 	trades,
+	alerts,
 	trend,
 }: ChartViewProps) => {
 	const keyboardCopy = workbenchCopy.keyboard
@@ -182,7 +184,6 @@ export const ChartView = ({
 		step,
 		chartType,
 		compare,
-		markers,
 		volume,
 		focus,
 		follow,
@@ -296,6 +297,9 @@ export const ChartView = ({
 				{favorites}
 				<ZoomBoxOverlay box={zoomBox} />
 				<MeasureOverlay box={measured} bars={bars} step={step} digits={shownDigits} />
+				{alerts && alerts.alerts.length > 0 && (
+					<AlertLines layer={layer} book={alerts} digits={shownDigits} gutter={gutter} />
+				)}
 				{trades && (
 					<TradeLines layer={layer} book={trades} digits={shownDigits} gutter={gutter} />
 				)}

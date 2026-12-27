@@ -42,7 +42,7 @@ export const WorkbenchPage = () => {
 	syncLibraries(state.scripts)
 	const data = useChartData(state)
 	const session = useDrawingSession(state, data)
-	const alerts = useAlertForm(state, data.symbol)
+	const alerts = useAlertForm(state)
 	const dialogs = useDialogs()
 	const scripts = useScriptActions(state)
 	const prices = usePaperFeed(state.paper, state.instrumentId, state.price)

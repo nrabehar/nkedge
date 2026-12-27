@@ -28,4 +28,17 @@ export const resolveLibrary = (name: string): string | undefined => sources[name
 
 export const librarySources = (): Readonly<Record<string, string>> => sources
 
+export const librariesOf = (source: string): Record<string, string> => {
+	const used: Record<string, string> = {}
+	const pending = [source]
+	for (let text = pending.pop(); text !== undefined; text = pending.pop()) {
+		for (const [name, library] of Object.entries(sources)) {
+			if (name in used || !text.includes(name)) continue
+			used[name] = library
+			pending.push(library)
+		}
+	}
+	return used
+}
+
 export const libraryVersion = (): number => version

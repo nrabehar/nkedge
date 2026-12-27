@@ -37,7 +37,6 @@ import type {
 	Gutter,
 	PriceHover,
 	PriceLevel,
-	PriceMarker,
 	ScaleMode,
 	ScaleOptions,
 } from './layer-types'
@@ -390,7 +389,6 @@ export class WorkbenchLayer {
 		levels: readonly PriceLevel[],
 		highLow: { high: string; low: string } | undefined,
 	) => this.overlays.setLevels(levels, highLow)
-	setPriceMarkers = (markers: readonly PriceMarker[]) => this.overlays.setMarkers(markers)
 	setWatermark = (text: string | undefined) => this.overlays.setWatermark(text)
 	onViewport = (listener: (key: string, view: SavedView) => void) =>
 		this.viewport.onSave(listener)

@@ -6,7 +6,7 @@ import type { ChartColors } from '@/shared/charts'
 import type { Bar } from '../../engine/bar'
 import { rgbaToCss } from '../../engine/colors'
 import type { ChartSettings } from '../../state/chart-settings'
-import type { PriceLevel, PriceMarker } from '../layer-types'
+import type { PriceLevel } from '../layer-types'
 import type { MainSeries } from '../main-series'
 
 import { ChartWatermark } from './chart-watermark'
@@ -27,8 +27,6 @@ export class PriceOverlays {
 	private levels: PriceLevel[] = []
 	private titles: HighLowTitles | undefined
 	private levelLines: IPriceLine[] = []
-	private markers: PriceMarker[] = []
-	private markerLines: IPriceLine[] = []
 	private readonly watermark: ChartWatermark
 	private readonly extremes = new FrameScheduler(() => this.applyLevels())
 
@@ -47,11 +45,6 @@ export class PriceOverlays {
 		this.applyLevels()
 	}
 
-	setMarkers(markers: readonly PriceMarker[]): void {
-		this.markers = [...markers]
-		this.applyMarkers()
-	}
-
 	setWatermark(text: string | undefined): void {
 		this.watermark.setText(text)
 		this.applyWatermark()
@@ -62,13 +55,11 @@ export class PriceOverlays {
 	}
 
 	forgetLines(): void {
-		this.markerLines = []
 		this.levelLines = []
 	}
 
 	applyAll(): void {
 		this.applyLevels()
-		this.applyMarkers()
 		this.applyWatermark()
 	}
 
@@ -85,19 +76,6 @@ export class PriceOverlays {
 		const levels = shownLevels(this.levels, scales, this.titles, extremes)
 		const color = rgbaToCss(canvas.levelColor)
 		this.levelLines = replacePriceLines(main, this.levelLines, levels, color, LineStyle.Dotted)
-	}
-
-	private applyMarkers(): void {
-		const { main, settings } = this.scene()
-		if (!main) return
-		const color = rgbaToCss(settings.canvas.markerColor)
-		this.markerLines = replacePriceLines(
-			main,
-			this.markerLines,
-			this.markers,
-			color,
-			LineStyle.Dashed,
-		)
 	}
 
 	private applyWatermark(): void {

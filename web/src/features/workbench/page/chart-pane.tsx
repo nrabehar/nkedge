@@ -143,7 +143,6 @@ export const ChartPane = ({
 			digits={priceDigits(bars.at(-1)?.close)}
 			chartType={state.chartType}
 			volume={state.volume}
-			markers={alerts.markers}
 			scale={state.scale}
 			scaleOptions={state.scaleOptions}
 			onScale={(scale) => update((current) => ({ ...current, scale }))}
@@ -209,6 +208,7 @@ export const ChartPane = ({
 			syncCursor={state.sync.cursor}
 			tools={tools}
 			trades={trades}
+			alerts={replaying || !sameMoney ? undefined : alerts.book}
 			trend={
 				replaying ? undefined : (
 					<TrendFrames

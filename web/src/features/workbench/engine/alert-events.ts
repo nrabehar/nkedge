@@ -1,48 +1,6 @@
-import { resolveParams, run } from '@nkedge/script'
-import type { Analysis, Value } from '@nkedge/script'
+import type { Analysis } from '@nkedge/script'
 
 import type { ScriptCondition } from '../state/alert-schema'
-
-import type { Bar } from './bar'
-import { NO_FRAMES } from './frames'
-import type { FrameSet } from './frames'
-import { runSymbol } from './script-symbol'
-import type { ScriptSymbol } from './script-symbol'
-import type { ScriptEvent } from './alert-eval'
-import { toCandles } from './run-script'
-
-const orderText = (action: string, side: string | undefined, label: string): string => {
-	const verb = action === 'enter' ? 'Enter' : action === 'exit' ? 'Exit' : 'Cancel'
-	return [verb, side, label].filter((part) => part !== undefined && part !== '').join(' ')
-}
-
-export const scriptEvents = (
-	analysis: Analysis,
-	condition: ScriptCondition,
-	bars: readonly Bar[],
-	step: number,
-	symbol: ScriptSymbol,
-	frames: FrameSet = NO_FRAMES,
-): ScriptEvent[] => {
-	if (bars.length === 0) return []
-	const params: Record<string, Value> = resolveParams(analysis.params, condition.params)
-	const result = run(analysis, toCandles(bars), {
-		params,
-		frames,
-		liveLastBar: true,
-		symbol: runSymbol(symbol, step, bars),
-	})
-	if (result.error) return []
-	if (condition.source === 'alerts') {
-		return result.alerts
-			.filter((item) => condition.title === undefined || item.title === condition.title)
-			.map((item) => ({ bar: item.bar, text: item.message }))
-	}
-	return result.orders
-		.filter((item) => item.action !== 'cancel')
-		.filter((item) => condition.title === undefined || item.label === condition.title)
-		.map((item) => ({ bar: item.bar, text: orderText(item.action, item.side, item.label) }))
-}
 
 export const alertTitles = (analysis: Analysis, source: ScriptCondition['source']): string[] => {
 	const titles = analysis.outputs

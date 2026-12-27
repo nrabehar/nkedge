@@ -3,12 +3,7 @@ import { z } from 'zod'
 import { PRICE_SIDES } from '../api/chart-api'
 import { resolutionSchema } from '../engine/resolutions'
 
-import {
-	alertLogSchema,
-	alertOptionsSchema,
-	alertRuleSchema,
-	DEFAULT_ALERT_OPTIONS,
-} from './alert-schema'
+import { alertRuleSchema } from './alert-schema'
 import { paramValueSchema } from './param-schema'
 import { newAccount, paperSchema } from './paper-schema'
 
@@ -196,8 +191,6 @@ export const workbenchStateSchema = z.object({
 	compare: z.array(watchItemSchema).default([]),
 	templates: z.array(templateSchema).default([]),
 	alerts: z.array(alertRuleSchema).default([]),
-	alertLog: z.array(alertLogSchema).default([]),
-	alertOptions: alertOptionsSchema.default(DEFAULT_ALERT_OPTIONS),
 	panels: z.object({
 		watchlist: z.boolean(),
 		editor: z.boolean(),
@@ -260,8 +253,6 @@ export const DEFAULT_STATE: WorkbenchState = {
 	compare: [],
 	templates: [],
 	alerts: [],
-	alertLog: [],
-	alertOptions: DEFAULT_ALERT_OPTIONS,
 	panels: {
 		watchlist: false,
 		editor: false,

@@ -44,8 +44,6 @@ export type ChartSpot = {
 	drawing: string | undefined
 }
 
-export type PriceMarker = { price: number; title: string }
-
 export type CompareInput = {
 	id: string
 	symbol: string

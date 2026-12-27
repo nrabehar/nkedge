@@ -31,6 +31,7 @@ import { Fragment } from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { ThemeMenu } from '@/shared/theme/theme-menu'
+import { NotificationBell } from '#/notifications'
 import { SaveState } from '@/shared/workspace'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
@@ -305,6 +306,7 @@ export const TopToolbar = ({
 					<TooltipContent>{toolbar.fullscreen}</TooltipContent>
 				</Tooltip>
 				<SaveState quiet />
+				<NotificationBell />
 				<ThemeMenu />
 			</div>
 		</header>

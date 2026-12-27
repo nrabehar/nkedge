@@ -1,59 +1,72 @@
 import { useMemo, useState } from 'react'
 
-import { scriptChoices } from '../engine/alert-choices'
-import type { AlertRule } from '../state/alert-schema'
+import { useAlerts, useRemoveAlert, useUpdateAlert } from '#/notifications'
+import type { NewAlert, ServerAlert } from '#/notifications'
+
+import type { AlertBook } from '../components/chart-view/alert-lines'
+import { workbenchCopy } from '../copy'
+import { indicatorChoices } from '../engine/alert-choices'
+import { priceDigits } from '../engine/format'
 import { useChartSettings } from '../state/chart-settings-store'
 import type { WorkbenchState } from '../state/workbench-state'
 
-export const useAlertForm = (state: WorkbenchState, symbol: string | undefined) => {
-	const [alertForm, setAlertForm] = useState<{ editing: AlertRule | undefined; price?: number }>()
+const NONE: readonly ServerAlert[] = []
 
+export const useAlertForm = (state: WorkbenchState) => {
+	const [alertForm, setAlertForm] = useState<{
+		editing: ServerAlert | undefined
+		price?: number
+	}>()
 	const { lines, onlyActive } = useChartSettings().alerts
+	const all = useAlerts().data ?? NONE
+	const { mutate: change } = useUpdateAlert()
+	const { mutate: remove } = useRemoveAlert()
+	const { instrumentId, indicators, scripts, price } = state
 
-	const markers = useMemo(
-		() =>
-			lines
-				? state.alerts.flatMap((rule) =>
-						(rule.enabled || !onlyActive) &&
-						rule.instrumentId === state.instrumentId &&
-						rule.condition.kind === 'price'
-							? [{ price: rule.condition.level, title: rule.name }]
-							: [],
+	const book = useMemo(
+		(): AlertBook => ({
+			alerts: lines
+				? all.filter(
+						(alert) =>
+							alert.instrumentId === instrumentId &&
+							alert.condition.kind === 'price' &&
+							(alert.enabled || !onlyActive),
 					)
-				: [],
-		[state.alerts, state.instrumentId, lines, onlyActive],
+				: NONE,
+			onMove: (alert, level) => {
+				if (alert.condition.kind !== 'price') return
+				change({ id: alert.id, patch: { condition: { ...alert.condition, level } } })
+			},
+			onRemove: (alert) => remove(alert.id),
+		}),
+		[all, instrumentId, lines, onlyActive, change, remove],
 	)
 
-	const alertContext = useMemo(() => {
-		const editingRule = alertForm?.editing
-		if (editingRule) {
-			return {
-				instrumentId: editingRule.instrumentId,
-				symbol: editingRule.symbol,
-				resolution: editingRule.resolution,
-				price: editingRule.price,
-			}
-		}
-		return state.instrumentId !== undefined && symbol !== undefined
-			? {
-					instrumentId: state.instrumentId,
-					symbol,
-					resolution: state.resolution,
-					price: state.price,
-				}
-			: undefined
-	}, [alertForm, state.instrumentId, state.resolution, state.price, symbol])
+	const choices = useMemo(
+		() => indicatorChoices(indicators, scripts, price, workbenchCopy.alerts.sources),
+		[indicators, scripts, price],
+	)
 
-	const alertChoices = useMemo(() => {
-		const existing = alertForm?.editing?.condition
-		return scriptChoices(
-			state.indicators,
-			state.scripts,
-			existing?.kind === 'script' ? existing : undefined,
-		)
-	}, [alertForm, state.indicators, state.scripts])
+	const initialAt = (level: number | undefined): NewAlert => ({
+		name: '',
+		instrumentId: instrumentId ?? null,
+		resolution: state.resolution,
+		condition: {
+			kind: 'price',
+			level: level === undefined ? 0 : Number(level.toFixed(priceDigits(level))),
+			direction: 'crossing',
+			price,
+		},
+	})
 
-	return { alertForm, setAlertForm, markers, alertContext, alertChoices }
+	return {
+		alertForm,
+		setAlertForm,
+		book,
+		choices,
+		initialAt,
+		active: all.filter((alert) => alert.enabled && alert.instrumentId === instrumentId).length,
+	}
 }
 
 export type AlertForm = ReturnType<typeof useAlertForm>

@@ -2,7 +2,7 @@ import { LineStyle } from 'lightweight-charts'
 import type { IPriceLine } from 'lightweight-charts'
 
 import type { ChartSettings } from '../../state/chart-settings'
-import type { PriceLevel, PriceMarker } from '../layer-types'
+import type { PriceLevel } from '../layer-types'
 import type { MainSeries } from '../main-series'
 
 type Extremes = { high: number; low: number }
@@ -11,7 +11,7 @@ type HighLowTitles = { high: string; low: string }
 export const replacePriceLines = (
 	main: MainSeries,
 	previous: readonly IPriceLine[],
-	lines: readonly PriceMarker[],
+	lines: readonly PriceLevel[],
 	color: string,
 	lineStyle: LineStyle,
 ): IPriceLine[] => {

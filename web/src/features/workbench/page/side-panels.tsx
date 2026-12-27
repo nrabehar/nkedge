@@ -14,13 +14,6 @@ import { SymbolInfoPanel } from '../components/symbol-info-panel'
 import { WatchlistPanel } from '../components/watchlist-panel'
 import { priceDigits } from '../engine/format'
 import { dayStats } from '../engine/symbol-info'
-import {
-	clearAlertLog,
-	removeAlert,
-	restartAlert,
-	setAlertOptions,
-	updateAlert,
-} from '../state/alert-state'
 import { setGuideOpen, useGuideOpen } from '../state/guide-store'
 import { closeOtherPanels, toggleSidePanel } from '../state/toggles'
 import { workbenchStore } from '../state/workbench-store'
@@ -30,6 +23,7 @@ import type { WorkbenchState } from '../state/workbench-state'
 import { NEW_DRAWING, toWatchItem } from './helpers'
 import { watchActions } from './watch-actions'
 import type { AlertForm } from './use-alert-form'
+import { useAlertMove } from './use-alert-move'
 import type { ChartData } from './use-chart-data'
 import type { DialogState } from './use-dialogs'
 import type { DrawingSession } from './use-drawing-session'
@@ -54,6 +48,7 @@ type Props = {
 export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => {
 	const lockedIds = lockedIndicatorIds(state.indicators, state.drawingOptions.lockIndicators)
 	const guiding = useGuideOpen()
+	const older = useAlertMove(state)
 	const signals = useCan('use_signals')
 	const fundamentals = useCan('use_fundamentals')
 	const instrument = data.instrument.data
@@ -61,21 +56,13 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 		<>
 			{state.panels.alerts && (
 				<AlertsPanel
-					rules={state.alerts}
-					log={state.alertLog}
-					options={state.alertOptions}
-					scripts={state.scripts}
+					instrumentId={state.instrumentId}
+					symbol={data.symbol}
+					stuck={older.left}
+					onMoveStuck={older.move}
+					onForgetStuck={older.forgetAll}
 					onCreate={() => alerts.setAlertForm({ editing: undefined })}
-					onEdit={(rule) => alerts.setAlertForm({ editing: rule })}
-					onToggle={(rule) =>
-						update((current) =>
-							updateAlert(current, rule.id, { enabled: !rule.enabled }),
-						)
-					}
-					onRestart={(rule) => update((current) => restartAlert(current, rule.id))}
-					onRemove={(rule) => update((current) => removeAlert(current, rule.id))}
-					onClearLog={() => update(clearAlertLog)}
-					onOptions={(change) => update((current) => setAlertOptions(current, change))}
+					onEdit={(alert) => alerts.setAlertForm({ editing: alert })}
 					onClose={close('alerts')}
 				/>
 			)}
@@ -180,7 +167,7 @@ export const SidePanels = ({ state, data, session, alerts, dialogs }: Props) => 
 			)}
 			<SideRail
 				panels={state.panels}
-				activeAlerts={state.alerts.filter((rule) => rule.enabled).length}
+				activeAlerts={alerts.active}
 				onPanel={(panel) =>
 					update((current) =>
 						toggleSidePanel(

@@ -210,7 +210,6 @@ export const ExtraPane = ({ state, index }: Props) => {
 				digits={priceDigits(bars.at(-1)?.close)}
 				chartType={pane.chartType}
 				volume={state.volume}
-				markers={NO_ARRAY}
 				scale={state.scale}
 				scaleOptions={state.scaleOptions}
 				onScale={noop}

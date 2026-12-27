@@ -19,6 +19,7 @@ export const UI_SCALES = ['87.5', '100', '112.5', '125', '150'] as const
 export const MOTIONS = ['system', 'reduce'] as const
 
 export const MIN_TEXT_SIZE = 9
+export const MAX_POLL_SECONDS = 3600
 export const MAX_TEXT_SIZE = 20
 export const MAX_PRECISION = 10
 export const MAX_MARGIN = 45
@@ -39,11 +40,6 @@ export const MAX_COMPARE = 20
 export const MAX_PALETTE = 12
 export const MIN_REPLAY_STEP = 50
 export const MAX_REPLAY_STEP = 10_000
-export const MIN_PITCH = 100
-export const MAX_PITCH = 4000
-export const MIN_SOUND_LENGTH = 50
-export const MAX_SOUND_LENGTH = 3000
-export const MAX_POLL_SECONDS = 3600
 export const MIN_EDITOR_FONT = 10
 export const MAX_EDITOR_FONT = 28
 export const MAX_COMMAND_RESULTS = 20
@@ -166,10 +162,6 @@ const dataSchema = z.object({
 const alertsSchema = z.object({
 	lines: z.boolean().default(true),
 	onlyActive: z.boolean().default(true),
-	pitch: z.number().int().min(MIN_PITCH).max(MAX_PITCH).default(880),
-	volume: percent(20),
-	length: z.number().int().min(MIN_SOUND_LENGTH).max(MAX_SOUND_LENGTH).default(450),
-	poll: seconds(2, 10),
 })
 
 const interfaceSchema = z.object({

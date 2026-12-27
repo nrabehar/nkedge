@@ -71,7 +71,7 @@ export const workbenchCopy = {
 			},
 			alert: {
 				title: 'Be told when a price is reached',
-				hint: 'Choose the price. The alert works while this page is open.',
+				hint: 'Choose the price. You are told even when this page is closed.',
 			},
 			practice: {
 				title: 'Practise without real money',
@@ -588,12 +588,7 @@ export const workbenchCopy = {
 			visibility: 'Chart line visibility',
 			lines: 'Alert lines',
 			onlyActive: 'Only active alerts',
-			poll: 'Check alerts every',
-			pitch: 'Pitch',
-			hertz: 'Hz',
-			volume: 'Volume',
-			length: 'Length',
-			test: 'Play the sound',
+			reach: 'Sounds, phone and email',
 		},
 		interface: {
 			reading: 'Reading',
@@ -1012,67 +1007,35 @@ export const workbenchCopy = {
 	},
 	alerts: {
 		title: 'Alerts',
-		create: 'Create alert',
-		edit: 'Edit alert',
-		close: 'Close',
-		tabs: { rules: 'Alerts', log: 'Log' },
-		empty: 'No alert yet. Create one to be told when the price or a script condition triggers.',
-		emptyLog: 'Nothing has triggered yet.',
-		enable: 'Resume',
-		disable: 'Pause',
-		restart: 'Restart',
-		remove: 'Delete',
-		clearLog: 'Clear the log',
-		triggered: (count: number) => (count === 1 ? 'Triggered once' : `Triggered ${count} times`),
-		never: 'Never triggered',
-		status: { active: 'Active', paused: 'Paused', stopped: 'Stopped' },
-		fired: {
-			up: (level: string) => `Price crossed up through ${level}`,
-			down: (level: string) => `Price crossed down through ${level}`,
+		create: 'Create an alert',
+		here: 'This market',
+		everywhere: 'All markets',
+		scope: 'Alerts to show',
+		none: 'No alert yet. Alerts keep watching when this page is closed.',
+		noneHere: (symbol: string) =>
+			`No alert on ${symbol}. Alerts keep watching when this page is closed.`,
+		error: 'Your alerts could not be loaded.',
+		retry: 'Try again',
+		today: 'Rang today',
+		reach: 'Choose how alerts reach you',
+		sources: {
+			alerts: (script: string) => script,
+			orders: (script: string) => `${script} (orders)`,
 		},
-		options: {
-			sound: 'Play a sound',
-			notify: 'Desktop notifications',
-			blocked: 'Notifications are blocked in this browser.',
-		},
-		summary: {
-			crossing: (level: string) => `Price crossing ${level}`,
-			up: (level: string) => `Price crossing up ${level}`,
-			down: (level: string) => `Price crossing down ${level}`,
-			alerts: (script: string, title: string | undefined) =>
-				title === undefined ? `${script}: any alert` : `${script}: ${title}`,
-			orders: (script: string, title: string | undefined) =>
-				title === undefined ? `${script}: any order` : `${script}: ${title}`,
-			missing: 'Script not found',
-		},
-		dialog: {
-			description: 'Be notified when the price crosses a level or a script condition is met.',
-			name: 'Name',
-			condition: 'Condition',
-			kinds: { price: 'Price', alerts: 'Script alert', orders: 'Strategy order' },
-			direction: 'Trigger when the price is',
-			directions: { crossing: 'Crossing', up: 'Crossing up', down: 'Crossing down' },
-			level: 'Level',
-			script: 'Script on the chart',
-			title: 'Condition',
-			anyAlert: 'Any alert',
-			anyOrder: 'Any order',
-			noScripts: 'Add an indicator with alerts, or a strategy, to the chart first.',
-			noAlerts: 'This script has no alert condition.',
-			trigger: 'Frequency',
-			triggers: {
-				once: 'Only once',
-				perBar: 'Once per bar',
-				perBarClose: 'Once per bar close',
-			},
-			on: (symbol: string, timeframe: string) => `${symbol} · ${timeframe}`,
-			save: 'Save',
-			cancel: 'Cancel',
-			defaultName: (symbol: string) => `Alert on ${symbol}`,
-			message: 'Message',
-			messagePlaceholder: 'Optional custom message',
-			messageHint:
-				'Placeholders: {{symbol}}, {{interval}}, {{time}}, {{level}} and {{text}} (the default message).',
+		moved: (count: number) =>
+			count === 1
+				? 'Your alert now works even when this page is closed.'
+				: `Your ${count} alerts now work even when this page is closed.`,
+		stuck: (count: number) =>
+			count === 1
+				? '1 older alert could not be moved and no longer rings.'
+				: `${count} older alerts could not be moved and no longer ring.`,
+		moveAgain: 'Move again',
+		forget: 'Delete them',
+		line: {
+			handle: (name: string, price: string) => `Alert ${name} at ${price}`,
+			remove: 'Delete this alert',
+			drag: 'Drag to move, or use the up and down arrows',
 		},
 	},
 	status: {
