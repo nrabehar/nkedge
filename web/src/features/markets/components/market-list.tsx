@@ -7,7 +7,8 @@ import { SMALL_SCREEN } from '$/small-screen'
 import { useMediaQuery } from '$/use-media-query'
 import { useNow } from '$/use-now'
 import { Button } from '@ui/button'
-import { PageNotice } from '@ui/page-layout'
+import { PageLoading, PageNotice } from '@ui/page-layout'
+import { Status } from '@ui/status'
 
 import type { Board, View, ViewQuery } from '../api/schemas'
 import { marketsCopy as copy } from '../copy'
@@ -114,7 +115,16 @@ export const MarketList = ({
 				onChange={patch}
 				onText={(q) => onSearch({ ...search, q: q === '' ? undefined : q })}
 			/>
-			{rows.length === 0 && !(scanning && scan.isPending) && (
+			{scanning && scan.isPending && <PageLoading />}
+			{scanning && scan.isError && !scan.data && (
+				<div className="flex items-center gap-3">
+					<Status level="critical">{copy.scan.failed}</Status>
+					<Button size="sm" variant="outline" onClick={() => void scan.refetch()}>
+						{copy.retry}
+					</Button>
+				</div>
+			)}
+			{rows.length === 0 && !(scanning && !scan.data) && (
 				<PageNotice
 					title={text ? copy.scan.notFound : copy.scan.none.title}
 					action={

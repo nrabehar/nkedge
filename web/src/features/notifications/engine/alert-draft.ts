@@ -45,6 +45,8 @@ export type AlertDraft = {
 	turns: ConditionOf<'bias'>['turns']
 	strength: string
 	silentMinutes: string
+	list: Pick<ConditionOf<'scan'>, 'viewId' | 'viewName'> | undefined
+	listChange: ConditionOf<'scan'>['change']
 	trigger: AlertTrigger
 	message: string
 	urgent: boolean
@@ -109,6 +111,8 @@ export const emptyDraft = (kind: AlertKind = 'price'): AlertDraft => ({
 	turns: 'either',
 	strength: '0.15',
 	silentMinutes: '15',
+	list: undefined,
+	listChange: 'joins',
 	trigger: REPEATS_BY_KIND[kind][0] ?? 'once',
 	message: '',
 	urgent: false,
@@ -165,6 +169,11 @@ const fieldsOf = (condition: AlertCondition): Partial<AlertDraft> => {
 			return { turns: condition.turns, strength: String(condition.strength) }
 		case 'silence':
 			return { silentMinutes: String(condition.minutes) }
+		case 'scan':
+			return {
+				list: { viewId: condition.viewId, viewName: condition.viewName },
+				listChange: condition.change,
+			}
 	}
 }
 
@@ -271,6 +280,8 @@ export const conditionOf = (draft: AlertDraft): AlertCondition | undefined => {
 			return { kind: 'bias', turns: draft.turns, strength: Number(draft.strength) }
 		case 'silence':
 			return { kind: 'silence', minutes: Number(draft.silentMinutes) }
+		case 'scan':
+			return draft.list && { kind: 'scan', ...draft.list, change: draft.listChange }
 	}
 }
 

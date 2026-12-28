@@ -9,6 +9,7 @@ import {
   notFound,
 } from '@common/errors/api.errors';
 import { LIVE_RESOLUTIONS, resolutionSeconds } from '#/market-data';
+import { MarketBoardService } from '#/market-scanner';
 import { PrismaService } from '@core/database';
 import type { Principal } from '@core/principal';
 import type { Prisma } from '$prisma/client';
@@ -75,6 +76,7 @@ export class AlertsService {
     private readonly settings: NotificationSettingsService,
     private readonly preferences: PreferencesService,
     private readonly notifier: Notifier,
+    private readonly boards: MarketBoardService,
   ) {}
 
   async list(
@@ -228,6 +230,12 @@ export class AlertsService {
       if (condition.kind === 'indicator') {
         await this.requireHistory(instrumentId, input.resolution ?? '');
       }
+    }
+    if (
+      condition.kind === 'scan' &&
+      !(await this.boards.hasView(principal, condition.viewId))
+    ) {
+      throw notFound('view_not_found');
     }
     if (!(await this.access.allows(principal, condition.kind, instrumentId))) {
       throw forbidden('alert_not_allowed');

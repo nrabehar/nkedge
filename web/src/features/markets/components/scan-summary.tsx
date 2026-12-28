@@ -6,6 +6,8 @@ import { marketsCopy } from '../copy'
 import { conditionText } from '../engine/condition-text'
 import { useRemoveView, useSaveView } from '../hooks/use-markets'
 
+import { ListAlertButton } from './list-alert-button'
+
 const { scan: copy, views: viewCopy } = marketsCopy
 
 export const ScanSummary = ({
@@ -43,6 +45,7 @@ export const ScanSummary = ({
 				</p>
 			)}
 			<div className="flex flex-wrap items-center gap-2">
+				{view && !edited && conditions.length > 0 && <ListAlertButton view={view} />}
 				{edited && (
 					<Button size="sm" variant="ghost" onClick={onReset}>
 						{view ? viewCopy.reset : copy.clear}

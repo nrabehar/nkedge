@@ -12,7 +12,12 @@ import { AlertBook } from './alert-book.service';
 import type { WatchedAlert } from './watched-alert';
 
 const ACCESS_LIFE_MS = 60_000;
-const REPEATING: ReadonlySet<string> = new Set(['price', 'move', 'indicator']);
+const REPEATING: ReadonlySet<string> = new Set([
+  'price',
+  'move',
+  'indicator',
+  'scan',
+]);
 
 export interface Firing {
   type: NotificationType;

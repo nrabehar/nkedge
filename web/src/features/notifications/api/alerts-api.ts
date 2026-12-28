@@ -10,6 +10,7 @@ export const ALERT_KINDS = [
 	'release',
 	'bias',
 	'silence',
+	'scan',
 ] as const
 export type AlertKind = (typeof ALERT_KINDS)[number]
 
@@ -67,6 +68,12 @@ export const conditionSchema = z.discriminatedUnion('kind', [
 		strength: z.number(),
 	}),
 	z.object({ kind: z.literal('silence'), minutes: z.number() }),
+	z.object({
+		kind: z.literal('scan'),
+		viewId: z.string(),
+		viewName: z.string(),
+		change: z.enum(['joins', 'leaves', 'both']),
+	}),
 ])
 export type AlertCondition = z.infer<typeof conditionSchema>
 export type ConditionOf<Kind extends AlertKind> = Extract<AlertCondition, { kind: Kind }>
@@ -78,6 +85,7 @@ export const STOP_REASONS = [
 	'too_often',
 	'script_error',
 	'no_access',
+	'list_removed',
 ] as const
 export type StopReason = (typeof STOP_REASONS)[number]
 

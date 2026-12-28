@@ -4,6 +4,7 @@ import {
 	IconBolt,
 	IconCalendarEvent,
 	IconChartLine,
+	IconListSearch,
 	IconPlugConnectedX,
 	IconScale,
 	IconSettings,
@@ -25,6 +26,7 @@ const ICONS: Readonly<Record<NotificationType, typeof IconBell>> = {
 	indicator: IconChartLine,
 	release: IconCalendarEvent,
 	bias: IconScale,
+	scan: IconListSearch,
 	data: IconPlugConnectedX,
 	system: IconSettings,
 }

@@ -4,6 +4,7 @@ export const NOTIFICATION_TYPES = [
   'signal',
   'release',
   'bias',
+  'scan',
   'data',
   'system',
 ] as const;

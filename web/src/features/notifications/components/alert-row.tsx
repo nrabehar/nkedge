@@ -21,6 +21,7 @@ const LEVEL: Readonly<Record<StopReason, StatusLevel>> = {
 	expired: 'off',
 	too_often: 'warning',
 	script_error: 'critical',
+	list_removed: 'warning',
 	no_access: 'warning',
 }
 

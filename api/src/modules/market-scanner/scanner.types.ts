@@ -84,3 +84,15 @@ export interface Comparison {
     needed: number;
   };
 }
+
+interface ScannedList extends ScanResult {
+  id: string;
+  name: string | null;
+  asks: string;
+}
+
+export interface ScannedLists {
+  computedAt: number | null;
+  markets: Map<string, string>;
+  lists: Map<string, ScannedList>;
+}
