@@ -117,9 +117,13 @@ export const CloseForm = ({ trade, exit, price, moneyPerPoint, onClose }: CloseF
 			<PriceField
 				label={copy.result}
 				hint={
-					computed === null
+					perUnit === null
 						? copy.resultUnknown
-						: copy.resultHint(formatMoney(computed, trade.currency, { signed: true }))
+						: computed === null
+							? copy.resultLater
+							: copy.resultHint(
+									formatMoney(computed, trade.currency, { signed: true }),
+								)
 				}
 				value={result}
 				error={resultBad ? wrong.number : undefined}

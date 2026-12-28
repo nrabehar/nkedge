@@ -53,7 +53,7 @@ export const JournalPage = ({ search, onChange }: JournalPageProps) => {
 	const importTrades = () => setOpened(usable ? { kind: 'import' } : { kind: 'account' })
 
 	return (
-		<>
+		<div className="flex flex-col gap-6">
 			<PageHeader
 				title={journalCopy.title}
 				description={accounts.length === 0 ? undefined : journalCopy.description}
@@ -178,6 +178,6 @@ export const JournalPage = ({ search, onChange }: JournalPageProps) => {
 			{opened?.kind === 'limits' && settings.data && (
 				<LimitsForm settings={settings.data} onClose={close} />
 			)}
-		</>
+		</div>
 	)
 }

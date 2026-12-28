@@ -134,15 +134,16 @@ export class JournalIntake {
         externalId,
       },
     });
+    if (exitAt && exitPrice !== undefined) {
+      await this.book.addExit(row.id, {
+        at: exitAt < trade.entryAt ? trade.entryAt : exitAt,
+        price: exitPrice,
+        reason: 'manual',
+        estimated: false,
+        result: profit,
+      });
+    }
     await this.book.recompute(row.id);
-    if (!exitAt || exitPrice === undefined) return;
-    await this.book.addExit(row.id, {
-      at: exitAt < trade.entryAt ? trade.entryAt : exitAt,
-      price: exitPrice,
-      reason: 'manual',
-      estimated: false,
-      result: profit,
-    });
   }
 
   private async chartAccount(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  impliedRisk,
   levelsProblem,
   profit,
   riskMoney,
@@ -86,5 +87,22 @@ describe('totals of a trade', () => {
 
   it('keeps the result unknown when one part has no rate', () => {
     expect(totalsOf(1, [exit({ result: null })], 0).result).toBeNull();
+  });
+});
+
+describe('risk read from a broker result', () => {
+  const terms = { ...long, contractSize: 1 };
+  const [entry, size] = [terms.entryPrice, terms.size];
+
+  it('uses the money the broker really gave for the move', () => {
+    const exits = [{ price: entry + 20, size, result: 400 }];
+    expect(impliedRisk(terms, entry - 10, exits)).toBe(200);
+  });
+
+  it('stays silent when the move is too small or contradicts the result', () => {
+    const near = [{ price: entry + 0.1, size, result: 3 }];
+    const odd = [{ price: entry + 20, size, result: -400 }];
+    expect(impliedRisk(terms, entry - 10, near)).toBeNull();
+    expect(impliedRisk(terms, entry - 10, odd)).toBeNull();
   });
 });

@@ -33,8 +33,9 @@ const textCell = (value: string): string => {
 
 const numberCell = (value: number | null): string => (value === null ? '' : String(value))
 
-const line = (trade: JournalTrade): string =>
-	[
+const line = (trade: JournalTrade): string => {
+	const result = trade.status === 'open' && trade.exits.length === 0 ? null : trade.result
+	return [
 		trade.id,
 		textCell(trade.symbol),
 		trade.side,
@@ -47,9 +48,9 @@ const line = (trade: JournalTrade): string =>
 		numberCell(trade.target),
 		trade.exitAt ?? '',
 		numberCell(trade.status === 'closed' ? trade.exitPrice : null),
-		numberCell(trade.result === null ? null : Number((trade.result + trade.fees).toFixed(8))),
+		numberCell(result === null ? null : Number((result + trade.fees).toFixed(8))),
 		numberCell(trade.fees),
-		numberCell(trade.result),
+		numberCell(result),
 		trade.currency,
 		trade.exitReason ?? '',
 		trade.estimated ? 'yes' : 'no',
@@ -57,6 +58,7 @@ const line = (trade: JournalTrade): string =>
 		textCell(trade.tags.join('|')),
 		textCell(trade.notes),
 	].join(',')
+}
 
 export const tradesToCsv = (trades: readonly JournalTrade[]): string =>
 	`\uFEFF${[HEADER.join(','), ...trades.map(line)].join('\n')}\n`

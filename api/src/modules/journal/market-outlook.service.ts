@@ -33,9 +33,7 @@ export const pushOf = (
   };
 };
 
-export const distinctReleases = (
-  releases: readonly ReleaseView[],
-): ReleaseView[] => {
+const distinctReleases = (releases: readonly ReleaseView[]): ReleaseView[] => {
   const seen = new Map<string, ReleaseView>();
   for (const release of releases) {
     const key = `${release.subject}|${release.scheduledAt}`;

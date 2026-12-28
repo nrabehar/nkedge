@@ -160,7 +160,7 @@ export const journalCopy = {
 	saved: {
 		added: 'Trade added',
 		changed: 'Trade updated',
-		closed: 'Trade closed',
+		closed: 'Exit recorded',
 		deleted: 'Trade deleted',
 		reopened: 'Trade open again',
 		keptOpen: 'Trade kept open',
@@ -349,6 +349,7 @@ export const journalCopy = {
 		at: 'Closed at',
 		result: 'Profit at your broker, before fees',
 		resultHint: (value: string) => `Leave empty to use our calculation: ${value}.`,
+		resultLater: 'Leave empty to use our calculation.',
 		resultUnknown: 'We cannot compute it without the currency rate.',
 		submit: 'Close the trade',
 		submitPart: 'Close this part',

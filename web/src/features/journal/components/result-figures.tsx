@@ -1,14 +1,11 @@
 import { journalCopy } from '../copy'
-import { formatMoney, formatShare, formatTimes, toneOf } from '../engine/format'
+import { formatMoney, formatMultiple, formatShare, formatTimes, toneOf } from '../engine/format'
 import type { ResultStats } from '../engine/results'
 import { Figure } from './figure'
 
 const copy = journalCopy.results
 
 const whole = (share: number): string => formatShare(share * 100, 0)
-
-const signedTimes = (value: number): string =>
-	`${value < 0 ? '−' : '+'}${formatTimes(Math.abs(value))}`
 
 export const ResultFigures = ({ stats, currency }: { stats: ResultStats; currency: string }) => {
 	const money = (value: number, signed = true) => formatMoney(value, currency, { signed })
@@ -27,10 +24,12 @@ export const ResultFigures = ({ stats, currency }: { stats: ResultStats; currenc
 				detail={
 					<>
 						{stats.averageR !== undefined && (
-							<span>{copy.expectancyR(signedTimes(stats.averageR))}</span>
+							<span className="block">
+								{copy.expectancyR(formatMultiple(stats.averageR))}
+							</span>
 						)}
 						{stats.expectancyRange && (
-							<span>
+							<span className="block">
 								{copy.winRange(
 									money(stats.expectancyRange[0]),
 									money(stats.expectancyRange[1]),

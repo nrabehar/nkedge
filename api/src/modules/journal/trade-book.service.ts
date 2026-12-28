@@ -6,7 +6,7 @@ import { Prisma } from '$prisma/client';
 import { exitFacts, numberOrNull, tradeInclude } from './journal-views';
 import type { TradeRow } from './journal-views';
 import { MarketPrices } from './market-prices.service';
-import { profit, riskMoney, sideOf, totalsOf } from './trade-math';
+import { impliedRisk, profit, riskMoney, sideOf, totalsOf } from './trade-math';
 
 export interface NewExit {
   at: Date;
@@ -199,14 +199,19 @@ export class TradeBook {
       row.exits.map((exit) => this.rateAt(row, exit.at)),
     );
     const terms = termsOf(row);
+    const given = GIVEN_RESULTS.has(row.source);
+    const stop = numberOrNull(row.initialStop);
     await this.prisma.$transaction([
       this.prisma.journalTrade.update({
         where: { id },
         data: {
-          riskMoney: riskMoney(terms, numberOrNull(row.initialStop), entryRate),
+          riskMoney:
+            (given
+              ? impliedRisk(terms, stop, row.exits.map(exitFacts))
+              : null) ?? riskMoney(terms, stop, entryRate),
         },
       }),
-      ...(GIVEN_RESULTS.has(row.source) ? [] : row.exits).map((exit, index) => {
+      ...(given ? [] : row.exits).map((exit, index) => {
         const rate = rates[index] ?? null;
         return this.prisma.journalExit.update({
           where: { id: exit.id },

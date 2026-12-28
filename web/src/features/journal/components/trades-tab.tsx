@@ -5,7 +5,7 @@ import { PageLoading, PageNotice } from '@ui/page-layout'
 
 import type { JournalTrade } from '../api/journal-api'
 import { journalCopy } from '../copy'
-import { formatMoney, formatStamp, formatTimes, toneOf } from '../engine/format'
+import { formatMoney, formatStamp, formatMultiple, toneOf } from '../engine/format'
 import { filtersOf, isFiltering, type JournalSearch, type SearchPatch } from '../engine/page-search'
 import { useExportTrades } from '../hooks/use-export'
 import { useJournalTrades } from '../hooks/use-journal'
@@ -14,9 +14,12 @@ import { TradeFilterBar } from './trade-filters'
 const copy = journalCopy.trades
 
 const multipleOf = (trade: JournalTrade): string =>
-	trade.result === null || trade.riskMoney === null || trade.riskMoney <= 0
+	trade.status === 'open' ||
+	trade.result === null ||
+	trade.riskMoney === null ||
+	trade.riskMoney <= 0
 		? journalCopy.none
-		: `${trade.result < 0 ? '−' : '+'}${formatTimes(Math.abs(trade.result / trade.riskMoney))}`
+		: formatMultiple(trade.result / trade.riskMoney)
 
 const TradeRow = ({ trade, onOpen }: { trade: JournalTrade; onOpen: () => void }) => {
 	const open = trade.status === 'open'
@@ -58,9 +61,14 @@ const TradeRow = ({ trade, onOpen }: { trade: JournalTrade; onOpen: () => void }
 				{multipleOf(trade)}
 			</td>
 			<td className="py-2.5 pr-2 text-right whitespace-nowrap">
-				<span className={cn('font-data font-medium tabular-nums', toneOf(trade.result))}>
+				<span
+					className={cn(
+						'font-data font-medium tabular-nums',
+						toneOf(open ? null : trade.result),
+					)}
+				>
 					{open
-						? copy.stillOpen
+						? journalCopy.none
 						: trade.result === null
 							? copy.unknown
 							: formatMoney(trade.result, trade.currency, { signed: true })}

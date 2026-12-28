@@ -34,7 +34,7 @@ export const sideOf = (text: string): TradeSide =>
 export const direction = (side: TradeSide): 1 | -1 =>
   side === 'long' ? 1 : -1;
 
-export const clean = (value: number): number => Math.round(value * 1e8) / 1e8;
+const clean = (value: number): number => Math.round(value * 1e8) / 1e8;
 
 export const profit = (
   terms: Omit<TradeTerms, 'size'>,
@@ -60,6 +60,30 @@ export const riskMoney = (
   if (stop === null) return null;
   const loss = profit(terms, terms.size, stop, rate);
   return loss === null || loss >= 0 ? null : -loss;
+};
+
+const LEAST_MOVE = 0.05;
+
+export const impliedRisk = (
+  terms: TradeTerms,
+  stop: number | null,
+  exits: readonly Pick<ExitFacts, 'size' | 'price' | 'result'>[],
+): number | null => {
+  const distance = riskMoney({ ...terms, contractSize: 1 }, stop, 1);
+  if (distance === null) return null;
+  const moved = (exit: Pick<ExitFacts, 'price'>): number =>
+    direction(terms.side) * (exit.price - terms.entryPrice);
+  const widest = exits
+    .toSorted((a, b) => Math.abs(moved(b)) - Math.abs(moved(a)))
+    .at(0);
+  if (!widest || widest.result === null) return null;
+  const move = moved(widest);
+  const perPoint = widest.result / (move * widest.size);
+  const readable =
+    Math.abs(move) * terms.size >= distance * LEAST_MOVE &&
+    Number.isFinite(perPoint) &&
+    perPoint > 0;
+  return readable ? clean(distance * perPoint) : null;
 };
 
 export const levelsProblem = (

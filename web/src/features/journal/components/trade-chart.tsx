@@ -29,7 +29,10 @@ const barAt = (candles: readonly TradeCandle[], iso: string): number => {
 }
 
 const createTradeLayer = (chart: IChartApi) => {
-	const series = chart.addSeries(CandlestickSeries, { priceLineVisible: false })
+	const series = chart.addSeries(CandlestickSeries, {
+		priceLineVisible: false,
+		lastValueVisible: false,
+	})
 	const marks = createSeriesMarkers<Time>(series, [])
 	let shown: { trade: JournalTrade; candles: readonly TradeCandle[] } | undefined
 	let palette: ChartColors | undefined
@@ -132,7 +135,9 @@ const createTradeLayer = (chart: IChartApi) => {
 					close,
 				})),
 			)
-			chart.applyOptions({ timeScale: { timeVisible: true, secondsVisible: false } })
+			chart.applyOptions({
+				timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 3 },
+			})
 			chart.timeScale().fitContent()
 			draw()
 		},

@@ -43,7 +43,7 @@ const Figure = ({
 }) => (
 	<div className="flex min-w-0 flex-col gap-0.5">
 		<dt className="text-xs text-muted-foreground">{label}</dt>
-		<dd className={cn('truncate font-data text-lg font-medium', tone)}>{value}</dd>
+		<dd className={cn('font-data text-base font-medium', tone)}>{value}</dd>
 		<dd className="min-h-4 text-xs text-muted-foreground">{detail}</dd>
 	</div>
 )

@@ -14,7 +14,7 @@ import {
 	formatPrice,
 	formatSize,
 	formatStamp,
-	formatTimes,
+	formatMultiple,
 	toneOf,
 } from '../engine/format'
 import { priceOf, withQuote } from '../engine/position-live'
@@ -53,9 +53,7 @@ const Outcome = ({ trade, live }: { trade: JournalTrade; live: JournalPosition |
 			</span>
 			{trade.riskMoney !== null && trade.riskMoney > 0 && (
 				<span className="text-sm text-muted-foreground">
-					{copy.perRisk(
-						`${value < 0 ? '−' : '+'}${formatTimes(Math.abs(value / trade.riskMoney))}`,
-					)}
+					{copy.perRisk(formatMultiple(value / trade.riskMoney))}
 				</span>
 			)}
 		</p>

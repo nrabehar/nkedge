@@ -89,6 +89,7 @@ const ACTIONS: Readonly<Record<string, string>> = {
 	use_market: 'See markets and charts',
 	use_library: 'Use the script library',
 	use_signals: 'See signals',
+	use_journal: 'Keep a trading journal',
 	use_fundamentals: 'See economic news',
 	use_ai: 'Use AI features',
 	open_admin: 'Open the Admin area',

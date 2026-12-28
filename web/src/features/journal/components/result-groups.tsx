@@ -18,18 +18,33 @@ const FEW = 5
 
 const OPTIONS = BREAKDOWNS.map((value) => ({ value, label: copy.breakdowns[value] }))
 
-const Bar = ({ net, largest }: { net: number; largest: number }) => {
-	const width = (Math.abs(net) / largest) * 50
+type Scale = { zero: number; span: number }
+
+const scaleOf = (groups: readonly GroupRow[]): Scale => {
+	const nets = groups.map((group) => group.net)
+	const low = Math.min(0, ...nets)
+	const span = Math.max(0, ...nets) - low || 1
+	return { zero: (-low / span) * 100, span }
+}
+
+const Bar = ({ net, scale }: { net: number; scale: Scale }) => {
+	const width = (Math.abs(net) / scale.span) * 100
 	return (
 		<span aria-hidden="true" className="relative block h-3">
 			<span
 				className={cn(
 					'absolute inset-y-0',
-					net >= 0 ? 'left-1/2 rounded-r-sm bg-up' : 'right-1/2 rounded-l-sm bg-down',
+					net >= 0 ? 'rounded-r-sm bg-up' : 'rounded-l-sm bg-down',
 				)}
-				style={{ width: `${width}%` }}
+				style={{
+					left: `${net >= 0 ? scale.zero : scale.zero - width}%`,
+					width: `${width}%`,
+				}}
 			/>
-			<span className="absolute -inset-y-1 left-1/2 w-px bg-border" />
+			<span
+				className="absolute -inset-y-1 w-px bg-muted-foreground/60"
+				style={{ left: `${scale.zero}%` }}
+			/>
 		</span>
 	)
 }
@@ -37,12 +52,12 @@ const Bar = ({ net, largest }: { net: number; largest: number }) => {
 const Row = ({
 	group,
 	by,
-	largest,
+	scale,
 	currency,
 }: {
 	group: GroupRow
 	by: Breakdown
-	largest: number
+	scale: Scale
 	currency: string
 }) => (
 	<li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-2 text-sm sm:grid-cols-[11rem_minmax(0,1fr)_8rem]">
@@ -61,7 +76,7 @@ const Row = ({
 				'max-sm:order-last max-sm:col-span-2',
 			)}
 		>
-			<Bar net={group.net} largest={largest} />
+			<Bar net={group.net} scale={scale} />
 		</span>
 		<span className={cn('text-right font-data tabular-nums', toneOf(group.net))}>
 			{formatMoney(group.net, currency, { signed: true })}
@@ -79,7 +94,7 @@ export const ResultGroups = ({
 	const [by, setBy] = useState<Breakdown>('market')
 	const [all, setAll] = useState(false)
 	const groups = useMemo(() => breakdown(rows, by), [rows, by])
-	const largest = groups.reduce((most, group) => Math.max(most, Math.abs(group.net)), 1e-9)
+	const scale = scaleOf(groups)
 	const cut = !all && by !== 'hour' && groups.length > FIRST_ROWS
 	const change = (value: Breakdown) => {
 		setBy(value)
@@ -116,13 +131,7 @@ export const ResultGroups = ({
 		>
 			<ul className="divide-y">
 				{(cut ? groups.slice(0, FIRST_ROWS) : groups).map((group) => (
-					<Row
-						key={group.key}
-						group={group}
-						by={by}
-						largest={largest}
-						currency={currency}
-					/>
+					<Row key={group.key} group={group} by={by} scale={scale} currency={currency} />
 				))}
 			</ul>
 			{by === 'tag' && <p className="text-xs text-muted-foreground">{copy.tagNote}</p>}

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const FOLLOW_MODES = ['close', 'ask', 'off'] as const;
+const FOLLOW_MODES = ['close', 'ask', 'off'] as const;
 
 const fields = {
   riskPercent: z.number().min(0.01).max(100),

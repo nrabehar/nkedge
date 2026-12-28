@@ -70,11 +70,6 @@ export const ImportPreview = ({ parsed, check, checking }: ImportPreviewProps) =
 						</span>
 					</Status>
 				)}
-				{(check?.fresh === 0 || parsed.trades.length === 0) && (
-					<Status level="warning">
-						<span className="text-foreground">{copy.nothing}</span>
-					</Status>
-				)}
 				{check && check.duplicates > 0 && (
 					<p className="text-muted-foreground">{copy.duplicates(check.duplicates)}</p>
 				)}

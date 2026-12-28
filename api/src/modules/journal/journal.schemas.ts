@@ -108,7 +108,7 @@ export const positionsQuerySchema = z.object({
 });
 export type PositionsQuery = z.infer<typeof positionsQuerySchema>;
 
-export const TRADE_SOURCES = ['manual', 'signal', 'chart', 'import'] as const;
+const TRADE_SOURCES = ['manual', 'signal', 'chart', 'import'] as const;
 
 export const tradesQuerySchema = z.object({
   account: z.uuid().optional(),

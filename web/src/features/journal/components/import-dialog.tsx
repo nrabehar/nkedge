@@ -125,7 +125,9 @@ export const ImportDialog = ({ accounts, account, onClose }: ImportDialogProps) 
 			disabledReason={
 				missing.length > 0
 					? copy.needs(missing.map((field) => copy.fields[field]).join(', '))
-					: undefined
+					: check.data?.fresh === 0 || (complete && parsed.trades.length === 0)
+						? copy.nothing
+						: undefined
 			}
 			onSubmit={() => void run(accountId, parsed.trades)}
 			onClose={onClose}

@@ -33,7 +33,7 @@ export interface TouchedView {
   at: string;
 }
 
-export interface TradeSignalView {
+interface TradeSignalView {
   id: string;
   model: string;
   resolution: string;
@@ -107,7 +107,7 @@ export interface TradesPage {
   trades: TradeView[];
 }
 
-export interface ResultRow {
+interface ResultRow {
   id: string;
   symbol: string;
   side: TradeSide;

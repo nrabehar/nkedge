@@ -14,7 +14,8 @@ const copy = journalCopy.results
 const monthName = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' })
 const dayName = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' })
 const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' })
-const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 })
+const whole = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 0 })
+const fine = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 })
 const WEEK = Array.from({ length: 7 }, (_, index) => weekday.format(new Date(2024, 0, 1 + index)))
 
 const monthOf = (iso: string | undefined): Date => {
@@ -22,8 +23,10 @@ const monthOf = (iso: string | undefined): Date => {
 	return new Date(date.getFullYear(), date.getMonth(), 1)
 }
 
+const sizeOf = (value: number): string => (value >= 10 && value < 1000 ? whole : fine).format(value)
+
 const short = (value: number): string =>
-	`${value < 0 ? '−' : value > 0 ? '+' : ''}${compact.format(Math.abs(value))}`
+	`${value < 0 ? '−' : value > 0 ? '+' : ''}${sizeOf(Math.abs(value))}`
 
 export const DayCalendar = ({
 	rows,
@@ -89,7 +92,7 @@ export const DayCalendar = ({
 							key={cell.day}
 							title={label}
 							className={cn(
-								'relative isolate flex h-14 flex-col justify-between overflow-hidden rounded-md px-1.5 py-1',
+								'relative isolate flex h-14 flex-col justify-between overflow-hidden rounded-md px-1 py-1 sm:px-1.5',
 								cell.inMonth ? 'bg-muted/50' : 'opacity-0',
 							)}
 						>
@@ -113,7 +116,7 @@ export const DayCalendar = ({
 									<span className="sr-only">{label}</span>
 									<span
 										aria-hidden="true"
-										className="truncate font-data font-medium tabular-nums"
+										className="truncate font-data text-[11px] font-medium sm:text-xs tabular-nums"
 									>
 										{short(cell.net)}
 									</span>

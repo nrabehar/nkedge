@@ -25,7 +25,9 @@ export const formatMoney = (
 	const text = formatter(`money-${digits}`, {
 		minimumFractionDigits: digits,
 		maximumFractionDigits: digits,
-	}).format(Math.abs(rounded))
+	})
+		.format(Math.abs(rounded))
+		.replace(/\u202f/g, '\u00a0')
 	return `${signOf(rounded, signed)}${text} ${currency}`
 }
 
@@ -37,6 +39,11 @@ export const formatSize = (value: number): string =>
 
 export const formatTimes = (value: number): string =>
 	formatter('times', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value)
+
+export const formatMultiple = (value: number): string => {
+	const rounded = Math.abs(value) < 0.05 ? 0 : value
+	return `${signOf(rounded, true)}${formatTimes(Math.abs(rounded))}`
+}
 
 export const formatPrice = (value: number | null, reference?: number | null): string =>
 	price(value, reference)

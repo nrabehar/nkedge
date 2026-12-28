@@ -49,6 +49,8 @@ const STATE_OPTIONS = [
 	{ value: 'past', label: copy.past },
 ] as const
 
+const showOnMount = (node: HTMLElement | null) => node?.scrollIntoView({ block: 'nearest' })
+
 type TradeFormProps = {
 	accounts: readonly JournalAccount[]
 	start?: TradeStart
@@ -345,14 +347,19 @@ export const TradeForm = ({ accounts, start = {}, trade, onSaved, onClose }: Tra
 						{copy.more}
 					</button>
 					{expanded && (
-						<TradeExtraFields
-							draft={draft}
-							context={data}
-							quoteRequired={draft.market === OTHER_MARKET}
-							fromSignal={start.signal !== undefined || Boolean(trade?.signal)}
-							errorOf={errorOf}
-							onChange={change}
-						/>
+						<div
+							ref={more ? showOnMount : undefined}
+							className="flex scroll-mb-5 flex-col gap-5"
+						>
+							<TradeExtraFields
+								draft={draft}
+								context={data}
+								quoteRequired={draft.market === OTHER_MARKET}
+								fromSignal={start.signal !== undefined || Boolean(trade?.signal)}
+								errorOf={errorOf}
+								onChange={change}
+							/>
+						</div>
 					)}
 				</div>
 				{data && (

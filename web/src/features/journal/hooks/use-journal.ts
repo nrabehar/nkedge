@@ -174,8 +174,20 @@ export const useCloseTrade = () =>
 		saved.closed,
 	)
 
-export const useDeleteTrade = () =>
-	useJournalMutation((id: string) => journalApi.deleteTrade(id), saved.deleted)
+export const useDeleteTrade = () => {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: journalApi.deleteTrade,
+		onSuccess: async (_, id) => {
+			toast.success(saved.deleted)
+			await client.invalidateQueries({
+				queryKey: journalKeys.root,
+				predicate: ({ queryKey }) => !(queryKey[1] === 'trade' && queryKey[2] === id),
+			})
+		},
+		onError: (error) => toast.error(journalError(error)),
+	})
+}
 
 export const useKeepOpen = () =>
 	useJournalMutation((id: string) => journalApi.keepOpen(id), saved.keptOpen)
