@@ -4,7 +4,10 @@ import { DEFAULT_SIGNAL_SETTINGS } from './signal-settings';
 import { trialOutcome } from './trial';
 
 const cycle = (count: number, values: readonly number[]): number[] =>
-  Array.from({ length: count }, (_, index) => values[index % values.length] ?? 0);
+  Array.from(
+    { length: count },
+    (_, index) => values[index % values.length] ?? 0,
+  );
 
 const judge = (results: readonly number[], trials = 4) =>
   trialOutcome(results, trials, DEFAULT_SIGNAL_SETTINGS);
