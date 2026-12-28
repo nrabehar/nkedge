@@ -262,6 +262,34 @@ describe('series factors', () => {
     expect(risk.get('AUD')).toBeLessThan(-0.4);
   });
 
+  it('reads an inverted volatility curve as stress even when the level is flat', () => {
+    const calm = Array.from({ length: 40 }, (_, i) => 18 + (i % 3) * 0.1);
+    const front = [...calm, 18];
+    const back = [...calm.map((value) => value + 3), 15];
+    const settings = {
+      ...SETTINGS.risk,
+      refs: [],
+      curves: [{ front: 'cboe:VIX', back: 'cboe:VIX3M' }],
+    };
+    const risk = riskAt(
+      [
+        daily('cboe:VIX', 'USD', 'volatility', front),
+        daily('cboe:VIX3M', 'USD', 'volatility', back),
+      ],
+      T0 + 40 * DAY,
+      settings,
+    );
+    expect(risk.get('JPY')).toBeGreaterThan(0.5);
+    expect(risk.get('SPX')).toBeLessThan(-0.5);
+    expect(
+      riskAt(
+        [daily('cboe:VIX', 'USD', 'volatility', front)],
+        T0 + 40 * DAY,
+        settings,
+      ).size,
+    ).toBe(0);
+  });
+
   it('sends a lasting rise in geopolitical risk to safe havens', () => {
     const calm = Array.from({ length: 120 }, (_, i) => 100 + (i % 5));
     const values = [...calm, ...Array.from({ length: 7 }, () => 180)];
