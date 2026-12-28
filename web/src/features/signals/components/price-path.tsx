@@ -24,9 +24,10 @@ export const PricePath = ({ signal, path }: PricePathProps) => {
 		)
 		.join(' ')
 	return (
-		<div role="img" aria-label={copy.pathLabel} className="relative h-44">
+		<div className="relative h-44">
 			<svg
-				aria-hidden="true"
+				role="img"
+				aria-label={copy.pathLabel}
 				viewBox="0 0 100 100"
 				preserveAspectRatio="none"
 				className="absolute inset-y-0 left-0 h-full w-[calc(100%-8.5rem)]"

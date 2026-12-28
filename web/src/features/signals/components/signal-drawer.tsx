@@ -146,9 +146,14 @@ const Body = ({ detail }: { detail: SignalDetail }) => {
 	)
 }
 
-type SignalDrawerProps = { signal: Signal; practice: boolean; onClose: () => void }
+type SignalDrawerProps = {
+	signal: Signal
+	practice: boolean
+	onNote?: ((signal: Signal) => void) | undefined
+	onClose: () => void
+}
 
-export const SignalDrawer = ({ signal: listed, practice, onClose }: SignalDrawerProps) => {
+export const SignalDrawer = ({ signal: listed, practice, onNote, onClose }: SignalDrawerProps) => {
 	const detail = useSignalDetail(listed.id)
 	const signal = detail.data?.signal ?? listed
 	return (
@@ -170,14 +175,29 @@ export const SignalDrawer = ({ signal: listed, practice, onClose }: SignalDrawer
 			{detail.isPending && <PageLoading />}
 			{detail.isError && <Status level="critical">{copy.failed}</Status>}
 			{detail.data && <Body detail={detail.data} />}
-			<Button asChild variant="outline" className="mt-auto w-fit">
-				<Link
-					to="/chart"
-					search={{ market: signal.instrumentId, interval: signal.resolution }}
-				>
-					{signalsCopy.track.open}
-				</Link>
-			</Button>
+			<div className="mt-auto flex flex-col gap-3">
+				<div className="flex flex-wrap gap-2">
+					{onNote && !practice && (
+						<Button onClick={() => onNote(signal)}>{copy.note}</Button>
+					)}
+					<Button asChild variant="outline">
+						<Link
+							to="/chart"
+							search={{ market: signal.instrumentId, interval: signal.resolution }}
+						>
+							{copy.chart}
+						</Link>
+					</Button>
+					<Button asChild variant="outline">
+						<Link to="/markets/$marketId" params={{ marketId: signal.instrumentId }}>
+							{copy.market}
+						</Link>
+					</Button>
+				</div>
+				{onNote && !practice && (
+					<p className="text-sm text-muted-foreground">{copy.noteHint}</p>
+				)}
+			</div>
 		</SidePanel>
 	)
 }

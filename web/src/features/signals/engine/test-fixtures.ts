@@ -35,6 +35,7 @@ export const makeSignal = (patch: Partial<Signal> = {}): Signal => ({
 export const makeTrack = (patch: Partial<Track> = {}): Track => ({
 	id: 'track',
 	model: 'Model',
+	strategy: 'strategy-rsi',
 	modelId: 'model',
 	instrumentId: 'instrument',
 	symbol: 'EURUSD',
@@ -46,6 +47,7 @@ export const makeTrack = (patch: Partial<Track> = {}): Track => ({
 	qualifiedAt: null,
 	checkedAt: null,
 	record: { closed: 0, wins: 0, netPercent: 0, profitFactor: null },
+	review: null,
 	...patch,
 })
 

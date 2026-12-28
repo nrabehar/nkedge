@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SignalSettings } from '../api/signals-api'
 import { testChecks } from './test-checks'
 import { makeQualification } from './test-fixtures'
 
@@ -9,7 +8,7 @@ const rules = {
 	minProfitFactor: 1.3,
 	minProfitableFoldShare: 0.75,
 	maxDrawdownPercent: 20,
-} as SignalSettings
+}
 
 const failed = (patch: Parameters<typeof makeQualification>[0]) =>
 	testChecks(makeQualification(patch), rules)

@@ -52,20 +52,20 @@ export const MEMBER_PAGES: readonly MemberPage[] = [
 		icon: IconChartCandle,
 	},
 	{
-		key: 'journal',
-		to: '/journal',
-		label: appCopy.header.journal,
-		keywords: 'trades positions results risk size account import',
-		icon: IconNotebook,
-		permission: 'use_journal',
-	},
-	{
 		key: 'signals',
 		to: '/signals',
 		label: appCopy.header.signals,
 		keywords: 'advice buy sell results record',
 		icon: IconBolt,
 		permission: 'use_signals',
+	},
+	{
+		key: 'journal',
+		to: '/journal',
+		label: appCopy.header.journal,
+		keywords: 'trades positions results risk size account import',
+		icon: IconNotebook,
+		permission: 'use_journal',
 	},
 ]
 

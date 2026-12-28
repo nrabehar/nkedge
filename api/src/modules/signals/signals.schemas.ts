@@ -10,7 +10,7 @@ import {
 
 export const idParamSchema = z.uuid();
 
-export const signalKindSchema = z.enum(['published', 'practice']);
+const signalKindSchema = z.enum(['published', 'practice']);
 export type SignalKind = z.infer<typeof signalKindSchema>;
 
 export const recordQuerySchema = z.object({

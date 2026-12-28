@@ -11,7 +11,12 @@ const GATES = [
 	{ key: 'drop', reason: 'deep_drawdown' },
 ] as const
 
-export const testChecks = (result: Qualification, rules: SignalSettings): TestCheck[] => {
+type Gates = Pick<
+	SignalSettings,
+	'minTrades' | 'minProfitFactor' | 'minProfitableFoldShare' | 'maxDrawdownPercent'
+>
+
+export const testChecks = (result: Qualification, rules: Gates): TestCheck[] => {
 	const readings = {
 		trades: { value: result.trades, needed: rules.minTrades },
 		profit: { value: result.profitFactor, needed: rules.minProfitFactor },

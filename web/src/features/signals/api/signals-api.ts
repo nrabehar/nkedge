@@ -103,6 +103,7 @@ const qualificationSchema = z.object({
 const trackSchema = z.object({
 	id: z.string(),
 	model: z.string(),
+	strategy: z.string().default(''),
 	modelId: z.string(),
 	instrumentId: z.string(),
 	symbol: z.string(),
@@ -119,6 +120,7 @@ const trackSchema = z.object({
 		netPercent: z.number(),
 		profitFactor: z.number().nullable(),
 	}),
+	review: z.object({ done: z.number(), needed: z.number() }).nullable().default(null),
 })
 export type Qualification = z.infer<typeof qualificationSchema>
 export type Track = z.infer<typeof trackSchema>
@@ -129,7 +131,6 @@ const totalsSchema = z.object({
 	netPercent: z.number(),
 	profitFactor: z.number().nullable(),
 })
-export type Totals = z.infer<typeof totalsSchema>
 
 const sliceSchema = totalsSchema.extend({ key: z.string(), label: z.string() })
 export type RecordSlice = z.infer<typeof sliceSchema>

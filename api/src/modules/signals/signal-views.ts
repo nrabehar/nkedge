@@ -112,7 +112,7 @@ export interface RecordTotals {
   losses: number;
 }
 
-export const EMPTY_RECORD: TrackRecord = {
+const EMPTY_RECORD: TrackRecord = {
   closed: 0,
   wins: 0,
   netPercent: 0,
@@ -132,7 +132,7 @@ export const trackRecord = (totals: RecordTotals): TrackRecord => ({
 });
 
 export const trackInclude = {
-  model: { select: { name: true } },
+  model: { select: { name: true, entry: { select: { slug: true } } } },
   instrument: { select: { symbol: true } },
 } as const;
 
@@ -147,16 +147,25 @@ interface TrackRow {
   qualification: unknown;
   qualifiedAt: Date | null;
   checkedAt: Date | null;
-  model: { name: string };
+  model: { name: string; entry: { slug: string } };
   instrument: { symbol: string };
 }
 
+export const trialReview = (
+  status: string,
+  closed: number,
+  needed: number,
+): TrackView['review'] =>
+  status === 'trial' ? { done: closed % needed, needed } : null;
+
 export const trackView = (
   row: TrackRow,
+  reviewWindow: number,
   record: TrackRecord = EMPTY_RECORD,
 ): TrackView => ({
   id: row.id,
   model: row.model.name,
+  strategy: row.model.entry.slug,
   modelId: row.modelId,
   instrumentId: row.instrumentId,
   symbol: row.instrument.symbol,
@@ -168,4 +177,5 @@ export const trackView = (
   qualifiedAt: isoOrNull(row.qualifiedAt),
   checkedAt: isoOrNull(row.checkedAt),
   record,
+  review: trialReview(row.status, record.closed, reviewWindow),
 });

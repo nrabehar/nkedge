@@ -62,9 +62,16 @@ export const HomePage = () => {
 							{hint}
 						</p>
 					)}
-					<Button asChild size="lg">
-						<Link to="/chart">{copy.chart}</Link>
-					</Button>
+					<div className="flex flex-wrap gap-2">
+						{trust && (
+							<Button asChild size="lg" variant="outline">
+								<Link to="/signals">{copy.results}</Link>
+							</Button>
+						)}
+						<Button asChild size="lg">
+							<Link to="/chart">{copy.chart}</Link>
+						</Button>
+					</div>
 				</header>
 				{headline.kind === 'loading' && <PageLoading />}
 				{failed > 0 && (

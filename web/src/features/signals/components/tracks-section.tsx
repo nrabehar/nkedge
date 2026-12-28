@@ -121,7 +121,7 @@ const Results = ({ list }: { list: readonly Track[] }) => {
 				</div>
 			)}
 			{found.length === 0 && (
-				<div role="status" className="flex flex-wrap items-center gap-3 py-6 text-sm">
+				<output className="flex flex-wrap items-center gap-3 py-6 text-sm">
 					<p className="text-muted-foreground">{copy.noMatch}</p>
 					<Button
 						size="sm"
@@ -130,7 +130,7 @@ const Results = ({ list }: { list: readonly Track[] }) => {
 					>
 						{copy.clear}
 					</Button>
-				</div>
+				</output>
 			)}
 			{found.length > 0 && (
 				<table className="w-full border-b text-sm">

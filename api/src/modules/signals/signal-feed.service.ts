@@ -4,6 +4,7 @@ import { notFound } from '@common/errors/api.errors';
 import { Prisma } from '$prisma/client';
 import { PrismaService } from '@core/database';
 import type { Principal } from '@core/principal';
+import { SignalSettingsService } from '#/signal-engine';
 import {
   signalInclude,
   signalView,
@@ -39,6 +40,7 @@ export class SignalFeedService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly visible: VisibleInstruments,
+    private readonly settings: SignalSettingsService,
   ) {}
 
   async list(
@@ -80,10 +82,14 @@ export class SignalFeedService {
       include: trackInclude,
       orderBy: [{ status: 'asc' }, { createdAt: 'asc' }],
     });
-    const records = await this.records(rows.map((row) => row.id));
+    const [records, { liveWindow }] = await Promise.all([
+      this.records(rows.map((row) => row.id)),
+      this.settings.current(),
+    ]);
     return rows.map((row) =>
       trackView(
         { ...row, qualification: withoutCurve(row.qualification) },
+        liveWindow,
         records.get(row.id),
       ),
     );
@@ -97,7 +103,11 @@ export class SignalFeedService {
     if (!row || !(await this.visible.allows(principal, row.instrumentId))) {
       throw notFound('track_not_found');
     }
-    return trackView(row, (await this.records([id])).get(id));
+    const [records, { liveWindow }] = await Promise.all([
+      this.records([id]),
+      this.settings.current(),
+    ]);
+    return trackView(row, liveWindow, records.get(id));
   }
 
   private async records(
@@ -113,7 +123,10 @@ export class SignalFeedService {
              -sum(least(result_percent, 0)) AS losses
       FROM signals.signals s
       JOIN signals.tracks t ON t.id = s.track_id
-      WHERE s.state = 'closed' AND (s.published OR t.status = 'trial')
+      WHERE s.state = 'closed'
+        AND (s.published OR (t.status = 'trial'
+          AND s.entry_at >= t.qualified_at
+          AND coalesce(s.fundamentals->>'blocked', 'false') <> 'true'))
         AND s.track_id IN (${Prisma.join(trackIds.map((id) => Prisma.sql`${id}::uuid`))})
       GROUP BY s.track_id`;
     return new Map(

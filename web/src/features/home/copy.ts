@@ -88,7 +88,7 @@ const stages: Record<
 }
 
 const looks = (count: number): string =>
-	count === 1 ? '1 rule looks good but is' : `${count} rules look good but are`
+	count === 1 ? '1 test looks good but is' : `${count} tests look good but are`
 
 const trust = {
 	headline: (state: TrustState): string => {
@@ -127,7 +127,7 @@ export const homeCopy = {
 			: `${count} checks did not answer, so this page may be incomplete.`,
 	retry: 'Try again',
 	chart: 'Open the chart',
-	results: 'See the results',
+	results: 'See the signals',
 	issuesTitle: 'To handle',
 	issues,
 	chainTitle: 'From prices to signals',

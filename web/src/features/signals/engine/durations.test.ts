@@ -8,6 +8,8 @@ describe('durationName', () => {
 		expect(durationName(45)).toBe('45 minutes')
 		expect(durationName(600)).toBe('10 hours')
 		expect(durationName(4 * 1440)).toBe('4 days')
+		expect(durationName(300 * 1440)).toBe('10 months')
+		expect(durationName(1211 * 1440)).toBe('3.3 years')
 	})
 
 	it('measures between two moments', () => {

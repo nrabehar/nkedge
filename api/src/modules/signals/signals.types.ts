@@ -39,7 +39,7 @@ export interface TrackRecord {
   profitFactor: number | null;
 }
 
-export interface SignalTotals {
+interface SignalTotals {
   closed: number;
   wins: number;
   netPercent: number;
@@ -101,6 +101,7 @@ export interface SignalDetailView {
 export interface TrackView {
   id: string;
   model: string;
+  strategy: string;
   modelId: string;
   instrumentId: string;
   symbol: string;
@@ -112,6 +113,7 @@ export interface TrackView {
   qualifiedAt: string | null;
   checkedAt: string | null;
   record: TrackRecord;
+  review: { done: number; needed: number } | null;
 }
 
 export interface ModelView {

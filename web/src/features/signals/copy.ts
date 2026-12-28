@@ -81,8 +81,24 @@ const stories: Record<string, Record<'long' | 'short', string>> = {
 	},
 }
 
+const ruleStories: Record<string, string> = {
+	'strategy-ma-cross':
+		'Compares the recent average price with a longer one, and follows the side that takes over.',
+	'strategy-rsi':
+		'Waits for a rise or fall that went too far, and expects the price to come back.',
+	'strategy-bollinger':
+		'Waits for the price to leave its usual range, and expects it to come back.',
+	'strategy-donchian': 'Follows the price when it passes its recent highest or lowest point.',
+	'strategy-supertrend': 'Follows the trend, and changes side when the trend turns.',
+	'strategy-mtf-trend':
+		'Follows the price only when the short-term move and the bigger trend agree.',
+	'strategy-pullback-limit': 'Waits for a pause in a trend to enter at a better price.',
+	'strategy-breakout-stop': 'Enters in the direction of the trend once a recent limit breaks.',
+}
+
 export const signalsCopy = {
 	stories,
+	ruleStories,
 	advice: { long: 'Buy', short: 'Sell' },
 	bets: { long: 'Rise expected:', short: 'Fall expected:' },
 	nav: 'Signals',
@@ -280,8 +296,10 @@ export const signalsCopy = {
 			retired: 'This market is no longer collected or its model is off.',
 		} satisfies Record<string, string>,
 		trial: 'Proof on new prices',
-		trialText: (done: number, window: number) =>
-			`${done} of ${window} new results before the next review. It must earn enough to rule out luck.`,
+		trialCount: (done: number, needed: number) =>
+			`${done} of ${needed} new results before the next check`,
+		looksFor: 'What this rule does',
+		market: 'This market now',
 		test: 'Test on past prices',
 		tested: (trades: number, span: string) =>
 			`${trades} ${trades === 1 ? 'trade' : 'trades'} over ${span}, trading costs included.`,
@@ -289,7 +307,7 @@ export const signalsCopy = {
 			net: 'Total result',
 			won: 'Trades won',
 			hold: 'Usual time in a trade',
-			cost: 'Cost counted each way',
+			cost: 'Spread counted each way, besides fees',
 			periods: 'Result by period',
 			sum: 'Sum of results',
 		},
@@ -329,6 +347,10 @@ export const signalsCopy = {
 	detail: {
 		title: (words: string, symbol: string) => `${words} ${symbol}`,
 		close: 'Close',
+		note: 'I took this trade',
+		noteHint: 'It goes to your journal with these prices filled in.',
+		market: 'See the market',
+		chart: 'See the chart',
 		failed: 'The details could not be loaded.',
 		practice: 'Trial result, never given as advice.',
 		states: {
@@ -392,6 +414,35 @@ export const signalsCopy = {
 				`${total} tests done, none passed. The platform keeps testing on its own and gives no advice meanwhile.`,
 			empty: 'No rule is tested on your markets yet, so there is no advice.',
 		},
+		proof: {
+			title: 'How a rule earns the right to give advice',
+			steps: {
+				tested: {
+					title: 'tested',
+					text: 'Each rule is replayed on years of past prices, one market at a time.',
+				},
+				trial: {
+					title: 'on trial',
+					text: 'Good on the past can be luck. These must now do well on new prices.',
+				},
+				proven: {
+					title: 'proven',
+					text: 'Only these give buy or sell advice.',
+				},
+			},
+		},
+		onTrial: {
+			title: 'On trial now',
+			hint: 'No money is at stake: the platform notes what each rule would have done. This is not advice.',
+			past: (trades: number, net: string, wins: number | undefined) =>
+				wins === undefined
+					? `On past prices: ${trades} trades, ${net} in total.`
+					: `On past prices: ${wins} of ${trades} trades won, ${net} in total.`,
+		},
+		alert: { add: 'Tell me when one arrives', active: 'You will be told' },
+		noResultTitle: 'No result yet',
+		noResultText:
+			'Each closed signal will be listed here, good or bad, with what it earned or lost.',
 		now: 'Right now',
 		nothingNow: 'No advice right now. New ones appear here on their own.',
 		past: 'How it turned out',
@@ -419,7 +470,7 @@ export const signalsCopy = {
 		few: (count: number) =>
 			`Only ${count} ${count === 1 ? 'result' : 'results'}: too few to judge, it could be luck.`,
 		held: (count: number, net: string) =>
-			`${count} more held back because of the economy. Together they would have made ${net}.`,
+			`${count} more held back because of the economy. ${count === 1 ? 'It' : 'Together they'} would have made ${net}.`,
 		late: (count: number, net: string) =>
 			`${count} came too late to follow and ${count === 1 ? 'is' : 'are'} not counted (${net}).`,
 		breakdown: 'Where results come from',

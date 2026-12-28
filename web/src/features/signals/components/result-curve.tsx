@@ -29,13 +29,6 @@ export const ResultCurve = ({ points, className }: ResultCurveProps) => {
 				</span>
 			</figcaption>
 			<div
-				role="img"
-				aria-label={copy.label(
-					day.format(first.time),
-					day.format(last.time),
-					formatPercent(last.percent),
-					formatPercent(shape.low),
-				)}
 				className={cn('relative h-40 touch-pan-y', toneOf(last.percent), className)}
 				onPointerMove={(event) => {
 					const box = event.currentTarget.getBoundingClientRect()
@@ -44,7 +37,13 @@ export const ResultCurve = ({ points, className }: ResultCurveProps) => {
 				onPointerLeave={() => setAt(undefined)}
 			>
 				<svg
-					aria-hidden="true"
+					role="img"
+					aria-label={copy.label(
+						day.format(first.time),
+						day.format(last.time),
+						formatPercent(last.percent),
+						formatPercent(shape.low),
+					)}
 					viewBox="0 0 100 100"
 					preserveAspectRatio="none"
 					className="absolute inset-0 size-full overflow-visible"
