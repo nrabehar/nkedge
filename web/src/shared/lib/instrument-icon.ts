@@ -86,7 +86,7 @@ export const iconFor = ({ symbol, type = '' }: IconSubject): InstrumentIconSpec 
 		const base = cryptoBase(symbol)
 		return {
 			kind: 'single',
-			sources: cryptoUrls(base),
+			sources: COINS[base] ? [] : cryptoUrls(base),
 			label: base,
 			glyph: COINS[base] ?? 'coin',
 		}

@@ -41,7 +41,7 @@ export const appCopy = {
 			},
 			copies: {
 				title: 'Keep a copy of the database',
-				why: 'No usable copy exists yet. Without one, a broken disk loses everything.',
+				why: 'No recent copy is being kept. Without one, a broken disk loses everything.',
 				action: 'See the server',
 			},
 			senders: {

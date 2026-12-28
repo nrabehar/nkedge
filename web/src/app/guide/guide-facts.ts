@@ -25,10 +25,16 @@ const READERS: Record<StepKey, () => Promise<boolean>> = {
 		return channels.length > 0
 	},
 	copies: async () => {
-		const { backups } = await http.get('/v1/operations', {
-			schema: z.object({ backups: z.array(z.object({ available: z.boolean() })) }),
+		const { backups, problems } = await http.get('/v1/operations', {
+			schema: z.object({
+				backups: z.array(z.object({ available: z.boolean() })),
+				problems: z.array(z.object({ code: z.string() })),
+			}),
 		})
-		return backups.some(({ available }) => available)
+		return (
+			backups.some(({ available }) => available) &&
+			!problems.some(({ code }) => code.startsWith('backup_'))
+		)
 	},
 	senders: async () => {
 		const { email, telegram } = await http.get('/v1/notification-admin/senders', {
