@@ -4,7 +4,7 @@ import { PERIODS, RANGE_PERIODS } from '../snapshot/snapshot.types';
 
 const side = z.enum(['up', 'down']);
 
-export const conditionSchema = z.discriminatedUnion('kind', [
+const conditionSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('change'),
     period: z.enum(PERIODS),
@@ -62,12 +62,7 @@ export const conditionSchema = z.discriminatedUnion('kind', [
 ]);
 export type Condition = z.infer<typeof conditionSchema>;
 
-export const MARKET_SORTS = [
-  'name',
-  'change',
-  'volatility',
-  'release',
-] as const;
+const MARKET_SORTS = ['name', 'change', 'volatility', 'release'] as const;
 
 export const scanQuerySchema = z.strictObject({
   match: z.enum(['all', 'any']).default('all'),

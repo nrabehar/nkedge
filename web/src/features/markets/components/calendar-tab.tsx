@@ -9,10 +9,12 @@ import { Status } from '@ui/status'
 
 import { economyCopy as copy } from '../economy-copy'
 import { daysOf, nextOf, weekOf, type EconomySearch } from '../engine/calendar'
+import { releaseName } from '../engine/release-name'
 import { placeOf, waitText } from '../engine/words'
 import { useCalendar } from '../hooks/use-economy'
 import { useBoard } from '../hooks/use-markets'
 import { CalendarDaySection } from './calendar-day'
+import { EconomyNow } from './economy-now'
 
 const LEVELS = [
 	{ value: '3', label: copy.importance.big },
@@ -122,6 +124,7 @@ export const CalendarTab = ({
 					</Select>
 				</div>
 			</div>
+			{offset === 0 && <EconomyNow markets={markets} />}
 			{next && (
 				<button
 					type="button"
@@ -129,8 +132,8 @@ export const CalendarTab = ({
 					className="cursor-pointer self-start rounded-sm text-left text-lg font-medium tracking-tight outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					{Date.parse(next.scheduledAt) <= now
-						? copy.nextNow(`${placeOf(next.subject)}, ${next.title}`)
-						: copy.next(`${placeOf(next.subject)}, ${next.title}`, wait)}
+						? copy.nextNow(`${placeOf(next.subject)}, ${releaseName(next.title)}`)
+						: copy.next(`${placeOf(next.subject)}, ${releaseName(next.title)}`, wait)}
 				</button>
 			)}
 			{calendar.isPending && <PageLoading />}

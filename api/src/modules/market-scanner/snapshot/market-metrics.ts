@@ -2,7 +2,7 @@ import { median, rounded, shareBelow } from '../statistics';
 import { DAY_MS, HOUR_MS, type PriceBar } from './price-bar';
 import type { MarketMetrics, Period, PriceRange } from './snapshot.types';
 
-export const PERIOD_MS: Readonly<Record<Period, number>> = {
+const PERIOD_MS: Readonly<Record<Period, number>> = {
   hour: HOUR_MS,
   day: DAY_MS,
   week: 7 * DAY_MS,
@@ -37,8 +37,11 @@ export interface MetricsInput {
 const endOf = (series: Series, bar: PriceBar): number =>
   bar.time + series.stepMs;
 
+const reachesBack = ({ fine, asOf }: MetricsInput): boolean =>
+  (fine.bars[0]?.time ?? asOf) + fine.stepMs <= asOf - DAY_MS;
+
 const sourceFor = (period: Period, input: MetricsInput): Series =>
-  period === 'hour'
+  period === 'hour' || (period === 'day' && reachesBack(input))
     ? input.fine
     : period === 'quarter' || period === 'year'
       ? input.days

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 
 import { cn } from '$/cn'
+import { useNow } from '$/use-now'
 import { DetailDialog } from '@ui/form-dialog'
 import { PageLoading } from '@ui/page-layout'
 import { Select } from '@ui/select'
@@ -12,6 +13,7 @@ import { economyCopy } from '../economy-copy'
 import { figureText } from '../engine/calendar'
 import { sizeText } from '../engine/numbers'
 import { releaseKind } from '../engine/release-kind'
+import { releaseName } from '../engine/release-name'
 import { placeOf } from '../engine/words'
 import { useRelease } from '../hooks/use-economy'
 import { ChangeText } from './market-facts'
@@ -34,31 +36,34 @@ const shortDay = new Intl.DateTimeFormat('en-GB', {
 const HISTORY = 12
 const MIN_SIDE = 5
 
-const Figures = ({ release }: { release: Release }) => (
-	<dl className="grid grid-cols-3 gap-3 rounded-lg border p-4">
-		{(['actual', 'expected', 'previous'] as const).map((key) => (
-			<div key={key}>
-				<dt className="text-xs text-muted-foreground">{columns[key]}</dt>
-				<dd className="font-data text-lg tabular-nums">
-					{figureText(release[key], release.unit)}
-				</dd>
-				{key === 'actual' && (
-					<dd>
-						{release.surprise ? (
-							<SurpriseText surprise={release.surprise} />
-						) : (
-							Date.parse(release.scheduledAt) > Date.now() && (
-								<span className="text-xs text-muted-foreground">
-									{economyCopy.waiting}
-								</span>
-							)
-						)}
+const Figures = ({ release }: { release: Release }) => {
+	const now = useNow(30_000)
+	return (
+		<dl className="grid grid-cols-3 gap-3 rounded-lg border p-4">
+			{(['actual', 'expected', 'previous'] as const).map((key) => (
+				<div key={key}>
+					<dt className="text-xs text-muted-foreground">{columns[key]}</dt>
+					<dd className="font-data text-lg tabular-nums">
+						{figureText(release[key], release.unit)}
 					</dd>
-				)}
-			</div>
-		))}
-	</dl>
-)
+					{key === 'actual' && (
+						<dd>
+							{release.surprise ? (
+								<SurpriseText surprise={release.surprise} />
+							) : (
+								Date.parse(release.scheduledAt) > now && (
+									<span className="text-xs text-muted-foreground">
+										{economyCopy.waiting}
+									</span>
+								)
+							)}
+						</dd>
+					)}
+				</div>
+			))}
+		</dl>
+	)
+}
 
 const EffectRow = ({ effect, minCases }: { effect: ReleaseEffect; minCases: number }) => {
 	const { stats } = effect
@@ -217,7 +222,7 @@ const Body = ({ detail }: { detail: ReleaseDetail }) => {
 								className="flex items-baseline justify-between gap-3"
 							>
 								<span className="min-w-0 truncate" title={other.title}>
-									{other.title}
+									{releaseName(other.title)}
 								</span>
 								<span className="shrink-0 font-data text-muted-foreground tabular-nums">
 									{figureText(other.actual, other.unit)} /{' '}
@@ -241,7 +246,7 @@ export const ReleaseDialog = ({ id, onClose }: { id: string; onClose: () => void
 	return (
 		<DetailDialog
 			size="lg"
-			title={release?.title ?? economyCopy.columns.release}
+			title={release ? releaseName(release.title) : economyCopy.columns.release}
 			description={
 				release && (
 					<span className="flex flex-wrap items-center gap-x-3 gap-y-1">

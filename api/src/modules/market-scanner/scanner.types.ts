@@ -6,6 +6,7 @@ import type {
   MarketMetrics,
   Period,
 } from './snapshot/snapshot.types';
+import type { Movement } from './snapshot/movement';
 import type { ReactionStats } from './economy/economy.types';
 import type { ViewQuery } from './views/conditions';
 
@@ -24,11 +25,12 @@ export interface MarketRow {
   type: string;
   clock: TradingClock;
   metrics: MarketMetrics | null;
+  movement: Movement | null;
   advice: MarketAdvice | null;
   news: { next: NextRelease | null } | null;
 }
 
-export type MarketRowView = Omit<MarketRow, 'metrics'> & {
+type MarketRowView = Omit<MarketRow, 'metrics'> & {
   metrics: (Omit<MarketMetrics, 'sparks'> & { spark: number[] }) | null;
 };
 

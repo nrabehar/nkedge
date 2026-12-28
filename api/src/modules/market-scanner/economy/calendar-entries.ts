@@ -26,7 +26,8 @@ export interface ReleaseGroup {
 }
 
 export const releaseView = (row: EventRow): ReleaseView => {
-  const actual = row.firstActual ?? row.actual;
+  const published = row.scheduledAt.getTime() <= Date.now();
+  const actual = published ? (row.firstActual ?? row.actual) : null;
   const expected = row.consensus ?? row.forecast;
   return {
     id: row.id,

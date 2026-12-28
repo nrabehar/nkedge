@@ -37,9 +37,9 @@ export const HourChart = ({ profile, now }: { profile: Profile; now: number }) =
 					return (
 						<li key={hour} className="h-full min-w-0 flex-1">
 							<Hint text={text}>
-								<span
-									tabIndex={0}
-									className="group flex h-full items-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								<button
+									type="button"
+									className="group flex h-full w-full cursor-default items-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								>
 									<span className="sr-only">{text}</span>
 									<span
@@ -52,7 +52,7 @@ export const HourChart = ({ profile, now }: { profile: Profile; now: number }) =
 										)}
 										style={{ height: `${((range ?? 0) / largest) * 100}%` }}
 									/>
-								</span>
+								</button>
 							</Hint>
 						</li>
 					)
@@ -127,10 +127,10 @@ export const MonthChart = ({ months }: { months: Profile['months'] }) => {
 					return (
 						<li key={month} className="min-w-0 flex-1">
 							<Hint text={text}>
-								<span
-									tabIndex={0}
+								<button
+									type="button"
 									className={cn(
-										'flex flex-col items-stretch gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
+										'flex w-full cursor-default flex-col items-stretch gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
 										!clear && 'opacity-55 hover:opacity-100',
 									)}
 								>
@@ -160,7 +160,7 @@ export const MonthChart = ({ months }: { months: Profile['months'] }) => {
 									<span
 										aria-hidden="true"
 										className={cn(
-											'truncate text-center text-xs',
+											'text-center text-xs max-sm:text-[10px]',
 											clear ? 'font-medium' : 'text-muted-foreground',
 										)}
 									>
@@ -172,7 +172,7 @@ export const MonthChart = ({ months }: { months: Profile['months'] }) => {
 									>
 										{up}/{years}
 									</span>
-								</span>
+								</button>
 							</Hint>
 						</li>
 					)

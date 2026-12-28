@@ -5,8 +5,8 @@ import { cn } from '$/cn'
 import type { MarketLink } from '../api/schemas'
 import { marketsCopy } from '../copy'
 import type { MarketsSearch } from '../engine/market-list'
+import { linkText } from '../engine/link-look'
 import { closenessOf } from '../engine/words'
-import { linkText } from './link-map'
 
 export const MarketLinks = ({
 	links,
@@ -26,8 +26,8 @@ export const MarketLinks = ({
 				{links.slice(0, 8).map((link) => (
 					<li
 						key={link.id}
-						className="grid grid-cols-[7rem_minmax(0,1fr)_3rem] items-center gap-3 text-sm"
-						title={marketsCopy.closeness[closenessOf(link.value)]}
+						className="grid grid-cols-[6rem_minmax(0,1fr)_9.5rem] items-center gap-3 text-sm max-sm:grid-cols-[5.5rem_minmax(0,1fr)_7rem]"
+						title={linkText(link.value)}
 					>
 						<Link
 							to="/markets/$marketId"
@@ -49,8 +49,8 @@ export const MarketLinks = ({
 								style={{ width: `${Math.abs(link.value) * 50}%` }}
 							/>
 						</span>
-						<span className="text-right font-data tabular-nums">
-							{linkText(link.value)}
+						<span className="text-right text-muted-foreground">
+							{marketsCopy.closenessShort[closenessOf(link.value)]}
 						</span>
 					</li>
 				))}

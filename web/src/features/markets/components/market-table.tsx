@@ -72,7 +72,7 @@ export const ChartLink = ({ row }: { row: MarketRow }) => (
 	</Button>
 )
 
-const HEAD = 'px-3 py-2 text-left text-xs font-medium text-muted-foreground whitespace-nowrap'
+const HEAD = 'px-2.5 py-2 text-left text-xs font-medium text-muted-foreground whitespace-nowrap'
 
 export const MarketTable = ({
 	rows,
@@ -150,20 +150,20 @@ export const MarketTable = ({
 								key={row.id}
 								className="relative transition-colors hover:bg-muted/40"
 							>
-								<td className="max-w-52 px-3 py-2.5">
+								<td className="max-w-52 px-2.5 py-2.5">
 									<MarketName row={row} now={now} search={search} />
 								</td>
 								{metrics ? (
 									<>
-										<td className="px-3 py-2.5 text-right font-data tabular-nums">
+										<td className="px-2.5 py-2.5 text-right font-data tabular-nums">
 											{priceText(live ?? metrics.price)}
 										</td>
-										<td className="px-3 py-2.5">
+										<td className="px-2.5 py-2.5">
 											<span className="flex items-center justify-end gap-3">
 												<Sparkline
 													values={metrics.spark}
 													change={change}
-													className="w-20"
+													className="w-16"
 												/>
 												<ChangeText
 													change={change}
@@ -171,35 +171,35 @@ export const MarketTable = ({
 												/>
 											</span>
 										</td>
-										<td className="relative z-10 px-3 py-2.5 whitespace-nowrap">
-											<MovementMark volatility={metrics.volatility} />
+										<td className="relative z-10 px-2.5 py-2.5 whitespace-nowrap">
+											<MovementMark market={row} />
 										</td>
 									</>
 								) : (
 									<td
 										colSpan={3}
-										className="px-3 py-2.5 text-sm text-muted-foreground"
+										className="px-2.5 py-2.5 text-sm text-muted-foreground"
 									>
 										{copy.preparing}
 									</td>
 								)}
-								<td className="relative z-10 px-3 py-2.5">
+								<td className="relative z-10 px-2.5 py-2.5">
 									{row.advice && <TrendArrows frames={row.advice.frames} />}
 								</td>
-								<td className="relative z-10 px-3 py-2.5 whitespace-nowrap">
+								<td className="relative z-10 px-2.5 py-2.5 whitespace-nowrap">
 									<AdviceText advice={row.advice} />
 								</td>
 								{seesEconomy && (
 									<>
-										<td className="px-3 py-2.5 whitespace-nowrap">
+										<td className="px-2.5 py-2.5 whitespace-nowrap">
 											<EconomyText advice={row.advice} />
 										</td>
-										<td className="relative z-10 max-w-44 px-3 py-2.5">
+										<td className="relative z-10 max-w-36 px-2.5 py-2.5">
 											<NextNews news={row.news} now={now} />
 										</td>
 									</>
 								)}
-								<td className="px-2 py-2.5 text-right">
+								<td className="pr-2 text-right">
 									<ChartLink row={row} />
 								</td>
 							</tr>

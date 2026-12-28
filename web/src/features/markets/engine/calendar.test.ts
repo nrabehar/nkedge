@@ -35,6 +35,7 @@ describe('calendar', () => {
 		expect(figureText(4.2, 'USD')).toBe('4.2 USD')
 		expect(figureText(0.7, 'percent')).toBe('0.7%')
 		expect(figureText(-14.013, '£')).toBe('−£14.013')
+		expect(figureText(168.6, 'position')).toBe('168.6')
 		expect(figureText(null, '%')).toBe('–')
 	})
 

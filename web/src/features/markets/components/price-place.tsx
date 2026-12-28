@@ -24,7 +24,7 @@ export const PricePlace = ({ metrics }: { metrics: Metrics }) => (
 						<span className="flex flex-col gap-1.5">
 							<span
 								aria-hidden="true"
-								className="relative h-1.5 rounded-full bg-muted"
+								className="relative h-1.5 rounded-full bg-border"
 							>
 								<span
 									className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-2 ring-card"

@@ -23,6 +23,7 @@ import type {
 import type { ScannerSettings } from './settings/scanner-settings';
 import { ScannerSettingsService } from './settings/scanner-settings.service';
 import { DAY_MS } from './snapshot/price-bar';
+import { movementOf } from './snapshot/movement';
 import {
   PERIODS,
   type MarketMetrics,
@@ -35,7 +36,7 @@ import { matchScan } from './views/scan-match';
 import { ownerOf, ViewStore } from './views/view-store.service';
 
 const RELEASE_DAYS = 7;
-const TOP_RELEASES = 8;
+const TOP_RELEASES = 40;
 const CLEAR_RATIO = 1.3;
 
 type Pair = StoredSnapshot['pair'];
@@ -73,7 +74,7 @@ const nextReleaseFor = (
     : null;
 };
 
-export const topReleases = (
+const topReleases = (
   reactions: StoredReactions,
   minCases: number,
 ): TopRelease[] =>
@@ -288,6 +289,7 @@ export class MarketBoardService {
             settings.lateMinutes,
           ),
           metrics: stored ? metricsIn(stored) : null,
+          movement: movementOf(stored?.volatility ?? null, settings),
           advice: stored?.advice
             ? {
                 ...stored.advice,

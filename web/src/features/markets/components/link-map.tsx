@@ -4,19 +4,11 @@ import { cn } from '$/cn'
 
 import type { Comparison } from '../api/schemas'
 import { marketsCopy } from '../copy'
+import { linkText, linkTint } from '../engine/link-look'
 import { closenessOf } from '../engine/words'
 import { Hint } from './hint'
 
 const copy = marketsCopy.compare
-const MAX_TINT = 60
-
-export const linkTint = (value: number): string => {
-	const tone = value >= 0 ? 'var(--up)' : 'var(--down)'
-	return `color-mix(in oklab, ${tone} ${Math.round(Math.abs(value) * MAX_TINT)}%, var(--card))`
-}
-
-export const linkText = (value: number): string =>
-	`${value < 0 ? '−' : ''}${Math.abs(value).toFixed(2)}`
 
 const Legend = () => (
 	<div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -55,7 +47,9 @@ export const LinkMap = ({ comparison }: { comparison: Comparison }) => {
 				<table className="w-full min-w-3xl table-fixed border-separate border-spacing-0.5">
 					<thead>
 						<tr>
-							<td className="sticky left-0 z-10 w-24 bg-card" />
+							<th scope="col" className="sticky left-0 z-10 w-24 bg-card">
+								<span className="sr-only">{marketsCopy.columns.market}</span>
+							</th>
 							{markets.map((market) => (
 								<th
 									key={market.id}

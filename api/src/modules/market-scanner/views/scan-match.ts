@@ -1,5 +1,6 @@
 import type { ScannerSettings } from '../settings/scanner-settings';
 import type { MarketRow, NextRelease } from '../scanner.types';
+import { movementOf } from '../snapshot/movement';
 import type { Condition, ScanQuery } from './conditions';
 
 export type ScanAnswer = 'yes' | 'no' | 'unknown';
@@ -54,9 +55,7 @@ const holds = (
     case 'volatility':
       return (
         metrics.volatility &&
-        (condition.level === 'calm'
-          ? metrics.volatility.rank * PERCENT <= limits.calmPercent
-          : metrics.volatility.rank * PERCENT >= limits.livelyPercent)
+        movementOf(metrics.volatility, limits) === condition.level
       );
     case 'extreme': {
       const range = metrics.ranges[condition.period];

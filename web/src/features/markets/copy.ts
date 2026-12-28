@@ -10,7 +10,7 @@ const periods: Record<Period, string> = {
 }
 
 const ranges: Record<RangePeriod, string> = {
-	day: 'Today',
+	day: '24 hours',
 	week: '7 days',
 	month: '30 days',
 	year: '1 year',
@@ -267,7 +267,7 @@ export const marketsCopy = {
 			`${side} by ${percent}% or more over ${period}`,
 		changeAny: (side: string, period: string) => `${side} over ${period}`,
 		average: (side: string, days: number) => `${side} its ${days} day average`,
-		volatility: (level: string) => `${level}`,
+		volatility: (level: string) => level,
 		extreme: (edge: string, period: string) => `near its ${edge} of the last ${period}`,
 		breakout: (what: string) => `just made ${what}`,
 		trend: (frame: string, side: string) => `${frame} trend is ${side}`,
@@ -307,6 +307,13 @@ export const marketsCopy = {
 		thin: 'Read from one pair only',
 		thinNote: 'Currencies marked with * are read from one pair only, so they are less sure.',
 	},
+	closenessShort: {
+		strongSame: 'Nearly always together',
+		same: 'Often together',
+		none: 'Not related',
+		opposite: 'Often opposite',
+		strongOpposite: 'Nearly always opposite',
+	},
 	closeness: {
 		strongSame: 'almost always move together',
 		same: 'often move together',
@@ -340,7 +347,7 @@ export const marketsCopy = {
 			`${day}: moves ${size}, rose ${up} times out of ${cases}`,
 		months: 'By month of the year',
 		monthHint: (years: number) =>
-			`Usual change of each month over ${years} years. The past does not promise anything.`,
+			`Usual change of each month over ${years} years. The figures under each month say how many years it rose.`,
 		month: (name: string, change: string, up: number, years: number) =>
 			`${name}: ${change} in a usual year, rose ${up} years out of ${years}`,
 		clear: (names: string) => `Steady over the years: ${names}.`,

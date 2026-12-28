@@ -5,21 +5,14 @@ import { analysisCopy, frameName } from '#/analysis'
 import { cn } from '$/cn'
 import { Status } from '@ui/status'
 
-import type { Lean, MarketFacts, Metrics } from '../api/schemas'
+import type { Lean, MarketFacts, Movement } from '../api/schemas'
 import { marketsCopy as copy } from '../copy'
 import { percentText } from '../engine/numbers'
-import {
-	frameCode,
-	headlineOf,
-	movementOf,
-	openingText,
-	placeOf,
-	waitText,
-	type MovementLevel,
-} from '../engine/words'
+import { releaseName } from '../engine/release-name'
+import { frameCode, headlineOf, openingText, placeOf, waitText } from '../engine/words'
 import { Hint } from './hint'
 
-export const leanTone = (lean: Lean): string =>
+const leanTone = (lean: Lean): string =>
 	lean === 'up' ? 'text-up' : lean === 'down' ? 'text-down' : 'text-muted-foreground'
 
 const ARROWS = { up: IconArrowUp, down: IconArrowDown, flat: IconMinus } as const
@@ -59,14 +52,15 @@ export const ClockLine = ({ clock, now }: { clock: MarketFacts['clock']; now: nu
 	)
 }
 
-const FILLED: Record<MovementLevel, number> = { calm: 1, quiet: 2, usual: 3, busy: 4, lively: 5 }
+const FILLED: Record<Movement, number> = { calm: 1, quiet: 2, usual: 3, busy: 4, lively: 5 }
 
-export const MovementMark = ({ volatility }: { volatility: Metrics['volatility'] }) => {
-	if (!volatility) return <span className="text-muted-foreground">–</span>
-	const level = movementOf(volatility)
+export const MovementMark = ({ market }: { market: MarketFacts }) => {
+	const level = market.movement
+	const ratio = market.metrics?.volatility?.ratio
+	if (!level || ratio === undefined) return <span className="text-muted-foreground">–</span>
 	const strong = level === 'calm' || level === 'lively'
 	return (
-		<Hint text={copy.movement.detail(volatility.ratio.toFixed(1))}>
+		<Hint text={copy.movement.detail(ratio.toFixed(1))}>
 			<span className="inline-flex items-center gap-2">
 				<span aria-hidden="true" className="flex items-end gap-0.5">
 					{[1, 2, 3, 4, 5].map((step) => (
@@ -170,7 +164,7 @@ export const NextNews = ({ news, now }: { news: MarketFacts['news']; now: number
 				className="truncate text-xs text-muted-foreground"
 				title={`${placeOf(next.subject)}, ${next.title}`}
 			>
-				{placeOf(next.subject)}, {next.title}
+				{placeOf(next.subject)}, {releaseName(next.title)}
 			</span>
 		</Link>
 	)

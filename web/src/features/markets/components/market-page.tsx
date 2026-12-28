@@ -80,7 +80,7 @@ const Loaded = ({
 				meta={
 					<>
 						<ClockLine clock={market.clock} now={now} />
-						{metrics && <MovementMark volatility={metrics.volatility} />}
+						<MovementMark market={market} />
 					</>
 				}
 				actions={

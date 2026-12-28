@@ -1,5 +1,5 @@
 import { marketsCopy as copy } from '../copy'
-import type { MarketFacts, Metrics } from '../api/schemas'
+import type { MarketFacts } from '../api/schemas'
 
 const regions = new Intl.DisplayNames('en', { type: 'region', fallback: 'code' })
 
@@ -20,19 +20,6 @@ const UNITS: Readonly<Record<string, string>> = { M: 'm', H: 'h', D: 'd', W: 'w'
 export const frameCode = (code: string): string => {
 	const [, unit = '', digits = ''] = /^([MHDW])(\d+)$/.exec(code) ?? []
 	return unit ? `${digits}${UNITS[unit]}` : code
-}
-
-export type MovementLevel = 'calm' | 'quiet' | 'usual' | 'busy' | 'lively'
-
-export const movementOf = (
-	volatility: NonNullable<Metrics['volatility']>,
-	calm = 0.15,
-	lively = 0.85,
-): MovementLevel => {
-	if (volatility.rank <= calm) return 'calm'
-	if (volatility.rank >= lively) return 'lively'
-	if (volatility.ratio < 0.85) return 'quiet'
-	return volatility.ratio > 1.2 ? 'busy' : 'usual'
 }
 
 export type Headline =

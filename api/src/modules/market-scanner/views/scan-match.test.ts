@@ -14,6 +14,7 @@ const row: MarketRow = {
   name: 'Gold',
   type: 'COMMODITIES',
   clock: { state: 'open', opensAt: null },
+  movement: 'calm',
   metrics: {
     price: 100,
     asOf: NOW,

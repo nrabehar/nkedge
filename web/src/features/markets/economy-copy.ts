@@ -114,6 +114,13 @@ export const economyCopy = {
 		actual: 'Actual',
 		previous: 'Previous',
 	},
+	pushes: {
+		title: 'What the economy says today',
+		up: 'Pushes up',
+		down: 'Pushes down',
+		none: 'The economy has no strong effect on your markets today.',
+		unproven: 'For information: this effect has not been proven on past prices.',
+	},
 	today: 'Today',
 	next: (title: string, wait: string) => `Next: ${title}, in ${wait}`,
 	nextNow: (title: string) => `Now: ${title}`,

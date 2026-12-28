@@ -1,4 +1,4 @@
-export interface HourHabit {
+interface HourHabit {
   hour: number;
   cases: number;
   range: number | null;

@@ -14,7 +14,7 @@ export interface ReleaseMove {
   range: number;
 }
 
-export interface ReactionSide {
+interface ReactionSide {
   cases: number;
   rose: number;
 }
@@ -48,7 +48,7 @@ export interface ReleaseView {
   surprise: Surprise | null;
 }
 
-export interface ReleaseEffect {
+interface ReleaseEffect {
   instrumentId: string;
   symbol: string;
   name: string;

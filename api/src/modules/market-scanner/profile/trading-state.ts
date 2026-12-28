@@ -1,7 +1,7 @@
 import { DAY_MS, HOUR_MS } from '../snapshot/price-bar';
 import { hourOfWeek } from './market-profile';
 
-export type TradingState = 'open' | 'closed' | 'late';
+type TradingState = 'open' | 'closed' | 'late';
 
 export interface TradingClock {
   state: TradingState;

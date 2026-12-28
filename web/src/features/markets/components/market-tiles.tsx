@@ -56,7 +56,7 @@ export const MarketTiles = ({
 								/>
 							</div>
 							<div className="relative z-10 flex items-center justify-between gap-3">
-								<MovementMark volatility={metrics.volatility} />
+								<MovementMark market={row} />
 								{row.advice && <TrendArrows frames={row.advice.frames} />}
 							</div>
 						</>

@@ -11,7 +11,8 @@ import type { StoredSnapshot } from './snapshot.types';
 
 const HOURS_PER_DAY = 24;
 const DAY_BARS = 460;
-const HOUR_MARGIN = 3;
+const FINE_HOURS = 26;
+const MAX_FINE_BARS = 1600;
 
 @Injectable()
 export class SnapshotBuilder {
@@ -29,7 +30,10 @@ export class SnapshotBuilder {
     const { instrumentId, fine } = latest;
     const hourBars =
       Math.max(settings.usualDays, 32) * HOURS_PER_DAY + HOURS_PER_DAY * 2;
-    const fineBars = Math.ceil((HOUR_MARGIN * HOUR_MS) / fine.stepMs) + 1;
+    const fineBars = Math.min(
+      MAX_FINE_BARS,
+      Math.ceil((FINE_HOURS * HOUR_MS) / fine.stepMs),
+    );
     const [fineSeries, hours, days, analysis, bias] = await Promise.all([
       this.prices.recent(instrumentId, fine.resolution, fineBars),
       this.prices.recent(instrumentId, 'H1', hourBars),

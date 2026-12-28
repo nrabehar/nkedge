@@ -5,6 +5,8 @@ import { Button } from '@ui/button'
 
 import type { MarketDetail } from '../api/schemas'
 import { marketsCopy } from '../copy'
+import { releaseKind } from '../engine/release-kind'
+import { releaseName } from '../engine/release-name'
 import { openingText, placeOf, waitText } from '../engine/words'
 import { useCalendar } from '../hooks/use-economy'
 
@@ -19,18 +21,24 @@ export const TopNews = ({
 	releases: NonNullable<MarketDetail['topReleases']>
 	minutes: number
 }) => {
-	const largest = Math.max(1, ...releases.map(({ ratio }) => ratio))
+	const kinds = new Map<string, (typeof releases)[number]>()
+	for (const release of releases) {
+		const key = `${release.subject}|${releaseKind(release.title)}`
+		if (!kinds.has(key)) kinds.set(key, release)
+	}
+	const shown = [...kinds.values()].slice(0, SHOWN)
+	const largest = Math.max(1, ...shown.map(({ ratio }) => ratio))
 	return (
 		<div className="flex flex-col gap-3">
 			<p className="text-sm text-pretty text-muted-foreground">{copy.newsHint(minutes)}</p>
 			{releases.length === 0 && <p className="text-muted-foreground">{copy.noTop}</p>}
 			<ul className="flex flex-col gap-2.5">
-				{releases.map(({ title, subject, ratio, cases }) => (
+				{shown.map(({ title, subject, ratio, cases }) => (
 					<li key={`${subject}${title}`} className="flex flex-col gap-1 text-sm">
 						<span className="flex items-baseline justify-between gap-3">
 							<span className="min-w-0 truncate" title={title}>
 								<span className="text-muted-foreground">{placeOf(subject)}</span>{' '}
-								{title}
+								{releaseName(title)}
 							</span>
 							<span className="shrink-0 text-xs text-muted-foreground">
 								{copy.cases(cases)}
@@ -86,11 +94,11 @@ export const UpcomingNews = ({
 								<span className="font-data text-xs tabular-nums">
 									{openingText(at, now)}
 								</span>
-								<span className="truncate" title={entry.title}>
+								<span className="sm:truncate" title={entry.title}>
 									<span className="text-muted-foreground">
 										{placeOf(entry.subject)}
 									</span>{' '}
-									{entry.title}
+									{releaseName(entry.title)}
 								</span>
 								<span className="text-xs text-muted-foreground">
 									{waitText(at, now)}

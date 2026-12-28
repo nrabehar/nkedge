@@ -8,7 +8,7 @@ import { marketsCopy } from '../copy'
 
 const copy = marketsCopy.views
 
-export const viewName = (view: View): string => view.name ?? copy.ready[view.id]?.name ?? view.id
+const viewName = (view: View): string => view.name ?? copy.ready[view.id]?.name ?? view.id
 
 const Chip = ({
 	label,
@@ -63,10 +63,9 @@ export const ViewBar = ({
 	onSelect: (id: string | undefined) => void
 	onCreate: () => void
 }) => (
-	<div
-		role="group"
+	<fieldset
 		aria-label={copy.label}
-		className="no-scrollbar flex gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 md:flex-wrap"
+		className="no-scrollbar flex min-w-0 gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 md:flex-wrap"
 	>
 		<Chip
 			label={copy.all}
@@ -88,5 +87,5 @@ export const ViewBar = ({
 			<IconPlus aria-hidden="true" />
 			{copy.create}
 		</Button>
-	</div>
+	</fieldset>
 )

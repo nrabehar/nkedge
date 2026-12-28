@@ -11,7 +11,7 @@ export const PERIODS = [
 export type Period = (typeof PERIODS)[number];
 
 export const RANGE_PERIODS = ['day', 'week', 'month', 'year'] as const;
-export type RangePeriod = (typeof RANGE_PERIODS)[number];
+type RangePeriod = (typeof RANGE_PERIODS)[number];
 
 export type Lean = 'up' | 'down' | 'flat';
 

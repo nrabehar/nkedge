@@ -41,14 +41,15 @@ export const nextOf = (entries: readonly CalendarEntry[], now: number): Calendar
 		.toSorted((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0]
 
 const CODE = /^[A-Z]{3}$/
+const WORD = /^[a-z]{2,}$/
 const SYMBOL = /^[A-Z]{0,2}[$£€¥]$/
 
 export const figureText = (value: number | null, unit: string | null): string => {
 	if (value === null) return '–'
 	const text = Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 3 })
 	const sign = value < 0 ? '−' : ''
-	if (!unit) return `${sign}${text}`
-	if (unit.toLowerCase() === 'percent') return `${sign}${text}%`
+	if (!unit || (WORD.test(unit) && unit !== 'percent')) return `${sign}${text}`
+	if (unit === 'percent') return `${sign}${text}%`
 	if (SYMBOL.test(unit)) return `${sign}${unit}${text}`
 	return `${sign}${text}${CODE.test(unit) ? ' ' : ''}${unit}`
 }

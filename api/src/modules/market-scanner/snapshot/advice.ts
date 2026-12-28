@@ -7,7 +7,7 @@ const FAINT = 0.08;
 const leanOf = (value: number, floor: number): Lean =>
   value >= floor ? 'up' : value <= -floor ? 'down' : 'flat';
 
-export const balanceOf = (leans: readonly Lean[]): Lean => {
+const balanceOf = (leans: readonly Lean[]): Lean => {
   const total = leans.reduce(
     (sum, lean) => sum + (lean === 'up' ? 1 : lean === 'down' ? -1 : 0),
     0,

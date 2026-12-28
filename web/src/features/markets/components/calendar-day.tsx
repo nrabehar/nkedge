@@ -7,6 +7,8 @@ import { Button } from '@ui/button'
 import type { CalendarEntry } from '../api/economy-api'
 import { economyCopy as copy } from '../economy-copy'
 import { figureText, type CalendarDay } from '../engine/calendar'
+import { releaseKind } from '../engine/release-kind'
+import { releaseName } from '../engine/release-name'
 import { clockText, placeOf, waitText } from '../engine/words'
 import { ImportanceMark, SurpriseText } from './release-marks'
 
@@ -70,10 +72,11 @@ const EntryRow = ({
 							className="min-w-0 text-sm font-medium sm:truncate"
 							title={entry.title}
 						>
-							{entry.title}
+							{releaseName(entry.title)}
 						</span>
 					</span>
 					<span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+						<span>{copy.kinds[releaseKind(entry.title)].name}</span>
 						{entry.others.length > 0 && <span>{copy.others(entry.others.length)}</span>}
 						{entry.strongest && entry.strongest.ratio >= CLEAR_RATIO && (
 							<span>

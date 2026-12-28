@@ -34,6 +34,9 @@ const metricsSchema = z.object({
 })
 export type Metrics = z.infer<typeof metricsSchema>
 
+const movementSchema = z.enum(['calm', 'quiet', 'usual', 'busy', 'lively'])
+export type Movement = z.infer<typeof movementSchema>
+
 const marketSchema = z.object({
 	id: z.string(),
 	symbol: z.string(),
@@ -43,6 +46,7 @@ const marketSchema = z.object({
 		state: z.enum(['open', 'closed', 'late']),
 		opensAt: z.string().nullable(),
 	}),
+	movement: movementSchema.nullable(),
 	advice: z
 		.object({
 			verdict: z.enum(['up', 'down', 'neutral', 'wait']),
@@ -130,7 +134,6 @@ export type ConditionKind = Condition['kind']
 export const SORTS = ['name', 'change', 'volatility', 'release'] as const
 export type Sort = (typeof SORTS)[number]
 export const LAYOUTS = ['list', 'tiles'] as const
-export type Layout = (typeof LAYOUTS)[number]
 
 export const viewQuerySchema = z.object({
 	match: z.enum(['all', 'any']),
@@ -167,7 +170,6 @@ export const reactionSchema = z.object({
 	above: z.object({ cases: z.number(), rose: z.number() }),
 	below: z.object({ cases: z.number(), rose: z.number() }),
 })
-export type Reaction = z.infer<typeof reactionSchema>
 
 const linkSchema = z.object({
 	id: z.string(),
@@ -228,7 +230,6 @@ export type MarketDetail = z.infer<typeof detailSchema>
 const strengthSchema = z.array(
 	z.object({ currency: z.string(), value: z.number(), pairs: z.number() }),
 )
-export type Strength = z.infer<typeof strengthSchema>
 
 export const comparisonSchema = z.object({
 	markets: z.array(
