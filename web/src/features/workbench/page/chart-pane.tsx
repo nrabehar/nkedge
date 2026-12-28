@@ -120,6 +120,10 @@ export const ChartPane = ({
 					state,
 					session,
 					onAlert: drawingAlert,
+					onPractise:
+						session.selection === undefined
+							? undefined
+							: tools.drawingPractice(session.selection),
 					onJournal:
 						session.selection === undefined
 							? undefined

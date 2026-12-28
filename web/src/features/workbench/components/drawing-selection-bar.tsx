@@ -1,4 +1,4 @@
-import { IconNotebook } from '@tabler/icons-react'
+import { IconNotebook, IconTargetArrow } from '@tabler/icons-react'
 
 import {
 	NkAlert,
@@ -30,6 +30,7 @@ type DrawingSelectionBarProps = {
 	onLock: () => void
 	onVisibility: () => void
 	onAlert: (() => void) | undefined
+	onPractise: (() => void) | undefined
 	onJournal: (() => void) | undefined
 	onClone: () => void
 	onRemove: () => void
@@ -61,6 +62,7 @@ export const DrawingSelectionBar = ({
 	onLock,
 	onVisibility,
 	onAlert,
+	onPractise,
 	onJournal,
 	onClone,
 	onRemove,
@@ -110,6 +112,11 @@ export const DrawingSelectionBar = ({
 			{onAlert && (
 				<Action label={labels.alert} onClick={onAlert}>
 					<NkAlert />
+				</Action>
+			)}
+			{onPractise && (
+				<Action label={labels.practise} onClick={onPractise}>
+					<IconTargetArrow />
 				</Action>
 			)}
 			{onJournal && (

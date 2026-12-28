@@ -4,6 +4,7 @@ import { useCanJournal, useChartPositions, usePracticeSync, useUpdateTrade } fro
 import type { TradeStart } from '#/journal'
 
 import type { JournalBook } from '../components/chart-view/journal-lines'
+import { drawingPlan } from '../engine/drawing-plan'
 import { priceDigits } from '../engine/format'
 import { practiceJournal } from '../engine/practice-journal'
 import { useChartSettings } from '../state/chart-settings-store'
@@ -52,16 +53,12 @@ export const useJournalChart = (
 
 	const planOf = (id: string): TradeStart | undefined => {
 		const report = session.drawingReports.find((item) => item.drawing.id === id)
-		const { entry, stop, target } = report?.drawing.anchors ?? {}
-		if (!live || !entry || !stop || !target) return undefined
-		const digits = priceDigits(bars.at(-1)?.close)
-		const priceOf = ([, price]: readonly [number, number]) => Number(price.toFixed(digits))
+		const plan = drawingPlan(report?.drawing.anchors, priceDigits(bars.at(-1)?.close))
+		if (!live || !plan) return undefined
 		return {
+			...plan,
 			instrumentId,
-			side: target[1] >= entry[1] ? 'long' : 'short',
-			entry: priceOf(entry),
-			stop: priceOf(stop),
-			target: priceOf(target),
+			side: plan.side === 'buy' ? 'long' : 'short',
 			source: 'chart',
 		}
 	}

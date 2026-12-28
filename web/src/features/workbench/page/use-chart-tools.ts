@@ -3,6 +3,8 @@ import { useMemo } from 'react'
 import type { ChartTools } from '../components/chart-view/chart-tools'
 import { newsKnownAt } from '../engine/chart-news'
 import { compileCached } from '../engine/compile-cache'
+import { drawingPlan, orderKindAt } from '../engine/drawing-plan'
+import { priceDigits } from '../engine/format'
 import { SHORTCUT_TOOLS } from '../engine/shortcuts'
 import { useChartNews } from '../hooks/use-chart-news'
 import { findScript } from '../library/script-library'
@@ -51,13 +53,15 @@ export const useChartTools = (
 		)
 		session.setSelection(id)
 	}
+	const last = bars.at(-1)?.close
+	const tradable = !replaying && (state.currency === undefined || state.currency === native)
 	const find = (id: string) => session.stored.find((item) => item.id === id)
 
 	return {
 		news,
 		replaying,
-		tradable: !replaying && (state.currency === undefined || state.currency === native),
-		last: bars.at(-1)?.close,
+		tradable,
+		last,
 		onOrder: (side, kind, price) => requestTicket(side, { kind, price }),
 		onLine: (time, price) => {
 			const entry = findScript(state.scripts, SHORTCUT_TOOLS.toolHorizontal)
@@ -74,6 +78,18 @@ export const useChartTools = (
 		drawingJournal: (id) => {
 			const plan = journal.planOf(id)
 			return plan && (() => journal.setAdding(plan))
+		},
+		drawingPractice: (id) => {
+			const report = session.drawingReports.find((item) => item.drawing.id === id)
+			const plan = drawingPlan(report?.drawing.anchors, priceDigits(last))
+			if (!tradable || !plan || last === undefined) return undefined
+			const { side, entry, stop, target } = plan
+			return () =>
+				requestTicket(
+					side,
+					{ kind: orderKindAt(side, entry, last), price: entry },
+					{ stop, target },
+				)
 		},
 		onReplay: (time) => {
 			replay.start()

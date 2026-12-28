@@ -66,6 +66,11 @@ export const PaperPanel = ({
 		setAnswered(intent)
 		setTab('trade')
 	}
+	const [shown, setShown] = useState<{ symbol: string | undefined; stale: typeof intent }>({
+		symbol,
+		stale: undefined,
+	})
+	if (shown.symbol !== symbol) setShown({ symbol, stale: intent })
 	const open = floating(account, prices)
 	const locked =
 		account.positions.length > 0 || account.orders.length > 0 || account.history.length > 0
@@ -129,10 +134,13 @@ export const PaperPanel = ({
 			<div role="tabpanel" className="min-h-0 flex-1 overflow-auto">
 				{tab === 'trade' && (
 					<PaperTicket
+						key={symbol}
 						symbol={symbol}
 						last={last}
-						intent={intent}
+						intent={intent === shown.stale ? undefined : intent}
 						suggested={suggestedQuantity(account, prices, last, share)}
+						account={account}
+						prices={prices}
 						rejection={rejection}
 						onSubmit={onSubmit}
 					/>

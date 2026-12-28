@@ -48,6 +48,14 @@ export const TradingTab = () => {
 					suffix={copy.canvas.percent}
 					onChange={(orderShare) => patch('trading', { orderShare })}
 				/>
+				<Amount
+					label={copy.trading.riskPercent}
+					value={trading.riskPercent}
+					min={0.01}
+					max={100}
+					suffix={copy.canvas.percent}
+					onChange={(riskPercent) => patch('trading', { riskPercent })}
+				/>
 			</Section>
 			<Section title={copy.trading.journal}>
 				<Toggle

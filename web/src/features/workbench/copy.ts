@@ -62,7 +62,7 @@ export const workbenchCopy = {
 				hint: 'Search by name, like gold or bitcoin.',
 			},
 			signals: {
-				title: 'See when to buy or sell',
+				title: 'See which trading ideas are proven',
 				hint: 'Signals give a price to enter, a stop and a target.',
 			},
 			economy: {
@@ -560,6 +560,7 @@ export const workbenchCopy = {
 			loss: 'Losing trades and short entries',
 			orders: 'Orders',
 			orderShare: 'Default order size, share of free margin',
+			riskPercent: 'Most to lose on one practice trade',
 			holdOut: 'Bars held out when optimizing',
 			journal: 'Journal',
 			journalLines: 'Show my open trades on the chart',
@@ -750,6 +751,7 @@ export const workbenchCopy = {
 			`${name}: click on the chart to place the points. Escape cancels.`,
 		selected: {
 			settings: 'Settings',
+			practise: 'Practise this trade',
 			journal: 'Note this trade in my journal',
 			alert: 'Alert when the price reaches it',
 			lock: 'Lock',
@@ -795,6 +797,18 @@ export const workbenchCopy = {
 			target: 'Take profit',
 			buy: 'Buy',
 			sell: 'Sell',
+			risk: 'Most to lose',
+			noStop: (percent: string) =>
+				`Add a stop loss and the quantity is set so that you lose ${percent} at most.`,
+			loss: 'If the stop is hit',
+			gain: 'If the target is hit',
+			ofAccount: (percent: string, fees: string | undefined) =>
+				fees === undefined
+					? `${percent} of the account`
+					: `${percent} of the account, including ${fees} in fees`,
+			ratio: (value: string) => `${value} times what you could lose`,
+			capped: 'The quantity is lowered to what the free margin allows.',
+			resize: (percent: string) => `Set the quantity for ${percent}`,
 		},
 		side: { buy: 'Long', sell: 'Short' },
 		reasons: { manual: 'Manual', stop: 'Stop loss', target: 'Take profit' },
@@ -1099,6 +1113,7 @@ export const workbenchCopy = {
 		settings: 'Chart settings',
 		drawing: {
 			settings: 'Change its look',
+			practise: 'Practise this trade',
 			journal: 'Note this trade in my journal',
 			alert: 'Alert when the price reaches it',
 			copy: 'Copy',

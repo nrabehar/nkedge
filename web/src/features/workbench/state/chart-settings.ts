@@ -142,6 +142,7 @@ const tradingSchema = z.object({
 	winColor: paint(0x26a69aff),
 	lossColor: paint(0xef5350ff),
 	orderShare: z.number().min(1).max(100).default(10),
+	riskPercent: z.number().min(0.01).max(100).default(1),
 	maxCompare: z.number().int().min(1).max(MAX_COMPARE).default(6),
 	replaySpeed: z.literal(REPLAY_SPEEDS).default(1),
 	replayStep: z.number().int().min(MIN_REPLAY_STEP).max(MAX_REPLAY_STEP).default(1000),

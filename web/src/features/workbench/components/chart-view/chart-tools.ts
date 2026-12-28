@@ -12,6 +12,7 @@ export type ChartTools = {
 	onLine: (time: number, price: number) => void
 	onJournal: ((price: number) => void) | undefined
 	drawingJournal: (id: string) => (() => void) | undefined
+	drawingPractice: (id: string) => (() => void) | undefined
 	onReplay: (time: number) => void
 	onSettings: () => void
 	drawing: (id: string) => { name: string; locked: boolean } | undefined

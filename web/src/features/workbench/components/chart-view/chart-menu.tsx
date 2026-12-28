@@ -6,6 +6,7 @@ import {
 	IconInfoCircle,
 	IconMinus,
 	IconNotebook,
+	IconTargetArrow,
 } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 
@@ -88,6 +89,7 @@ const DrawingItems = ({
 	const copy = workbenchCopy.chartMenu.drawing
 	const locked = tools.drawing(id)?.locked ?? false
 	const note = tools.drawingJournal(id)
+	const practise = tools.drawingPractice(id)
 	return (
 		<>
 			<Item
@@ -101,6 +103,9 @@ const DrawingItems = ({
 					label={copy.alert}
 					onSelect={() => tools.onDrawingAlert?.(id)}
 				/>
+			)}
+			{practise && (
+				<Item icon={<IconTargetArrow />} label={copy.practise} onSelect={practise} />
 			)}
 			{note && <Item icon={<IconNotebook />} label={copy.journal} onSelect={note} />}
 			<Item icon={<NkCopy />} label={copy.copy} onSelect={() => tools.onDrawingCopy(id)} />
