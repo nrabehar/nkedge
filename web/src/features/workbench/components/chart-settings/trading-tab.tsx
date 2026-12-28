@@ -49,6 +49,20 @@ export const TradingTab = () => {
 					onChange={(orderShare) => patch('trading', { orderShare })}
 				/>
 			</Section>
+			<Section title={copy.trading.journal}>
+				<Toggle
+					label={copy.trading.journalLines}
+					hint={copy.trading.journalLinesHint}
+					checked={trading.journalLines}
+					onChange={(journalLines) => patch('trading', { journalLines })}
+				/>
+				<Toggle
+					label={copy.trading.journalPractice}
+					hint={copy.trading.journalPracticeHint}
+					checked={trading.journalPractice}
+					onChange={(journalPractice) => patch('trading', { journalPractice })}
+				/>
+			</Section>
 			<Section title={copy.trading.compare}>
 				<Amount
 					label={copy.trading.maxCompare}

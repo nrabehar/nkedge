@@ -18,10 +18,10 @@ export type PriceLine = {
 	label: ReactNode
 	name: (price: string) => string
 	hint: string
-	removeLabel: string
+	removeLabel?: string
 	actions?: ReactNode
 	onMove?: ((price: number) => void) | undefined
-	onRemove: () => void
+	onRemove?: () => void
 }
 
 type Props = {
@@ -158,15 +158,17 @@ export const PriceLines = ({ layer, lines, digits, gutter }: Props) => {
 								)}
 							</button>
 							{line.actions}
-							<button
-								type="button"
-								aria-label={line.removeLabel}
-								title={line.removeLabel}
-								onClick={line.onRemove}
-								className="flex cursor-pointer items-center border-l px-1.5 text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent"
-							>
-								<IconX className="size-3.5" />
-							</button>
+							{line.onRemove && (
+								<button
+									type="button"
+									aria-label={line.removeLabel}
+									title={line.removeLabel}
+									onClick={line.onRemove}
+									className="flex cursor-pointer items-center border-l px-1.5 text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent"
+								>
+									<IconX className="size-3.5" />
+								</button>
+							)}
 						</div>
 					</div>
 				)

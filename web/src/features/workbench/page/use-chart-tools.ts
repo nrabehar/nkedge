@@ -14,6 +14,7 @@ import { workbenchStore } from '../state/workbench-store'
 
 import type { ChartData } from './use-chart-data'
 import type { DrawingSession } from './use-drawing-session'
+import type { JournalChart } from './use-journal-chart'
 
 const update = workbenchStore.update
 
@@ -23,6 +24,7 @@ export const useChartTools = (
 	session: DrawingSession,
 	onSettings: () => void,
 	onDrawingAlert: ((id: string) => void) | undefined,
+	journal: JournalChart,
 ): ChartTools => {
 	const { replay, bars, step, native } = data
 	const { instrumentId } = state
@@ -67,6 +69,11 @@ export const useChartTools = (
 					compiled.analysis.anchors.map((name) => [name, [time * 1000, price]]),
 				),
 			)
+		},
+		onJournal: journal.addAt,
+		drawingJournal: (id) => {
+			const plan = journal.planOf(id)
+			return plan && (() => journal.setAdding(plan))
 		},
 		onReplay: (time) => {
 			replay.start()

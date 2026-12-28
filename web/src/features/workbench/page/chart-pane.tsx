@@ -29,6 +29,7 @@ import type { ChartData } from './use-chart-data'
 import { canWatchDrawings } from './use-drawing-alerts'
 import type { PaperActions } from './use-paper-actions'
 import { useReplayStart } from './use-replay-start'
+import type { JournalChart } from './use-journal-chart'
 import type { DrawingSession } from './use-drawing-session'
 import type { IndicatorSettings } from './use-indicator-settings'
 
@@ -40,6 +41,7 @@ type Props = {
 	session: DrawingSession
 	alerts: AlertForm
 	paper: PaperActions
+	journal: JournalChart
 	indicatorSettings: IndicatorSettings
 	onChooseSymbol: () => void
 	onConfigure: () => void
@@ -51,6 +53,7 @@ export const ChartPane = ({
 	session,
 	alerts,
 	paper,
+	journal,
 	indicatorSettings,
 	onChooseSymbol,
 	onConfigure,
@@ -60,7 +63,7 @@ export const ChartPane = ({
 	const drawingAlert = canWatchDrawings(state, data)
 		? (id: string) => alerts.setAlertForm({ editing: undefined, about: drawingKey(id) })
 		: undefined
-	const tools = useChartTools(state, data, session, onConfigure, drawingAlert)
+	const tools = useChartTools(state, data, session, onConfigure, drawingAlert, journal)
 	const start = useReplayStart(data)
 	const share = useChartSettings().trading.orderShare
 	const replaying = replay.state.active
@@ -113,7 +116,15 @@ export const ChartPane = ({
 				cursor: state.cursor,
 				selected: session.selection,
 				events: session.events,
-				overlay: drawingOverlay({ state, session, onAlert: drawingAlert }),
+				overlay: drawingOverlay({
+					state,
+					session,
+					onAlert: drawingAlert,
+					onJournal:
+						session.selection === undefined
+							? undefined
+							: tools.drawingJournal(session.selection),
+				}),
 			}}
 			favorites={
 				state.drawingOptions.favorites ? (
@@ -225,6 +236,7 @@ export const ChartPane = ({
 			syncCursor={state.sync.cursor}
 			tools={tools}
 			trades={trades}
+			journal={journal.book}
 			alerts={replaying || !sameMoney ? undefined : alerts.book}
 			trend={
 				replaying ? undefined : (

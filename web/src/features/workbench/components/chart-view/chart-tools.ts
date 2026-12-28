@@ -10,6 +10,8 @@ export type ChartTools = {
 	last: number | undefined
 	onOrder: (side: Side, kind: 'limit' | 'stop', price: number) => void
 	onLine: (time: number, price: number) => void
+	onJournal: ((price: number) => void) | undefined
+	drawingJournal: (id: string) => (() => void) | undefined
 	onReplay: (time: number) => void
 	onSettings: () => void
 	drawing: (id: string) => { name: string; locked: boolean } | undefined

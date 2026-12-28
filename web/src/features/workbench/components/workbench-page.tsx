@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { AddTrade, TradeDrawer } from '#/journal'
 import { cn } from '$/cn'
 import { TooltipProvider } from '@ui/tooltip'
 
@@ -17,6 +18,7 @@ import { useAlertForm } from '../page/use-alert-form'
 import { useChartData } from '../page/use-chart-data'
 import { useDialogs } from '../page/use-dialogs'
 import { useDrawingAlerts } from '../page/use-drawing-alerts'
+import { useJournalChart } from '../page/use-journal-chart'
 import { useDrawingSession } from '../page/use-drawing-session'
 import { useIndicatorSettings } from '../page/use-indicator-settings'
 import { usePageShortcuts } from '../page/use-page-shortcuts'
@@ -45,6 +47,7 @@ export const WorkbenchPage = () => {
 	const session = useDrawingSession(state, data)
 	const alerts = useAlertForm(state)
 	useDrawingAlerts(state, data, session)
+	const journal = useJournalChart(state, data, session)
 	const dialogs = useDialogs()
 	const scripts = useScriptActions(state)
 	const prices = usePaperFeed(state.paper, state.instrumentId, state.price)
@@ -90,6 +93,7 @@ export const WorkbenchPage = () => {
 									session={session}
 									alerts={alerts}
 									paper={paper}
+									journal={journal}
 									indicatorSettings={indicatorSettings}
 									onChooseSymbol={() => dialogs.setSearching(true)}
 									onConfigure={() => dialogs.setConfiguring(true)}
@@ -117,6 +121,15 @@ export const WorkbenchPage = () => {
 						dialogs={dialogs}
 					/>
 				</div>
+				{journal.adding && (
+					<AddTrade start={journal.adding} onClose={() => journal.setAdding(undefined)} />
+				)}
+				{journal.viewing !== undefined && (
+					<TradeDrawer
+						id={journal.viewing}
+						onClose={() => journal.setViewing(undefined)}
+					/>
+				)}
 				<PageDialogs
 					state={state}
 					data={data}

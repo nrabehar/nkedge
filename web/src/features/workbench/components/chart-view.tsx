@@ -44,6 +44,8 @@ import { MeasureOverlay } from './chart-view/measure-overlay'
 import { useMeasure } from './chart-view/use-measure'
 import { NewsStrip } from './chart-view/news-strip'
 import { StoryCard } from './chart-view/story-card'
+import { JournalLines } from './chart-view/journal-lines'
+import type { JournalBook } from './chart-view/journal-lines'
 import { TradeLines } from './chart-view/trade-lines'
 import type { TradeBook } from './chart-view/trade-lines'
 import { useChartKeyboard } from './chart-view/use-chart-keyboard'
@@ -103,6 +105,7 @@ type ChartViewProps = {
 	syncCursor: boolean
 	tools?: ChartTools
 	trades?: TradeBook | undefined
+	journal?: JournalBook | undefined
 	alerts?: AlertBook | undefined
 	trend?: React.ReactNode
 }
@@ -153,6 +156,7 @@ export const ChartView = ({
 	syncCursor,
 	tools,
 	trades,
+	journal,
 	alerts,
 	trend,
 }: ChartViewProps) => {
@@ -301,6 +305,14 @@ export const ChartView = ({
 				<MeasureOverlay box={measured} bars={bars} step={step} digits={shownDigits} />
 				{alerts && alerts.alerts.length > 0 && (
 					<AlertLines layer={layer} book={alerts} digits={shownDigits} gutter={gutter} />
+				)}
+				{journal && (
+					<JournalLines
+						layer={layer}
+						book={journal}
+						digits={shownDigits}
+						gutter={gutter}
+					/>
 				)}
 				{trades && (
 					<TradeLines layer={layer} book={trades} digits={shownDigits} gutter={gutter} />

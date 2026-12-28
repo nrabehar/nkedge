@@ -146,6 +146,8 @@ const tradingSchema = z.object({
 	replaySpeed: z.literal(REPLAY_SPEEDS).default(1),
 	replayStep: z.number().int().min(MIN_REPLAY_STEP).max(MAX_REPLAY_STEP).default(1000),
 	holdOut: z.number().int().min(0).max(90).default(0),
+	journalLines: z.boolean().default(true),
+	journalPractice: z.boolean().default(true),
 })
 
 const dataSchema = z.object({
