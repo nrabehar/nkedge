@@ -11,6 +11,7 @@ const types: Record<NotificationType, { label: string; hint: string }> = {
 	indicator: { label: 'Indicators', hint: 'A script on a market gives an alert' },
 	release: { label: 'Economic releases', hint: 'An important figure is about to come out' },
 	bias: { label: 'Fundamentals', hint: 'The economic reading of a market changes side' },
+	scan: { label: 'Market lists', hint: 'A market joins or leaves one of your lists' },
 	data: { label: 'Missing prices', hint: 'A market stops sending prices, or is back' },
 	system: { label: 'Your alerts and channels', hint: 'An alert or a channel was switched off' },
 }
@@ -26,6 +27,7 @@ const kinds: Record<AlertKind, { label: string; hint: string }> = {
 	release: { label: 'Economic release', hint: 'An important figure is about to come out.' },
 	bias: { label: 'Fundamentals', hint: 'The economic reading of a market changes side.' },
 	silence: { label: 'Missing prices', hint: 'A market stops sending prices.' },
+	scan: { label: 'Market list', hint: 'A market joins or leaves a list.' },
 }
 
 const directions: Record<PriceDirection, string> = {
@@ -50,6 +52,7 @@ const stopReasons: Record<StopReason, string> = {
 	too_often: 'Paused, it rang too often',
 	script_error: 'Stopped, its script failed',
 	no_access: 'Stopped, you no longer have access to it',
+	list_removed: 'Stopped, its list was deleted',
 }
 
 const channelKinds: Record<ChannelKind, { label: string; hint: string }> = {
@@ -266,6 +269,11 @@ export const notificationsCopy = {
 		turnNames: { either: 'Up or down', up: 'Up', down: 'Down' },
 		strength: 'Strength needed',
 		strengthHint: 'From 0.01 to 1. The Economy page calls it a lean from 0.15.',
+		list: 'List',
+		listChange: 'Tell me when a market',
+		listChanges: { joins: 'Joins it', leaves: 'Leaves it', both: 'Joins or leaves it' },
+		listHint:
+			'Markets already in the list do not ring. One counts as gone after 10 minutes outside.',
 		silent: 'No price for',
 		silentHint: 'A closed market does not count as missing.',
 		indicator: 'Indicator or drawing',
@@ -357,6 +365,11 @@ export const notificationsCopy = {
 			down: 'fundamentals turn down',
 		},
 		silence: (time: string) => `prices missing for ${time}`,
+		scan: {
+			joins: (list: string) => `a market joins “${list}”`,
+			leaves: (list: string) => `a market leaves “${list}”`,
+			both: (list: string) => `a market joins or leaves “${list}”`,
+		},
 	},
 	channels: {
 		title: 'Where',

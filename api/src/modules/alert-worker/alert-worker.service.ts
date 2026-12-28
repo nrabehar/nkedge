@@ -19,6 +19,7 @@ import { MoveWatch } from './move-watch.service';
 import { PriceWatch } from './price-watch.service';
 import { QuoteBook } from './quote-book';
 import { ReleaseWatch } from './release-watch.service';
+import { ScanWatch } from './scan-watch.service';
 import { SignalWatch } from './signal-watch.service';
 import { SilenceWatch } from './silence-watch.service';
 import { StoredPrices } from './stored-prices.service';
@@ -53,6 +54,7 @@ export class AlertWorker
     private readonly releases: ReleaseWatch,
     private readonly bias: BiasWatch,
     private readonly silence: SilenceWatch,
+    private readonly scans: ScanWatch,
     private readonly dispatcher: Dispatcher,
     private readonly cleaner: NotificationCleaner,
   ) {}
@@ -112,6 +114,7 @@ export class AlertWorker
       ['release', () => this.releases.run(now)],
       ['bias', () => this.bias.run(now)],
       ['silence', () => this.silence.run(now)],
+      ['list', () => this.scans.run(now)],
     ];
     for (const [name, run] of steps) {
       try {

@@ -26,7 +26,7 @@ export class AlertAccess {
   ): Promise<boolean> {
     const permission =
       PLATFORM_PERMISSION[kind] ??
-      (instrumentId === null ? 'view_monitor' : undefined);
+      (instrumentId === null && kind !== 'scan' ? 'view_monitor' : undefined);
     if (
       permission &&
       !(await this.authz.check(principal, 'platform', PLATFORM_ID, permission))

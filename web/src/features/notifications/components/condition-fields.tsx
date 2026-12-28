@@ -18,6 +18,7 @@ import { AmountField, ChoiceField } from './choice-field'
 
 const copy = notificationsCopy.form
 const EITHER = ['either', 'up', 'down'] as const
+const LIST_CHANGES = ['joins', 'leaves', 'both'] as const
 const EVENTS = ['both', 'new', 'closed'] as const
 const SIDES = ['any', 'long', 'short'] as const
 const IMPORTANCES = ['3', '2', '1'] as const
@@ -408,6 +409,23 @@ export const ConditionFields = (props: FieldsProps) => {
 						error={errorOf('strength')}
 						onChange={(strength) => onChange({ strength: strength.replace(',', '.') })}
 						onBlur={() => onTouch('strength')}
+					/>
+				</div>
+			)
+		case 'scan':
+			return (
+				<div className="flex flex-col gap-4">
+					<div className="flex flex-col gap-1 text-sm">
+						<span className="font-medium">{copy.list}</span>
+						<span>{draft.list?.viewName}</span>
+					</div>
+					<ChoiceField
+						label={copy.listChange}
+						hint={copy.listHint}
+						value={draft.listChange}
+						names={copy.listChanges}
+						order={LIST_CHANGES}
+						onChange={(listChange) => onChange({ listChange })}
 					/>
 				</div>
 			)

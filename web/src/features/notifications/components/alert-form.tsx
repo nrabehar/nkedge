@@ -164,10 +164,12 @@ export const AlertForm = ({ alert, initial, indicators, onDone }: AlertFormProps
 			onSubmit={submit}
 		>
 			<div ref={fields} className="contents">
-				{(draft.kind !== 'indicator' || indicators) && !alert && (
+				{draft.kind !== 'scan' && (draft.kind !== 'indicator' || indicators) && !alert && (
 					<KindChoice
 						value={draft.kind}
-						order={ALERT_KINDS.filter((kind) => kind !== 'indicator' || indicators)}
+						order={ALERT_KINDS.filter(
+							(kind) => kind !== 'scan' && (kind !== 'indicator' || indicators),
+						)}
 						onChange={(kind) => {
 							setDraft((current) => ({
 								...withKind(current, kind),

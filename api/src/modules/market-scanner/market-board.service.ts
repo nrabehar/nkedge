@@ -16,6 +16,7 @@ import type {
   MarketDetail,
   MarketRow,
   NextRelease,
+  ScannedLists,
   ScanResult,
   TopRelease,
   ViewSummary,
@@ -128,19 +129,31 @@ export class MarketBoardService {
     }));
   }
 
-  async scanView(
-    principal: Principal,
-    viewId: string,
-  ): Promise<ScanResult & { name: string | null }> {
-    const ready = READY_VIEWS.find((view) => view.id === viewId);
-    const saved = ready
-      ? undefined
-      : await this.views.find(ownerOf(principal), viewId);
-    const query = ready?.query ?? saved?.query;
-    if (!query) throw notFound('view_not_found');
+  async hasView(principal: Principal, viewId: string): Promise<boolean> {
+    return (
+      READY_VIEWS.some((view) => view.id === viewId) ||
+      (await this.views.find(ownerOf(principal), viewId)) !== undefined
+    );
+  }
+
+  async scanLists(principal: Principal): Promise<ScannedLists> {
+    const [board, saved] = await Promise.all([
+      this.load(principal),
+      this.views.list(ownerOf(principal)),
+    ]);
+    const lists = [
+      ...READY_VIEWS.map((view) => ({ ...view, name: null })),
+      ...saved,
+    ].map(({ id, name, query }) => ({
+      id,
+      name,
+      asks: JSON.stringify([query.match, query.conditions]),
+      ...this.answer(board, query),
+    }));
     return {
-      ...(await this.scan(principal, query)),
-      name: saved?.name ?? null,
+      computedAt: board.computedAt?.getTime() ?? null,
+      markets: new Map(board.rows.map((row) => [row.id, row.name])),
+      lists: new Map(lists.map((list) => [list.id, list])),
     };
   }
 

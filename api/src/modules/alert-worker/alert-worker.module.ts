@@ -9,6 +9,7 @@ import { LoggerModule } from '@core/logger';
 import { REDIS_CLIENT, RedisModule } from '@core/redis';
 import { AlertsCoreModule } from '#/alerts';
 import { MacroBiasModule } from '#/macro-bias';
+import { MarketScannerCoreModule } from '#/market-scanner';
 import { NotificationsCoreModule } from '#/notifications';
 import { QuoteStreamModule } from '#/stream';
 import { AlertBook } from './alert-book.service';
@@ -21,6 +22,7 @@ import { IndicatorWatch } from './indicator-watch.service';
 import { MoveWatch } from './move-watch.service';
 import { PriceWatch } from './price-watch.service';
 import { ReleaseWatch } from './release-watch.service';
+import { ScanWatch } from './scan-watch.service';
 import { SignalWatch } from './signal-watch.service';
 import { SilenceWatch } from './silence-watch.service';
 import { StoredPrices } from './stored-prices.service';
@@ -36,6 +38,7 @@ const STANDBY_WAIT_MS = 45_000;
     RedisModule,
     AlertsCoreModule,
     MacroBiasModule,
+    MarketScannerCoreModule,
     NotificationsCoreModule,
     QuoteStreamModule,
   ],
@@ -58,6 +61,7 @@ const STANDBY_WAIT_MS = 45_000;
     MoveWatch,
     PriceWatch,
     ReleaseWatch,
+    ScanWatch,
     SignalWatch,
     SilenceWatch,
     StoredPrices,

@@ -5,10 +5,9 @@ import { Button } from '@ui/button'
 
 import type { View } from '../api/schemas'
 import { marketsCopy } from '../copy'
+import { viewName } from '../engine/view-name'
 
 const copy = marketsCopy.views
-
-const viewName = (view: View): string => view.name ?? copy.ready[view.id]?.name ?? view.id
 
 const Chip = ({
 	label,

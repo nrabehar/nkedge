@@ -8,6 +8,7 @@ export const NOTIFICATION_TYPES = [
 	'indicator',
 	'release',
 	'bias',
+	'scan',
 	'data',
 	'system',
 ] as const

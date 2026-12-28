@@ -40,6 +40,8 @@ export const conditionText = (condition: AlertCondition): string => {
 			return copy.bias[condition.turns]
 		case 'silence':
 			return copy.silence(lengthText(condition.minutes))
+		case 'scan':
+			return copy.scan[condition.change](condition.viewName)
 	}
 }
 
@@ -59,6 +61,7 @@ export const REPEATS_BY_KIND: Readonly<Record<AlertCondition['kind'], readonly A
 	release: ['always', 'once'],
 	bias: ['always', 'once'],
 	silence: ['always', 'once'],
+	scan: ['always', 'once'],
 }
 
 export const usesBars = (kind: AlertCondition['kind'], trigger: AlertTrigger): boolean =>

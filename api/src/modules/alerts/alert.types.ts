@@ -7,6 +7,7 @@ export const STOP_REASONS = [
   'too_often',
   'script_error',
   'no_access',
+  'list_removed',
 ] as const;
 export type StopReason = (typeof STOP_REASONS)[number];
 

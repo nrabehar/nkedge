@@ -57,6 +57,17 @@ describe('alert draft', () => {
 		expect(alertOf(draftOf(alert), 'Other')).toEqual(alert)
 	})
 
+	it('keeps the list a market alert follows', () => {
+		const condition = {
+			kind: 'scan',
+			viewId: 'rising',
+			viewName: 'Rising',
+			change: 'joins',
+		} as const
+		const alert = alertOf(draftOf({ name: '', condition }), 'A market joins it')
+		expect(alert).toMatchObject({ condition, instrumentId: null, trigger: 'always' })
+	})
+
 	it('names the alert by itself when nothing was typed', () => {
 		const draft = { ...emptyDraft('silence') }
 		expect(alertOf(draft, 'Prices stopped')?.name).toBe('Prices stopped')
