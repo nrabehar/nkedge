@@ -1,5 +1,7 @@
 import { formatLag } from '#/admin'
 
+import type { TrustState } from '#/signals'
+
 import type { IssueKey, StageKey } from './engine/desk'
 
 const issues: Record<IssueKey, { text: (count: number) => string; action: string }> = {
@@ -58,9 +60,9 @@ const stages: Record<
 	strategies: {
 		title: 'Strategies',
 		unit: () => 'ready to run',
-		next: 'Publish a strategy in the script library.',
+		next: 'No strategy is ready. Turn one on or write one in the library.',
 		action: 'Open the library',
-		headline: 'Next, publish a strategy',
+		headline: 'Next, choose a strategy',
 	},
 	models: {
 		title: 'Models',
@@ -70,22 +72,44 @@ const stages: Record<
 		headline: 'Next, create a model',
 	},
 	markets: {
-		title: 'Markets',
-		unit: (count) => (count === 1 ? 'passed its test' : 'passed their test'),
-		next: 'None has passed yet. Tests run on their own.',
+		title: 'Tests',
+		unit: () => 'proven',
+		next: 'None is proven yet. Tests run on their own.',
 		action: 'See results',
-		headline: 'Your models are being tested',
+		headline: 'No rule is proven yet',
 	},
 	signals: {
 		title: 'Signals',
 		unit: () => 'open now',
-		next: 'None open. They appear here when a setup forms.',
+		next: 'None open. They appear here when the moment is right.',
 		action: 'Open the chart',
-		headline: 'Everything runs, waiting for a setup',
+		headline: 'No advice right now',
+	},
+}
+
+const looks = (count: number): string =>
+	count === 1 ? '1 rule looks good but is' : `${count} rules look good but are`
+
+const trust = {
+	headline: (state: TrustState): string => {
+		if (state.kind === 'testing') return 'Testing rules on your markets'
+		if (state.kind === 'trial') return 'No rule is proven yet'
+		if (state.kind === 'none') return 'No rule has passed its test'
+		return stages.markets.headline
+	},
+	text: (state: TrustState): string => {
+		if (state.kind === 'testing')
+			return `${state.done} of ${state.total} tests done. This page updates on its own.`
+		if (state.kind === 'trial')
+			return `${looks(state.trial)} still on trial with new prices. Buy or sell advice starts once one is proven.`
+		if (state.kind === 'none')
+			return `${state.total} tests done. The platform keeps testing on its own and gives no advice meanwhile.`
+		return stages.markets.next
 	},
 }
 
 export const homeCopy = {
+	trust,
 	headline: {
 		loading: 'Checking your platform',
 		issues: (count: number) => (count === 1 ? '1 thing needs you' : `${count} things need you`),
@@ -103,6 +127,7 @@ export const homeCopy = {
 			: `${count} checks did not answer, so this page may be incomplete.`,
 	retry: 'Try again',
 	chart: 'Open the chart',
+	results: 'See the results',
 	issuesTitle: 'To handle',
 	issues,
 	chainTitle: 'From prices to signals',

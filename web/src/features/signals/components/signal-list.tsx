@@ -14,9 +14,16 @@ type SignalListProps = {
 	known: readonly Signal[]
 	activeInstrumentId: string | undefined
 	onShow: (signal: Signal) => void
+	onExplain: (signal: Signal) => void
 }
 
-export const SignalList = ({ groups, known, activeInstrumentId, onShow }: SignalListProps) => {
+export const SignalList = ({
+	groups,
+	known,
+	activeInstrumentId,
+	onShow,
+	onExplain,
+}: SignalListProps) => {
 	const [baseline] = useState(() => new Set(known.map((signal) => signal.id)))
 	const now = useNow(30_000)
 	return (
@@ -54,6 +61,14 @@ export const SignalList = ({ groups, known, activeInstrumentId, onShow }: Signal
 										signal={signal}
 										age={formatRelative(new Date(signal.signaledAt), now)}
 									/>
+								</button>
+								<button
+									type="button"
+									aria-label={copy.panel.explainOne(signal.symbol)}
+									onClick={() => onExplain(signal)}
+									className="mb-2 ml-9 rounded-sm text-xs text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+								>
+									{copy.panel.explain}
 								</button>
 							</li>
 						))}

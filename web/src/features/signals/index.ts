@@ -1,5 +1,7 @@
 export { SignalsPanel } from './components/signals-panel'
 export { SignalsPage } from './components/signals-page'
+export { ResultsPage } from './components/results-page'
+export { trustState, type TrustState } from './engine/trust-state'
 export { signalsCopy } from './copy'
 export { SIGNAL_TABS } from './engine/page-tab'
 export { isActive as isActiveSignal } from './engine/signal-cache'

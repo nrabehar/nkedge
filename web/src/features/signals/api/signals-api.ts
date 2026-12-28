@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { http } from '$api/http-client'
 
 export const SIGNAL_LIMIT = 200
+export const HISTORY_PAGE = 25
 
 export const FUNDAMENTAL_MODES = ['off', 'display', 'filter', 'weight'] as const
 
@@ -34,6 +35,7 @@ const verdictSchema = z.object({
 	sizeFactor: z.number().nullable(),
 	blackout: z.object({ title: z.string(), until: z.string() }).nullable(),
 	computedAt: z.string().nullable(),
+	factors: z.record(z.string(), z.number()).default({}),
 })
 export type FundamentalVerdict = z.infer<typeof verdictSchema>
 
@@ -75,6 +77,9 @@ export const TRACK_STATUSES = [
 ] as const
 export type TrackStatus = (typeof TRACK_STATUSES)[number]
 
+const pointSchema = z.object({ time: z.number(), percent: z.number() })
+export type CurvePoint = z.infer<typeof pointSchema>
+
 const qualificationSchema = z.object({
 	from: z.number(),
 	to: z.number(),
@@ -91,6 +96,7 @@ const qualificationSchema = z.object({
 	wins: z.number().optional(),
 	typicalHoldMinutes: z.number().nullable().default(null),
 	longHoldMinutes: z.number().nullable().default(null),
+	curve: z.array(pointSchema).default([]),
 	reasons: z.array(z.string()),
 })
 
@@ -116,6 +122,74 @@ const trackSchema = z.object({
 })
 export type Qualification = z.infer<typeof qualificationSchema>
 export type Track = z.infer<typeof trackSchema>
+
+const totalsSchema = z.object({
+	closed: z.number(),
+	wins: z.number(),
+	netPercent: z.number(),
+	profitFactor: z.number().nullable(),
+})
+export type Totals = z.infer<typeof totalsSchema>
+
+const sliceSchema = totalsSchema.extend({ key: z.string(), label: z.string() })
+export type RecordSlice = z.infer<typeof sliceSchema>
+
+const recordSchema = totalsSchema.extend({
+	open: z.number(),
+	averagePercent: z.number(),
+	worstDropPercent: z.number(),
+	from: z.string().nullable(),
+	to: z.string().nullable(),
+	curve: z.array(pointSchema),
+	held: totalsSchema,
+	late: totalsSchema,
+	markets: z.array(sliceSchema),
+	strategies: z.array(sliceSchema),
+	resolutions: z.array(sliceSchema),
+	sides: z.array(sliceSchema),
+})
+export type SignalRecord = z.infer<typeof recordSchema>
+
+const detailSchema = z.object({
+	signal: signalSchema,
+	published: z.boolean(),
+	strategy: z.object({ name: z.string(), slug: z.string() }),
+	test: z
+		.object({
+			status: z.string(),
+			trades: z.number(),
+			wins: z.number().nullable(),
+			profitFactor: z.number().nullable(),
+			typicalHoldMinutes: z.number().nullable(),
+			longHoldMinutes: z.number().nullable(),
+			certainty: z.number().nullable(),
+			requiredCertainty: z.number().nullable(),
+		})
+		.nullable(),
+	path: z
+		.object({
+			bestPercent: z.number(),
+			worstPercent: z.number(),
+			prices: z.array(z.object({ time: z.number(), price: z.number() })),
+		})
+		.nullable(),
+	releases: z.array(
+		z.object({
+			id: z.string(),
+			title: z.string(),
+			subject: z.string(),
+			importance: z.number(),
+			scheduledAt: z.string(),
+			actual: z.number().nullable(),
+			forecast: z.number().nullable(),
+			previous: z.number().nullable(),
+			unit: z.string().nullable(),
+		}),
+	),
+})
+export type SignalDetail = z.infer<typeof detailSchema>
+
+export type SignalKind = 'published' | 'practice'
 
 const paramValueSchema = z.union([z.number(), z.boolean(), z.string(), z.null()])
 export type ParamValue = z.infer<typeof paramValueSchema>
@@ -187,6 +261,15 @@ const empty = z.undefined()
 export const signalsApi = {
 	signals: () =>
 		http.get('/v1/signals', { schema: z.array(signalSchema), query: { limit: SIGNAL_LIMIT } }),
+	history: (kind: SignalKind, before?: string) =>
+		http.get('/v1/signals', {
+			schema: z.array(signalSchema),
+			query: { kind, state: 'closed', limit: HISTORY_PAGE, ...(before ? { before } : {}) },
+		}),
+	record: (kind: SignalKind) =>
+		http.get('/v1/signals/record', { schema: recordSchema, query: { kind } }),
+	detail: (id: string) => http.get(`/v1/signals/${id}/detail`, { schema: detailSchema }),
+	track: (id: string) => http.get(`/v1/signals/tracks/${id}`, { schema: trackSchema }),
 	tracks: () => http.get('/v1/signals/tracks', { schema: z.array(trackSchema) }),
 	models: () => http.get('/v1/signals/models', { schema: z.array(modelSchema) }),
 	strategies: () => http.get('/v1/signals/strategies', { schema: z.array(strategySchema) }),

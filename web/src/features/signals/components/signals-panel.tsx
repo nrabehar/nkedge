@@ -12,6 +12,7 @@ import { formatDay } from '../engine/signal-format'
 import { useSignalList } from '../hooks/use-signals'
 import { useSignalStream } from '../hooks/use-signal-stream'
 import { EngineFooter } from './engine-footer'
+import { SignalDrawer } from './signal-drawer'
 import { SignalList } from './signal-list'
 import { StreamBeacon } from './stream-beacon'
 
@@ -26,6 +27,7 @@ type SignalsPanelProps = {
 export const SignalsPanel = ({ activeInstrumentId, onShow, onClose }: SignalsPanelProps) => {
 	const copy = signalsCopy.panel
 	const [filter, setFilter] = useState<Filter>('active')
+	const [explained, setExplained] = useState<Signal>()
 	const signals = useSignalList()
 	const stream = useSignalStream()
 	const all = signals.data ?? []
@@ -74,9 +76,18 @@ export const SignalsPanel = ({ activeInstrumentId, onShow, onClose }: SignalsPan
 					known={all}
 					activeInstrumentId={activeInstrumentId}
 					onShow={onShow}
+					onExplain={setExplained}
 				/>
 			)}
 			<EngineFooter />
+			{explained && (
+				<SignalDrawer
+					key={explained.id}
+					signal={explained}
+					practice={false}
+					onClose={() => setExplained(undefined)}
+				/>
+			)}
 		</aside>
 	)
 }

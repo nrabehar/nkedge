@@ -18,6 +18,7 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppEconomyRouteImport } from './routes/_app/economy'
 import { Route as AppJournalRouteImport } from './routes/_app/journal'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
+import { Route as AppSignalsRouteImport } from './routes/_app/signals'
 import { Route as InviteCodeRouteImport } from './routes/invite/$code'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin/ai'
@@ -89,6 +90,11 @@ const AppJournalRoute = AppJournalRouteImport.update({
 const AppNotificationsRoute = AppNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSignalsRoute = AppSignalsRouteImport.update({
+  id: '/signals',
+  path: '/signals',
   getParentRoute: () => AppRoute,
 } as any)
 const InviteCodeRoute = InviteCodeRouteImport.update({
@@ -252,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/economy': typeof AppEconomyRoute
   '/journal': typeof AppJournalRoute
   '/notifications': typeof AppNotificationsRoute
+  '/signals': typeof AppSignalsRoute
   '/invite/$code': typeof InviteCodeRoute
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/fundamentals': typeof AppAdminFundamentalsRoute
@@ -288,6 +295,7 @@ export interface FileRoutesByTo {
   '/economy': typeof AppEconomyRoute
   '/journal': typeof AppJournalRoute
   '/notifications': typeof AppNotificationsRoute
+  '/signals': typeof AppSignalsRoute
   '/invite/$code': typeof InviteCodeRoute
   '/': typeof AppIndexRoute
   '/admin/ai': typeof AppAdminAiRoute
@@ -328,6 +336,7 @@ export interface FileRoutesById {
   '/_app/economy': typeof AppEconomyRoute
   '/_app/journal': typeof AppJournalRoute
   '/_app/notifications': typeof AppNotificationsRoute
+  '/_app/signals': typeof AppSignalsRoute
   '/invite/$code': typeof InviteCodeRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/ai': typeof AppAdminAiRoute
@@ -369,6 +378,7 @@ export interface FileRouteTypes {
     | '/economy'
     | '/journal'
     | '/notifications'
+    | '/signals'
     | '/invite/$code'
     | '/admin/ai'
     | '/admin/fundamentals'
@@ -405,6 +415,7 @@ export interface FileRouteTypes {
     | '/economy'
     | '/journal'
     | '/notifications'
+    | '/signals'
     | '/invite/$code'
     | '/'
     | '/admin/ai'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/_app/economy'
     | '/_app/journal'
     | '/_app/notifications'
+    | '/_app/signals'
     | '/invite/$code'
     | '/_app/'
     | '/_app/admin/ai'
@@ -545,6 +557,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AppNotificationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/signals': {
+      id: '/_app/signals'
+      path: '/signals'
+      fullPath: '/signals'
+      preLoaderRoute: typeof AppSignalsRouteImport
       parentRoute: typeof AppRoute
     }
     '/invite/$code': {
@@ -815,6 +834,7 @@ interface AppRouteChildren {
   AppEconomyRoute: typeof AppEconomyRoute
   AppJournalRoute: typeof AppJournalRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
+  AppSignalsRoute: typeof AppSignalsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppMarketsMarketIdRoute: typeof AppMarketsMarketIdRoute
   AppMarketsIndexRoute: typeof AppMarketsIndexRoute
@@ -826,6 +846,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEconomyRoute: AppEconomyRoute,
   AppJournalRoute: AppJournalRoute,
   AppNotificationsRoute: AppNotificationsRoute,
+  AppSignalsRoute: AppSignalsRoute,
   AppIndexRoute: AppIndexRoute,
   AppMarketsMarketIdRoute: AppMarketsMarketIdRoute,
   AppMarketsIndexRoute: AppMarketsIndexRoute,

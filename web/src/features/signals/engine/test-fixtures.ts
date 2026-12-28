@@ -79,6 +79,7 @@ export const makeQualification = (patch: Partial<Qualification> = {}): Qualifica
 	requiredCertainty: 3.47,
 	typicalHoldMinutes: 600,
 	longHoldMinutes: 1500,
+	curve: [],
 	reasons: [],
 	...patch,
 })

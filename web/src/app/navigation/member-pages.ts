@@ -1,4 +1,5 @@
 import {
+	IconBolt,
 	IconCalendarEvent,
 	IconChartCandle,
 	IconHome,
@@ -57,6 +58,14 @@ export const MEMBER_PAGES: readonly MemberPage[] = [
 		keywords: 'trades positions results risk size account import',
 		icon: IconNotebook,
 		permission: 'use_journal',
+	},
+	{
+		key: 'signals',
+		to: '/signals',
+		label: appCopy.header.signals,
+		keywords: 'advice buy sell results record',
+		icon: IconBolt,
+		permission: 'use_signals',
 	},
 ]
 

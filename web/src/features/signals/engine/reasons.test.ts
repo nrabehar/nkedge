@@ -20,15 +20,15 @@ describe('reasons', () => {
 	})
 
 	it('falls back to the raw code', () => {
-		expect(describeReason('data_gap')).toBe('Gap in the price data')
+		expect(describeReason('data_gap')).toBe('Some prices are missing')
 		expect(describeReason('brand_new_code')).toBe('brand_new_code')
 	})
 
 	it('reads the qualification reasons when the track has none', () => {
 		expect(describeTrackReason(track('too_few_trades,low_profit_factor'))).toBe(
-			'Too few trades, Profit factor too low',
+			'Too few trades, Gains too small compared with losses',
 		)
-		expect(describeTrackReason(track(null, ['deep_drawdown']))).toBe('Drawdown too deep')
+		expect(describeTrackReason(track(null, ['deep_drawdown']))).toBe('Fell too deep on the way')
 		expect(describeTrackReason(track(null))).toBe('')
 	})
 
