@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 
 import { cn } from '$/cn'
 import { formatDateTime } from '$/format-date'
+import { useNow } from '$/use-now'
 
 import type { Notification, NotificationType } from '../api/notifications-api'
 import { notificationsCopy as copy } from '../copy'
@@ -27,6 +28,8 @@ const ICONS: Readonly<Record<NotificationType, typeof IconBell>> = {
 	data: IconPlugConnectedX,
 	system: IconSettings,
 }
+
+const EVERY_MINUTE = 60_000
 
 const timeOf = (at: string): string =>
 	new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
@@ -78,6 +81,7 @@ export const NotificationRow = ({
 	actions?: ReactNode
 	onOpen: () => void
 }) => {
+	const now = useNow(EVERY_MINUTE)
 	const Icon = ICONS[item.type]
 	const unread = item.readAt === null
 	return (
@@ -120,7 +124,7 @@ export const NotificationRow = ({
 								compact && 'line-clamp-2 text-xs leading-relaxed',
 							)}
 						>
-							{localTimes(item.body, new Date())}
+							{localTimes(item.body, new Date(now))}
 						</span>
 					)}
 				</span>

@@ -24,13 +24,25 @@ describe('instrument icons', () => {
 	})
 
 	it('picks crypto and share logos by type', () => {
-		const crypto = iconFor({ symbol: 'BTCUSD', type: 'CRYPTOCURRENCIES' })
-		expect(crypto.kind === 'single' && crypto.sources[0]).toContain('/btc.')
+		const crypto = iconFor({ symbol: 'SOLUSD', type: 'CRYPTOCURRENCIES' })
+		expect(crypto.kind === 'single' && crypto.sources[0]).toContain('/sol.')
 		const share = iconFor({ symbol: 'AAPL', type: 'SHARES' })
 		expect(share.kind === 'single' && share.sources[0]).toContain('/AAPL.')
 	})
 
-	it('has no icon for other instruments', () => {
-		expect(iconFor({ symbol: 'GOLD', type: 'COMMODITIES' }).kind).toBe('none')
+	it('draws a symbol for metals, energy and coins', () => {
+		expect(iconFor({ symbol: 'GOLD', type: 'COMMODITIES' })).toMatchObject({ glyph: 'metal' })
+		expect(iconFor({ symbol: 'NATURALGAS', type: 'COMMODITIES' })).toMatchObject({
+			glyph: 'gas',
+		})
+		expect(iconFor({ symbol: 'BTCUSD', type: 'CRYPTOCURRENCIES' })).toMatchObject({
+			glyph: 'bitcoin',
+		})
+	})
+
+	it('shows the flag of the country of an index', () => {
+		const icon = iconFor({ symbol: 'UK100', type: 'INDICES' })
+		expect(icon.kind === 'single' && icon.sources[0]).toContain('/gb.')
+		expect(iconFor({ symbol: 'VIX', type: 'INDICES' })).toEqual({ kind: 'none', label: 'VIX' })
 	})
 })

@@ -112,7 +112,6 @@ const importSchema = z.object({
 	created: z.array(alertSchema),
 	skipped: z.array(z.object({ name: z.string(), reason: z.string() })),
 })
-export type ImportResult = z.infer<typeof importSchema>
 
 export type NewAlert = {
 	name: string
