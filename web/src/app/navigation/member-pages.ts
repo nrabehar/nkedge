@@ -1,4 +1,10 @@
-import { IconChartCandle, IconHome, IconNotebook } from '@tabler/icons-react'
+import {
+	IconCalendarEvent,
+	IconChartCandle,
+	IconHome,
+	IconLayoutGrid,
+	IconNotebook,
+} from '@tabler/icons-react'
 import type { LinkProps } from '@tanstack/react-router'
 
 import { appCopy } from '@/app/copy'
@@ -21,6 +27,21 @@ export const MEMBER_PAGES: readonly MemberPage[] = [
 		keywords: 'start today advice',
 		icon: IconHome,
 		exact: true,
+	},
+	{
+		key: 'markets',
+		to: '/markets',
+		label: appCopy.header.markets,
+		keywords: 'list scan search prices compare currency strength correlation',
+		icon: IconLayoutGrid,
+	},
+	{
+		key: 'economy',
+		to: '/economy',
+		label: appCopy.header.economy,
+		keywords: 'calendar news releases inflation interest rate central bank',
+		icon: IconCalendarEvent,
+		permission: 'use_fundamentals',
 	},
 	{
 		key: 'chart',

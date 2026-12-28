@@ -2,6 +2,8 @@ export const appCopy = {
 	header: {
 		sections: 'Main',
 		home: 'Home',
+		markets: 'Markets',
+		economy: 'Economy',
 		chart: 'Chart',
 		journal: 'Journal',
 		admin: 'Admin',
@@ -63,6 +65,8 @@ export const appCopy = {
 		invite: 'Invitation',
 		account: 'Account',
 		home: 'Home',
+		markets: 'Markets',
+		economy: 'Economy',
 		chart: 'Chart',
 		journal: 'Journal',
 		notifications: 'Notifications',

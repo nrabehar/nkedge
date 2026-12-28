@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppEconomyRouteImport } from './routes/_app/economy'
 import { Route as AppJournalRouteImport } from './routes/_app/journal'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as InviteCodeRouteImport } from './routes/invite/$code'
@@ -24,6 +25,8 @@ import { Route as AppAdminFundamentalsRouteImport } from './routes/_app/admin/fu
 import { Route as AppAdminNotificationsRouteImport } from './routes/_app/admin/notifications'
 import { Route as AppAdminSecretsRouteImport } from './routes/_app/admin/secrets'
 import { Route as AppAdminSignalsRouteImport } from './routes/_app/admin/signals'
+import { Route as AppMarketsIndexRouteImport } from './routes/_app/markets/index'
+import { Route as AppMarketsMarketIdRouteImport } from './routes/_app/markets/$marketId'
 import { Route as AppAdminAccessAppsRouteImport } from './routes/_app/admin/access/apps'
 import { Route as AppAdminAccessAuditRouteImport } from './routes/_app/admin/access/audit'
 import { Route as AppAdminAccessInvitationsRouteImport } from './routes/_app/admin/access/invitations'
@@ -73,6 +76,11 @@ const AppAdminRoute = AppAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEconomyRoute = AppEconomyRouteImport.update({
+  id: '/economy',
+  path: '/economy',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppJournalRoute = AppJournalRouteImport.update({
   id: '/journal',
   path: '/journal',
@@ -117,6 +125,16 @@ const AppAdminSignalsRoute = AppAdminSignalsRouteImport.update({
   id: '/signals',
   path: '/signals',
   getParentRoute: () => AppAdminRoute,
+} as any)
+const AppMarketsIndexRoute = AppMarketsIndexRouteImport.update({
+  id: '/markets/',
+  path: '/markets/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMarketsMarketIdRoute = AppMarketsMarketIdRouteImport.update({
+  id: '/markets/$marketId',
+  path: '/markets/$marketId',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppAdminAccessAppsRoute = AppAdminAccessAppsRouteImport.update({
   id: '/access/apps',
@@ -231,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/account': typeof AppAccountRoute
   '/admin': typeof AppAdminRouteWithChildren
+  '/economy': typeof AppEconomyRoute
   '/journal': typeof AppJournalRoute
   '/notifications': typeof AppNotificationsRoute
   '/invite/$code': typeof InviteCodeRoute
@@ -239,7 +258,9 @@ export interface FileRoutesByFullPath {
   '/admin/notifications': typeof AppAdminNotificationsRoute
   '/admin/secrets': typeof AppAdminSecretsRoute
   '/admin/signals': typeof AppAdminSignalsRoute
+  '/markets/$marketId': typeof AppMarketsMarketIdRoute
   '/admin/': typeof AppAdminIndexRoute
+  '/markets/': typeof AppMarketsIndexRoute
   '/admin/access/apps': typeof AppAdminAccessAppsRoute
   '/admin/access/audit': typeof AppAdminAccessAuditRoute
   '/admin/access/invitations': typeof AppAdminAccessInvitationsRoute
@@ -264,6 +285,7 @@ export interface FileRoutesByTo {
   '/chart': typeof ChartRoute
   '/login': typeof LoginRoute
   '/account': typeof AppAccountRoute
+  '/economy': typeof AppEconomyRoute
   '/journal': typeof AppJournalRoute
   '/notifications': typeof AppNotificationsRoute
   '/invite/$code': typeof InviteCodeRoute
@@ -273,7 +295,9 @@ export interface FileRoutesByTo {
   '/admin/notifications': typeof AppAdminNotificationsRoute
   '/admin/secrets': typeof AppAdminSecretsRoute
   '/admin/signals': typeof AppAdminSignalsRoute
+  '/markets/$marketId': typeof AppMarketsMarketIdRoute
   '/admin': typeof AppAdminIndexRoute
+  '/markets': typeof AppMarketsIndexRoute
   '/admin/access/apps': typeof AppAdminAccessAppsRoute
   '/admin/access/audit': typeof AppAdminAccessAuditRoute
   '/admin/access/invitations': typeof AppAdminAccessInvitationsRoute
@@ -301,6 +325,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/account': typeof AppAccountRoute
   '/_app/admin': typeof AppAdminRouteWithChildren
+  '/_app/economy': typeof AppEconomyRoute
   '/_app/journal': typeof AppJournalRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/invite/$code': typeof InviteCodeRoute
@@ -310,7 +335,9 @@ export interface FileRoutesById {
   '/_app/admin/notifications': typeof AppAdminNotificationsRoute
   '/_app/admin/secrets': typeof AppAdminSecretsRoute
   '/_app/admin/signals': typeof AppAdminSignalsRoute
+  '/_app/markets/$marketId': typeof AppMarketsMarketIdRoute
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/markets/': typeof AppMarketsIndexRoute
   '/_app/admin/access/apps': typeof AppAdminAccessAppsRoute
   '/_app/admin/access/audit': typeof AppAdminAccessAuditRoute
   '/_app/admin/access/invitations': typeof AppAdminAccessInvitationsRoute
@@ -339,6 +366,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/account'
     | '/admin'
+    | '/economy'
     | '/journal'
     | '/notifications'
     | '/invite/$code'
@@ -347,7 +375,9 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/secrets'
     | '/admin/signals'
+    | '/markets/$marketId'
     | '/admin/'
+    | '/markets/'
     | '/admin/access/apps'
     | '/admin/access/audit'
     | '/admin/access/invitations'
@@ -372,6 +402,7 @@ export interface FileRouteTypes {
     | '/chart'
     | '/login'
     | '/account'
+    | '/economy'
     | '/journal'
     | '/notifications'
     | '/invite/$code'
@@ -381,7 +412,9 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/secrets'
     | '/admin/signals'
+    | '/markets/$marketId'
     | '/admin'
+    | '/markets'
     | '/admin/access/apps'
     | '/admin/access/audit'
     | '/admin/access/invitations'
@@ -408,6 +441,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/account'
     | '/_app/admin'
+    | '/_app/economy'
     | '/_app/journal'
     | '/_app/notifications'
     | '/invite/$code'
@@ -417,7 +451,9 @@ export interface FileRouteTypes {
     | '/_app/admin/notifications'
     | '/_app/admin/secrets'
     | '/_app/admin/signals'
+    | '/_app/markets/$marketId'
     | '/_app/admin/'
+    | '/_app/markets/'
     | '/_app/admin/access/apps'
     | '/_app/admin/access/audit'
     | '/_app/admin/access/invitations'
@@ -490,6 +526,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/economy': {
+      id: '/_app/economy'
+      path: '/economy'
+      fullPath: '/economy'
+      preLoaderRoute: typeof AppEconomyRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/journal': {
       id: '/_app/journal'
       path: '/journal'
@@ -552,6 +595,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/signals'
       preLoaderRoute: typeof AppAdminSignalsRouteImport
       parentRoute: typeof AppAdminRoute
+    }
+    '/_app/markets/': {
+      id: '/_app/markets/'
+      path: '/markets'
+      fullPath: '/markets/'
+      preLoaderRoute: typeof AppMarketsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/markets/$marketId': {
+      id: '/_app/markets/$marketId'
+      path: '/markets/$marketId'
+      fullPath: '/markets/$marketId'
+      preLoaderRoute: typeof AppMarketsMarketIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/admin/access/apps': {
       id: '/_app/admin/access/apps'
@@ -755,17 +812,23 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
   AppAdminRoute: typeof AppAdminRouteWithChildren
+  AppEconomyRoute: typeof AppEconomyRoute
   AppJournalRoute: typeof AppJournalRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppMarketsMarketIdRoute: typeof AppMarketsMarketIdRoute
+  AppMarketsIndexRoute: typeof AppMarketsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
   AppAdminRoute: AppAdminRouteWithChildren,
+  AppEconomyRoute: AppEconomyRoute,
   AppJournalRoute: AppJournalRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppMarketsMarketIdRoute: AppMarketsMarketIdRoute,
+  AppMarketsIndexRoute: AppMarketsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
