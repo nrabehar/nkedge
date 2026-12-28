@@ -15,6 +15,7 @@ import { DevicesSection } from './account/devices-section'
 import { IdentitiesSection } from './account/identities-section'
 import { PasskeysSection } from './account/passkeys-section'
 import { ProfileSection } from './account/profile-section'
+import { SavedWorkSection } from './account/saved-work-section'
 import { SessionsSection } from './account/sessions-section'
 import { TokensSection } from './account/tokens-section'
 
@@ -39,6 +40,7 @@ const UserAccount = ({ tab }: { tab: AccountTab }) => {
 				{tab === 'profile' && (
 					<>
 						{profile.data ? <ProfileSection profile={profile.data} /> : <PageLoading />}
+						<SavedWorkSection />
 						<AccessSection />
 						<DataSection />
 					</>
@@ -68,15 +70,18 @@ export const AccountPage = ({ tab }: { tab: AccountTab }) => {
 			{principal?.type === 'user' ? (
 				<UserAccount tab={tab} />
 			) : (
-				<PageNotice
-					action={
-						<Button asChild size="sm">
-							<Link to="/login">{authCopy.menu.signIn}</Link>
-						</Button>
-					}
-				>
-					{copy.devNotice}
-				</PageNotice>
+				<>
+					<PageNotice
+						action={
+							<Button asChild size="sm">
+								<Link to="/login">{authCopy.menu.signIn}</Link>
+							</Button>
+						}
+					>
+						{copy.devNotice}
+					</PageNotice>
+					<SavedWorkSection />
+				</>
 			)}
 		</div>
 	)

@@ -1,6 +1,7 @@
 import { IconCheck } from '@tabler/icons-react'
 import { Link, linkOptions } from '@tanstack/react-router'
 
+import type { TrustState } from '#/signals'
 import { cn } from '$/cn'
 import { Button } from '@ui/button'
 
@@ -29,7 +30,9 @@ const Node = ({ state }: { state: Stage['state'] }) => (
 	</span>
 )
 
-export const StageChain = ({ stages }: { stages: readonly Stage[] }) => (
+type StageChainProps = { stages: readonly Stage[]; trust: TrustState | undefined }
+
+export const StageChain = ({ stages, trust }: StageChainProps) => (
 	<section aria-label={copy.chainTitle} className="rounded-xl border bg-card px-6 py-5">
 		<h2 className="text-lg font-semibold tracking-tight">{copy.chainTitle}</h2>
 		<ol className="mt-5 grid sm:auto-cols-fr sm:grid-flow-col">
@@ -69,7 +72,9 @@ export const StageChain = ({ stages }: { stages: readonly Stage[] }) => (
 							{state === 'next' && (
 								<>
 									<p className="text-sm text-pretty text-muted-foreground">
-										{text.next}
+										{key === 'markets' && trust
+											? copy.trust.text(trust)
+											: text.next}
 									</p>
 									<Button
 										asChild

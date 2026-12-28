@@ -160,7 +160,6 @@ export const MarketOverview = () => {
 										<button
 											type="button"
 											aria-pressed={current}
-											aria-label={fill(copy.show, { symbol: market.symbol })}
 											onClick={() => setPicked(market.id)}
 											className={cn(
 												'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',

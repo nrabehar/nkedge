@@ -1,5 +1,3 @@
-import { IconArrowDownRight, IconArrowUpRight, IconMinus } from '@tabler/icons-react'
-
 import { cn } from '$/cn'
 import { formatDecimal } from '$/format-decimal'
 import { Status } from '@ui/status'
@@ -16,13 +14,8 @@ import {
 	type ProofOutcome,
 } from '../engine/reading'
 import { frameName, horizonName, priceDecimals } from '../engine/words'
+import { LEAN_ICONS, LEAN_TONES } from './lean-style'
 
-const ICONS = { up: IconArrowUpRight, down: IconArrowDownRight, flat: IconMinus } as const
-const TONES: Record<Lean, string> = {
-	up: 'text-up',
-	down: 'text-down',
-	flat: 'text-muted-foreground',
-}
 const LEVELS: Record<ProofOutcome, 'fine' | 'warning'> = {
 	passed: 'fine',
 	losing: 'warning',
@@ -78,7 +71,7 @@ export const FrameList = ({ analysis }: { analysis: Analysis }) => (
 		<ul className="flex flex-col divide-y">
 			{analysis.frames.map((frame) => {
 				const lean = leanOf(frame.score)
-				const Icon = ICONS[lean]
+				const Icon = LEAN_ICONS[lean]
 				const reasons = strongestParts(frame)
 				return (
 					<li
@@ -89,7 +82,7 @@ export const FrameList = ({ analysis }: { analysis: Analysis }) => (
 						<span
 							className={cn(
 								'inline-flex items-center gap-1 font-medium',
-								TONES[lean],
+								LEAN_TONES[lean],
 							)}
 						>
 							<Icon aria-hidden="true" className="size-4" />
@@ -137,9 +130,9 @@ export const LevelList = ({ analysis }: { analysis: Analysis }) => {
 }
 
 const LeanMark = ({ lean }: { lean: Lean }) => {
-	const Icon = ICONS[lean]
+	const Icon = LEAN_ICONS[lean]
 	return (
-		<span className={cn('inline-flex items-center gap-1 font-medium', TONES[lean])}>
+		<span className={cn('inline-flex items-center gap-1 font-medium', LEAN_TONES[lean])}>
 			<Icon aria-hidden="true" className="size-4" />
 			{copy.pushes[lean]}
 		</span>
@@ -226,11 +219,11 @@ export const LeanChips = ({ analysis }: { analysis: Analysis }) => {
 	return (
 		<span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
 			{items.map(({ label, lean }) => {
-				const Icon = ICONS[lean]
+				const Icon = LEAN_ICONS[lean]
 				return (
 					<span key={label} className="inline-flex items-center gap-0.5">
 						{label}
-						<Icon aria-hidden="true" className={cn('size-3.5', TONES[lean])} />
+						<Icon aria-hidden="true" className={cn('size-3.5', LEAN_TONES[lean])} />
 						<span className="sr-only">{copy.leans[lean]}</span>
 					</span>
 				)

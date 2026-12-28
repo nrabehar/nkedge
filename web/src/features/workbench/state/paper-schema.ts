@@ -68,7 +68,7 @@ export type PaperAccount = z.infer<typeof paperSchema>
 export const DEFAULT_PAPER_SETTINGS: PaperSettings = {
 	initial: 100_000,
 	currency: 'USD',
-	commission: 0.002,
+	commission: 0.0002,
 	leverage: 30,
 }
 

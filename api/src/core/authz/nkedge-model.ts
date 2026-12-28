@@ -63,6 +63,7 @@ definition platform {
   permission use_signals = owner + member + signal_manager
   permission use_fundamentals = owner + member + fundamentals_manager + signal_manager
   permission use_ai = owner + member + ai_manager
+  permission use_journal = owner + member
   permission open_admin = view_monitor + manage_access + manage_integrations + manage_secrets + manage_library + manage_signals + manage_fundamentals + manage_ai + administer_platform
 
   permission grant_owner = owner

@@ -1,7 +1,7 @@
 import { IconCheck, IconChevronDown, IconSearch } from '@tabler/icons-react'
 import { Popover } from 'radix-ui'
 import { useId, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 
 import { cn } from '$/cn'
 import { matchesText } from '$/listing'
@@ -22,6 +22,7 @@ type SearchSelectProps = {
 	value: string | undefined
 	onValueChange: ((value: string) => void) | undefined
 	triggerClass: string
+	trigger?: ReactNode
 	id?: string | undefined
 	disabled?: boolean | undefined
 	placeholder?: string | undefined
@@ -135,6 +136,7 @@ export const SearchSelect = ({
 	value,
 	onValueChange,
 	triggerClass,
+	trigger,
 	id,
 	disabled,
 	placeholder,
@@ -157,8 +159,12 @@ export const SearchSelect = ({
 				data-placeholder={chosen ? undefined : ''}
 				className={triggerClass}
 			>
-				<span>{chosen?.label ?? placeholder}</span>
-				<IconChevronDown className="size-4 shrink-0 text-muted-foreground" />
+				{trigger ?? (
+					<>
+						<span>{chosen?.label ?? placeholder}</span>
+						<IconChevronDown className="size-4 shrink-0 text-muted-foreground" />
+					</>
+				)}
 			</Popover.Trigger>
 			<Popover.Portal>
 				<Popover.Content

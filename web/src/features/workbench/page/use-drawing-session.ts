@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 
 import type { ControllerEvents, Draft, ToolSpec } from '../chart/drawing-controller'
-import type { ChartObject } from '../chart/drawing-primitive'
 import type { UserTool } from '../components/drawing-toolbar'
 import { compileCached } from '../engine/compile-cache'
 import { useDrawings } from '../hooks/use-drawings'
@@ -11,7 +10,7 @@ import { workbenchStore } from '../state/workbench-store'
 import { addDrawing, drawingsOf, removeDrawing, updateDrawing } from '../state/workbench-state'
 import type { Drawing, WorkbenchState } from '../state/workbench-state'
 
-import { mergeDraft, NEW_DRAWING, toAnchorList } from './helpers'
+import { mergeDraft, NEW_DRAWING, drawnObjects } from './helpers'
 import type { ChartData } from './use-chart-data'
 
 const update = workbenchStore.update
@@ -65,14 +64,7 @@ export const useDrawingSession = (state: WorkbenchState, data: ChartData) => {
 
 	const { objects, tracked } = useMemo(() => {
 		const visible = hidden ? [] : drawingReports.filter((item) => item.drawing.visible)
-		const drawn: ChartObject[] = visible
-			.filter((item) => item.status === 'ok')
-			.map((item) => ({
-				id: item.drawing.id,
-				models: item.models,
-				anchors: toAnchorList(item.drawing.anchors, item.analysis?.locks ?? {}),
-				selected: item.drawing.id === selection,
-			}))
+		const drawn = drawnObjects(visible, selection)
 		const known = new Map(
 			visible
 				.filter((item) => item.drawing.id !== NEW_DRAWING)

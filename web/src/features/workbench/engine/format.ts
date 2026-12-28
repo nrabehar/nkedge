@@ -37,8 +37,6 @@ export const groupedNumber = (value: number, digits: number): string => {
 	return format.format(value)
 }
 
-export const formatLevel = (level: number): string => level.toFixed(priceDigits(level))
-
 export const formatPrice = (value: number | undefined, digits: number): string =>
 	value === undefined || !Number.isFinite(value) ? '—' : groupedNumber(value, digits)
 

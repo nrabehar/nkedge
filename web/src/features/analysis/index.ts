@@ -1,3 +1,6 @@
 export { AnalysisRulesButton } from './components/rules-dialog'
 export { MarketLean, RecommendationCard, RecommendationDetails } from './components/recommendation'
 export { analysisCopy } from './copy'
+export { factorReadings, type Lean } from './engine/reading'
+export { frameName } from './engine/words'
+export { TrendFrames } from './components/trend-frames'

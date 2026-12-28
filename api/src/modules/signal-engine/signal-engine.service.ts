@@ -11,12 +11,10 @@ import { Leadership } from '@core/leadership';
 import { ConfigService } from '$config/config.service';
 import { ModelCatalog } from './model-catalog.service';
 import { SignalSettingsService } from './signal-settings.service';
-import { TrackEvaluator } from './track-evaluator.service';
+import { TrackEvaluator, type TestCounts } from './track-evaluator.service';
 import { TrackPlanner, type PlannedTrack } from './track-planner.service';
 import type { SignalSettings } from './signal-settings';
-
-const isRunning = (status: string): boolean =>
-  status === 'live' || status === 'suspended';
+import { runningStatus } from './signal-states';
 
 @Injectable()
 export class SignalEngineService
@@ -74,25 +72,35 @@ export class SignalEngineService
       await this.evaluator.breakDown(broken, Date.now());
     }
     const started = Date.now();
-    const running = plan.planned.filter((item) => isRunning(item.track.status));
-    const idle = plan.planned.filter((item) => !isRunning(item.track.status));
+    const counts: TestCounts = {
+      tests: plan.planned.length,
+      trials: plan.planned.filter((item) => item.track.status === 'trial')
+        .length,
+    };
+    const running = plan.planned.filter((item) =>
+      runningStatus(item.track.status),
+    );
+    const idle = plan.planned.filter(
+      (item) => !runningStatus(item.track.status),
+    );
     for (const planned of running) {
       if (signal.aborted) return;
-      await this.evaluate(planned, settings);
+      await this.evaluate(planned, settings, counts);
     }
     for (const planned of idle) {
       if (signal.aborted) return;
       if (Date.now() - started > this.config.signals.intervalMs) return;
-      await this.evaluate(planned, settings);
+      await this.evaluate(planned, settings, counts);
     }
   }
 
   private async evaluate(
     planned: PlannedTrack,
     settings: SignalSettings,
+    counts: TestCounts,
   ): Promise<void> {
     try {
-      await this.evaluator.evaluate(planned, settings, Date.now());
+      await this.evaluator.evaluate(planned, settings, counts, Date.now());
     } catch (error) {
       this.logger.error(`track ${planned.track.id}: ${String(error)}`);
     }

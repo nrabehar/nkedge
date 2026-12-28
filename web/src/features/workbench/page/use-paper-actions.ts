@@ -1,9 +1,14 @@
 import { useState } from 'react'
 
+import { toast } from '@ui/toast-manager'
+
+import { workbenchCopy } from '../copy'
 import { cancel, close, open, place, reconfigure } from '../engine/paper'
 import type { Prices, Rejection } from '../engine/paper'
+import { amend } from '../engine/paper-amend'
+import type { LevelKind } from '../engine/paper-amend'
 import { newAccount } from '../state/paper-schema'
-import type { PaperSettings, Side } from '../state/paper-schema'
+import type { PaperAccount, PaperSettings, Side } from '../state/paper-schema'
 import { workbenchStore } from '../state/workbench-store'
 
 import type { ChartData } from './use-chart-data'
@@ -17,27 +22,42 @@ export type Ticket = {
 	target: number | undefined
 }
 
-const cancelOrder = (id: string) =>
-	workbenchStore.update((state) => ({ ...state, paper: cancel(state.paper, id) }))
+export type PaperBook = {
+	replaying: boolean
+	account: PaperAccount
+	prices: Prices
+	now: () => number
+	read: () => PaperAccount
+	write: (account: PaperAccount) => void
+}
 
-const configure = (settings: PaperSettings) =>
-	workbenchStore.update((state) => ({ ...state, paper: reconfigure(state.paper, settings) }))
-
-const reset = () =>
-	workbenchStore.update((state) => ({ ...state, paper: newAccount(state.paper.settings) }))
+export const liveBook = (account: PaperAccount, prices: Prices): PaperBook => ({
+	replaying: false,
+	account,
+	prices,
+	now: () => Math.floor(Date.now() / 1000),
+	read: () => workbenchStore.get().paper,
+	write: (paper) => workbenchStore.update((state) => ({ ...state, paper })),
+})
 
 export const usePaperActions = (
 	data: ChartData,
 	instrumentId: string | undefined,
-	prices: Prices,
+	book: PaperBook,
 ) => {
 	const [rejection, setRejection] = useState<Rejection>()
+	const { prices } = book
 
-	const submit = (ticket: Ticket) => {
+	const keep = (result: PaperAccount | Rejection): Rejection | undefined => {
+		if (typeof result === 'string') return result
+		book.write(result)
+		return undefined
+	}
+
+	const submit = (ticket: Ticket): boolean => {
 		const symbol = data.symbol
 		const last = prices.get(instrumentId ?? '') ?? data.bars.at(-1)?.close
-		if (!instrumentId || !symbol || last === undefined) return
-		const now = Math.floor(Date.now() / 1000)
+		if (!instrumentId || !symbol || last === undefined) return false
 		const request = {
 			id: crypto.randomUUID(),
 			instrumentId,
@@ -47,33 +67,40 @@ export const usePaperActions = (
 			stop: ticket.stop,
 			target: ticket.target,
 		}
-		let failure: Rejection | undefined
-		workbenchStore.update((state) => {
-			const result =
-				ticket.kind === 'market'
-					? open(state.paper, request, last, now, prices)
-					: place(state.paper, request, ticket.kind, ticket.price ?? 0, now)
-			if (typeof result === 'string') {
-				failure = result
-				return state
-			}
-			return { ...state, paper: result }
-		})
+		const now = book.now()
+		const failure = keep(
+			ticket.kind === 'market'
+				? open(book.read(), request, last, now, prices)
+				: place(book.read(), request, ticket.kind, ticket.price ?? 0, now),
+		)
 		setRejection(failure)
+		return failure === undefined
 	}
 
-	const closePosition = (id: string) =>
-		workbenchStore.update((state) => {
-			const target = state.paper.positions.find((item) => item.id === id)
-			if (!target) return state
-			const price = prices.get(target.instrumentId) ?? target.entry
-			return {
-				...state,
-				paper: close(state.paper, id, price, Math.floor(Date.now() / 1000)),
-			}
-		})
+	const closePosition = (id: string) => {
+		const account = book.read()
+		const target = account.positions.find((item) => item.id === id)
+		if (!target) return
+		book.write(close(account, id, prices.get(target.instrumentId) ?? target.entry, book.now()))
+	}
 
-	return { rejection, submit, closePosition, cancelOrder, configure, reset }
+	const move = (id: string, kind: LevelKind, value: number | undefined) => {
+		const failure = keep(amend(book.read(), id, kind, value, prices))
+		if (failure) toast.error(workbenchCopy.paper.rejections[failure])
+	}
+
+	return {
+		account: book.account,
+		prices,
+		replaying: book.replaying,
+		rejection,
+		submit,
+		closePosition,
+		cancelOrder: (id: string) => book.write(cancel(book.read(), id)),
+		move,
+		configure: (settings: PaperSettings) => book.write(reconfigure(book.read(), settings)),
+		reset: () => book.write(newAccount(book.read().settings)),
+	}
 }
 
 export type PaperActions = ReturnType<typeof usePaperActions>

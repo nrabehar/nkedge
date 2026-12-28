@@ -227,6 +227,18 @@ export const accountCopy = {
 		action: 'Event',
 		target: 'About',
 	},
+	savedWork: {
+		title: 'Your saved work',
+		description:
+			'Charts, drawings, lists and settings follow you on every device. You can go back to an earlier version.',
+		empty: 'Nothing saved yet. Your work appears here as soon as you change a chart.',
+		versions: 'Earlier versions',
+		noVersions: 'No earlier version yet.',
+		restore: 'Restore',
+		restoreNamed: 'Restore the version of {date}',
+		restored: 'Version restored. The one it replaced is kept in the list.',
+		failed: 'Your saved work could not be reached. Try again in a moment.',
+	},
 	data: {
 		title: 'Your data',
 		export: 'Download my data',

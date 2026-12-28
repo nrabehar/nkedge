@@ -1,3 +1,4 @@
+import { workspaceApi } from '@/shared/workspace'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { apiErrorCode } from '$api/api-error'
@@ -5,6 +6,7 @@ import { useCan } from '#/auth'
 import { toast } from '@ui/toast-manager'
 
 import { adminApi } from '../api/admin-api'
+import { operationsApi } from '../api/operations-api'
 import { resolutionOrder } from '../engine/collection'
 import { CELL_BARS } from '../engine/signal'
 import { adminCopy } from '../copy'
@@ -49,6 +51,9 @@ export const useSecrets = () => {
 export const useTargets = () =>
 	useAdminQuery('targets', adminApi.targets, useCan('view_monitor'), 60_000)
 export const useStorage = () => useAdminQuery('storage', adminApi.storage, useCan('view_monitor'))
+export const useOperations = () =>
+	useAdminQuery('operations', operationsApi.overview, useCan('view_monitor'), 15_000)
+export const useWorkspaceSettings = () => useAdminQuery('workspace-settings', workspaceApi.settings)
 export const useAdminInstruments = () => useAdminQuery('instruments', adminApi.instruments)
 
 export const useResolutionOrder = () => {

@@ -1,10 +1,11 @@
 import type { Track, TrackStatus } from '../api/signals-api'
 
-export const TRACK_GROUPS = ['publishing', 'testing', 'stopped', 'attention'] as const
+export const TRACK_GROUPS = ['publishing', 'trial', 'testing', 'stopped', 'attention'] as const
 export type TrackGroup = (typeof TRACK_GROUPS)[number]
 
 const GROUP: Record<TrackStatus, TrackGroup> = {
 	live: 'publishing',
+	trial: 'trial',
 	qualifying: 'testing',
 	waiting: 'testing',
 	rejected: 'stopped',
@@ -20,6 +21,7 @@ export const groupCounts = (
 ): Record<TrackGroup, number> => {
 	const counts: Record<TrackGroup, number> = {
 		publishing: 0,
+		trial: 0,
 		testing: 0,
 		stopped: 0,
 		attention: 0,

@@ -5,6 +5,8 @@ import type {
   SignalSettings,
 } from '#/signal-engine';
 
+import type { SignalPath } from './signal-path';
+
 export interface SignalView {
   id: string;
   trackId: string;
@@ -37,9 +39,69 @@ export interface TrackRecord {
   profitFactor: number | null;
 }
 
+interface SignalTotals {
+  closed: number;
+  wins: number;
+  netPercent: number;
+  profitFactor: number | null;
+}
+
+export interface RecordSlice extends SignalTotals {
+  key: string;
+  label: string;
+}
+
+export interface SignalRecordView extends SignalTotals {
+  open: number;
+  averagePercent: number;
+  worstDropPercent: number;
+  from: string | null;
+  to: string | null;
+  curve: { time: number; percent: number }[];
+  held: SignalTotals;
+  late: SignalTotals;
+  markets: RecordSlice[];
+  strategies: RecordSlice[];
+  resolutions: RecordSlice[];
+  sides: RecordSlice[];
+}
+
+export interface TrackTest {
+  status: string;
+  trades: number;
+  wins: number | null;
+  profitFactor: number | null;
+  typicalHoldMinutes: number | null;
+  longHoldMinutes: number | null;
+  certainty: number | null;
+  requiredCertainty: number | null;
+}
+
+export interface SignalRelease {
+  id: string;
+  title: string;
+  subject: string;
+  importance: number;
+  scheduledAt: string;
+  actual: number | null;
+  forecast: number | null;
+  previous: number | null;
+  unit: string | null;
+}
+
+export interface SignalDetailView {
+  signal: SignalView;
+  published: boolean;
+  strategy: { name: string; slug: string };
+  test: TrackTest | null;
+  path: SignalPath | null;
+  releases: SignalRelease[];
+}
+
 export interface TrackView {
   id: string;
   model: string;
+  strategy: string;
   modelId: string;
   instrumentId: string;
   symbol: string;
@@ -51,6 +113,7 @@ export interface TrackView {
   qualifiedAt: string | null;
   checkedAt: string | null;
   record: TrackRecord;
+  review: { done: number; needed: number } | null;
 }
 
 export interface ModelView {

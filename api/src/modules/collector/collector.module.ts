@@ -9,7 +9,7 @@ import { LeaderLock, Leadership } from '@core/leadership';
 import { REDIS_CLIENT, RedisModule } from '@core/redis';
 import { VaultModule } from '@core/vault';
 import { MarketDataModule } from '#/market-data';
-import { QuoteStreamService } from '#/stream';
+import { QuoteStreamModule } from '#/stream';
 import { CandleSink, CollectionPlan, CoverageStore } from './collector.ports';
 import { CollectorService } from './collector.service';
 import { DatabaseCollectionPlan } from './database-collection-plan';
@@ -29,6 +29,7 @@ const LEADER_KEY = 'nkedge:collector:leader';
     RedisModule,
     VaultModule,
     MarketDataModule,
+    QuoteStreamModule,
   ],
   providers: [
     {
@@ -42,7 +43,6 @@ const LEADER_KEY = 'nkedge:collector:leader';
     },
     GapFiller,
     SeriesKeeper,
-    QuoteStreamService,
     TickRecorder,
     CollectorService,
     { provide: CollectionPlan, useClass: DatabaseCollectionPlan },

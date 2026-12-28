@@ -9,6 +9,7 @@ import {
 	useSignalModels,
 	useSignalStrategies,
 	useSignalTracks,
+	trustState,
 } from '#/signals'
 
 import { headlineOf, issuesOf, stagesOf } from '../engine/desk'
@@ -49,6 +50,7 @@ export const useDesk = (now: number) => {
 	const failed = queries.filter((query) => query.isError)
 
 	return {
+		trust: tracks.data && trustState(tracks.data),
 		stages,
 		issues,
 		open,

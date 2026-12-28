@@ -1,0 +1,65 @@
+model ScannerSettings {
+  id     Int  @id @default(1)
+  values Json @default("{}")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("scanner_settings")
+  @@schema("market")
+}
+
+model MarketSnapshot {
+  instrumentId String   @id @map("instrument_id") @db.Uuid
+  computedAt   DateTime @map("computed_at") @db.Timestamptz(3)
+  values       Json
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@map("snapshots")
+  @@schema("market")
+}
+
+model MarketProfile {
+  instrumentId String   @id @map("instrument_id") @db.Uuid
+  computedAt   DateTime @map("computed_at") @db.Timestamptz(3)
+  values       Json
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+  @@schema("market")
+}
+
+model ReleaseReaction {
+  instrumentId String   @id @map("instrument_id") @db.Uuid
+  computedAt   DateTime @map("computed_at") @db.Timestamptz(3)
+  values       Json
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@map("release_reactions")
+  @@schema("market")
+}
+
+model MarketLinks {
+  id         Int      @id @default(1)
+  computedAt DateTime @map("computed_at") @db.Timestamptz(3)
+  values     Json
+
+  @@map("links")
+  @@schema("market")
+}
+
+model MarketView {
+  id    String @id @default(uuid(7)) @db.Uuid
+  owner String
+  name  String
+  query Json
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([owner, name])
+  @@map("views")
+  @@schema("market")
+}

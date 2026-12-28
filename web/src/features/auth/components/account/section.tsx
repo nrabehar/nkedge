@@ -40,10 +40,12 @@ export const Row = ({
 	title,
 	meta,
 	actions,
+	children,
 }: {
 	title: ReactNode
 	meta?: ReactNode
 	actions?: ReactNode
+	children?: ReactNode
 }) => (
 	<li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
 		<div className="flex min-w-0 flex-col gap-0.5">
@@ -55,6 +57,7 @@ export const Row = ({
 			)}
 		</div>
 		{actions && <div className="flex items-center gap-1">{actions}</div>}
+		{children && <div className="basis-full">{children}</div>}
 	</li>
 )
 

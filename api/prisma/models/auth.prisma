@@ -50,6 +50,11 @@ model User {
   apiTokens      ApiToken[]
   invitationUses InvitationUse[]
 
+  workspaceDocuments WorkspaceDocument[]
+
+  journalAccounts JournalAccount[]
+  journalSettings JournalSettings[]
+
   @@index([email])
   @@map("users")
   @@schema("auth")

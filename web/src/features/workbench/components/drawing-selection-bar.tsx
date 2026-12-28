@@ -1,4 +1,7 @@
+import { IconNotebook, IconTargetArrow } from '@tabler/icons-react'
+
 import {
+	NkAlert,
 	NkCopy,
 	NkGrip,
 	NkEye,
@@ -26,6 +29,9 @@ type DrawingSelectionBarProps = {
 	onSettings: () => void
 	onLock: () => void
 	onVisibility: () => void
+	onAlert: (() => void) | undefined
+	onPractise: (() => void) | undefined
+	onJournal: (() => void) | undefined
 	onClone: () => void
 	onRemove: () => void
 }
@@ -55,6 +61,9 @@ export const DrawingSelectionBar = ({
 	onSettings,
 	onLock,
 	onVisibility,
+	onAlert,
+	onPractise,
+	onJournal,
 	onClone,
 	onRemove,
 }: DrawingSelectionBarProps) => {
@@ -100,6 +109,21 @@ export const DrawingSelectionBar = ({
 			<Action label={labels.settings} onClick={onSettings}>
 				<NkSettings />
 			</Action>
+			{onAlert && (
+				<Action label={labels.alert} onClick={onAlert}>
+					<NkAlert />
+				</Action>
+			)}
+			{onPractise && (
+				<Action label={labels.practise} onClick={onPractise}>
+					<IconTargetArrow />
+				</Action>
+			)}
+			{onJournal && (
+				<Action label={labels.journal} onClick={onJournal}>
+					<IconNotebook />
+				</Action>
+			)}
 			<Action label={locked ? labels.unlock : labels.lock} onClick={onLock}>
 				{locked ? <NkLock /> : <NkLockOpen />}
 			</Action>

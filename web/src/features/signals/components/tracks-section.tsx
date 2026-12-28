@@ -1,89 +1,195 @@
+import { IconChevronRight, IconSearch } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { frameName } from '#/analysis'
 import { cn } from '$/cn'
+import { PAGE_ROWS, showsFilters } from '$/listing'
 import { Button } from '@ui/button'
+import { Input } from '@ui/input'
 import { PageLoading, PageNotice } from '@ui/page-layout'
 import { Segmented } from '@ui/segmented'
+import { Status } from '@ui/status'
 
 import type { Track } from '../api/signals-api'
 import { signalsCopy } from '../copy'
 import { describeTrackReason } from '../engine/reasons'
-import { formatPercent, formatProfitFactor, toneOf } from '../engine/signal-format'
-import { groupCounts, groupOf, TRACK_GROUPS, type TrackGroup } from '../engine/track-group'
+import { formatPercent, toneOf } from '../engine/signal-format'
+import { filterTracks, type TrackFilter } from '../engine/track-filter'
+import { groupCounts, TRACK_GROUPS } from '../engine/track-group'
 import { sortTracks } from '../engine/track-order'
 import { useModels, useTracks } from '../hooks/use-signals'
-import { FoldBars } from './fold-bars'
+import { TrackDrawer } from './track-drawer'
 import { TrackStatusBadge } from './track-status'
 
-const head = 'pr-6 pb-2 font-normal'
+const copy = signalsCopy.tracks
 const cell = 'py-3 pr-6 align-top'
-const NUMERIC = new Set(['trades', 'profitFactor', 'net', 'drawdown'])
-const number = 'py-3 pr-6 text-right align-top font-data whitespace-nowrap'
 
-const LiveRecord = ({ record }: { record: Track['record'] }) => {
-	const copy = signalsCopy.tracks
-	if (record.closed === 0) return <span className="text-muted-foreground">{copy.noRecord}</span>
-	return (
-		<span className="flex flex-col font-data text-xs">
-			<span>{copy.record(record.closed, record.wins)}</span>
-			<span className={toneOf(record.netPercent)}>{formatPercent(record.netPercent)}</span>
-		</span>
-	)
-}
-
-const TrackRow = ({ track }: { track: Track }) => {
+const TrackRow = ({ track, onOpen }: { track: Track; onOpen: () => void }) => {
 	const result = track.qualification
-	const none = signalsCopy.none
 	return (
-		<tr className="border-t">
-			<th scope="row" className="py-3 pr-6 text-left align-top font-medium">
-				{track.model}
+		<tr
+			className="group cursor-pointer border-t transition-colors hover:bg-muted/50"
+			onClick={onOpen}
+		>
+			<th scope="row" className={cn(cell, 'pl-3 text-left font-medium')}>
+				<button
+					type="button"
+					onClick={(event) => {
+						event.stopPropagation()
+						onOpen()
+					}}
+					className="rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					{track.symbol}
+					<span className="block text-xs font-normal whitespace-nowrap text-muted-foreground">
+						{frameName(track.resolution)}
+					</span>
+				</button>
 			</th>
-			<td className={cn(cell, 'font-data whitespace-nowrap')}>
-				{track.symbol}
-				<span className="ml-1.5 text-muted-foreground">{track.resolution}</span>
-			</td>
+			<td className={cn(cell, 'max-sm:hidden')}>{track.model}</td>
 			<td className={cell}>
 				<TrackStatusBadge status={track.status} />
+				<span className="mt-0.5 block max-w-80 text-xs text-pretty text-muted-foreground">
+					{describeTrackReason(track)}
+				</span>
 			</td>
-			<td className={cn(cell, 'max-w-64 text-muted-foreground')}>
-				{describeTrackReason(track)}
-			</td>
-			<td className={number}>{result ? result.trades : none}</td>
-			<td className={number}>{result ? formatProfitFactor(result.profitFactor) : none}</td>
-			<td className={cn(number, result && toneOf(result.netPercent))}>
-				{result ? formatPercent(result.netPercent) : none}
-			</td>
-			<td className={number}>{result ? formatPercent(-result.maxDrawdownPercent) : none}</td>
-			<td className={cell}>
-				{result && result.foldPercents.length > 0 ? (
-					<FoldBars folds={result.foldPercents} />
+			<td className={cn(cell, 'text-right font-data whitespace-nowrap')}>
+				{result ? (
+					<>
+						<span className={toneOf(result.netPercent)}>
+							{formatPercent(result.netPercent)}
+						</span>
+						<span className="block font-sans text-xs text-muted-foreground">
+							{copy.trades(result.trades)}
+						</span>
+					</>
 				) : (
-					none
+					signalsCopy.none
 				)}
 			</td>
-			<td className={cell}>
-				<LiveRecord record={track.record} />
+			<td className="w-8 py-3 pr-3 align-middle">
+				<IconChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
 			</td>
 		</tr>
 	)
 }
 
-type Filter = TrackGroup | 'all'
+const Results = ({ list }: { list: readonly Track[] }) => {
+	const [filter, setFilter] = useState<TrackFilter>({ group: 'all', query: '' })
+	const [limit, setLimit] = useState(PAGE_ROWS)
+	const [opened, setOpened] = useState<string>()
+	const counts = groupCounts(list)
+	const found = filterTracks(list, filter, frameName)
+	const picked = list.find((track) => track.id === opened)
+	const change = (patch: Partial<TrackFilter>) => {
+		setFilter((current) => ({ ...current, ...patch }))
+		setLimit(PAGE_ROWS)
+	}
+	return (
+		<>
+			{showsFilters(list.length, false) && (
+				<div className="flex flex-wrap items-center gap-3">
+					<label className="relative w-full sm:w-72">
+						<span className="sr-only">{copy.search}</span>
+						<IconSearch
+							aria-hidden="true"
+							className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+						/>
+						<Input
+							type="search"
+							value={filter.query}
+							placeholder={copy.search}
+							className="pl-8"
+							onChange={(event) => change({ query: event.target.value })}
+						/>
+					</label>
+					<Segmented<TrackFilter['group']>
+						label={copy.filter}
+						value={filter.group}
+						className="no-scrollbar w-fit max-w-full overflow-x-auto whitespace-nowrap"
+						options={[
+							{ value: 'all', label: copy.filters.all, badge: list.length },
+							...TRACK_GROUPS.map((value) => ({
+								value,
+								label: copy.filters[value],
+								badge: counts[value],
+							})).filter(({ value, badge }) => badge > 0 || value === filter.group),
+						]}
+						onChange={(group) => change({ group })}
+					/>
+				</div>
+			)}
+			{found.length === 0 && (
+				<output className="flex flex-wrap items-center gap-3 py-6 text-sm">
+					<p className="text-muted-foreground">{copy.noMatch}</p>
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={() => change({ group: 'all', query: '' })}
+					>
+						{copy.clear}
+					</Button>
+				</output>
+			)}
+			{found.length > 0 && (
+				<table className="w-full border-b text-sm">
+					<caption className="sr-only">{copy.caption}</caption>
+					<thead>
+						<tr className="text-left text-xs text-muted-foreground">
+							<th scope="col" className="pb-2 pl-3 font-normal">
+								{copy.columns.market}
+							</th>
+							<th scope="col" className="pb-2 font-normal max-sm:hidden">
+								{copy.columns.strategy}
+							</th>
+							<th scope="col" className="pb-2 font-normal">
+								{copy.columns.status}
+							</th>
+							<th scope="col" className="pr-6 pb-2 text-right font-normal">
+								{copy.columns.result}
+							</th>
+							<th scope="col">
+								<span className="sr-only">{copy.columns.open}</span>
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{found.slice(0, limit).map((track) => (
+							<TrackRow
+								key={track.id}
+								track={track}
+								onOpen={() => setOpened(track.id)}
+							/>
+						))}
+					</tbody>
+				</table>
+			)}
+			{found.length > limit && (
+				<div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={() => setLimit((current) => current + PAGE_ROWS)}
+					>
+						{copy.more(Math.min(PAGE_ROWS, found.length - limit))}
+					</Button>
+					<span>{copy.shown(limit, found.length)}</span>
+				</div>
+			)}
+			{picked && <TrackDrawer track={picked} onClose={() => setOpened(undefined)} />}
+		</>
+	)
+}
 
 export const TracksSection = () => {
-	const copy = signalsCopy.tracks
 	const tracks = useTracks()
 	const models = useModels()
-	const [filter, setFilter] = useState<Filter>('all')
 	const list = sortTracks(tracks.data ?? [])
-	const counts = groupCounts(list)
-	const shown = list.filter((track) => filter === 'all' || groupOf(track.status) === filter)
-
 	return (
 		<section aria-label={copy.title} className="flex flex-col gap-4">
 			{tracks.isPending && <PageLoading />}
+			{tracks.isError && <Status level="critical">{copy.failed}</Status>}
 			{tracks.isSuccess &&
 				list.length === 0 &&
 				models.isSuccess &&
@@ -103,50 +209,7 @@ export const TracksSection = () => {
 				) : (
 					<PageNotice title={copy.waiting.title}>{copy.waiting.text}</PageNotice>
 				))}
-			{list.length > 0 && (
-				<Segmented<Filter>
-					label={copy.filter}
-					value={filter}
-					className="w-fit max-w-full overflow-x-auto"
-					options={[
-						{ value: 'all', label: copy.filters.all, badge: list.length },
-						...TRACK_GROUPS.map((value) => ({
-							value,
-							label: copy.filters[value],
-							badge: counts[value],
-						})),
-					]}
-					onChange={setFilter}
-				/>
-			)}
-			{list.length > 0 && shown.length === 0 && (
-				<p className="py-6 text-sm text-muted-foreground">{copy.noMatch}</p>
-			)}
-			{shown.length > 0 && (
-				<div className="relative overflow-x-auto">
-					<table className="w-full min-w-[60rem] border-b text-sm">
-						<caption className="sr-only">{copy.caption}</caption>
-						<thead>
-							<tr className="text-left text-xs text-muted-foreground">
-								{Object.entries(copy.columns).map(([key, label]) => (
-									<th
-										key={key}
-										scope="col"
-										className={cn(head, NUMERIC.has(key) && 'text-right')}
-									>
-										{label}
-									</th>
-								))}
-							</tr>
-						</thead>
-						<tbody>
-							{shown.map((track) => (
-								<TrackRow key={track.id} track={track} />
-							))}
-						</tbody>
-					</table>
-				</div>
-			)}
+			{list.length > 0 && <Results list={list} />}
 		</section>
 	)
 }

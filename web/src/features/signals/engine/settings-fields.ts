@@ -27,6 +27,7 @@ export const SETTING_GROUPS: readonly SettingGroup[] = [
 			{ key: 'minProfitFactor', min: 1, max: 100, step: 0.01 },
 			{ key: 'minProfitableFoldShare', min: 0, max: 1, step: 0.01 },
 			{ key: 'maxDrawdownPercent', min: 0.1, max: 100, step: 0.1 },
+			{ key: 'acceptedLuckyPasses', min: 0.01, max: 1000, step: 0.01 },
 		],
 	},
 	{

@@ -26,6 +26,7 @@ export interface BiasReading {
   score: number;
   computedAt: string | null;
   blackout: { title: string; until: string } | null;
+  factors?: Readonly<Record<string, number>>;
 }
 
 const verdictSchema = z.object({
@@ -37,6 +38,7 @@ const verdictSchema = z.object({
   sizeFactor: z.number().nullable(),
   blackout: z.object({ title: z.string(), until: z.string() }).nullable(),
   computedAt: z.string().nullable(),
+  factors: z.record(z.string(), z.number()).default({}),
 });
 
 export type FundamentalVerdict = z.infer<typeof verdictSchema>;
@@ -93,5 +95,11 @@ export const judgeSignal = (
         : null,
     blackout: reading.blackout,
     computedAt: reading.computedAt,
+    factors: Object.fromEntries(
+      Object.entries(reading.factors ?? {}).map(([factor, value]) => [
+        factor,
+        round(value),
+      ]),
+    ),
   };
 };

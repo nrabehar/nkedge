@@ -1,0 +1,10 @@
+const MINUTE = 60_000
+
+export const formatHeld = (ms: number): string => {
+	const minutes = Math.max(0, Math.round(ms / MINUTE))
+	if (minutes < 60) return `${minutes} min`
+	const hours = Math.floor(minutes / 60)
+	if (hours < 48) return minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`
+	const days = Math.floor(hours / 24)
+	return hours % 24 === 0 ? `${days} days` : `${days} days ${hours % 24} h`
+}

@@ -43,6 +43,30 @@ export const CanvasTab = () => {
 					onChange={(horzGrid) => patch('canvas', { horzGrid })}
 				/>
 				<Toggle
+					label={copy.canvas.sessions}
+					checked={canvas.sessions}
+					onChange={(sessions) => patch('canvas', { sessions })}
+				/>
+				{canvas.sessions && (
+					<>
+						<Paint
+							label={copy.canvas.tokyo}
+							value={canvas.tokyoColor}
+							onChange={(tokyoColor) => patch('canvas', { tokyoColor })}
+						/>
+						<Paint
+							label={copy.canvas.london}
+							value={canvas.londonColor}
+							onChange={(londonColor) => patch('canvas', { londonColor })}
+						/>
+						<Paint
+							label={copy.canvas.newYork}
+							value={canvas.newYorkColor}
+							onChange={(newYorkColor) => patch('canvas', { newYorkColor })}
+						/>
+					</>
+				)}
+				<Toggle
 					label={copy.canvas.cursorLines}
 					checked={canvas.cursorLines}
 					onChange={(cursorLines) => patch('canvas', { cursorLines })}

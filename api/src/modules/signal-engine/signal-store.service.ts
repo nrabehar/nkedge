@@ -4,7 +4,10 @@ import type { Redis } from 'ioredis';
 import { Prisma } from '$prisma/client';
 import { PrismaService } from '@core/database';
 import { REDIS_CLIENT } from '@core/redis';
-import type { FundamentalVerdict } from './fundamental-gate';
+import {
+  readFundamentalVerdict,
+  type FundamentalVerdict,
+} from './fundamental-gate';
 import type { SignalSide } from './replay';
 import type {
   NewSignal,
@@ -200,9 +203,11 @@ export class SignalStore {
     const rows = await this.prisma.signal.findMany({
       where: { trackId, state: 'closed', entryAt: { gte: since } },
       orderBy: { exitAt: 'asc' },
-      select: { resultPercent: true },
+      select: { resultPercent: true, fundamentals: true },
     });
-    return rows.flatMap((row) => number(row.resultPercent) ?? []);
+    return rows
+      .filter((row) => !readFundamentalVerdict(row.fundamentals)?.blocked)
+      .flatMap((row) => number(row.resultPercent) ?? []);
   }
 
   async announce(events: readonly SignalEvent[]): Promise<void> {

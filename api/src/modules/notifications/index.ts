@@ -1,0 +1,10 @@
+export { Dispatcher } from './dispatcher.service';
+export { NotificationCleaner } from './notification-cleaner.service';
+export { ownerOf, principalFor, userIdOf } from './notification-owner';
+export type { NotificationSettings } from './notification-settings';
+export { NotificationSettingsService } from './notification-settings.service';
+export type { NotificationType } from './notification-types';
+export { NotificationsCoreModule } from './notifications-core.module';
+export { NotificationsModule } from './notifications.module';
+export { Notifier } from './notifier.service';
+export { PreferencesService } from './preferences.service';

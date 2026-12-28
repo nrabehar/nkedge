@@ -39,16 +39,20 @@ export interface ReconcileScope {
   publishFrom: number;
 }
 
-const tradeFacts = (
+const levelOf = (
   trade: ReplayTrade,
-  orderPrice: number | undefined,
-): SignalFacts => ({
+  replayed: number | undefined,
+  stored: number | undefined,
+): number | undefined =>
+  trade.exitAt === undefined ? replayed : (replayed ?? stored);
+
+const tradeFacts = (trade: ReplayTrade, known?: SignalFacts): SignalFacts => ({
   state: trade.exitAt === undefined ? 'open' : 'closed',
-  orderPrice,
+  orderPrice: known?.orderPrice,
   entryAt: trade.entryAt,
   entryPrice: trade.entryPrice,
-  stop: trade.stop,
-  target: trade.target,
+  stop: levelOf(trade, trade.stop, known?.stop),
+  target: levelOf(trade, trade.target, known?.target),
   exitAt: trade.exitAt,
   exitPrice: trade.exitPrice,
   exitReason: trade.exitReason,
@@ -162,19 +166,19 @@ export const reconcile = (
     const known = byTrade.get(tradeKey(trade.side, trade.label, trade.entryAt));
     if (known) {
       matched.add(known.id);
-      changes.push(...update(known, tradeFacts(trade, known.orderPrice)));
+      changes.push(...update(known, tradeFacts(trade, known)));
       continue;
     }
     if (trade.entryAt < scope.publishFrom) continue;
     const promoted = takeWaiting(trade.side, trade.label, trade.entryAt);
     if (promoted) {
-      changes.push(...update(promoted, tradeFacts(trade, promoted.orderPrice)));
+      changes.push(...update(promoted, tradeFacts(trade, promoted)));
       continue;
     }
     changes.push({
       kind: 'create',
       signal: {
-        ...tradeFacts(trade, undefined),
+        ...tradeFacts(trade),
         side: trade.side,
         label: trade.label,
         signaledAt: trade.entryAt,

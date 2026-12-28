@@ -6,6 +6,7 @@ export type AdminPageKey =
 	| 'signals'
 	| 'fundamentals'
 	| 'ai'
+	| 'notifications'
 	| 'users'
 	| 'groups'
 	| 'permissions'
@@ -24,6 +25,7 @@ type AdminPath =
 	| '/admin/signals'
 	| '/admin/fundamentals'
 	| '/admin/ai'
+	| '/admin/notifications'
 	| '/admin/access/users'
 	| '/admin/access/groups'
 	| '/admin/access/permissions'
@@ -78,6 +80,12 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
 		to: '/admin/ai',
 		section: 'platform',
 		allowed: (can) => can('manage_ai'),
+	},
+	{
+		key: 'notifications',
+		to: '/admin/notifications',
+		section: 'platform',
+		allowed: (can) => can('manage_integrations'),
 	},
 	{
 		key: 'secrets',

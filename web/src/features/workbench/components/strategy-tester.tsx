@@ -96,7 +96,7 @@ export const StrategyTester = ({
 				)}
 				<div
 					role="tablist"
-					className="no-scrollbar ml-2 flex gap-1 max-md:ml-0 max-md:w-full max-md:overflow-x-auto max-md:*:shrink-0"
+					className="no-scrollbar relative ml-2 flex gap-1 max-md:ml-0 max-md:w-full max-md:overflow-x-auto max-md:*:shrink-0"
 				>
 					{(['overview', 'performance', 'trades', 'optimize'] as const).map((id) => (
 						<button

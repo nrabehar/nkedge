@@ -39,6 +39,12 @@ export const useSignalStream = (): StreamState => {
 			client.setQueryData<Signal[]>(signalKeys.list, (list) =>
 				list ? mergeSignal(list, parsed.data) : list,
 			)
+			for (const queryKey of [
+				signalKeys.detail(parsed.data.id),
+				signalKeys.record('published'),
+				signalKeys.history('published'),
+			])
+				void client.invalidateQueries({ queryKey })
 		})
 		source.addEventListener('track', () => {
 			void client.invalidateQueries({ queryKey: signalKeys.tracks })

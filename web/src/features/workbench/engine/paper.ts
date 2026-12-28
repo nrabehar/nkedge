@@ -75,7 +75,7 @@ const fee = (account: PaperAccount, qty: number, price: number): number =>
 
 export type Rejection = 'quantity' | 'margin' | 'levels'
 
-const levelsValid = (side: Side, price: number, stop?: number, target?: number): boolean => {
+export const levelsValid = (side: Side, price: number, stop?: number, target?: number): boolean => {
 	const sign = direction(side)
 	if (stop !== undefined && (stop - price) * sign >= 0) return false
 	return !(target !== undefined && (target - price) * sign <= 0)

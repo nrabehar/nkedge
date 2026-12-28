@@ -13,10 +13,10 @@ import {
 	removeDrawing,
 	removeIndicator,
 	saveScript,
-	toggleWatch,
 	updateDrawing,
 	updateIndicator,
 } from './workbench-state'
+import { toggleWatch } from './watch-state'
 
 describe('workbench state', () => {
 	it('falls back to the defaults on invalid data', () => {

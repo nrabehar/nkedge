@@ -1,66 +1,53 @@
-import type { Analysis } from '@nkedge/script'
+import type { IndicatorChoice } from '#/notifications'
 
 import { findScript } from '../library/script-library'
-import type { ScriptCondition } from '../state/alert-schema'
+import { SCRIPT_SOURCES } from '../state/alert-schema'
 import type { IndicatorInstance, UserScript } from '../state/workbench-state'
 
 import { alertTitles } from './alert-events'
+import { alertLines } from './alert-lines'
 import { compileCached } from './compile-cache'
+import { librariesOf } from './library-registry'
 
-export type ScriptChoice = {
-	key: string
-	scriptId: string
-	name: string
-	analysis: Analysis
-	strategy: boolean
-	params: ScriptCondition['params']
-}
+type Names = Readonly<Record<(typeof SCRIPT_SOURCES)[number], (script: string) => string>>
 
-const choiceOf = (
-	key: string,
-	scriptId: string,
-	params: ScriptCondition['params'],
-	scripts: readonly UserScript[],
-): ScriptChoice | undefined => {
-	const entry = findScript(scripts, scriptId)
-	if (!entry) return undefined
-	const compiled = compileCached(entry.source)
-	if (!compiled.runnable || compiled.tool) return undefined
-	return {
-		key,
-		scriptId,
-		name: compiled.analysis.script.title || entry.name,
-		analysis: compiled.analysis,
-		strategy: compiled.strategy,
-		params,
-	}
-}
-
-export const scriptChoices = (
+export const indicatorChoices = (
 	indicators: readonly IndicatorInstance[],
 	scripts: readonly UserScript[],
-	existing?: ScriptCondition,
-): ScriptChoice[] => {
-	const choices = indicators.flatMap((instance) => {
-		const choice = choiceOf(instance.id, instance.scriptId, instance.params, scripts)
-		return choice ? [choice] : []
+	price: 'bid' | 'ask' | 'mid',
+	names: Names,
+	priceName: string,
+): IndicatorChoice[] =>
+	indicators.flatMap((instance) => {
+		const entry = findScript(scripts, instance.scriptId)
+		if (!entry) return []
+		const compiled = compileCached(entry.source)
+		const { analysis, runnable, tool, strategy } = compiled
+		if (!runnable || tool) return []
+		const name = analysis.script.title || entry.name
+		const params = instance.params
+		return SCRIPT_SOURCES.flatMap((source) => {
+			const titles = alertTitles(analysis, source)
+			const lines =
+				source === 'alerts' ? alertLines(entry.source, compiled, priceName) : undefined
+			if ((titles.length === 0 && !lines) || (source === 'orders' && !strategy)) return []
+			return [
+				{
+					key: `${instance.id}:${source}`,
+					name: names[source](name),
+					titles,
+					lines,
+					condition: {
+						kind: 'indicator' as const,
+						scriptId: instance.scriptId,
+						scriptName: name,
+						script: entry.source,
+						libraries: librariesOf(entry.source),
+						source,
+						params,
+						price,
+					},
+				},
+			]
+		})
 	})
-	if (existing && !choices.some((item) => item.scriptId === existing.scriptId)) {
-		const choice = choiceOf(
-			`rule:${existing.scriptId}`,
-			existing.scriptId,
-			existing.params,
-			scripts,
-		)
-		if (choice) choices.push(choice)
-	}
-	return choices
-}
-
-export const choicesFor = (
-	choices: readonly ScriptChoice[],
-	source: ScriptCondition['source'],
-): ScriptChoice[] =>
-	choices.filter((item) =>
-		source === 'orders' ? item.strategy : alertTitles(item.analysis, 'alerts').length > 0,
-	)

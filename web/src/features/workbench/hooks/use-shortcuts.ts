@@ -13,13 +13,19 @@ export const useShortcuts = (handler: (id: ShortcutId) => boolean): void => {
 	}, [handler])
 
 	useEffect(() => {
-		const listener = (event: KeyboardEvent) => {
+		const run = (event: KeyboardEvent) => {
 			const target = event.target
 			if (target instanceof Element && target.closest(EDITABLE)) return
 			const id = matchShortcut(event)
 			if (id !== undefined && latest.current(id)) event.preventDefault()
 		}
-		window.addEventListener('keydown', listener)
-		return () => window.removeEventListener('keydown', listener)
+		const beforeMenus = (event: KeyboardEvent) => event.altKey && run(event)
+		const afterMenus = (event: KeyboardEvent) => event.altKey || run(event)
+		window.addEventListener('keydown', beforeMenus, true)
+		window.addEventListener('keydown', afterMenus)
+		return () => {
+			window.removeEventListener('keydown', beforeMenus, true)
+			window.removeEventListener('keydown', afterMenus)
+		}
 	}, [])
 }

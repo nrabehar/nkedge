@@ -1,7 +1,5 @@
 import { memo } from 'react'
 
-import { AlertDialog } from '../components/alert-dialog'
-import { AlertMonitor } from '../components/alert-monitor'
 import { ChartSettingsDialog } from '../components/chart-settings-dialog'
 import { IndicatorSettingsDialog } from '../components/indicator-settings-dialog'
 import { IndicatorsDialog } from '../components/indicators-dialog'
@@ -11,15 +9,16 @@ import { SHORTCUTS, shortcutKeys } from '../engine/shortcuts'
 import type { ShortcutId } from '../engine/shortcuts'
 import { SymbolSearchDialog } from '../components/symbol-search-dialog'
 import { workbenchCopy } from '../copy'
-import { saveAlert } from '../state/alert-state'
 import { addCompare } from '../state/compare-state'
 import { chartSettingsStore } from '../state/chart-settings-store'
 import { workbenchStore } from '../state/workbench-store'
-import { toggleWatch, updateIndicator } from '../state/workbench-state'
+import { toggleWatch } from '../state/watch-state'
+import { updateIndicator } from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
 
+import { ChartAlertForm } from './chart-alert-form'
 import { addScript, sameShallow, toWatchItem } from './helpers'
-import type { AlertForm } from './use-alert-form'
+import type { AlertForm as AlertFormState } from './use-alert-form'
 import type { ChartData } from './use-chart-data'
 import type { DialogState } from './use-dialogs'
 import type { DrawingSession } from './use-drawing-session'
@@ -35,7 +34,7 @@ type Props = {
 	state: WorkbenchState
 	data: ChartData
 	session: DrawingSession
-	alerts: AlertForm
+	alerts: AlertFormState
 	dialogs: DialogState
 	scripts: ScriptActions
 	indicatorSettings: IndicatorSettings
@@ -67,29 +66,20 @@ const PageDialogsView = ({
 	const { settingsFor } = indicatorSettings
 	return (
 		<>
-			<AlertDialog
-				open={alerts.alertForm !== undefined}
-				editing={alerts.alertForm?.editing}
-				context={alerts.alertContext}
-				lastClose={alerts.alertForm?.price ?? data.bars.at(-1)?.close}
-				choices={alerts.alertChoices}
-				onSave={(alertDraft) => {
-					const editingId = alerts.alertForm?.editing?.id
-					update((current) =>
-						saveAlert(current, alertDraft, editingId, crypto.randomUUID()),
-					)
-					alerts.setAlertForm(undefined)
-				}}
-				onClose={() => alerts.setAlertForm(undefined)}
-			/>
+			{alerts.alertForm && (
+				<ChartAlertForm
+					state={state}
+					data={data}
+					session={session}
+					alerts={alerts}
+					form={alerts.alertForm}
+				/>
+			)}
 			<ChartSettingsDialog open={dialogs.configuring} onOpenChange={dialogs.setConfiguring} />
 			<ShortcutsDialog open={dialogs.helping} onClose={() => dialogs.setHelping(false)} />
-			<AlertMonitor
-				rules={state.alerts}
-				scripts={state.scripts}
-				options={state.alertOptions}
-			/>
 			<CommandBar
+				key={dialogs.commandText}
+				initial={dialogs.commandText}
 				open={dialogs.commanding}
 				onOpenChange={dialogs.setCommanding}
 				onInstrument={scripts.selectInstrument}
@@ -192,12 +182,11 @@ export const PageDialogs = memo(
 	PageDialogsView,
 	(previous, next) =>
 		previous.state === next.state &&
-		sameShallow(previous.alerts, next.alerts) &&
+		previous.alerts.alertForm === next.alerts.alertForm &&
+		previous.alerts.choices === next.alerts.choices &&
 		previous.session.drawingTarget === next.session.drawingTarget &&
 		previous.scripts.selectInstrument === next.scripts.selectInstrument &&
 		previous.indicatorSettings.settings === next.indicatorSettings.settings &&
 		previous.indicatorSettings.settingsFor === next.indicatorSettings.settingsFor &&
-		(next.alerts.alertForm === undefined ||
-			previous.data.bars.at(-1)?.close === next.data.bars.at(-1)?.close) &&
 		sameShallow(previous.dialogs, next.dialogs),
 )

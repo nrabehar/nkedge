@@ -92,6 +92,19 @@ describe('reconcile', () => {
     ]);
   });
 
+  it('keeps the stop and target of a signal once it is closed', () => {
+    const closed = trade({
+      stop: undefined,
+      target: undefined,
+      exitAt: 700,
+      exitPrice: 9,
+      exitReason: 'stop',
+      resultPercent: -10,
+    });
+    const [change] = reconcile([stored()], replay([closed], [], 700), scope);
+    expect(change).toMatchObject({ facts: { stop: 9, target: 12 } });
+  });
+
   it('follows a moving stop without calling it a revision', () => {
     const [change] = reconcile(
       [stored()],

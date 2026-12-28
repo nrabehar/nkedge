@@ -52,6 +52,7 @@ export const adminCopy = {
 	errors: {
 		vault_not_configured:
 			'The server has no vault key: set VAULT_MASTER_KEYS to store secrets.',
+		backup_already_running: 'A backup is already in progress.',
 		generic: 'Something went wrong.',
 		source_has_instruments: 'This source still has instruments: delete them first.',
 		source_name_taken: 'Another source already has this name.',
@@ -157,12 +158,7 @@ export const adminCopy = {
 		saved: 'Size limit saved; the collector applies it within a minute.',
 	},
 	palette: {
-		title: 'Search and commands',
-		trigger: 'Search…',
 		placeholder: 'Go to, pause, find a script…',
-		empty: 'Nothing matches “{query}”.',
-		results: { one: '{count} result', many: '{count} results' },
-		hint: 'Arrows to move, Enter to run, Esc to close',
 		groups: {
 			go: 'Go to',
 			series: 'Series',
@@ -195,7 +191,6 @@ export const adminCopy = {
 		high: 'High',
 		low: 'Low',
 		others: 'Markets',
-		show: 'Show {symbol}',
 		open: 'Open this chart',
 		series: 'Series of {symbol}',
 	},

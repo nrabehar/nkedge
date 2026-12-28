@@ -6,3 +6,9 @@ export {
   sendHttp,
 } from './http-client';
 export type { HttpReply } from './http-client';
+export {
+  AddressRefused,
+  GuardedRequestFailed,
+  resolvePublic,
+  sendGuarded,
+} from './guarded-request';

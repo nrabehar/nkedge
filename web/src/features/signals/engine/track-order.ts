@@ -2,6 +2,7 @@ import type { Track } from '../api/signals-api'
 
 const STATUS_ORDER: readonly Track['status'][] = [
 	'live',
+	'trial',
 	'suspended',
 	'qualifying',
 	'waiting',

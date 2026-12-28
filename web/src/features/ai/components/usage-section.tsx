@@ -8,6 +8,7 @@ import { DetailDialog } from '@ui/form-dialog'
 import { PageSection } from '@ui/page-layout'
 import { Select } from '@ui/select'
 import { Switch } from '@ui/switch'
+import { TableFrame } from '@ui/table-frame'
 
 import { aiCopy, purposeHint, purposeName } from '../copy'
 import { callFailure } from '../engine/call-failure'
@@ -65,7 +66,7 @@ export const UsageSection = () => {
 				<p className="text-sm text-muted-foreground">{copy.empty}</p>
 			)}
 			{rows.length > 0 && (
-				<div className="overflow-x-auto rounded-lg border">
+				<TableFrame label={copy.title}>
 					<table className="w-full border-separate border-spacing-0 text-sm">
 						<thead className="text-left text-xs text-muted-foreground">
 							<tr>
@@ -139,7 +140,7 @@ export const UsageSection = () => {
 							))}
 						</tbody>
 					</table>
-				</div>
+				</TableFrame>
 			)}
 			<div className="mt-2 flex flex-wrap items-center justify-between gap-3">
 				<h3 className="text-sm font-medium">{copy.recent}</h3>

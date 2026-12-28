@@ -15,6 +15,18 @@ export const sessionQuery = queryOptions({
 	retry: false,
 })
 
+export const accountOf = ({ principal }: Session): string | null => {
+	if (!principal) return null
+	switch (principal.type) {
+		case 'user':
+			return `user:${principal.user.id}`
+		case 'service_account':
+			return `service_account:${principal.id}`
+		case 'dev':
+			return 'dev'
+	}
+}
+
 export const useSession = () => useQuery(sessionQuery)
 
 export const hasPermission = (session: Session | undefined, permission: string): boolean =>

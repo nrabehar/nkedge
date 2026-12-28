@@ -10,6 +10,7 @@ export const TITLE_MODES = ['hidden', 'description', 'ticker', 'both'] as const
 export const LABEL_MODES = ['hidden', 'value', 'line', 'valueLine'] as const
 export const LINE_MODES = ['hidden', 'line'] as const
 export const WATERMARKS = ['hidden', 'symbol', 'symbolInterval'] as const
+export const NEWS_LEVELS = ['off', 'major', 'all'] as const
 export const DATE_FORMATS = ['dMonYy', 'isoDate', 'dmy', 'mdy'] as const
 export const COLOR_VISIONS = ['standard', 'contrast'] as const
 export const BROWSER_ZONE = 'browser'
@@ -18,6 +19,7 @@ export const UI_SCALES = ['87.5', '100', '112.5', '125', '150'] as const
 export const MOTIONS = ['system', 'reduce'] as const
 
 export const MIN_TEXT_SIZE = 9
+export const MAX_POLL_SECONDS = 3600
 export const MAX_TEXT_SIZE = 20
 export const MAX_PRECISION = 10
 export const MAX_MARGIN = 45
@@ -38,11 +40,6 @@ export const MAX_COMPARE = 20
 export const MAX_PALETTE = 12
 export const MIN_REPLAY_STEP = 50
 export const MAX_REPLAY_STEP = 10_000
-export const MIN_PITCH = 100
-export const MAX_PITCH = 4000
-export const MIN_SOUND_LENGTH = 50
-export const MAX_SOUND_LENGTH = 3000
-export const MAX_POLL_SECONDS = 3600
 export const MIN_EDITOR_FONT = 10
 export const MAX_EDITOR_FONT = 28
 export const MAX_COMMAND_RESULTS = 20
@@ -92,6 +89,7 @@ const scalesSchema = z.object({
 	prevDayClose: z.enum(LINE_MODES).default('hidden'),
 	highLow: z.enum(LINE_MODES).default('hidden'),
 	bidAsk: z.enum(LINE_MODES).default('hidden'),
+	news: z.enum(NEWS_LEVELS).default('major'),
 	dayOfWeek: z.boolean().default(true),
 	dateFormat: z.enum(DATE_FORMATS).default('dMonYy'),
 	hours12: z.boolean().default(false),
@@ -100,6 +98,10 @@ const scalesSchema = z.object({
 const canvasSchema = z.object({
 	vertGrid: z.boolean().default(true),
 	horzGrid: z.boolean().default(true),
+	sessions: z.boolean().default(false),
+	tokyoColor: paint(0xa855f712),
+	londonColor: paint(0x06b6d412),
+	newYorkColor: paint(0xf9731612),
 	cursorLines: z.boolean().default(true),
 	cursorReadout: z.boolean().default(true),
 	lensReach: z.number().int().min(0).max(MAX_LENS_REACH).default(12),
@@ -140,10 +142,13 @@ const tradingSchema = z.object({
 	winColor: paint(0x26a69aff),
 	lossColor: paint(0xef5350ff),
 	orderShare: z.number().min(1).max(100).default(10),
+	riskPercent: z.number().min(0.01).max(100).default(1),
 	maxCompare: z.number().int().min(1).max(MAX_COMPARE).default(6),
 	replaySpeed: z.literal(REPLAY_SPEEDS).default(1),
 	replayStep: z.number().int().min(MIN_REPLAY_STEP).max(MAX_REPLAY_STEP).default(1000),
 	holdOut: z.number().int().min(0).max(90).default(0),
+	journalLines: z.boolean().default(true),
+	journalPractice: z.boolean().default(true),
 })
 
 const dataSchema = z.object({
@@ -160,10 +165,6 @@ const dataSchema = z.object({
 const alertsSchema = z.object({
 	lines: z.boolean().default(true),
 	onlyActive: z.boolean().default(true),
-	pitch: z.number().int().min(MIN_PITCH).max(MAX_PITCH).default(880),
-	volume: percent(20),
-	length: z.number().int().min(MIN_SOUND_LENGTH).max(MAX_SOUND_LENGTH).default(450),
-	poll: seconds(2, 10),
 })
 
 const interfaceSchema = z.object({

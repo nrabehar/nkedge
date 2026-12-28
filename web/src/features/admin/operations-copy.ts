@@ -1,0 +1,141 @@
+export const operationsCopy = {
+	title: 'Server',
+	andMore: '(and {count} more)',
+	see: 'See the server',
+	services: 'Parts of the platform',
+	names: {
+		api: 'Website and accounts',
+		collector: 'Price collector',
+		signals: 'Signals and analysis',
+		fundamentals: 'Economic data',
+		backup: 'Backups',
+	} as Record<string, string>,
+	states: {
+		running: 'Running',
+		silent: 'Stopped',
+		absent: 'Not started',
+	},
+	lastSeen: 'last seen {time} ago',
+	upFor: 'for {time}',
+	disk: 'Disk',
+	diskFree: '{free} free of {total}',
+	database: 'Database',
+	memoryStore: 'Live cache',
+	backups: 'Backups',
+	lastBackup: 'Last good backup',
+	noBackup: 'None yet',
+	nextBackup: 'Next one',
+	backupsOff: 'Automatic backups are off',
+	soon: 'in a moment',
+	running: 'Backup in progress…',
+	backUpNow: 'Back up now',
+	backupStarted: 'Backup requested. It starts within a minute.',
+	settingsSaved: 'Server settings saved',
+	history: 'Past backups',
+	historyEmpty: 'No backup has been made yet.',
+	backupStates: {
+		requested: 'Waiting',
+		running: 'In progress',
+		done: 'Good',
+		failed: 'Failed',
+	} as Record<string, string>,
+	removed: 'replaced by newer ones',
+	withoutPrices: 'without price history',
+	keyWarning:
+		'Backups stay on this server. Copy them elsewhere too, and keep the vault key (VAULT_MASTER_KEYS) in a safe place: without it, saved API keys cannot be read after a restore.',
+	problems: {
+		service_silent: {
+			title: '{subject} has stopped',
+			hint: 'It should start again on its own within a minute. If not, restart the platform on the server.',
+		},
+		disk_low: {
+			title: 'The disk is almost full',
+			hint: 'Only {free} are left. Lower the price history kept in Sources, or give the server more space.',
+		},
+		backup_failed: {
+			title: 'The last backup failed',
+			hint: '{subject} It is tried again every hour.',
+		},
+		backup_late: {
+			title: 'No backup for {time}',
+			hint: 'The last good backup is older than it should be. Start one now to check.',
+		},
+		backup_absent: {
+			title: 'Backups are not running on this server',
+			hint: 'Nothing is being backed up. Start the backup service on the server, as described in the operations guide.',
+		},
+	},
+	reasons: {
+		disk_full: 'There was not enough free space.',
+		dump_failed: 'The database could not be read.',
+		unreadable: 'The file could not be read back, so it was thrown away.',
+		not_stored: 'The file could not be written.',
+		interrupted: 'The server stopped during the backup.',
+	} as Record<string, string>,
+	savedWork: {
+		open: 'Members’ work',
+		title: 'What members save',
+		description: 'How charts, drawings and lists are saved and shared between devices.',
+		numbers: {
+			saveDelaySeconds: {
+				label: 'Save after a change',
+				unit: 'seconds',
+				hint: 'Advised: 1.5',
+			},
+			refreshSeconds: {
+				label: 'Look for changes from other devices every',
+				unit: 'seconds',
+				hint: 'Advised: 30',
+			},
+			keptVersions: {
+				label: 'Earlier versions to keep',
+				unit: 'versions',
+				hint: 'Advised: 30',
+			},
+			versionEveryMinutes: {
+				label: 'Keep a version every',
+				unit: 'minutes',
+				hint: 'Advised: 10',
+			},
+			maxDocumentKilobytes: {
+				label: 'Largest saved item',
+				unit: 'KB',
+				hint: 'Advised: 1024',
+			},
+			maxAccountMegabytes: {
+				label: 'Space for each person',
+				unit: 'MB',
+				hint: 'Advised: 20',
+			},
+			maxDocuments: {
+				label: 'Saved items for each person',
+				unit: 'items',
+				hint: 'Advised: 100',
+			},
+		},
+	},
+	settings: {
+		open: 'Settings',
+		title: 'Server settings',
+		description: 'How often the platform saves itself, and when it warns you.',
+		save: 'Save',
+		backupsEnabled: 'Back up automatically',
+		backupMarketHistory: 'Include the price history',
+		backupMarketHistoryHint:
+			'Prices are most of the size. Without them, a restored platform downloads what its sources still offer.',
+		numbers: {
+			backupEveryHours: { label: 'A backup every', unit: 'hours', hint: 'Advised: 24' },
+			backupsKept: { label: 'Backups to keep', unit: 'files', hint: 'Advised: 7' },
+			diskWarningPercent: {
+				label: 'Warn when the disk is used at',
+				unit: '%',
+				hint: 'Advised: 85',
+			},
+			silentAfterSeconds: {
+				label: 'A part has stopped after',
+				unit: 'seconds of silence',
+				hint: 'Advised: 90',
+			},
+		},
+	},
+}

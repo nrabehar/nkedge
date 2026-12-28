@@ -1,5 +1,11 @@
 import { workbenchCopy } from '../../copy'
-import { DATE_FORMATS, LABEL_MODES, LINE_MODES, VISIBILITIES } from '../../state/chart-settings'
+import {
+	DATE_FORMATS,
+	LABEL_MODES,
+	LINE_MODES,
+	NEWS_LEVELS,
+	VISIBILITIES,
+} from '../../state/chart-settings'
 import type { DateFormat } from '../../state/chart-settings'
 import { chartSettingsStore, useChartSettings } from '../../state/chart-settings-store'
 import { Choice, Section, Toggle } from '../settings-fields'
@@ -72,6 +78,13 @@ export const ScalesTab = () => {
 				/>
 			</Section>
 			<Section title={copy.scales.timeScale}>
+				<Choice
+					label={copy.scales.news}
+					value={scales.news}
+					options={NEWS_LEVELS}
+					labelOf={(option) => copy.scales.newsLevels[option]}
+					onChange={(news) => patch('scales', { news })}
+				/>
 				<Toggle
 					label={copy.scales.dayOfWeek}
 					checked={scales.dayOfWeek}

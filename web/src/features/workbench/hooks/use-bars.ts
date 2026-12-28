@@ -198,6 +198,7 @@ export const useBars = ({ instrument, resolution, price }: BarsSource) => {
 		bars: current ? slot.bars : EMPTY.bars,
 		status: current ? slot.status : key === '' ? ('idle' as const) : ('loading' as const),
 		loadingOlder: current && slot.loadingOlder,
+		exhausted: current && slot.exhausted,
 		feed: feed === 'idle' ? quoteFeed : feed,
 		loadOlder,
 		reload,

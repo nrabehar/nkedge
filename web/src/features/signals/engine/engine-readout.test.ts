@@ -17,8 +17,16 @@ describe('engineReadout', () => {
 			makeTrack({ id: 'b', status: 'live', instrumentId: 'x', record: record(6, 2) }),
 			makeTrack({ id: 'c', status: 'waiting' }),
 			makeTrack({ id: 'd', status: 'rejected' }),
+			makeTrack({ id: 'e', status: 'trial', record: record(8, 8) }),
 		])
-		expect(readout).toEqual({ live: 2, testing: 1, markets: 1, closed: 10, winRate: 0.5 })
+		expect(readout).toEqual({
+			live: 2,
+			trial: 1,
+			testing: 1,
+			markets: 1,
+			closed: 10,
+			winRate: 0.5,
+		})
 	})
 
 	it('has no win rate before any signal closes', () => {

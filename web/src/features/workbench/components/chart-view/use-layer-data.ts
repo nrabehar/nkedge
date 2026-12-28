@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 
-import type { ChartType, PriceMarker } from '../../chart/layer-types'
+import type { ChartType } from '../../chart/layer-types'
 import type { WorkbenchLayer } from '../../chart/workbench-layer'
 import type { TimeAxis } from '../../drawings/time-axis'
 import type { Bar } from '../../engine/bar'
@@ -13,7 +13,6 @@ type Data = {
 	step: number
 	chartType: ChartType
 	compare: readonly CompareLine[]
-	markers: readonly PriceMarker[]
 	volume: boolean
 	focus: { time: number; nonce: number } | undefined
 	follow: boolean
@@ -22,7 +21,7 @@ type Data = {
 
 export const useLayerData = (
 	layer: RefObject<WorkbenchLayer | null>,
-	{ bars, step, chartType, compare, markers, volume, focus, follow, viewport }: Data,
+	{ bars, step, chartType, compare, volume, focus, follow, viewport }: Data,
 ) => {
 	const shownType = useRef(chartType)
 
@@ -38,10 +37,6 @@ export const useLayerData = (
 	useEffect(() => {
 		layer.current?.setCompare(compare)
 	}, [layer, compare])
-
-	useEffect(() => {
-		layer.current?.setPriceMarkers(markers)
-	}, [layer, markers])
 
 	useEffect(() => {
 		layer.current?.setVolume(volume)

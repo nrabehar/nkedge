@@ -1,6 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query'
+
 import { SHORTCUT_TOOLS } from '../engine/shortcuts'
 import type { ShortcutId } from '../engine/shortcuts'
+import { knownQuotes } from '../hooks/use-quotes'
 import { useShortcuts } from '../hooks/use-shortcuts'
+import { useTypeToSearch } from '../hooks/use-type-to-search'
 import {
 	invertScale,
 	resetScale,
@@ -9,6 +13,7 @@ import {
 	toggleSidePanel,
 } from '../state/toggles'
 import type { PanelName } from '../state/toggles'
+import { neighbour, sortedWatch, watchedIn } from '../state/watch-state'
 import { workbenchStore } from '../state/workbench-store'
 
 import { always } from './helpers'
@@ -28,6 +33,21 @@ export const usePageShortcuts = (
 	dialogs: DialogState,
 ) => {
 	const { replay } = data
+	const client = useQueryClient()
+	const visit = (direction: 1 | -1) => () => {
+		const state = workbenchStore.get()
+		const items = watchedIn(state)
+		const quotes = knownQuotes(
+			client,
+			items.map((item) => item.id),
+			state.price,
+		)
+		const sorted = sortedWatch(items, state.watchView.sort, quotes)
+		const instrumentId = neighbour(sorted, state.instrumentId, direction)
+		if (instrumentId === undefined) return false
+		update((current) => ({ ...current, instrumentId }))
+		return true
+	}
 	const replayOnly = (action: () => void) => () => {
 		if (!replay.state.active) return false
 		action()
@@ -44,6 +64,8 @@ export const usePageShortcuts = (
 		editor: always(() => togglePanelOf('editor')),
 		tester: always(() => togglePanelOf('tester')),
 		watchlist: always(() => togglePanelOf('watchlist')),
+		nextMarket: visit(1),
+		previousMarket: visit(-1),
 		volume: always(() => update((current) => ({ ...current, volume: !current.volume }))),
 		magnet: always(() => update((current) => toggleDrawingOption(current, 'magnet'))),
 		drawings: always(() => update((current) => toggleDrawingOption(current, 'hidden'))),
@@ -62,6 +84,7 @@ export const usePageShortcuts = (
 		help: always(() => dialogs.setHelping(true)),
 		helpMod: always(() => dialogs.setHelping(true)),
 	}
+	useTypeToSearch(dialogs.commandWith)
 	useShortcuts((id) => shortcuts[id]())
 	return shortcuts
 }

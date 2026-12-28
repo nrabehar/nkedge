@@ -9,6 +9,8 @@ export const SHORTCUTS = [
 	{ id: 'editor', modifier: 'alt', key: 'e', label: 'E' },
 	{ id: 'tester', modifier: 'alt-shift', key: 't', label: 'T' },
 	{ id: 'watchlist', modifier: 'alt', key: 'w', label: 'W' },
+	{ id: 'nextMarket', modifier: 'alt', key: 'ArrowDown', label: '↓' },
+	{ id: 'previousMarket', modifier: 'alt', key: 'ArrowUp', label: '↑' },
 	{ id: 'volume', modifier: 'alt-shift', key: 'v', label: 'V' },
 	{ id: 'toolTrend', modifier: 'alt', key: 't', label: 'T' },
 	{ id: 'toolHorizontal', modifier: 'alt', key: 'h', label: 'H' },

@@ -12,6 +12,17 @@ x-hardening: &hardening
   cap_drop:
     - ALL
 
+x-worker-health: &worker-health
+  test:
+    [
+      'CMD-SHELL',
+      'test $$(( $$(date +%s) - $$(stat -c %Y /tmp/nkedge-alive) )) -lt 90',
+    ]
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
+
 x-database-url: &database-url postgresql://${POSTGRES_USER:-nkedge}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-nkedge}
 
 services:
@@ -38,11 +49,15 @@ services:
       AUTH_RP_ID: ${AUTH_RP_ID:-}
       AUTH_RP_NAME: ${AUTH_RP_NAME:-NkEdge}
       AUTH_THROTTLE_LIMIT: ${AUTH_THROTTLE_LIMIT:-20}
+      VAULT_MASTER_KEYS: ${VAULT_MASTER_KEYS:?run npm run vault:keygen in api and export VAULT_MASTER_KEYS}
+      FEED_ALLOWED_HOSTS: ${FEED_ALLOWED_HOSTS:-}
+      FUNDAMENTALS_URL: ${FUNDAMENTALS_URL:-}
+      FUNDAMENTALS_DATASETS: ${FUNDAMENTALS_DATASETS:-earnings,dividends,splits,financial}
       DATABASE_URL: *database-url
       DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
       THROTTLE_TTL_MS: ${THROTTLE_TTL_MS:-60000}
-      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-100}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-600}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -82,8 +97,7 @@ services:
       COLLECTOR_CONSOLIDATE_INTERVAL_HOURS: ${COLLECTOR_CONSOLIDATE_INTERVAL_HOURS:-6}
       COLLECTOR_CONSOLIDATE_WINDOW_DAYS: ${COLLECTOR_CONSOLIDATE_WINDOW_DAYS:-3}
       COLLECTOR_MEASURE_INTERVAL_MINUTES: ${COLLECTOR_MEASURE_INTERVAL_MINUTES:-10}
-    healthcheck:
-      disable: true
+    healthcheck: *worker-health
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -120,8 +134,7 @@ services:
       VAULT_MASTER_KEYS: ${VAULT_MASTER_KEYS:?run npm run vault:keygen in api and export VAULT_MASTER_KEYS}
       SIGNALS_INTERVAL_SECONDS: ${SIGNALS_INTERVAL_SECONDS:-5}
       SIGNALS_LOCK_TTL_SECONDS: ${SIGNALS_LOCK_TTL_SECONDS:-30}
-    healthcheck:
-      disable: true
+    healthcheck: *worker-health
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -159,8 +172,7 @@ services:
       MACRO_TICK_SECONDS: ${MACRO_TICK_SECONDS:-1}
       MACRO_CONCURRENCY: ${MACRO_CONCURRENCY:-4}
       MACRO_LOCK_TTL_SECONDS: ${MACRO_LOCK_TTL_SECONDS:-30}
-    healthcheck:
-      disable: true
+    healthcheck: *worker-health
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -224,6 +236,37 @@ services:
       - data
     logging: *logging
 
+  backup:
+    image: postgres:18-alpine
+    command: ['sh', '/scripts/run.sh']
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-nkedge}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PGDATABASE: ${POSTGRES_DB:-nkedge}
+    volumes:
+      - ../infra/backup:/scripts:ro
+      - ${BACKUP_LOCATION:-backups}:/backups
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+    stop_grace_period: 10s
+    networks:
+      - data
+    logging: *logging
+
   redis:
     image: redis:8.10-alpine
     restart: unless-stopped
@@ -266,4 +309,6 @@ volumes:
   postgres-data:
     driver: local
   redis-data:
+    driver: local
+  backups:
     driver: local

@@ -82,6 +82,8 @@ model Signal {
 
   track SignalTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
 
+  journalTrades JournalTrade[]
+
   @@unique([trackId, side, label, signaledAt])
   @@index([trackId, state])
   @@index([published, signaledAt])

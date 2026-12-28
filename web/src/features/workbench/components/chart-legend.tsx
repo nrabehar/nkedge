@@ -1,4 +1,4 @@
-import { NkChevronUp, NkClose, NkEye, NkEyeOff, NkLock, NkSettings } from '@/shared/icons'
+import { NkAlert, NkChevronUp, NkClose, NkEye, NkEyeOff, NkLock, NkSettings } from '@/shared/icons'
 import { useState } from 'react'
 
 import { cn } from '$/cn'
@@ -34,6 +34,7 @@ type ChartLegendProps = {
 	dayClose: number | undefined
 	onToggle: (instanceId: string) => void
 	onSettings: (instanceId: string) => void
+	onAlert: ((instanceId: string) => void) | undefined
 	onRemove: (instanceId: string) => void
 	locked: ReadonlySet<string>
 }
@@ -74,6 +75,7 @@ export const ChartLegend = ({
 	dayClose,
 	onToggle,
 	onSettings,
+	onAlert,
 	onRemove,
 	locked,
 }: ChartLegendProps) => {
@@ -138,6 +140,17 @@ export const ChartLegend = ({
 					>
 						{report.visible ? <NkEye /> : <NkEyeOff />}
 					</Button>
+					{onAlert && !failed && (
+						<Button
+							variant="ghost"
+							size="icon-xs"
+							aria-label={legend.alert}
+							title={legend.alert}
+							onClick={() => onAlert(report.instanceId)}
+						>
+							<NkAlert />
+						</Button>
+					)}
 					{locked.has(report.instanceId) ? (
 						<Button variant="ghost" size="icon-xs" aria-label={legend.locked} disabled>
 							<NkLock />

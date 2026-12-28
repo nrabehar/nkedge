@@ -122,6 +122,13 @@ export class TimeNavigator {
 		}
 	}
 
+	keepLatest(following: boolean | undefined): void {
+		const { bars, rightBars } = this.scene()
+		const range = this.chart.timeScale().getVisibleLogicalRange()
+		if (!following || !range || latestInView(range, bars.length)) return
+		this.chart.timeScale().scrollToPosition(rightBars, false)
+	}
+
 	scrollToTime(time: number): void {
 		const index = this.scene().bars.findIndex((bar) => bar.time >= time)
 		if (index < 0) return

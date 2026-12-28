@@ -30,6 +30,19 @@ export const catalog = (): Catalog => current
 
 export const useCatalog = (): Catalog => useSyncExternalStore(subscribe, catalog, catalog)
 
+const SCRIPT_KINDS = ['indicator', 'strategy'] as const
+type ScriptKind = (typeof SCRIPT_KINDS)[number]
+
+const STRATEGY = /^\s*strategy\b/m
+
+const BUNDLED_BY_KIND: Record<ScriptKind, readonly BuiltinScript[]> = {
+	indicator: BUNDLED_SCRIPTS.filter((script) => !STRATEGY.test(script.source)),
+	strategy: BUNDLED_SCRIPTS.filter((script) => STRATEGY.test(script.source)),
+}
+
+const orBundled = <Item>(served: readonly Item[], bundled: readonly Item[]): readonly Item[] =>
+	served.length > 0 ? served : bundled
+
 export const catalogFrom = (payload: LibraryCatalogPayload): Catalog => {
 	const kinds = new Map(payload.families.map((family) => [family.slug, family.scriptKind]))
 	const tools = payload.entries.flatMap((entry): BuiltinTool[] => {
@@ -46,19 +59,15 @@ export const catalogFrom = (payload: LibraryCatalogPayload): Catalog => {
 			},
 		]
 	})
-	const scripts = payload.entries.flatMap((entry): BuiltinScript[] => {
-		const kind = kinds.get(entry.family)
-		return kind === 'indicator' || kind === 'strategy'
-			? [
-					{
-						id: `builtin:${entry.slug}`,
-						name: entry.name,
-						category: entry.category,
-						source: `${entry.source}\n`,
-					},
-				]
-			: []
-	})
+	const scriptsOf = (kind: ScriptKind): BuiltinScript[] =>
+		payload.entries
+			.filter((entry) => kinds.get(entry.family) === kind)
+			.map((entry) => ({
+				id: `builtin:${entry.slug}`,
+				name: entry.name,
+				category: entry.category,
+				source: `${entry.source}\n`,
+			}))
 	const categories = payload.categories.flatMap((category): CatalogCategory[] => {
 		const scriptKind = kinds.get(category.family)
 		return scriptKind === undefined
@@ -72,7 +81,11 @@ export const catalogFrom = (payload: LibraryCatalogPayload): Catalog => {
 					},
 				]
 	})
-	return { tools, scripts, categories }
+	return {
+		tools: orBundled(tools, BUNDLED_TOOLS),
+		scripts: SCRIPT_KINDS.flatMap((kind) => orBundled(scriptsOf(kind), BUNDLED_BY_KIND[kind])),
+		categories,
+	}
 }
 
 const sameList = <Item extends { id: string; source: string }>(
@@ -86,8 +99,8 @@ const sameCategories = (a: readonly CatalogCategory[], b: readonly CatalogCatego
 	JSON.stringify(a) === JSON.stringify(b)
 
 export const setCatalog = (payload: LibraryCatalogPayload): void => {
+	if (payload.entries.length === 0) return
 	const next = catalogFrom(payload)
-	if (next.tools.length === 0 && next.scripts.length === 0) return
 	if (
 		sameList(current.tools, next.tools) &&
 		sameList(current.scripts, next.scripts) &&

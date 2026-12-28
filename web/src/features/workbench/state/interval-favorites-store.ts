@@ -1,28 +1,29 @@
 import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
+import { createDocument } from '@/shared/workspace'
+
 import { nativeResolutions, resolutionSchema } from '../engine/resolutions'
 import type { ResolutionCode } from '../engine/resolutions'
 
-const STORAGE_KEY = 'nkedge-interval-favorites'
+const parse = (stored: unknown): readonly ResolutionCode[] | null => {
+	const parsed = z.array(resolutionSchema).safeParse(stored)
+	return parsed.success ? parsed.data : null
+}
 
 const listeners = new Set<() => void>()
 
-const readStored = (): readonly ResolutionCode[] | undefined => {
-	try {
-		const stored = localStorage.getItem(STORAGE_KEY)
-		if (!stored) return undefined
-		const parsed = z.array(resolutionSchema).safeParse(JSON.parse(stored))
-		return parsed.success ? parsed.data : undefined
-	} catch {
-		return undefined
-	}
-}
+const chosen = createDocument<readonly ResolutionCode[] | null>({
+	key: 'chart.intervals',
+	fallback: null,
+	parse,
+	legacyKey: 'nkedge-interval-favorites',
+})
 
-let stored = readStored()
 let defaults: { from: unknown; codes: readonly ResolutionCode[] } = { from: undefined, codes: [] }
 
 const current = (): readonly ResolutionCode[] => {
+	const stored = chosen.get()
 	if (stored) return stored
 	const natives = nativeResolutions.get()
 	if (defaults.from !== natives) {
@@ -35,25 +36,12 @@ const notify = () => {
 	for (const listener of listeners) listener()
 }
 
-const save = (next: readonly ResolutionCode[]) => {
-	stored = next
-	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-	} catch {
-		return
-	} finally {
-		notify()
-	}
-}
+const save = (next: readonly ResolutionCode[]) => chosen.set(next)
 
-window.addEventListener('storage', (event) => {
-	if (event.key !== STORAGE_KEY && event.key !== null) return
-	stored = readStored()
-	notify()
-})
+chosen.subscribe(notify)
 
 nativeResolutions.subscribe(() => {
-	if (!stored) notify()
+	if (!chosen.get()) notify()
 })
 
 export const intervalFavoritesStore = {

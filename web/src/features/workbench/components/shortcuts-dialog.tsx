@@ -10,13 +10,20 @@ type ShortcutsDialogProps = {
 
 const ShortcutList = () => {
 	const copy = workbenchCopy.shortcuts
+	const rows = [
+		...copy.gestures,
+		...SHORTCUTS.map((shortcut) => ({
+			label: copy.actions[shortcut.id],
+			keys: shortcutKeys(shortcut),
+		})),
+	]
 	return (
-		<ul className="flex flex-col gap-1">
-			{SHORTCUTS.map((shortcut) => (
-				<li key={shortcut.id} className="flex items-center justify-between gap-4 py-1">
-					<span className="text-sm">{copy.actions[shortcut.id]}</span>
-					<span className="flex gap-1">
-						{shortcutKeys(shortcut).map((key) => (
+		<ul className="flex min-h-0 flex-col gap-1 overflow-y-auto">
+			{rows.map(({ label, keys }) => (
+				<li key={label} className="flex items-center justify-between gap-4 py-1">
+					<span className="text-sm">{label}</span>
+					<span className="flex shrink-0 gap-1">
+						{keys.map((key) => (
 							<kbd
 								key={key}
 								className="min-w-6 rounded border bg-muted px-1.5 py-0.5 text-center font-data text-xs"

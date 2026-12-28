@@ -1,3 +1,4 @@
+import { IconArrowsExchange } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
 
 import { Button } from '@ui/button'
@@ -9,6 +10,8 @@ import {
 	DropdownMenuTrigger,
 } from '@ui/dropdown-menu'
 
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ui/tooltip'
+
 import { ChartView } from '../components/chart-view'
 import { SymbolSearchDialog } from '../components/symbol-search-dialog'
 import { priceDigits } from '../engine/format'
@@ -19,13 +22,16 @@ import { useInstrument } from '../hooks/use-instruments'
 import { workbenchCopy } from '../copy'
 import {
 	effectivePane,
+	promotePane,
 	setPaneChartType,
 	setPaneResolution,
 	setPaneSymbol,
 } from '../state/layout-state'
-import { CHART_TYPES, toggleWatch } from '../state/workbench-state'
+import { toggleWatch } from '../state/watch-state'
+import { CHART_TYPES } from '../state/workbench-state'
 import type { WorkbenchState } from '../state/workbench-state'
-import { toWatchItem } from './helpers'
+import { drawnObjects, toWatchItem } from './helpers'
+import { usePaneScripts } from './use-pane-scripts'
 import { workbenchStore } from '../state/workbench-store'
 
 import type { DrawingLayerProps } from '../components/chart-view'
@@ -44,7 +50,6 @@ const NO_EVENTS: DrawingLayerProps['events'] = {
 	zoomed: () => undefined,
 }
 
-const NO_OBJECTS: DrawingLayerProps['objects'] = []
 const NO_TRACKED: DrawingLayerProps['tracked'] = new Map()
 const NO_LOCKS: ReadonlySet<string> = new Set()
 const NO_ARRAY: never[] = []
@@ -88,9 +93,11 @@ export const ExtraPane = ({ state, index }: Props) => {
 			}),
 		[raw, pane.chartType, step, atrLength, lineBreakDepth, reversalBoxes, kagiMultiple],
 	)
+	const { inputs, drawings } = usePaneScripts(state, pane, bars, instrument.data?.symbol)
+	const objects = useMemo(() => drawnObjects(drawings), [drawings])
 	const drawing = useMemo<DrawingLayerProps>(
 		() => ({
-			objects: NO_OBJECTS,
+			objects,
 			tracked: NO_TRACKED,
 			tool: undefined,
 			toolName: undefined,
@@ -103,7 +110,7 @@ export const ExtraPane = ({ state, index }: Props) => {
 			events: NO_EVENTS,
 			overlay: null,
 		}),
-		[state.cursor],
+		[state.cursor, objects],
 	)
 	const number = index + 2
 	const resolutionLabel = infoOf(pane.resolution)?.label
@@ -169,6 +176,20 @@ export const ExtraPane = ({ state, index }: Props) => {
 						</DropdownMenuRadioGroup>
 					</DropdownMenuContent>
 				</DropdownMenu>
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<Button
+							variant="ghost"
+							size="icon-xs"
+							aria-label={copy.promote(number)}
+							className="ml-auto text-muted-foreground"
+							onClick={() => update((current) => promotePane(current, index))}
+						>
+							<IconArrowsExchange />
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent>{copy.promoteHint}</TooltipContent>
+				</Tooltip>
 			</div>
 			<ChartView
 				bars={bars}
@@ -189,7 +210,6 @@ export const ExtraPane = ({ state, index }: Props) => {
 				digits={priceDigits(bars.at(-1)?.close)}
 				chartType={pane.chartType}
 				volume={state.volume}
-				markers={NO_ARRAY}
 				scale={state.scale}
 				scaleOptions={state.scaleOptions}
 				onScale={noop}
@@ -197,7 +217,7 @@ export const ExtraPane = ({ state, index }: Props) => {
 				focus={undefined}
 				follow={false}
 				onBarClick={noop}
-				inputs={NO_ARRAY}
+				inputs={inputs}
 				reports={NO_ARRAY}
 				loadingOlder={loadingOlder}
 				onNeedOlder={loadOlder}

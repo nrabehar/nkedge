@@ -18,5 +18,6 @@ import { ProofService } from './proof.service';
     MarketAnalysisService,
     ProofService,
   ],
+  exports: [MarketAnalysisService],
 })
 export class MarketAnalysisModule {}

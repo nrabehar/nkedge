@@ -1,4 +1,10 @@
-import { DEFAULT_POLICY, type Model, type Signal, type Track } from '../api/signals-api'
+import {
+	DEFAULT_POLICY,
+	type Model,
+	type Qualification,
+	type Signal,
+	type Track,
+} from '../api/signals-api'
 
 export const makeSignal = (patch: Partial<Signal> = {}): Signal => ({
 	id: 'signal',
@@ -29,6 +35,7 @@ export const makeSignal = (patch: Partial<Signal> = {}): Signal => ({
 export const makeTrack = (patch: Partial<Track> = {}): Track => ({
 	id: 'track',
 	model: 'Model',
+	strategy: 'strategy-rsi',
 	modelId: 'model',
 	instrumentId: 'instrument',
 	symbol: 'EURUSD',
@@ -40,6 +47,7 @@ export const makeTrack = (patch: Partial<Track> = {}): Track => ({
 	qualifiedAt: null,
 	checkedAt: null,
 	record: { closed: 0, wins: 0, netPercent: 0, profitFactor: null },
+	review: null,
 	...patch,
 })
 
@@ -55,5 +63,25 @@ export const makeModel = (patch: Partial<Model> = {}): Model => ({
 	tracks: {},
 	createdAt: '2026-01-01T10:00:00Z',
 	updatedAt: '2026-01-01T10:00:00Z',
+	...patch,
+})
+
+export const makeQualification = (patch: Partial<Qualification> = {}): Qualification => ({
+	from: 0,
+	to: 86_400_000,
+	bars: 1000,
+	trades: 40,
+	profitFactor: 1.4,
+	netPercent: 5,
+	maxDrawdownPercent: 4,
+	foldPercents: [1, 2, -1, 3],
+	profitableFoldShare: 0.75,
+	tests: 384,
+	certainty: 1.5,
+	requiredCertainty: 3.47,
+	typicalHoldMinutes: 600,
+	longHoldMinutes: 1500,
+	curve: [],
+	reasons: [],
 	...patch,
 })

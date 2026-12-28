@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { AddTrade, TradeDrawer } from '#/journal'
 import { cn } from '$/cn'
 import { TooltipProvider } from '@ui/tooltip'
 
@@ -16,11 +17,14 @@ import { TopBar } from '../page/top-bar'
 import { useAlertForm } from '../page/use-alert-form'
 import { useChartData } from '../page/use-chart-data'
 import { useDialogs } from '../page/use-dialogs'
+import { useDrawingAlerts } from '../page/use-drawing-alerts'
+import { useJournalChart } from '../page/use-journal-chart'
 import { useDrawingSession } from '../page/use-drawing-session'
 import { useIndicatorSettings } from '../page/use-indicator-settings'
 import { usePageShortcuts } from '../page/use-page-shortcuts'
-import { usePaperActions } from '../page/use-paper-actions'
+import { liveBook, usePaperActions } from '../page/use-paper-actions'
 import { usePaperFeed } from '../hooks/use-paper-feed'
+import { useReplayBook } from '../page/use-replay-book'
 import { useScriptActions } from '../page/use-script-actions'
 import { syncLibraries } from '../engine/library-registry'
 import { resolveLocale, setNumberLocale } from '../engine/format'
@@ -41,11 +45,18 @@ export const WorkbenchPage = () => {
 	syncLibraries(state.scripts)
 	const data = useChartData(state)
 	const session = useDrawingSession(state, data)
-	const alerts = useAlertForm(state, data.symbol)
+	const alerts = useAlertForm(state)
+	useDrawingAlerts(state, data, session)
+	const journal = useJournalChart(state, data, session)
 	const dialogs = useDialogs()
 	const scripts = useScriptActions(state)
 	const prices = usePaperFeed(state.paper, state.instrumentId, state.price)
-	const paper = usePaperActions(data, state.instrumentId, prices)
+	const replayBook = useReplayBook(data, state.instrumentId, state.paper.settings)
+	const paper = usePaperActions(
+		data,
+		state.instrumentId,
+		replayBook ?? liveBook(state.paper, prices),
+	)
 	const indicatorSettings = useIndicatorSettings(data.reports)
 	const shortcuts = usePageShortcuts(data, session, alerts, dialogs)
 	const settings = useChartSettings()
@@ -81,8 +92,11 @@ export const WorkbenchPage = () => {
 									data={data}
 									session={session}
 									alerts={alerts}
+									paper={paper}
+									journal={journal}
 									indicatorSettings={indicatorSettings}
 									onChooseSymbol={() => dialogs.setSearching(true)}
+									onConfigure={() => dialogs.setConfiguring(true)}
 								/>
 							</div>
 							{state.panes.map((_, index) => (
@@ -97,7 +111,6 @@ export const WorkbenchPage = () => {
 							indicatorSettings={indicatorSettings}
 							paper={paper}
 							onAddStrategy={() => dialogs.addFrom('strategy')}
-							prices={prices}
 						/>
 					</div>
 					<SidePanels
@@ -108,6 +121,15 @@ export const WorkbenchPage = () => {
 						dialogs={dialogs}
 					/>
 				</div>
+				{journal.adding && (
+					<AddTrade start={journal.adding} onClose={() => journal.setAdding(undefined)} />
+				)}
+				{journal.viewing !== undefined && (
+					<TradeDrawer
+						id={journal.viewing}
+						onClose={() => journal.setViewing(undefined)}
+					/>
+				)}
 				<PageDialogs
 					state={state}
 					data={data}

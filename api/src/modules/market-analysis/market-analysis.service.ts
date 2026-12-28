@@ -111,6 +111,21 @@ export class MarketAnalysisService {
     instrumentId: string,
     principal: Principal,
   ): Promise<AnalysisView | null> {
+    return this.read(
+      instrumentId,
+      await this.authz.check(
+        principal,
+        'platform',
+        PLATFORM_ID,
+        'use_fundamentals',
+      ),
+    );
+  }
+
+  async read(
+    instrumentId: string,
+    seesEconomy: boolean,
+  ): Promise<AnalysisView | null> {
     const instrument = await this.prisma.instrument.findUnique({
       where: { id: instrumentId },
       select: { symbol: true },
@@ -118,10 +133,9 @@ export class MarketAnalysisService {
     if (!instrument) throw notFound('instrument_not_found');
     const settings = await this.settings.current();
     const now = Date.now();
-    const [frames, bias, seesEconomy, factors, edge] = await Promise.all([
+    const [frames, bias, factors, edge] = await Promise.all([
       this.frames(instrumentId, settings, now),
       this.bias.instrument(instrument.symbol),
-      this.authz.check(principal, 'platform', PLATFORM_ID, 'use_fundamentals'),
       this.pairFactors.latest(instrument.symbol),
       this.edges.find(instrumentId, settings),
     ]);

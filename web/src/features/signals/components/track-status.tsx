@@ -4,7 +4,8 @@ import type { TrackStatus } from '../api/signals-api'
 import { signalsCopy as copy } from '../copy'
 
 const LEVEL: Record<TrackStatus, StatusLevel> = {
-	live: 'fine',
+	live: 'success',
+	trial: 'fine',
 	qualifying: 'fine',
 	waiting: 'fine',
 	rejected: 'fine',

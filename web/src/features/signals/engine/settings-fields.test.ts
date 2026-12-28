@@ -12,6 +12,7 @@ const saved: SignalSettings = {
 	minProfitFactor: 1.3,
 	minProfitableFoldShare: 0.75,
 	maxDrawdownPercent: 20,
+	acceptedLuckyPasses: 0.1,
 	requalifyAfterBars: 500,
 	liveWindow: 30,
 	liveMinTrades: 20,

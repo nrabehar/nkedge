@@ -1,0 +1,38 @@
+model ServiceBeat {
+  name        String   @id
+  startedAt   DateTime @map("started_at") @db.Timestamptz(3)
+  seenAt      DateTime @map("seen_at") @db.Timestamptz(3)
+  memoryBytes BigInt?  @map("memory_bytes")
+
+  @@map("services")
+  @@schema("operations")
+}
+
+model Backup {
+  id     Int    @id @default(autoincrement())
+  state  String @default("requested")
+  origin String @default("schedule")
+
+  file              String?
+  bytes             BigInt?
+  withMarketHistory Boolean @default(true) @map("with_market_history")
+  problem           String?
+
+  requestedAt DateTime  @default(now()) @map("requested_at") @db.Timestamptz(3)
+  startedAt   DateTime? @map("started_at") @db.Timestamptz(3)
+  finishedAt  DateTime? @map("finished_at") @db.Timestamptz(3)
+
+  @@index([state, requestedAt])
+  @@map("backups")
+  @@schema("operations")
+}
+
+model OperationsSettings {
+  id     Int  @id @default(1)
+  values Json @default("{}")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+  @@schema("operations")
+}

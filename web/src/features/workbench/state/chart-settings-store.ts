@@ -1,57 +1,22 @@
-import { useSyncExternalStore } from 'react'
+import { createDocument, useDocument } from '@/shared/workspace'
 
 import { DEFAULT_SETTINGS, parseSettings, patchSettings, resetGroup } from './chart-settings'
 import type { ChartSettings, SettingsGroup } from './chart-settings'
 
-const STORAGE_KEY = 'nkedge-chart-settings'
-
-const listeners = new Set<() => void>()
-
-const readStored = (): ChartSettings => {
-	try {
-		const stored = localStorage.getItem(STORAGE_KEY)
-		return stored ? parseSettings(JSON.parse(stored)) : DEFAULT_SETTINGS
-	} catch {
-		return DEFAULT_SETTINGS
-	}
-}
-
-let current = readStored()
-
-const notify = () => {
-	for (const listener of listeners) listener()
-}
-
-const save = (next: ChartSettings) => {
-	current = next
-	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-	} catch {
-		return
-	} finally {
-		notify()
-	}
-}
-
-window.addEventListener('storage', (event) => {
-	if (event.key !== STORAGE_KEY && event.key !== null) return
-	current = readStored()
-	notify()
+const settings = createDocument<ChartSettings>({
+	key: 'chart.settings',
+	fallback: DEFAULT_SETTINGS,
+	parse: parseSettings,
+	legacyKey: 'nkedge-chart-settings',
 })
 
 export const chartSettingsStore = {
-	get: () => current,
+	get: settings.get,
 	patch: <Group extends SettingsGroup>(group: Group, patch: Partial<ChartSettings[Group]>) =>
-		save(patchSettings(current, group, patch)),
-	reset: (group: SettingsGroup) => save(resetGroup(current, group)),
-	resetAll: () => save(DEFAULT_SETTINGS),
-	subscribe: (listener: () => void) => {
-		listeners.add(listener)
-		return () => {
-			listeners.delete(listener)
-		}
-	},
+		settings.update((current) => patchSettings(current, group, patch)),
+	reset: (group: SettingsGroup) => settings.update((current) => resetGroup(current, group)),
+	resetAll: settings.reset,
+	subscribe: (listener: () => void) => settings.subscribe(listener),
 }
 
-export const useChartSettings = () =>
-	useSyncExternalStore(chartSettingsStore.subscribe, chartSettingsStore.get)
+export const useChartSettings = () => useDocument(settings)

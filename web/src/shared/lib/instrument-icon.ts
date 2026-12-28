@@ -3,10 +3,13 @@ export interface IconSubject {
 	type?: string | undefined
 }
 
+export type InstrumentGlyph =
+	'bitcoin' | 'ethereum' | 'coin' | 'metal' | 'oil' | 'gas' | 'grain' | 'coffee'
+
 export type InstrumentIconSpec =
-	| { kind: 'single'; sources: readonly string[]; label: string }
+	| { kind: 'single'; sources: readonly string[]; label: string; glyph?: InstrumentGlyph }
 	| { kind: 'pair'; base: readonly string[]; quote: readonly string[]; label: string }
-	| { kind: 'none'; label: string }
+	| { kind: 'none'; label: string; glyph?: InstrumentGlyph }
 
 const QUOTES = [
 	'USDT',
@@ -23,10 +26,41 @@ const QUOTES = [
 	'ETH',
 ]
 
+const COINS: Readonly<Record<string, InstrumentGlyph>> = { BTC: 'bitcoin', ETH: 'ethereum' }
+
+const GOODS: readonly (readonly [RegExp, InstrumentGlyph])[] = [
+	[/GOLD|SILVER|PLATIN|PALLAD|COPPER|^XA[UG]|^XP[TD]/, 'metal'],
+	[/GAS/, 'gas'],
+	[/OIL|BRENT|WTI|CRUDE/, 'oil'],
+	[/WHEAT|CORN|SOY|OATS|RICE/, 'grain'],
+	[/COFFEE|COCOA/, 'coffee'],
+]
+
+const INDEX_FLAGS: Readonly<Record<string, string>> = {
+	US: 'US',
+	DE: 'DE',
+	UK: 'GB',
+	FR: 'FR',
+	EU: 'EU',
+	J: 'JP',
+	JP: 'JP',
+	HK: 'HK',
+	AU: 'AU',
+	ES: 'ES',
+	SP: 'ES',
+	IT: 'IT',
+	CN: 'CN',
+	CH: 'CH',
+	NL: 'NL',
+	SG: 'SG',
+	IN: 'IN',
+}
+
 const clean = (symbol: string) => symbol.replace(/[^A-Za-z]/g, '').toUpperCase()
 
 const isCurrencyType = (type: string) => /curr|forex|fx/i.test(type)
 const isCryptoType = (type: string) => /crypto/i.test(type)
+const isIndexType = (type: string) => /ind(ex|ic)/i.test(type)
 const isShareType = (type: string) => /share|stock|equit/i.test(type)
 
 export const cryptoBase = (symbol: string): string => {
@@ -50,7 +84,12 @@ export const iconFor = ({ symbol, type = '' }: IconSubject): InstrumentIconSpec 
 	const letters = clean(symbol)
 	if (isCryptoType(type)) {
 		const base = cryptoBase(symbol)
-		return { kind: 'single', sources: cryptoUrls(base), label: base }
+		return {
+			kind: 'single',
+			sources: COINS[base] ? [] : cryptoUrls(base),
+			label: base,
+			glyph: COINS[base] ?? 'coin',
+		}
 	}
 	if (isCurrencyType(type) && letters.length === 6) {
 		const base = letters.slice(0, 3)
@@ -60,5 +99,8 @@ export const iconFor = ({ symbol, type = '' }: IconSubject): InstrumentIconSpec 
 	if (isShareType(type) && letters.length > 0) {
 		return { kind: 'single', sources: shareUrls(symbol), label: letters }
 	}
-	return { kind: 'none', label: letters || symbol }
+	const country = isIndexType(type) ? INDEX_FLAGS[letters] : undefined
+	if (country) return { kind: 'single', sources: [flagUrl(country)], label: letters }
+	const glyph = GOODS.find(([pattern]) => pattern.test(letters))?.[1]
+	return { kind: 'none', label: letters || symbol, ...(glyph ? { glyph } : {}) }
 }

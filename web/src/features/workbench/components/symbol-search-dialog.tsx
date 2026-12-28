@@ -70,7 +70,7 @@ export const SymbolSearchDialog = ({
 					{items.map((item) => {
 						const isWatched = watched.has(item.id)
 						return (
-							<li key={item.id} className="flex items-center gap-1">
+							<li key={item.id} className="flex min-w-0 items-center gap-1">
 								<button
 									type="button"
 									onClick={() => {
@@ -86,10 +86,10 @@ export const SymbolSearchDialog = ({
 									<span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
 										{item.name}
 									</span>
-									<span className="shrink-0 text-xs text-muted-foreground">
+									<span className="shrink-0 text-xs text-muted-foreground max-sm:hidden">
 										{item.type}
 									</span>
-									<span className="shrink-0 text-xs text-muted-foreground">
+									<span className="shrink-0 text-xs text-muted-foreground max-sm:hidden">
 										{item.source}
 									</span>
 								</button>

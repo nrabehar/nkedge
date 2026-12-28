@@ -35,7 +35,14 @@ export type CrosshairSnapshot = {
 
 export type PriceHover = { y: number; price: number; axisWidth: number }
 
-export type PriceMarker = { price: number; title: string }
+export type ChartSpot = {
+	x: number
+	y: number
+	price: number
+	time: number
+	index: number
+	drawing: string | undefined
+}
 
 export type CompareInput = {
 	id: string

@@ -3,14 +3,14 @@ import type { RefObject } from 'react'
 
 import type { WorkbenchLayer } from '../../chart/workbench-layer'
 
-type Options = { keyboardJump: number; replaying: boolean }
+type Options = { keyboardJump: number; replaying: boolean; nudging: boolean }
 
 const hasModifier = (event: React.KeyboardEvent): boolean =>
 	event.altKey || event.ctrlKey || event.metaKey
 
 export const useChartKeyboard = (
 	layer: RefObject<WorkbenchLayer | null>,
-	{ keyboardJump, replaying }: Options,
+	{ keyboardJump, replaying, nudging }: Options,
 ) => {
 	const [keyboarding, setKeyboarding] = useState(false)
 
@@ -18,8 +18,8 @@ export const useChartKeyboard = (
 		if (event.target !== event.currentTarget || hasModifier(event)) return
 		const jump = event.shiftKey ? keyboardJump : 1
 		const actions: Record<string, (() => void) | undefined> = {
-			ArrowLeft: replaying ? undefined : () => layer.current?.moveCursor(-jump),
-			ArrowRight: replaying ? undefined : () => layer.current?.moveCursor(jump),
+			ArrowLeft: replaying || nudging ? undefined : () => layer.current?.moveCursor(-jump),
+			ArrowRight: replaying || nudging ? undefined : () => layer.current?.moveCursor(jump),
 			Home: () => layer.current?.moveCursor('first'),
 			End: () => layer.current?.moveCursor('last'),
 			'+': () => layer.current?.zoom(1),
