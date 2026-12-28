@@ -93,13 +93,6 @@ const parseUrl = (text: string, internalHosts: readonly string[]): URL => {
   return url;
 };
 
-const checkAddress = async (
-  text: string,
-  internalHosts: readonly string[] = [],
-): Promise<void> => {
-  await resolvePublic(parseUrl(text, internalHosts).hostname, internalHosts);
-};
-
 export const sendGuarded = async (
   input: GuardedRequest,
 ): Promise<GuardedReply> => {
